@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ name }} · Gym Progress Tracker</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; color: #222; }
+    .alert { background: #fff4e5; border-left: 4px solid #f0a020; padding: .75rem 1rem; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <p><a href="{{ url_for('index') }}">&larr; All exercises</a></p>
+  <h1>{{ name }}</h1>
+  <p>Sessions: {{ sessions }} · Latest estimated 1RM: {{ latest }} kg · Best estimated 1RM: {{ peak }} kg</p>
+
+  {% if plateau %}
+    <p class="alert">Your estimated 1RM hasn't improved by at least {{ plateau_gain }}% over the last {{ plateau_window }} sessions. Consider adding weight or changing your rep range.</p>
+  {% endif %}
+
+  <canvas id="chart" height="160"></canvas>
+
+  <script>
+    const points = {{ points|tojson }};
+    new Chart(document.getElementById('chart'), {
+      type: 'line',
+      data: {
+        labels: points.map(p => p.x),
+        datasets: [{ label: 'Estimated 1RM (kg)', data: points.map(p => p.y), tension: 0.2 }]
+      },
+      options: { scales: { y: { beginAtZero: false } } }
+    });
+  </script>
+</body>
+</html>
