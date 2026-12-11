@@ -1,5 +1,7 @@
 # Gym Progress Tracker
 
+[![Tests](https://github.com/contactgautamverma0-crypto/gym-progress-tracker/actions/workflows/tests.yml/badge.svg)](https://github.com/contactgautamverma0-crypto/gym-progress-tracker/actions/workflows/tests.yml)
+
 Log your gym sets and see whether you're getting stronger. The app estimates your one-rep max from every set, charts it over time, celebrates new personal records, spots plateaus, and suggests what to lift at your next workout.
 
 ![The dashboard loads a barbell with the latest record, an exercise page draws its progress chart, and logging a heavier set sets off a record celebration](docs/demo.gif)
