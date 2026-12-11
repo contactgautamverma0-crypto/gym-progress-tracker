@@ -26,7 +26,7 @@ def csrf_token() -> str:
     return token
 
 
-def _same_site_path(url: Optional[str]) -> Optional[str]:
+def same_site_path(url: Optional[str]) -> Optional[str]:
     """The path of ``url`` if it points back at this site, otherwise None."""
     if not url:
         return None
@@ -50,4 +50,4 @@ def init_csrf(app: Flask) -> None:
         if expected and sent and hmac.compare_digest(str(sent).encode(), str(expected).encode()):
             return None
         flash("That form had expired, so nothing was saved. Please try again.", "error")
-        return redirect(_same_site_path(request.referrer) or url_for("main.dashboard"), code=303)
+        return redirect(same_site_path(request.referrer) or url_for("main.dashboard"), code=303)

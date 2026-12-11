@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+
+{% block title %}Account | {% endblock %}
+
+{% block content %}
+{% set profile_errors = errors.profile or {} %}
+{% set password_errors = errors.password or {} %}
+{% set delete_errors = errors.delete or {} %}
+
+<div class="page-head account-head">
+  {{ m.avatar(user, size="large") }}
+  <div>
+    <h1 class="page-title">{{ user.username }}</h1>
+    <p class="page-sub">
+      Member since {{ user.created_on|date_short(today) }}.
+      {% if summary.sets %}{{ summary.workouts|integer }} {{ "workout" if summary.workouts == 1 else "workouts" }} and {{ summary.sets|integer }} {{ "set" if summary.sets == 1 else "sets" }} logged.{% else %}Nothing logged yet.{% endif %}
+    </p>
+  </div>
+</div>
+
+<section class="setting" id="profile" aria-labelledby="profile-title">
+  <div class="setting__intro">
+    <h2 class="section-title" id="profile-title">Bodyweight and height</h2>
+    <p>These put you in a weight class and a height class on the <a href="{{ url_for('social.averages') }}">Averages</a> page. Nobody else ever sees them.</p>
+  </div>
+  <form class="setting__form" method="post" action="{{ url_for('accounts.update_profile') }}" novalidate>
+    {{ m.csrf_field() }}
+    {% if profile_errors %}{{ m.form_alert("Nothing was saved. Fix the " ~ ("box" if profile_errors|length == 1 else "boxes") ~ " marked below and try again.") }}{% endif %}
+    <div class="field{% if profile_errors.bodyweight %} has-error{% endif %}">
+      <label class="field__label" for="bodyweight">Bodyweight <span class="field__unit">(kg)</span></label>
+      <input class="field__input field__input--short" id="bodyweight" name="bodyweight" type="number" inputmode="decimal" step="any" min="30" max="300" value="{{ profile.bodyweight }}"{% if profile_errors.bodyweight %} aria-invalid="true" aria-describedby="bodyweight-error"{% else %} aria-describedby="bodyweight-hint"{% endif %}>
+      {% if profile_errors.bodyweight %}<p class="field__error" id="bodyweight-error">{{ m.icon("circle-alert") }}<span>{{ profile_errors.bodyweight }}</span></p>
+      {% else %}<p class="field__hint" id="bodyweight-hint">Your weight class is everyone within 5 kg of this, either way.</p>{% endif %}
+    </div>
+    {% set height_error = profile_errors.height_feet or profile_errors.height_inches %}
+    <fieldset class="field height{% if height_error %} has-error{% endif %}"{% if height_error %} aria-describedby="height-error"{% else %} aria-describedby="height-hint"{% endif %}>
+      <legend class="field__label">Height</legend>
+      <div class="height__boxes">
+        <label class="height__box">
+          <input class="field__input" name="height_feet" type="number" inputmode="numeric" step="1" min="4" max="7" value="{{ profile.height_feet }}"{% if profile_errors.height_feet %} aria-invalid="true"{% endif %}>
+          <span class="height__unit" aria-hidden="true">ft</span><span class="sr-only">Feet</span>
+        </label>
+        <label class="height__box">
+          <input class="field__input" name="height_inches" type="number" inputmode="numeric" step="1" min="0" max="11" value="{{ profile.height_inches }}"{% if profile_errors.height_inches %} aria-invalid="true"{% endif %}>
+          <span class="height__unit" aria-hidden="true">in</span><span class="sr-only">Inches</span>
+        </label>
+        {% if user.height and not height_error %}<span class="height__metric">{{ user.height|height_cm }}</span>{% endif %}
+      </div>
+      {% if height_error %}<p class="field__error" id="height-error">{{ m.icon("circle-alert") }}<span>{{ height_error }}</span></p>
+      {% else %}<p class="field__hint" id="height-hint">Height classes are 3 inches wide: 5′4″–5′6″, 5′7″–5′9″, 5′10″–6′0″ and so on.</p>{% endif %}
+    </fieldset>
+    <div class="check">
+      <input class="check__box" id="in_averages" name="in_averages" type="checkbox" value="1"{% if profile.in_averages %} checked{% endif %} aria-describedby="in_averages-hint">
+      <label class="check__label" for="in_averages">Count my lifts in other people's averages</label>
+      <p class="field__hint check__hint" id="in_averages-hint">Averages only appear once at least 2 people are in them, and never show names. You can see averages either way.</p>
+    </div>
+    <button class="button button--secondary" type="submit">Save details</button>
+  </form>
+</section>
+
+<section class="setting" id="password" aria-labelledby="password-title">
+  <div class="setting__intro">
+    <h2 class="section-title" id="password-title">Password</h2>
+    <p>Changing it logs you out on every other browser.</p>
+  </div>
+  <form class="setting__form" method="post" action="{{ url_for('accounts.change_password') }}" novalidate>
+    {{ m.csrf_field() }}
+    {# Lets password managers save the new password against the right account. #}
+    <input type="text" name="username" value="{{ user.username }}" autocomplete="username" hidden>
+    {{ m.field("current_password", "Current password", error=password_errors.current_password, type="password", autocomplete="current-password", maxlength=200, reveal=true) }}
+    {{ m.field("new_password", "New password", error=password_errors.new_password, hint="At least " ~ password_min ~ " characters.", type="password", autocomplete="new-password", maxlength=200, reveal=true) }}
+    {{ m.field("confirm_password", "Type the new password again", error=password_errors.confirm_password, type="password", autocomplete="new-password", maxlength=200) }}
+    <button class="button button--secondary" type="submit">Change password</button>
+  </form>
+</section>
+
+<section class="setting" aria-labelledby="data-title">
+  <div class="setting__intro">
+    <h2 class="section-title" id="data-title">Your data</h2>
+    <p>Download every set you've logged, or log out of this browser.</p>
+  </div>
+  <div class="setting__actions">
+    <a class="button button--secondary" href="{{ url_for('main.export_csv') }}">{{ m.icon("download") }}<span>Export CSV</span></a>
+    <form method="post" action="{{ url_for('accounts.logout') }}">
+      {{ m.csrf_field() }}
+      <button class="button button--secondary" type="submit">{{ m.icon("log-out") }}<span>Log out</span></button>
+    </form>
+  </div>
+</section>
+
+<section class="setting setting--danger" id="delete" aria-labelledby="delete-title">
+  <div class="setting__intro">
+    <h2 class="section-title" id="delete-title">Delete account</h2>
+    <p>Deletes your account and every workout in it, and stops all sharing. This can't be undone, so export your data first if you want to keep it.</p>
+  </div>
+  <form class="setting__form" method="post" action="{{ url_for('accounts.delete_account') }}" novalidate
+        data-confirm="Your account {{ user.username }} and all {{ summary.sets|integer }} {{ 'set' if summary.sets == 1 else 'sets' }} in it will be deleted. This can't be undone."
+        data-confirm-title="Delete your account?" data-confirm-button="Delete account">
+    {{ m.csrf_field() }}
+    {{ m.field("delete_password", "Your password", error=delete_errors.delete_password, type="password", autocomplete="current-password", maxlength=200) }}
+    <button class="button button--danger" type="submit">{{ m.icon("trash-2") }}<span>Delete account</span></button>
+  </form>
+</section>
+{% endblock %}

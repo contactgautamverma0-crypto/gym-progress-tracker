@@ -1,7 +1,12 @@
-"""SQLite storage for exercises and sets."""
+"""SQLite storage for accounts, exercises, sets and sharing.
+
+Every exercise belongs to one account, and every query about workouts takes
+the account's id, so one person's lifts can never show up in another's pages.
+"""
 
 from __future__ import annotations
 
+import secrets
 import sqlite3
 from dataclasses import dataclass
 from datetime import date
@@ -9,30 +14,68 @@ from pathlib import Path
 from typing import Dict, Iterable, List, Mapping, Optional, Tuple
 
 from .analytics import SetRecord, estimated_1rm
-from .forms import EQUIPMENT, SetEntry, name_key
+from .auth import username_key
+from .forms import EQUIPMENT, MAX_BODYWEIGHT, MAX_HEIGHT, MIN_BODYWEIGHT, MIN_HEIGHT, SetEntry, name_key
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
-SCHEMA = """
-CREATE TABLE IF NOT EXISTS exercises (
+# Shared by a new database and the upgrade from version 2, which rebuilds the table.
+EXERCISE_COLUMNS = """(
     id INTEGER PRIMARY KEY,
-    key TEXT NOT NULL UNIQUE,
+    user_id INTEGER REFERENCES users (id) ON DELETE CASCADE,
+    key TEXT NOT NULL,
     name TEXT NOT NULL,
-    equipment TEXT NOT NULL DEFAULT 'barbell' CHECK (equipment IN ('barbell', 'dumbbell', 'other'))
-);
+    equipment TEXT NOT NULL DEFAULT 'barbell' CHECK (equipment IN ('barbell', 'dumbbell', 'other')),
+    UNIQUE (user_id, key)
+)"""
 
-CREATE TABLE IF NOT EXISTS sets (
-    id INTEGER PRIMARY KEY,
-    exercise_id INTEGER NOT NULL REFERENCES exercises (id) ON DELETE CASCADE,
-    session_date TEXT NOT NULL,
-    weight REAL NOT NULL CHECK (weight > 0),
-    reps INTEGER NOT NULL CHECK (reps > 0),
-    is_sample INTEGER NOT NULL DEFAULT 0,
-    created_at TEXT NOT NULL DEFAULT (datetime('now'))
-);
-
-CREATE INDEX IF NOT EXISTS idx_sets_exercise_day ON sets (exercise_id, session_date);
-"""
+SCHEMA = (
+    f"""
+    CREATE TABLE IF NOT EXISTS users (
+        id INTEGER PRIMARY KEY,
+        username TEXT NOT NULL,
+        username_key TEXT NOT NULL UNIQUE,
+        password_hash TEXT NOT NULL,
+        session_key TEXT NOT NULL,
+        created_on TEXT NOT NULL,
+        bodyweight REAL CHECK (bodyweight IS NULL OR bodyweight BETWEEN {MIN_BODYWEIGHT} AND {MAX_BODYWEIGHT}),
+        height INTEGER CHECK (height IS NULL OR height BETWEEN {MIN_HEIGHT} AND {MAX_HEIGHT}),
+        in_averages INTEGER NOT NULL DEFAULT 1 CHECK (in_averages IN (0, 1)),
+        is_demo INTEGER NOT NULL DEFAULT 0 CHECK (is_demo IN (0, 1))
+    )
+    """,
+    "CREATE TABLE IF NOT EXISTS exercises " + EXERCISE_COLUMNS,
+    """
+    CREATE TABLE IF NOT EXISTS sets (
+        id INTEGER PRIMARY KEY,
+        exercise_id INTEGER NOT NULL REFERENCES exercises (id) ON DELETE CASCADE,
+        session_date TEXT NOT NULL,
+        weight REAL NOT NULL CHECK (weight > 0),
+        reps INTEGER NOT NULL CHECK (reps > 0),
+        is_sample INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_sets_exercise_day ON sets (exercise_id, session_date)",
+    """
+    CREATE TABLE IF NOT EXISTS shares (
+        owner_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        viewer_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        created_on TEXT NOT NULL,
+        PRIMARY KEY (owner_id, viewer_id),
+        CHECK (owner_id <> viewer_id)
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_shares_viewer ON shares (viewer_id)",
+    """
+    CREATE TABLE IF NOT EXISTS login_failures (
+        id INTEGER PRIMARY KEY,
+        username_key TEXT NOT NULL,
+        failed_at REAL NOT NULL
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_login_failures_key ON login_failures (username_key, failed_at)",
+)
 
 # Version 1 had no equipment column. Exercises from then count as barbell lifts.
 ADD_EQUIPMENT_COLUMN = (
@@ -42,6 +85,9 @@ ADD_EQUIPMENT_COLUMN = (
 
 # (exercise name, date, weight in kg, reps)
 Row = Tuple[str, date, float, int]
+
+# Demo accounts get this instead of a password hash, so nobody can log in as them.
+NO_PASSWORD = "!"
 
 
 @dataclass(frozen=True)
@@ -60,6 +106,31 @@ class AddResult:
     equipment_changed: bool = False
 
 
+@dataclass(frozen=True)
+class User:
+    id: int
+    username: str
+    session_key: str  # changes with the password, which logs out every other browser
+    created_on: date
+    bodyweight: Optional[float] = None  # kg
+    height: Optional[int] = None  # inches
+    in_averages: bool = True
+    is_demo: bool = False
+
+
+@dataclass(frozen=True)
+class Share:
+    user: User  # the other person
+    since: date
+
+
+class UsernameTaken(Exception):
+    """Someone already has that username, whatever its capitals."""
+
+
+# ---------- Opening the database ----------
+
+
 def connect(path: str) -> sqlite3.Connection:
     """Open the database, creating the file and tables if they don't exist yet.
 
@@ -68,15 +139,283 @@ def connect(path: str) -> sqlite3.Connection:
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(path)
     conn.row_factory = sqlite3.Row
+    if _user_version(conn) < SCHEMA_VERSION:
+        _upgrade(conn)
     conn.execute("PRAGMA foreign_keys = ON")
-    conn.executescript(SCHEMA)
-    columns = {row["name"] for row in conn.execute("PRAGMA table_info(exercises)")}
-    if "equipment" not in columns:
-        with conn:
-            conn.execute(ADD_EQUIPMENT_COLUMN)
-    if conn.execute("PRAGMA user_version").fetchone()[0] < SCHEMA_VERSION:
-        conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
     return conn
+
+
+def _user_version(conn: sqlite3.Connection) -> int:
+    return conn.execute("PRAGMA user_version").fetchone()[0]
+
+
+def _columns(conn: sqlite3.Connection, table: str) -> set:
+    return {row["name"] for row in conn.execute(f"PRAGMA table_info({table})")}
+
+
+def _upgrade(conn: sqlite3.Connection) -> None:
+    """Create the tables, or bring an older database up to date.
+
+    Version 2 had no accounts, so its exercises are kept without an owner
+    until the first account is created, which takes them over. SQLite can't
+    change a UNIQUE constraint in place, so the exercises table is rebuilt
+    with the same ids, the way the SQLite documentation describes.
+    """
+    conn.commit()
+    conn.execute("PRAGMA foreign_keys = OFF")  # only allowed outside a transaction
+    conn.execute("BEGIN IMMEDIATE")  # one upgrade at a time, even if requests arrive together
+    try:
+        if _user_version(conn) < SCHEMA_VERSION:  # another connection may have just done it
+            for statement in SCHEMA:
+                conn.execute(statement)
+            columns = _columns(conn, "exercises")
+            if "equipment" not in columns:
+                conn.execute(ADD_EQUIPMENT_COLUMN)
+            if "user_id" not in columns:
+                conn.execute("CREATE TABLE exercises_v3 " + EXERCISE_COLUMNS)
+                conn.execute(
+                    "INSERT INTO exercises_v3 (id, key, name, equipment) SELECT id, key, name, equipment FROM exercises"
+                )
+                conn.execute("DROP TABLE exercises")
+                conn.execute("ALTER TABLE exercises_v3 RENAME TO exercises")
+            conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
+        conn.commit()
+    except BaseException:
+        conn.rollback()
+        raise
+
+
+# ---------- Accounts ----------
+
+USER_COLUMNS = "id, username, session_key, created_on, bodyweight, height, in_averages, is_demo"
+
+
+def _to_user(row: sqlite3.Row) -> User:
+    return User(
+        id=row["id"],
+        username=row["username"],
+        session_key=row["session_key"],
+        created_on=date.fromisoformat(row["created_on"]),
+        bodyweight=row["bodyweight"],
+        height=row["height"],
+        in_averages=bool(row["in_averages"]),
+        is_demo=bool(row["is_demo"]),
+    )
+
+
+def _new_session_key() -> str:
+    return secrets.token_urlsafe(24)
+
+
+def create_user(
+    conn: sqlite3.Connection, username: str, password_hash: str, created_on: date, *, is_demo: bool = False
+) -> Tuple[User, int]:
+    """Add an account. Returns (the account, how many older exercises it took over).
+
+    Lifts logged before accounts existed have no owner. The first real
+    account takes them over, in the same transaction that creates it.
+    Raises UsernameTaken if the name is in use, whatever its capitals.
+    """
+    try:
+        with conn:
+            cursor = conn.execute(
+                "INSERT INTO users (username, username_key, password_hash, session_key, created_on, is_demo) "
+                "VALUES (?, ?, ?, ?, ?, ?)",
+                (
+                    username,
+                    username_key(username),
+                    password_hash,
+                    _new_session_key(),
+                    created_on.isoformat(),
+                    int(is_demo),
+                ),
+            )
+            user_id = cursor.lastrowid
+            claimed = 0
+            if not is_demo:
+                claimed = conn.execute(
+                    "UPDATE exercises SET user_id = ? WHERE user_id IS NULL "
+                    "AND NOT EXISTS (SELECT 1 FROM users WHERE is_demo = 0 AND id <> ?)",
+                    (user_id, user_id),
+                ).rowcount
+    except sqlite3.IntegrityError as error:
+        if "username_key" in str(error):
+            raise UsernameTaken(username) from error
+        raise
+    user = get_user(conn, user_id)
+    assert user is not None
+    return user, claimed
+
+
+def get_user(conn: sqlite3.Connection, user_id: int) -> Optional[User]:
+    row = conn.execute(f"SELECT {USER_COLUMNS} FROM users WHERE id = ?", (user_id,)).fetchone()
+    return _to_user(row) if row else None
+
+
+def find_user(conn: sqlite3.Connection, username: str) -> Optional[User]:
+    """The account with this username, whatever its capitals."""
+    row = conn.execute(f"SELECT {USER_COLUMNS} FROM users WHERE username_key = ?", (username_key(username),)).fetchone()
+    return _to_user(row) if row else None
+
+
+def password_hash(conn: sqlite3.Connection, user_id: int) -> Optional[str]:
+    """Kept apart from User so the hash can't end up in a page by accident."""
+    row = conn.execute("SELECT password_hash FROM users WHERE id = ?", (user_id,)).fetchone()
+    return row[0] if row else None
+
+
+def set_password(
+    conn: sqlite3.Connection, user_id: int, new_hash: str, *, sign_out_others: bool = True
+) -> Optional[User]:
+    """Store a new password hash. By default every other browser is logged out too."""
+    with conn:
+        if sign_out_others:
+            conn.execute(
+                "UPDATE users SET password_hash = ?, session_key = ? WHERE id = ?",
+                (new_hash, _new_session_key(), user_id),
+            )
+        else:
+            conn.execute("UPDATE users SET password_hash = ? WHERE id = ?", (new_hash, user_id))
+    return get_user(conn, user_id)
+
+
+def update_profile(
+    conn: sqlite3.Connection, user_id: int, bodyweight: Optional[float], height: Optional[int], in_averages: bool
+) -> Optional[User]:
+    with conn:
+        conn.execute(
+            "UPDATE users SET bodyweight = ?, height = ?, in_averages = ? WHERE id = ?",
+            (bodyweight, height, int(in_averages), user_id),
+        )
+    return get_user(conn, user_id)
+
+
+def delete_user(conn: sqlite3.Connection, user_id: int) -> bool:
+    """Delete an account with all its exercises, sets and shares."""
+    with conn:
+        return conn.execute("DELETE FROM users WHERE id = ?", (user_id,)).rowcount == 1
+
+
+def has_real_users(conn: sqlite3.Connection) -> bool:
+    """True once someone has created an account. Demo lifters don't count."""
+    return conn.execute("SELECT EXISTS (SELECT 1 FROM users WHERE is_demo = 0)").fetchone()[0] == 1
+
+
+def usernames(conn: sqlite3.Connection, *, include_demo: bool = False) -> List[str]:
+    query = "SELECT username FROM users" + ("" if include_demo else " WHERE is_demo = 0")
+    return [row[0] for row in conn.execute(query + " ORDER BY username_key")]
+
+
+def has_unclaimed_lifts(conn: sqlite3.Connection) -> bool:
+    """True if there are lifts from before accounts existed, waiting for the first account."""
+    return conn.execute("SELECT EXISTS (SELECT 1 FROM exercises WHERE user_id IS NULL)").fetchone()[0] == 1
+
+
+def account_summary(conn: sqlite3.Connection, user_id: int) -> Tuple[int, int, int]:
+    """(lifts, workouts, sets) for an account."""
+    row = conn.execute(
+        "SELECT COUNT(DISTINCT e.id), COUNT(DISTINCT s.session_date), COUNT(s.id) "
+        "FROM exercises e JOIN sets s ON s.exercise_id = e.id WHERE e.user_id = ?",
+        (user_id,),
+    ).fetchone()
+    return row[0], row[1], row[2]
+
+
+# ---------- Login throttling ----------
+
+
+def login_failures(conn: sqlite3.Connection, key: str, since: float) -> List[float]:
+    """When each recent wrong password for a username was entered, oldest first."""
+    rows = conn.execute(
+        "SELECT failed_at FROM login_failures WHERE username_key = ? AND failed_at > ? ORDER BY failed_at",
+        (key, since),
+    ).fetchall()
+    return [row[0] for row in rows]
+
+
+def record_login_failure(conn: sqlite3.Connection, key: str, at: float, *, forget_before: float) -> None:
+    """Note a wrong password, and forget failures too old to matter."""
+    with conn:
+        conn.execute("DELETE FROM login_failures WHERE failed_at <= ?", (forget_before,))
+        conn.execute("INSERT INTO login_failures (username_key, failed_at) VALUES (?, ?)", (key, at))
+
+
+def clear_login_failures(conn: sqlite3.Connection, key: str) -> None:
+    with conn:
+        conn.execute("DELETE FROM login_failures WHERE username_key = ?", (key,))
+
+
+# ---------- Sharing ----------
+
+
+def share(conn: sqlite3.Connection, owner_id: int, viewer_id: int, on: date) -> bool:
+    """Let ``viewer_id`` see ``owner_id``'s lifts. False if they already could."""
+    with conn:
+        cursor = conn.execute(
+            "INSERT OR IGNORE INTO shares (owner_id, viewer_id, created_on) VALUES (?, ?, ?)",
+            (owner_id, viewer_id, on.isoformat()),
+        )
+    return cursor.rowcount == 1
+
+
+def unshare(conn: sqlite3.Connection, owner_id: int, viewer_id: int) -> bool:
+    with conn:
+        cursor = conn.execute("DELETE FROM shares WHERE owner_id = ? AND viewer_id = ?", (owner_id, viewer_id))
+    return cursor.rowcount == 1
+
+
+def _shares(conn: sqlite3.Connection, query: str, user_id: int) -> List[Share]:
+    columns = ", ".join(f"u.{column}" for column in USER_COLUMNS.split(", "))
+    rows = conn.execute(f"SELECT {columns}, sh.created_on AS since FROM {query}", (user_id,)).fetchall()
+    return [Share(_to_user(row), date.fromisoformat(row["since"])) for row in rows]
+
+
+def people_i_share_with(conn: sqlite3.Connection, owner_id: int) -> List[Share]:
+    return _shares(
+        conn, "shares sh JOIN users u ON u.id = sh.viewer_id WHERE sh.owner_id = ? ORDER BY u.username_key", owner_id
+    )
+
+
+def people_sharing_with_me(conn: sqlite3.Connection, viewer_id: int) -> List[Share]:
+    return _shares(
+        conn, "shares sh JOIN users u ON u.id = sh.owner_id WHERE sh.viewer_id = ? ORDER BY u.username_key", viewer_id
+    )
+
+
+def share_demo_people(conn: sqlite3.Connection, viewer_id: int, on: date) -> int:
+    """Have every demo lifter share with ``viewer_id``. Returns how many new shares there are."""
+    with conn:
+        cursor = conn.execute(
+            "INSERT OR IGNORE INTO shares (owner_id, viewer_id, created_on) "
+            "SELECT id, ?, ? FROM users WHERE is_demo = 1 AND id <> ?",
+            (viewer_id, on.isoformat(), viewer_id),
+        )
+    return cursor.rowcount
+
+
+def real_user_ids(conn: sqlite3.Connection) -> List[int]:
+    return [row[0] for row in conn.execute("SELECT id FROM users WHERE is_demo = 0 ORDER BY id")]
+
+
+def delete_demo_people(conn: sqlite3.Connection) -> int:
+    """Delete every demo lifter with their workouts and shares. Returns how many went."""
+    with conn:
+        return conn.execute("DELETE FROM users WHERE is_demo = 1").rowcount
+
+
+def count_demo_people(conn: sqlite3.Connection) -> int:
+    return conn.execute("SELECT COUNT(*) FROM users WHERE is_demo = 1").fetchone()[0]
+
+
+def shared_since(conn: sqlite3.Connection, owner_id: int, viewer_id: int) -> Optional[date]:
+    """When ``owner_id`` started sharing with ``viewer_id``, or None if they don't."""
+    row = conn.execute(
+        "SELECT created_on FROM shares WHERE owner_id = ? AND viewer_id = ?", (owner_id, viewer_id)
+    ).fetchone()
+    return date.fromisoformat(row[0]) if row else None
+
+
+# ---------- Exercises and sets ----------
 
 
 def _to_set(row: sqlite3.Row) -> SetRecord:
@@ -99,18 +438,23 @@ def _check_equipment(equipment: str) -> str:
 
 
 def _find_or_create_exercise(
-    conn: sqlite3.Connection, name: str, equipment: Optional[str] = None
+    conn: sqlite3.Connection, user_id: int, name: str, equipment: Optional[str] = None
 ) -> Tuple[Exercise, bool]:
-    """Find an exercise by name, or create it. Returns (exercise, created)."""
-    row = conn.execute("SELECT id, name, equipment FROM exercises WHERE key = ?", (name_key(name),)).fetchone()
+    """Find one of this account's exercises by name, or create it. Returns (exercise, created)."""
+    row = conn.execute(
+        "SELECT id, name, equipment FROM exercises WHERE user_id = ? AND key = ?", (user_id, name_key(name))
+    ).fetchone()
     if row is not None:
         return _to_exercise(row), False
     kind = _check_equipment(equipment or "barbell")
-    cursor = conn.execute("INSERT INTO exercises (key, name, equipment) VALUES (?, ?, ?)", (name_key(name), name, kind))
+    cursor = conn.execute(
+        "INSERT INTO exercises (user_id, key, name, equipment) VALUES (?, ?, ?, ?)",
+        (user_id, name_key(name), name, kind),
+    )
     return Exercise(cursor.lastrowid, name, kind), True
 
 
-def add_sets(conn: sqlite3.Connection, entry: SetEntry) -> AddResult:
+def add_sets(conn: sqlite3.Connection, user_id: int, entry: SetEntry) -> AddResult:
     """Save ``entry.sets`` identical sets and report whether they set a new record.
 
     A record means the new set's estimated max beats every set logged before
@@ -119,7 +463,7 @@ def add_sets(conn: sqlite3.Connection, entry: SetEntry) -> AddResult:
     changes equipment when you picked a different option yourself.
     """
     with conn:
-        exercise, created = _find_or_create_exercise(conn, entry.exercise, entry.equipment)
+        exercise, created = _find_or_create_exercise(conn, user_id, entry.exercise, entry.equipment)
         prior_best = None
         equipment_changed = False
         if not created:
@@ -143,6 +487,7 @@ def add_sets(conn: sqlite3.Connection, entry: SetEntry) -> AddResult:
 
 def bulk_insert(
     conn: sqlite3.Connection,
+    user_id: int,
     rows: Iterable[Row],
     *,
     sample: bool = False,
@@ -159,7 +504,7 @@ def bulk_insert(
         for name, day, weight, reps in rows:
             key = name_key(name)
             if key not in ids:
-                ids[key] = _find_or_create_exercise(conn, name, equipment.get(name))[0].id
+                ids[key] = _find_or_create_exercise(conn, user_id, name, equipment.get(name))[0].id
             conn.execute(
                 "INSERT INTO sets (exercise_id, session_date, weight, reps, is_sample) VALUES (?, ?, ?, ?, ?)",
                 (ids[key], day.isoformat(), weight, reps, int(sample)),
@@ -168,52 +513,76 @@ def bulk_insert(
     return count
 
 
-def get_exercise(conn: sqlite3.Connection, exercise_id: int) -> Optional[Exercise]:
-    row = conn.execute("SELECT id, name, equipment FROM exercises WHERE id = ?", (exercise_id,)).fetchone()
+def get_exercise(conn: sqlite3.Connection, user_id: int, exercise_id: int) -> Optional[Exercise]:
+    row = conn.execute(
+        "SELECT id, name, equipment FROM exercises WHERE id = ? AND user_id = ?", (exercise_id, user_id)
+    ).fetchone()
     return _to_exercise(row) if row else None
 
 
-def list_exercises(conn: sqlite3.Connection) -> List[Exercise]:
-    rows = conn.execute("SELECT id, name, equipment FROM exercises ORDER BY name COLLATE NOCASE").fetchall()
+def list_exercises(conn: sqlite3.Connection, user_id: int) -> List[Exercise]:
+    rows = conn.execute(
+        "SELECT id, name, equipment FROM exercises WHERE user_id = ? ORDER BY name COLLATE NOCASE", (user_id,)
+    ).fetchall()
     return [_to_exercise(row) for row in rows]
 
 
-def set_equipment(conn: sqlite3.Connection, exercise_id: int, equipment: str) -> Optional[Exercise]:
-    """Change an exercise's equipment. Returns the updated exercise, or None if it doesn't exist."""
+def set_equipment(conn: sqlite3.Connection, user_id: int, exercise_id: int, equipment: str) -> Optional[Exercise]:
+    """Change an exercise's equipment. Returns the updated exercise, or None if it isn't yours."""
     with conn:
-        conn.execute("UPDATE exercises SET equipment = ? WHERE id = ?", (_check_equipment(equipment), exercise_id))
-    return get_exercise(conn, exercise_id)
+        conn.execute(
+            "UPDATE exercises SET equipment = ? WHERE id = ? AND user_id = ?",
+            (_check_equipment(equipment), exercise_id, user_id),
+        )
+    return get_exercise(conn, user_id, exercise_id)
 
 
-def sets_for_exercise(conn: sqlite3.Connection, exercise_id: int) -> List[SetRecord]:
+def _sample_filter(include_sample: bool) -> str:
+    return "" if include_sample else " AND s.is_sample = 0"
+
+
+def sets_for_exercise(
+    conn: sqlite3.Connection, user_id: int, exercise_id: int, *, include_sample: bool = True
+) -> List[SetRecord]:
     rows = conn.execute(
-        "SELECT id, session_date, weight, reps FROM sets WHERE exercise_id = ? ORDER BY session_date, id",
-        (exercise_id,),
+        "SELECT s.id, s.session_date, s.weight, s.reps FROM sets s JOIN exercises e ON e.id = s.exercise_id "
+        "WHERE s.exercise_id = ? AND e.user_id = ?" + _sample_filter(include_sample) + " ORDER BY s.session_date, s.id",
+        (exercise_id, user_id),
     ).fetchall()
     return [_to_set(row) for row in rows]
 
 
-def sets_by_exercise(conn: sqlite3.Connection) -> Dict[int, List[SetRecord]]:
-    """Every set, grouped by exercise id."""
+def sets_by_exercise(
+    conn: sqlite3.Connection, user_id: int, *, include_sample: bool = True
+) -> Dict[int, List[SetRecord]]:
+    """Every set of an account, grouped by exercise id.
+
+    Other people only ever see sets you logged yourself, never sample ones.
+    """
     grouped: Dict[int, List[SetRecord]] = {}
     rows = conn.execute(
-        "SELECT id, exercise_id, session_date, weight, reps FROM sets ORDER BY session_date, id"
+        "SELECT s.id, s.exercise_id, s.session_date, s.weight, s.reps FROM sets s "
+        "JOIN exercises e ON e.id = s.exercise_id WHERE e.user_id = ?"
+        + _sample_filter(include_sample)
+        + " ORDER BY s.session_date, s.id",
+        (user_id,),
     ).fetchall()
     for row in rows:
         grouped.setdefault(row["exercise_id"], []).append(_to_set(row))
     return grouped
 
 
-def delete_set(conn: sqlite3.Connection, set_id: int) -> Optional[Tuple[Exercise, bool]]:
-    """Delete one set. Returns (its exercise, whether that exercise still has sets).
+def delete_set(conn: sqlite3.Connection, user_id: int, set_id: int) -> Optional[Tuple[Exercise, bool]]:
+    """Delete one of your sets. Returns (its exercise, whether that exercise still has sets).
 
     An exercise left with no sets is removed too, so it drops off the
-    dashboard. Returns None if there was no such set.
+    dashboard. Returns None if there was no such set of yours.
     """
     with conn:
         row = conn.execute(
-            "SELECT e.id, e.name, e.equipment FROM sets s JOIN exercises e ON e.id = s.exercise_id WHERE s.id = ?",
-            (set_id,),
+            "SELECT e.id, e.name, e.equipment FROM sets s JOIN exercises e ON e.id = s.exercise_id "
+            "WHERE s.id = ? AND e.user_id = ?",
+            (set_id, user_id),
         ).fetchone()
         if row is None:
             return None
@@ -225,30 +594,85 @@ def delete_set(conn: sqlite3.Connection, set_id: int) -> Optional[Tuple[Exercise
     return exercise, remaining > 0
 
 
-def has_data(conn: sqlite3.Connection) -> bool:
-    return conn.execute("SELECT EXISTS (SELECT 1 FROM sets)").fetchone()[0] == 1
+def has_data(conn: sqlite3.Connection, user_id: int) -> bool:
+    return (
+        conn.execute(
+            "SELECT EXISTS (SELECT 1 FROM sets s JOIN exercises e ON e.id = s.exercise_id WHERE e.user_id = ?)",
+            (user_id,),
+        ).fetchone()[0]
+        == 1
+    )
 
 
-def has_sample_data(conn: sqlite3.Connection) -> bool:
-    return conn.execute("SELECT EXISTS (SELECT 1 FROM sets WHERE is_sample = 1)").fetchone()[0] == 1
+def has_sample_data(conn: sqlite3.Connection, user_id: int) -> bool:
+    return (
+        conn.execute(
+            "SELECT EXISTS (SELECT 1 FROM sets s JOIN exercises e ON e.id = s.exercise_id "
+            "WHERE e.user_id = ? AND s.is_sample = 1)",
+            (user_id,),
+        ).fetchone()[0]
+        == 1
+    )
 
 
-def remove_sample_data(conn: sqlite3.Connection) -> int:
-    """Delete the sample sets, keeping anything you logged yourself. Returns how many went."""
+def remove_sample_data(conn: sqlite3.Connection, user_id: int) -> int:
+    """Delete your sample sets, keeping anything you logged yourself. Returns how many went."""
     with conn:
-        removed = conn.execute("DELETE FROM sets WHERE is_sample = 1").rowcount
-        conn.execute("DELETE FROM exercises WHERE id NOT IN (SELECT DISTINCT exercise_id FROM sets)")
+        removed = conn.execute(
+            "DELETE FROM sets WHERE is_sample = 1 AND exercise_id IN (SELECT id FROM exercises WHERE user_id = ?)",
+            (user_id,),
+        ).rowcount
+        conn.execute(
+            "DELETE FROM exercises WHERE user_id = ? AND id NOT IN (SELECT DISTINCT exercise_id FROM sets)", (user_id,)
+        )
     return removed
 
 
-def export_rows(conn: sqlite3.Connection) -> List[Tuple[str, str, date, float, int]]:
-    """Every set as (exercise, equipment, date, weight, reps), oldest first."""
+def export_rows(conn: sqlite3.Connection, user_id: int) -> List[Tuple[str, str, date, float, int]]:
+    """Every set of an account as (exercise, equipment, date, weight, reps), oldest first."""
     rows = conn.execute(
         "SELECT e.name, e.equipment, s.session_date, s.weight, s.reps FROM sets s "
-        "JOIN exercises e ON e.id = s.exercise_id "
-        "ORDER BY s.session_date, s.id"
+        "JOIN exercises e ON e.id = s.exercise_id WHERE e.user_id = ? "
+        "ORDER BY s.session_date, s.id",
+        (user_id,),
     ).fetchall()
     return [
         (row["name"], row["equipment"], date.fromisoformat(row["session_date"]), row["weight"], row["reps"])
         for row in rows
     ]
+
+
+# ---------- Averages ----------
+
+# A lift is matched across accounts by its name key and equipment, so dumbbell
+# curls (per dumbbell) are never averaged with barbell curls (the whole bar).
+LiftKey = Tuple[str, str]
+
+
+def others_best_lifts(conn: sqlite3.Connection, viewer_id: int) -> Dict[LiftKey, Dict[int, float]]:
+    """Everyone else's best estimated max for each lift, from sets they logged themselves.
+
+    Only people who count in averages are included, and sample sets never are.
+    The heaviest weight for each number of reps is enough to find the best
+    estimate, so SQLite does most of the work.
+    """
+    rows = conn.execute(
+        "SELECT e.user_id, e.key, e.equipment, s.reps, MAX(s.weight) AS weight FROM sets s "
+        "JOIN exercises e ON e.id = s.exercise_id JOIN users u ON u.id = e.user_id "
+        "WHERE s.is_sample = 0 AND u.in_averages = 1 AND u.id <> ? "
+        "GROUP BY e.user_id, e.key, e.equipment, s.reps",
+        (viewer_id,),
+    ).fetchall()
+    best: Dict[LiftKey, Dict[int, float]] = {}
+    for row in rows:
+        people = best.setdefault((row["key"], row["equipment"]), {})
+        value = estimated_1rm(row["weight"], row["reps"])
+        if value > people.get(row["user_id"], 0.0):
+            people[row["user_id"]] = value
+    return best
+
+
+def averages_people(conn: sqlite3.Connection, viewer_id: int) -> Dict[int, User]:
+    """Everyone else who counts in averages, by id."""
+    rows = conn.execute(f"SELECT {USER_COLUMNS} FROM users WHERE in_averages = 1 AND id <> ?", (viewer_id,)).fetchall()
+    return {row["id"]: _to_user(row) for row in rows}

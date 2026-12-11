@@ -1,4 +1,7 @@
-"""The pages of the app."""
+"""The workout pages: dashboard, logging, exercise history, sample workouts and CSV export.
+
+Every page here needs an account, and only ever shows the logged-in person's lifts.
+"""
 
 from __future__ import annotations
 
@@ -8,13 +11,12 @@ import re
 import sqlite3
 from dataclasses import dataclass
 from datetime import date
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Tuple
 
 from flask import (
     Blueprint,
     Response,
     abort,
-    current_app,
     flash,
     g,
     redirect,
@@ -25,7 +27,9 @@ from flask import (
 )
 
 from . import db
-from .analytics import ExerciseStats, SetRecord, estimated_1rm, summarize, weekly_streak, workouts_this_week
+from .accounts import require_login
+from .analytics import ExerciseStats, SetRecord, estimated_1rm, summarize
+from .context import get_db, today
 from .formatting import date_long, estimate
 from .forms import (
     EQUIPMENT,
@@ -38,10 +42,12 @@ from .forms import (
     parse_entry,
     parse_equipment,
 )
+from .lifts import Lift, load_lifts, totals_for
 from .sample_data import EQUIPMENT as SAMPLE_EQUIPMENT
 from .sample_data import sample_rows
 
 bp = Blueprint("main", __name__)
+bp.before_request(require_login)
 
 EPOCH_ORDINAL = date(1970, 1, 1).toordinal()
 RECENT_WORKOUTS = 6
@@ -58,30 +64,6 @@ EQUIPMENT_WORDS = {"barbell": "a barbell", "dumbbell": "dumbbells", "other": "ot
 CSV_FORMULA_STARTS = ("=", "+", "-", "@", "\t", "\r")
 
 
-def get_db() -> sqlite3.Connection:
-    if "db" not in g:
-        g.db = db.connect(current_app.config["DATABASE"])
-    return g.db
-
-
-@bp.teardown_app_request
-def close_db(_error: Optional[BaseException] = None) -> None:
-    conn = g.pop("db", None)
-    if conn is not None:
-        conn.close()
-
-
-def today() -> date:
-    """Today's date. Tests can pin it with the TODAY config value."""
-    return current_app.config.get("TODAY") or date.today()
-
-
-@dataclass(frozen=True)
-class Lift:
-    exercise: db.Exercise
-    stats: ExerciseStats
-
-
 @dataclass(frozen=True)
 class Hero:
     kind: str  # "record" or "heaviest"
@@ -94,34 +76,12 @@ class Hero:
 
 
 @dataclass(frozen=True)
-class Totals:
-    workouts: int
-    this_week: int
-    streak: int
-    volume: float
-    records: int
-
-
-@dataclass(frozen=True)
 class Workout:
     day: date
     exercises: Tuple[db.Exercise, ...]  # in the order they were done
     set_count: int
     volume: float
     has_record: bool
-
-
-def load_lifts(conn: sqlite3.Connection) -> List[Lift]:
-    """Every exercise with its stats, most recently trained first."""
-    exercises = {exercise.id: exercise for exercise in db.list_exercises(conn)}
-    lifts = []
-    for exercise_id, sets in db.sets_by_exercise(conn).items():
-        exercise = exercises.get(exercise_id)
-        stats = summarize(sets, exercise.equipment) if exercise else None
-        if exercise is not None and stats is not None:
-            lifts.append(Lift(exercise, stats))
-    lifts.sort(key=lambda lift: (-lift.stats.latest.day.toordinal(), lift.exercise.name.lower()))
-    return lifts
 
 
 def pick_hero(lifts: List[Lift]) -> Hero:
@@ -156,27 +116,16 @@ def recent_workouts(lifts: List[Lift], limit: int = RECENT_WORKOUTS) -> List[Wor
 
 @bp.get("/")
 def dashboard():
-    conn = get_db()
-    lifts = load_lifts(conn)
-    context = {"page": "dashboard", "show_sample_banner": db.has_sample_data(conn)}
+    lifts = load_lifts(get_db(), g.user.id)
     if not lifts:
-        return render_template("dashboard.html", lifts=[], **context)
-
-    days = [s.day for lift in lifts for s in lift.stats.sessions]
-    totals = Totals(
-        workouts=len(set(days)),
-        this_week=workouts_this_week(days, today()),
-        streak=weekly_streak(days, today()),
-        volume=sum(lift.stats.total_volume for lift in lifts),
-        records=sum(lift.stats.record_count for lift in lifts),
-    )
+        return render_template("dashboard.html", page="dashboard", lifts=[])
     return render_template(
         "dashboard.html",
+        page="dashboard",
         lifts=lifts,
-        totals=totals,
+        totals=totals_for(lifts, today()),
         hero=pick_hero(lifts),
         workouts=recent_workouts(lifts),
-        **context,
     )
 
 
@@ -202,7 +151,7 @@ def _input_values(form: Dict[str, str]) -> Dict[str, str]:
 
 def render_log(conn: sqlite3.Connection, form: Dict[str, str], errors: Dict[str, str], status: int = 200):
     form = _input_values(form)
-    lifts = load_lifts(conn)
+    lifts = load_lifts(conn, g.user.id)
     known = [
         {
             "key": name_key(lift.exercise.name),
@@ -242,7 +191,6 @@ def render_log(conn: sqlite3.Connection, form: Dict[str, str], errors: Dict[str,
         preview=preview,
         weight_hints=WEIGHT_HINTS,
         limits={"weight": MAX_WEIGHT, "reps": MAX_REPS, "sets": MAX_SETS, "name": MAX_NAME_LENGTH},
-        show_sample_banner=db.has_sample_data(conn),
     )
     return body, status
 
@@ -257,7 +205,7 @@ def log_set():
         except FormErrors as exc:
             return render_log(conn, form, exc.errors)
 
-        result = db.add_sets(conn, entry)
+        result = db.add_sets(conn, g.user.id, entry)
         if result.is_record:
             message = f"New record on {result.exercise.name}: estimated max {estimate(result.e1rm)} kg."
         else:
@@ -305,8 +253,8 @@ def chart_data(stats: ExerciseStats, just_logged: bool) -> dict:
 @bp.get("/exercises/<int:exercise_id>")
 def exercise(exercise_id: int):
     conn = get_db()
-    found = db.get_exercise(conn, exercise_id)
-    stats = summarize(db.sets_for_exercise(conn, exercise_id), found.equipment) if found else None
+    found = db.get_exercise(conn, g.user.id, exercise_id)
+    stats = summarize(db.sets_for_exercise(conn, g.user.id, exercise_id), found.equipment) if found else None
     if found is None or stats is None:
         abort(404)
 
@@ -321,14 +269,13 @@ def exercise(exercise_id: int):
         history=history,
         record_set_ids=record_set_ids,
         chart=chart_data(stats, just_logged),
-        show_sample_banner=db.has_sample_data(conn),
     )
 
 
 @bp.post("/exercises/<int:exercise_id>/equipment")
 def change_equipment(exercise_id: int):
     conn = get_db()
-    found = db.get_exercise(conn, exercise_id)
+    found = db.get_exercise(conn, g.user.id, exercise_id)
     if found is None:
         abort(404)
     problems: Dict[str, str] = {}
@@ -338,14 +285,14 @@ def change_equipment(exercise_id: int):
     elif equipment == found.equipment:
         flash(f"{found.name} is already done with {EQUIPMENT_WORDS[equipment]}.", "success")
     else:
-        db.set_equipment(conn, exercise_id, equipment)
+        db.set_equipment(conn, g.user.id, exercise_id, equipment)
         flash(f"{found.name} is now done with {EQUIPMENT_WORDS[equipment]}.", "success")
     return redirect(url_for("main.exercise", exercise_id=exercise_id), code=303)
 
 
 @bp.post("/sets/<int:set_id>/delete")
 def delete_set(set_id: int):
-    outcome = db.delete_set(get_db(), set_id)
+    outcome = db.delete_set(get_db(), g.user.id, set_id)
     if outcome is None:
         flash("That set had already been deleted.", "error")
         return redirect(url_for("main.dashboard"), code=303)
@@ -360,17 +307,17 @@ def delete_set(set_id: int):
 @bp.post("/sample")
 def add_sample():
     conn = get_db()
-    if db.has_data(conn):
-        flash("Sample workouts can only be added when the tracker is empty.", "error")
+    if db.has_data(conn, g.user.id):
+        flash("Sample workouts can only be added when you haven't logged anything yet.", "error")
     else:
-        db.bulk_insert(conn, sample_rows(today()), sample=True, equipment=SAMPLE_EQUIPMENT)
+        db.bulk_insert(conn, g.user.id, sample_rows(today()), sample=True, equipment=SAMPLE_EQUIPMENT)
         flash("Sample workouts added. Remove them any time from the banner at the top.", "success")
     return redirect(url_for("main.dashboard"), code=303)
 
 
 @bp.post("/sample/remove")
 def remove_sample():
-    removed = db.remove_sample_data(get_db())
+    removed = db.remove_sample_data(get_db(), g.user.id)
     if removed:
         flash("Sample workouts removed.", "success")
     else:
@@ -392,7 +339,7 @@ def export_csv():
     buffer = io.StringIO()
     writer = csv.writer(buffer)
     writer.writerow(["date", "exercise", "equipment", "weight_kg", "reps", "estimated_max_kg"])
-    for name, equipment, day, weight_kg, reps in db.export_rows(get_db()):
+    for name, equipment, day, weight_kg, reps in db.export_rows(get_db(), g.user.id):
         writer.writerow(
             [
                 day.isoformat(),
@@ -403,7 +350,8 @@ def export_csv():
                 f"{estimated_1rm(weight_kg, reps):.1f}",
             ]
         )
-    filename = f"gym-progress-{today().isoformat()}.csv"
+    # Usernames are letters, numbers, dots, dashes and underscores, so they're safe in a filename.
+    filename = f"gym-progress-{g.user.username}-{today().isoformat()}.csv"
     # The byte-order mark helps Excel read accented names correctly.
     return Response(
         "﻿" + buffer.getvalue(),

@@ -163,7 +163,7 @@ def test_sample_workouts_can_be_added_and_removed(browser):
     assert "Deadlift" in page and "Plateau" in page
 
     page = text(browser.post("/sample", follow_redirects=True))
-    assert "only be added when the tracker is empty" in page
+    assert "only be added when you haven&#39;t logged anything yet" in page
 
     page = text(browser.post("/sample/remove", follow_redirects=True))
     assert "Sample workouts removed." in page
@@ -188,7 +188,7 @@ def test_export_csv(browser):
     browser.log(exercise="=HYPERLINK(1)", weight="60", reps="1")
     response = browser.get("/export.csv")
     assert response.mimetype == "text/csv"
-    assert 'filename="gym-progress-2026-12-11.csv"' in response.headers["Content-Disposition"]
+    assert 'filename="gym-progress-lifter-2026-12-11.csv"' in response.headers["Content-Disposition"]
     rows = list(csv.reader(io.StringIO(response.get_data().decode("utf-8-sig"))))
     assert rows[0] == ["date", "exercise", "equipment", "weight_kg", "reps", "estimated_max_kg"]
     assert rows[1] == ["2026-12-01", "Back squat", "barbell", "102.5", "5", "119.6"]
@@ -199,14 +199,13 @@ def test_export_csv(browser):
 # --- security ---
 
 
-def test_forms_without_the_token_are_refused(app):
-    client = app.test_client()
-    response = client.post(
+def test_forms_without_the_token_are_refused(browser):
+    response = browser.client.post(
         "/log",
         data={"exercise": "Back squat", "session_date": "2026-12-01", "weight": "100", "reps": "5"},
     )
     assert response.status_code == 303
-    page = text(client.get("/"))
+    page = text(browser.get("/"))
     assert "That form had expired" in page
     assert "Start with your first set" in page
 
@@ -235,10 +234,33 @@ def test_security_headers(browser):
     assert response.headers["X-Frame-Options"] == "DENY"
 
 
-def test_no_inline_scripts_so_the_policy_holds(browser):
+# Every kind of page, for the checks that should hold on all of them.
+PAGES = (
+    "/",
+    "/log",
+    "/exercises/1",
+    "/exercises/2",
+    "/averages",
+    "/sharing",
+    "/people/friend",
+    "/account",
+    "/no-such-page",
+)
+
+
+@pytest.fixture
+def full_browser(browser, make_browser):
+    """Logged in, with sample workouts and a friend who shares with them."""
     browser.post("/sample")
-    for path in ("/", "/log", "/exercises/1", "/no-such-page"):
-        page = text(browser.get(path))
+    friend = make_browser("friend")
+    friend.log(weight="120")
+    friend.post("/sharing", {"username": "lifter"})
+    return browser
+
+
+def test_no_inline_scripts_so_the_policy_holds(full_browser, guest):
+    pages = [text(full_browser.get(path)) for path in PAGES] + [text(guest.get(path)) for path in ("/login", "/signup")]
+    for page in pages:
         for script in re.findall(r"<script([^>]*)>(.*?)</script>", page, re.S):
             attributes, body = script
             assert 'type="application/json"' in attributes or ("src=" in attributes and not body.strip())
@@ -255,15 +277,16 @@ def test_names_are_escaped(browser):
 # --- assets ---
 
 
-def test_every_static_file_a_page_uses_exists(browser):
-    browser.post("/sample")
+def test_every_static_file_a_page_uses_exists(full_browser, guest):
     collector = AssetCollector()
-    for path in ("/", "/log", "/exercises/1"):
-        collector.feed(text(browser.get(path)))
+    for path in PAGES:
+        collector.feed(text(full_browser.get(path)))
+    collector.feed(text(guest.get("/login")))
     assert any("chart.umd.min.js" in url for url in collector.urls)
+    assert any("race-chart.js" in url for url in collector.urls)
     assert any("icons.svg" in url for url in collector.urls)
     for url in collector.urls:
-        assert browser.get(url).status_code == 200, url
+        assert full_browser.get(url).status_code == 200, url
 
 
 def test_static_files_have_the_right_types_even_if_the_system_says_otherwise(app):
@@ -278,21 +301,24 @@ def test_static_files_have_the_right_types_even_if_the_system_says_otherwise(app
     assert client.get("/static/icons.svg").mimetype == "image/svg+xml"
 
 
-def test_icons_used_by_templates_are_in_the_sprite(browser):
-    browser.post("/sample")
-    sprite = text(browser.get("/static/icons.svg"))
-    pages = "".join(text(browser.get(path)) for path in ("/", "/log", "/exercises/2", "/exercises/3"))
+def test_icons_used_by_templates_are_in_the_sprite(full_browser, guest):
+    sprite = text(full_browser.get("/static/icons.svg"))
+    pages = "".join(text(full_browser.get(path)) for path in PAGES + ("/exercises/3",))
+    pages += "".join(text(guest.get(path)) for path in ("/login", "/signup"))
     used = set(re.findall(r"icons\.svg\?v=[^#\"]+#(i-[a-z0-9-]+)", pages))
     assert used
     for icon in used:
         assert f'id="{icon}"' in sprite
 
 
-def test_ids_are_unique_on_each_page(browser):
-    browser.post("/sample")
-    for path in ("/", "/log", "/exercises/1"):
+def test_ids_are_unique_on_each_page(full_browser, guest):
+    for path in PAGES:
         collector = AssetCollector()
-        collector.feed(text(browser.get(path)))
+        collector.feed(text(full_browser.get(path)))
+        assert len(collector.ids) == len(set(collector.ids)), path
+    for path in ("/login", "/signup"):
+        collector = AssetCollector()
+        collector.feed(text(guest.get(path)))
         assert len(collector.ids) == len(set(collector.ids)), path
 
 

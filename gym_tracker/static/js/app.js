@@ -766,6 +766,10 @@
     const dialog = document.querySelector("[data-confirm-dialog]");
     if (!dialog || typeof dialog.showModal !== "function") return; // forms then submit straight away
     const body = dialog.querySelector("#confirm-body");
+    const title = dialog.querySelector("[data-dialog-title]");
+    const action = dialog.querySelector("[data-dialog-action]");
+    // The dialog is worded for deleting a set unless the form says otherwise.
+    const wording = { title: title ? title.textContent : "", action: action ? action.textContent : "" };
     let pending = null;
 
     document.addEventListener("submit", (event) => {
@@ -774,6 +778,8 @@
       event.preventDefault();
       pending = form;
       body.textContent = form.dataset.confirm;
+      if (title) title.textContent = form.dataset.confirmTitle || wording.title;
+      if (action) action.textContent = form.dataset.confirmButton || wording.action;
       dialog.returnValue = "";
       dialog.showModal();
     });
@@ -788,6 +794,92 @@
     dialog.addEventListener("click", (event) => {
       if (event.target === dialog) dialog.close("cancel");
     });
+  }
+
+  /* ---------- Account menu ---------- */
+
+  // A <details> menu works without JavaScript. This closes it the way people
+  // expect: clicking elsewhere, pressing Escape, or tabbing out of it.
+  function initAccountMenu() {
+    const menu = document.querySelector("[data-account-menu]");
+    if (!menu) return;
+    const summary = menu.querySelector("summary");
+    const close = (returnFocus) => {
+      if (!menu.open) return;
+      menu.open = false;
+      if (returnFocus && summary) summary.focus();
+    };
+    document.addEventListener("click", (event) => {
+      if (!menu.contains(event.target)) close(false);
+    });
+    menu.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && menu.open) {
+        event.preventDefault();
+        close(true);
+      }
+    });
+    menu.addEventListener("focusout", (event) => {
+      if (event.relatedTarget && !menu.contains(event.relatedTarget)) close(false);
+    });
+  }
+
+  /* ---------- Passwords ---------- */
+
+  function initPasswordReveal() {
+    const buttons = Array.from(document.querySelectorAll("[data-reveal]"));
+    buttons.forEach((button) => {
+      const input = document.getElementById(button.dataset.reveal);
+      if (!input) return;
+      button.hidden = false;
+      button.addEventListener("click", () => {
+        const show = input.type === "password";
+        input.type = show ? "text" : "password";
+        button.setAttribute("aria-pressed", String(show));
+      });
+      // Hide it again before sending, so the browser never stores it as ordinary text.
+      if (input.form) {
+        input.form.addEventListener("submit", () => {
+          input.type = "password";
+          button.setAttribute("aria-pressed", "false");
+        });
+      }
+    });
+  }
+
+  const PASSWORD_PLATE = 5; // kg added to the bar for each character
+  const PASSWORD_CAP = 32; // characters; the bar stops getting heavier after this
+
+  function meterCaption(length, minimum) {
+    if (length === 0) return "The bar loads up as your password gets longer.";
+    if (length < minimum) {
+      const left = minimum - length;
+      return `${left} more ${left === 1 ? "character" : "characters"} to go.`;
+    }
+    if (length < minimum * 2) return "Long enough. Longer is even better.";
+    return "Nice and heavy.";
+  }
+
+  // On the sign-up page, every character you type loads the bar a little more.
+  function initPasswordMeter(bars) {
+    const figure = document.querySelector('[data-barbell][data-animate="password"]');
+    const bar = figure ? bars.get(figure) : null;
+    const input = document.getElementById("password");
+    if (!bar || !input) return;
+    const caption = figure.querySelector("[data-barbell-caption]");
+    const minimum = input.minLength > 0 ? input.minLength : 8;
+    let shown = BAR_WEIGHT;
+    const update = () => {
+      const length = Array.from(input.value).length; // counts emoji as one character, like the server
+      const weight = BAR_WEIGHT + PASSWORD_PLATE * Math.min(length, PASSWORD_CAP);
+      if (weight !== shown) {
+        const load = loadBar(weight);
+        bar.show(load ? load.perSide : [], { animate: true });
+        shown = weight;
+      }
+      if (caption) caption.textContent = meterCaption(length, minimum);
+    };
+    input.addEventListener("input", update);
+    if (input.value) update(); // the browser may have kept what was typed
   }
 
   /* ---------- Toasts ---------- */
@@ -938,6 +1030,9 @@
     initBarPreviews(pictures.bars);
     initDashboard(pictures);
     initLogForm(pictures);
+    initPasswordMeter(pictures.bars);
+    initPasswordReveal();
+    initAccountMenu();
     initConfirm();
     initToasts();
   }

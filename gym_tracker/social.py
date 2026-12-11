@@ -1,0 +1,148 @@
+"""Sharing your progress, comparing it with someone who shares theirs, and group averages."""
+
+from __future__ import annotations
+
+from typing import Dict, Optional
+
+from flask import Blueprint, abort, current_app, flash, g, redirect, render_template, request, url_for
+
+from . import auth, db
+from .accounts import require_login
+from .compare import compare_with_groups, group_sizes, height_band, match_lifts, race_data, weight_range
+from .context import get_db, today
+from .lifts import load_lifts, totals_for
+
+bp = Blueprint("social", __name__)
+bp.before_request(require_login)
+
+
+def _find(username: str) -> Optional[db.User]:
+    username = username.strip()
+    if not username or len(username) > auth.USERNAME_MAX:
+        return None
+    return db.find_user(get_db(), username)
+
+
+# ---------- Sharing ----------
+
+
+def render_sharing(errors: Optional[Dict[str, str]] = None, typed: str = ""):
+    conn = get_db()
+    body = render_template(
+        "sharing.html",
+        page="sharing",
+        sharing_with=db.people_i_share_with(conn, g.user.id),
+        shared_with_me=db.people_sharing_with_me(conn, g.user.id),
+        errors=errors or {},
+        typed=typed,
+    )
+    return body, 200
+
+
+@bp.get("/sharing")
+def sharing():
+    return render_sharing()
+
+
+@bp.post("/sharing")
+def share():
+    typed = request.form.get("username", "").strip()
+    other = _find(typed)
+    error = None
+    if not typed:
+        error = "Enter the username of the person to share with."
+    elif other is None:
+        error = f"There's no account called {typed[:40]}. Check the spelling."
+    elif other.id == g.user.id:
+        error = "That's you. Enter someone else's username."
+    elif other.is_demo:
+        error = f"{other.username} is a demo lifter. Nobody can log in as them, so there's no one to share with."
+    if error or other is None:
+        return render_sharing({"username": error or ""}, typed[:60])
+
+    if db.share(get_db(), g.user.id, other.id, today()):
+        flash(f"{other.username} can now see your progress and compare it with theirs.", "success")
+    else:
+        flash(f"You already share your progress with {other.username}.", "success")
+    # The "share yours back" button on someone's page returns to it.
+    if request.form.get("back") == "person" and db.shared_since(get_db(), other.id, g.user.id) is not None:
+        return redirect(url_for("social.person", username=other.username), code=303)
+    return redirect(url_for("social.sharing"), code=303)
+
+
+@bp.post("/sharing/stop")
+def stop_sharing():
+    other = _find(request.form.get("username", ""))
+    if other is not None and db.unshare(get_db(), g.user.id, other.id):
+        flash(f"Stopped sharing with {other.username}. They can no longer see your progress.", "success")
+    else:
+        flash("You weren't sharing with that person, so nothing changed.", "error")
+    return redirect(url_for("social.sharing"), code=303)
+
+
+@bp.post("/sharing/remove")
+def remove_shared():
+    other = _find(request.form.get("username", ""))
+    if other is not None and db.unshare(get_db(), other.id, g.user.id):
+        flash(f"Removed {other.username}. Their progress won't appear here unless they share it again.", "success")
+    else:
+        flash("That person wasn't sharing with you, so nothing changed.", "error")
+    return redirect(url_for("social.sharing"), code=303)
+
+
+# ---------- Comparing with one person ----------
+
+
+@bp.get("/people/<username>")
+def person(username: str):
+    conn = get_db()
+    other = _find(username)
+    since = db.shared_since(conn, other.id, g.user.id) if other is not None else None
+    if other is None or since is None:
+        abort(404)  # the same whether they don't exist or just don't share with you
+    if other.username != username:
+        return redirect(url_for("social.person", username=other.username))
+
+    mine = load_lifts(conn, g.user.id)
+    theirs = load_lifts(conn, other.id, include_sample=False)
+    matchups, only_theirs = match_lifts(mine, theirs)
+    return render_template(
+        "person.html",
+        page="person",
+        other=other,
+        since=since,
+        matchups=matchups,
+        only_theirs=only_theirs,
+        my_totals=totals_for(mine, today()) if mine else None,
+        their_totals=totals_for(theirs, today()) if theirs else None,
+        has_lifts=bool(mine),
+        they_have_lifts=bool(theirs),
+        race=race_data(matchups, other.username),
+        shares_back=db.shared_since(conn, g.user.id, other.id) is not None,
+    )
+
+
+# ---------- Averages ----------
+
+
+@bp.get("/averages")
+def averages():
+    conn = get_db()
+    me = g.user
+    people = db.averages_people(conn, me.id)
+    rows = compare_with_groups(
+        me,
+        load_lifts(conn, me.id),
+        people,
+        db.others_best_lifts(conn, me.id),
+        min_people=current_app.config["AVERAGE_MIN_PEOPLE"],
+    )
+    return render_template(
+        "averages.html",
+        page="averages",
+        rows=rows,
+        sizes=group_sizes(me, people),
+        weight_class=weight_range(me.bodyweight) if me.bodyweight is not None else None,
+        height_class=height_band(me.height) if me.height is not None else None,
+        min_people=current_app.config["AVERAGE_MIN_PEOPLE"],
+    )

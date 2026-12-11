@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import zlib
 from datetime import date
 from typing import Dict, Optional, Sequence
 
@@ -12,6 +13,9 @@ from . import __version__
 from .plates import BAR_WEIGHT, BarLoad, load_bar
 
 MINUS = "\u2212"  # a true minus sign, wider than a hyphen
+FEET = "\u2032"  # prime, as in 5′9″
+INCHES = "\u2033"  # double prime
+AVATAR_PLATES = ("25", "20", "15", "10")  # avatars are weight plates in these colours
 
 EQUIPMENT_LABELS = {"barbell": "Barbell", "dumbbell": "Dumbbells", "other": "Other"}
 DUMBBELL_MAX = 60.0  # heads stop growing past this weight
@@ -174,6 +178,38 @@ def sparkline(values: Sequence[float], width: int = 120, height: int = 32, pad: 
     }
 
 
+def height(inches: int) -> str:
+    """A height in feet and inches: 69 -> "5′9″"."""
+    return f"{inches // 12}{FEET}{inches % 12}{INCHES}"
+
+
+def height_cm(inches: int) -> str:
+    return f"{round(inches * 2.54)} cm"
+
+
+def height_range(low: int, high: int) -> str:
+    return f"{height(low)}\u2013{height(high)}"
+
+
+def weight_range(low: float, high: float) -> str:
+    return f"{weight(low)}\u2013{weight(high)} kg"
+
+
+def avatar_plate(username: str) -> str:
+    """Which plate colour someone's avatar gets. The same name always gets the same colour."""
+    return AVATAR_PLATES[zlib.crc32(username.lower().encode("utf-8")) % len(AVATAR_PLATES)]
+
+
+def avatar_letter(username: str) -> str:
+    """The letter on someone's avatar. Demo lifters skip their "demo-" prefix, so they don't all show D."""
+    name = username[5:] if username.lower().startswith("demo-") and len(username) > 5 else username
+    return name[:1].upper()
+
+
+def people(count: int) -> str:
+    return "1 person" if count == 1 else f"{count:,} people"
+
+
 def asset(filename: str) -> str:
     """URL for a static file, with the app version added so updates aren't cached."""
     return url_for("static", filename=filename, v=__version__)
@@ -198,4 +234,11 @@ def register_template_helpers(app: Flask) -> None:
     app.add_template_global(load_bar)
     app.add_template_global(sparkline)
     app.add_template_global(asset)
+    app.add_template_filter(height, "height")
+    app.add_template_filter(height_cm, "height_cm")
+    app.add_template_filter(people, "people")
+    app.add_template_global(height_range)
+    app.add_template_global(weight_range)
+    app.add_template_global(avatar_plate)
+    app.add_template_global(avatar_letter)
     app.add_template_global(__version__, "app_version")

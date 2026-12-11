@@ -1,0 +1,321 @@
+import csv
+import io
+import json
+import re
+
+import pytest
+from conftest import TODAY
+
+from gym_tracker import db
+from gym_tracker.demo_people import DEMO_PEOPLE, add_demo_people
+
+
+def text(response):
+    return response.get_data(as_text=True)
+
+
+def race(page):
+    return json.loads(re.search(r'<script type="application/json" id="race-data">(.*?)</script>', page, re.S).group(1))
+
+
+def profile(person, bodyweight="", feet="", inches="", in_averages=True):
+    form = {"bodyweight": bodyweight, "height_feet": feet, "height_inches": inches}
+    if in_averages:
+        form["in_averages"] = "1"
+    assert person.post("/account/profile", form).status_code == 303
+
+
+# --- one person's lifts stay theirs ---
+
+
+def test_nobody_can_see_or_change_someone_elses_lifts(browser, make_browser):
+    browser.log(exercise="Secret squat", weight="140", sets="2")
+    other = make_browser("other")
+    assert "Start with your first set" in text(other.get("/"))
+    assert "Secret squat" not in text(other.get("/log"))
+    assert other.get("/exercises/1").status_code == 404
+    assert other.post("/exercises/1/equipment", {"equipment": "dumbbell"}).status_code == 404
+    assert "That set had already been deleted." in text(other.post("/sets/1/delete", follow_redirects=True))
+    assert "Secret squat" not in other.get("/export.csv").get_data().decode("utf-8-sig")
+    assert other.post("/sample/remove").status_code == 303
+    page = text(browser.get("/exercises/1"))
+    assert page.count('class="sets__lift"') == 2  # untouched
+    assert 'id="settings-equipment-barbell" name="equipment" value="barbell" checked' in page
+
+
+def test_the_same_lift_name_is_separate_for_each_person(browser, make_browser):
+    browser.log(weight="100")
+    other = make_browser("other")
+    response = other.log(follow=False, weight="200")
+    assert response.headers["Location"].endswith("/exercises/2")
+    assert "Logged 1 set of Back squat." in text(other.get("/exercises/2"))
+    # Someone else's 200 kg doesn't stop 101 kg being your record.
+    assert "New record on Back squat" in text(browser.log(weight="101", session_date="2026-12-02"))
+
+
+def test_sample_workouts_are_per_person(browser, make_browser):
+    browser.post("/sample")
+    other = make_browser("other")
+    assert "Add sample workouts" in text(other.get("/"))
+    page = text(other.post("/sample", follow_redirects=True))
+    assert "Sample workouts added." in page
+    other.post("/sample/remove")
+    assert "You're looking at sample workouts" in text(browser.get("/"))
+
+
+def test_csv_export_has_only_your_sets(browser, make_browser):
+    browser.log(weight="100")
+    other = make_browser("other")
+    other.log(exercise="Curl", weight="12", reps="10")
+    rows = list(csv.reader(io.StringIO(other.get("/export.csv").get_data().decode("utf-8-sig"))))
+    assert [row[1] for row in rows[1:]] == ["Curl"]
+
+
+# --- sharing ---
+
+
+def test_sharing_with_someone(browser, make_browser):
+    friend = make_browser("friend")
+    page = text(browser.post("/sharing", {"username": "FRIEND"}, follow_redirects=True))
+    assert "friend can now see your progress and compare it with theirs." in page
+    assert '<span class="person-row__name">friend</span>' in page
+    page = text(browser.post("/sharing", {"username": "friend"}, follow_redirects=True))
+    assert "You already share your progress with friend." in page
+    page = text(friend.get("/sharing"))
+    assert 'href="/people/lifter">lifter</a>' in page
+    assert "Sharing since 11 Dec" in page
+
+
+@pytest.mark.parametrize(
+    "username, message",
+    [
+        ("", "Enter the username of the person to share with."),
+        ("nobody", "There&#39;s no account called nobody. Check the spelling."),
+        ("LIFTER", "That&#39;s you. Enter someone else&#39;s username."),
+        ("x" * 500, "There&#39;s no account called"),
+    ],
+)
+def test_sharing_problems_are_explained(browser, username, message):
+    response = browser.post("/sharing", {"username": username})
+    assert response.status_code == 200
+    assert message in text(response)
+
+
+def test_sharing_works_one_way(browser, make_browser):
+    friend = make_browser("friend")
+    friend.log(weight="120")
+    friend.post("/sharing", {"username": "lifter"})
+    assert browser.get("/people/friend").status_code == 200
+    assert friend.get("/people/lifter").status_code == 404
+    assert friend.get("/people/nobody").status_code == 404  # the same answer as for someone who doesn't share
+
+
+def test_stopping_sharing(browser, make_browser):
+    friend = make_browser("friend")
+    browser.post("/sharing", {"username": "friend"})
+    page = text(browser.post("/sharing/stop", {"username": "friend"}, follow_redirects=True))
+    assert "Stopped sharing with friend." in page
+    assert "You aren't sharing with anyone yet." in page
+    assert friend.get("/people/lifter").status_code == 404
+    page = text(browser.post("/sharing/stop", {"username": "friend"}, follow_redirects=True))
+    assert "You weren&#39;t sharing with that person" in page
+
+
+def test_removing_someone_who_shares_with_you(browser, make_browser):
+    friend = make_browser("friend")
+    friend.post("/sharing", {"username": "lifter"})
+    page = text(browser.post("/sharing/remove", {"username": "friend"}, follow_redirects=True))
+    assert "Removed friend." in page
+    assert browser.get("/people/friend").status_code == 404
+    assert "Nobody has shared their progress with you yet." in page
+    assert "wasn&#39;t sharing with you" in text(
+        browser.post("/sharing/remove", {"username": "friend"}, follow_redirects=True)
+    )
+
+
+# --- comparing with one person ---
+
+
+@pytest.fixture
+def pair(browser, make_browser):
+    """lifter and friend, where friend shares with lifter."""
+    browser.log(weight="100", session_date="2026-11-24")
+    browser.log(weight="105", session_date="2026-12-01")
+    browser.log(exercise="Curl", equipment="dumbbell", weight="14", reps="10")
+    friend = make_browser("friend")
+    friend.log(weight="120", session_date="2026-11-30")
+    friend.log(exercise="Deadlift", weight="180")
+    friend.log(exercise="Curl", equipment="barbell", weight="30", reps="10")  # not the same as dumbbell curls
+    friend.post("/sharing", {"username": "lifter"})
+    return browser, friend
+
+
+def test_the_comparison_page(pair):
+    browser, friend = pair
+    page = text(browser.get("/people/friend"))
+    assert "You and friend" in page
+    assert "friend has shared their progress with you since 11 Dec." in page
+    assert page.count('class="matchup"') == 1
+    assert "friend is 17.5 kg ahead" in page  # 140.0 against 122.5
+    assert "122.5 kg" in page and "140.0 kg" in page
+    assert "friend's other lifts" in page
+    assert "Deadlift" in page and "Barbell, last trained" in page
+    data = race(page)
+    assert data["names"] == {"mine": "You", "theirs": "friend"}
+    assert [lift["name"] for lift in data["lifts"]] == ["Back squat"]
+    assert [point["weight"] for point in data["lifts"][0]["mine"]] == [100.0, 105.0]
+    assert [point["weight"] for point in data["lifts"][0]["theirs"]] == [120.0]
+    assert 'class="duel-value__num">2<' in page  # your workouts
+    assert "race-chart.js" in page
+
+
+def test_sharing_back_from_the_comparison_page(pair):
+    browser, friend = pair
+    page = text(browser.get("/people/friend"))
+    assert "Share yours with friend" in page
+    response = browser.post("/sharing", {"username": "friend", "back": "person"})
+    assert response.headers["Location"] == "/people/friend"
+    page = text(browser.get("/people/friend"))
+    assert "Share yours with friend" not in page
+    assert "You share yours with them too." in page
+    assert friend.get("/people/lifter").status_code == 200
+
+
+def test_the_comparison_page_address_ignores_capitals(pair):
+    browser, _ = pair
+    assert browser.get("/people/FRIEND").headers["Location"] == "/people/friend"
+
+
+def test_other_peoples_sample_workouts_stay_private(browser, make_browser):
+    friend = make_browser("friend")
+    friend.post("/sample")
+    friend.post("/sharing", {"username": "lifter"})
+    page = text(browser.get("/people/friend"))
+    assert "friend hasn't logged any workouts yet." in page
+    assert "race-data" not in page
+
+
+def test_no_lifts_in_common(browser, make_browser):
+    browser.log(exercise="Curl")
+    friend = make_browser("friend")
+    friend.log(exercise="Deadlift")
+    friend.post("/sharing", {"username": "lifter"})
+    page = text(browser.get("/people/friend"))
+    assert "You don't do any of the same lifts yet." in page
+    assert "race-chart.js" not in page
+
+
+def test_names_are_escaped_on_the_comparison_page(browser, make_browser):
+    browser.log(exercise="<b>Squat</b>")
+    friend = make_browser("friend")
+    friend.log(exercise="<b>squat</b>")
+    friend.post("/sharing", {"username": "lifter"})
+    page = text(browser.get("/people/friend"))
+    assert "<b>Squat</b>" not in page
+    data = race(page)
+    assert data["lifts"][0]["name"] == "<b>Squat</b>"
+    assert "\\u003cb\\u003e" in page  # escaped inside the JSON too
+
+
+# --- averages ---
+
+
+def make_people(make_browser, lifts):
+    for name, bodyweight, feet, inches, weight, in_averages in lifts:
+        person = make_browser(name)
+        profile(person, bodyweight, feet, inches, in_averages)
+        if weight:
+            person.log(weight=str(weight), reps="1")
+
+
+def test_averages(browser, make_browser):
+    browser.log(weight="100", reps="1")
+    profile(browser, "80", "5", "8")
+    make_people(
+        make_browser,
+        [
+            ("near1", "78", "5", "7", 110, True),  # weight and height class
+            ("near2", "84", "6", "0", 130, True),  # weight class only
+            ("tall", "95", "5", "9", 150, True),  # height class only
+            ("far", "", "", "", 90, True),  # everyone only
+            ("shy", "80", "5", "8", 500, False),  # never counted
+            ("idle", "80", "5", "8", None, True),  # in the groups, but no squat
+        ],
+    )
+    page = text(browser.get("/averages"))
+    assert "75–85 kg" in page and "5′7″–5′9″" in page
+    assert "3 people besides you" in page  # near1, near2 and idle in the weight class
+    assert "5 people" in page  # everyone who counts, lifts or not
+    values = re.findall(
+        r'<dd class="avg__value"><strong>([0-9.,]+)</strong>&nbsp;kg<span class="avg__people">(\d+) people', page
+    )
+    assert values == [("120.0", "2"), ("130.0", "2"), ("120.0", "4")]  # weight class, height class, everyone
+    assert "You're 20.0 kg below" in page and "You're 30.0 kg below" in page
+
+
+def test_an_average_needs_two_other_people(browser, make_browser):
+    browser.log(weight="100", reps="1")
+    profile(browser, "80", "5", "8")
+    make_people(make_browser, [("only", "80", "5", "8", 150, True)])
+    page = text(browser.get("/averages"))
+    assert page.count("Not enough people yet") == 3
+    assert "1 person so far" in page
+    assert "150" not in re.sub(r"<script.*?</script>", "", page, flags=re.S)  # their number never appears
+
+
+def test_sample_workouts_never_count_in_averages(browser, make_browser):
+    browser.log(weight="100", reps="1")
+    for name in ("one", "two"):
+        make_browser(name).post("/sample")
+    page = text(browser.get("/averages"))
+    assert "Not enough people yet" in page and "Nobody so far" in page
+
+
+def test_averages_without_bodyweight_or_height(browser, make_browser):
+    browser.log(weight="100", reps="1")
+    make_people(make_browser, [("aaa", "80", "5", "8", 110, True), ("bbb", "80", "5", "8", 130, True)])
+    page = text(browser.get("/averages"))
+    assert "Add your bodyweight" in page and "Add your height" in page
+    assert ">Weight class<" not in page and ">Height class<" not in page
+    assert '<strong>120.0</strong>&nbsp;kg<span class="avg__people">2 people' in page
+
+
+def test_averages_empty_states(browser, make_browser):
+    assert "Log a set and it shows up here" in text(browser.get("/averages"))
+    browser.log()
+    assert "Nobody else counts in averages yet." in text(browser.get("/averages"))
+
+
+def test_the_minimum_group_size_can_be_changed(app, browser, make_browser):
+    app.config["AVERAGE_MIN_PEOPLE"] = 1
+    browser.log(weight="100", reps="1")
+    make_people(make_browser, [("only", "", "", "", 150, True)])
+    assert '<strong>150.0</strong>&nbsp;kg<span class="avg__people">1 person' in text(browser.get("/averages"))
+
+
+# --- demo lifters ---
+
+
+def test_demo_lifters(app, browser, make_browser):
+    browser.post("/sample")
+    profile(browser, "80", "5", "8")
+    conn = db.connect(app.config["DATABASE"])
+    added, shares = add_demo_people(conn, TODAY)
+    assert (added, shares) == (len(DEMO_PEOPLE), len(DEMO_PEOPLE))
+    assert add_demo_people(conn, TODAY) == (0, 0)  # running it again changes nothing
+    conn.close()
+
+    page = text(browser.get("/sharing"))
+    assert page.count('class="badge badge--demo"') == len(DEMO_PEOPLE)
+    assert "Sharing since 11 Dec" in page
+    page = text(browser.get("/averages"))
+    assert "Including 12 demo lifters" in page
+    assert "Not enough people yet" not in page
+    page = text(browser.get("/people/demo-alex"))
+    assert page.count('class="matchup"') == 6
+    assert "Demo lifter" in page and "Share yours with" not in page
+    assert "demo-alex is a demo lifter" in text(browser.post("/sharing", {"username": "demo-alex"}))
+
+    # Accounts made later see them too.
+    later = make_browser("later")
+    assert text(later.get("/sharing")).count('class="badge badge--demo"') == len(DEMO_PEOPLE)

@@ -6,16 +6,19 @@ import contextlib
 import mimetypes
 import os
 import secrets
-from datetime import date
+import sqlite3
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any, Mapping, Optional
 
-from flask import Flask, current_app, render_template
+from flask import Flask, current_app, g, render_template
 from werkzeug.exceptions import HTTPException
 
+from . import accounts, context, db, social, views
+from .auth import HASH_METHOD
+from .compare import MIN_PEOPLE
 from .csrf import init_csrf
 from .formatting import register_template_helpers
-from .views import bp
 
 # Everything the pages load comes from this app, so the policy can be strict.
 # Inline style attributes are allowed because templates use them for CSS variables.
@@ -54,10 +57,11 @@ def _register_static_types() -> None:
 def create_app(config: Optional[Mapping[str, Any]] = None, instance_path: Optional[str] = None) -> Flask:
     """Build the app.
 
-    ``config`` can set DATABASE (path to the SQLite file), SECRET_KEY and TODAY
-    (a fixed date, used by the tests). Without them, the database and a
-    generated secret key are kept in the ``instance`` folder, next to the
-    ``gym_tracker`` folder unless ``instance_path`` says otherwise.
+    ``config`` can set DATABASE (path to the SQLite file), SECRET_KEY, TODAY
+    (a fixed date, used by the tests), PASSWORD_HASH_METHOD and
+    AVERAGE_MIN_PEOPLE. Without them, the database and a generated secret key
+    are kept in the ``instance`` folder, next to the ``gym_tracker`` folder
+    unless ``instance_path`` says otherwise.
     """
     _register_static_types()
     app = Flask(__name__, instance_relative_config=True, instance_path=instance_path)
@@ -65,7 +69,10 @@ def create_app(config: Optional[Mapping[str, Any]] = None, instance_path: Option
         DATABASE=None,
         SECRET_KEY=None,
         TODAY=None,
+        PASSWORD_HASH_METHOD=HASH_METHOD,
+        AVERAGE_MIN_PEOPLE=MIN_PEOPLE,
         SESSION_COOKIE_SAMESITE="Lax",
+        PERMANENT_SESSION_LIFETIME=timedelta(days=30),
         MAX_CONTENT_LENGTH=64 * 1024,
     )
     if config:
@@ -76,13 +83,20 @@ def create_app(config: Optional[Mapping[str, Any]] = None, instance_path: Option
     if not app.config["SECRET_KEY"]:
         app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY") or _instance_secret_key(app)
 
-    init_csrf(app)
+    context.init_app(app)
+    init_csrf(app)  # before the blueprints, so a forged form is turned away first
     register_template_helpers(app)
-    app.register_blueprint(bp)
+    app.register_blueprint(accounts.bp)
+    app.register_blueprint(views.bp)
+    app.register_blueprint(social.bp)
 
     @app.context_processor
-    def inject_today():
-        return {"today": current_app.config.get("TODAY") or date.today()}
+    def inject_globals():
+        return {
+            "today": current_app.config.get("TODAY") or date.today(),
+            "current_user": g.get("user"),
+            "has_sample_workouts": _has_sample_workouts,
+        }
 
     # Also used for unexpected crashes, which Flask turns into a 500 error
     # after logging the traceback to the terminal.
@@ -99,6 +113,17 @@ def create_app(config: Optional[Mapping[str, Any]] = None, instance_path: Option
         return response
 
     return app
+
+
+def _has_sample_workouts() -> bool:
+    """Whether to show the sample banner. Asked only when a page is drawn."""
+    user = g.get("user")
+    if user is None:
+        return False
+    try:
+        return db.has_sample_data(context.get_db(), user.id)
+    except sqlite3.Error:  # an error page shouldn't fail because of the banner
+        return False
 
 
 def _instance_secret_key(app: Flask) -> str:

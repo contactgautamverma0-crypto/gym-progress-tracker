@@ -8,6 +8,34 @@
 <input type="hidden" name="{{ csrf_field_name }}" value="{{ csrf_token() }}">
 {%- endmacro %}
 
+{# A round avatar in a plate colour, with the first letter of the username. #}
+{% macro avatar(user, size="small") -%}
+<span class="avatar avatar--{{ size }} avatar--plate-{{ avatar_plate(user.username) }}" aria-hidden="true">{{ avatar_letter(user.username) }}</span>
+{%- endmacro %}
+
+{#
+  A labelled text box with its error or hint. ``plain`` turns off capitals and
+  spellcheck for usernames; ``reveal`` adds a button that shows a password.
+#}
+{% macro field(name, label, value="", error=none, hint=none, type="text", autocomplete=none, minlength=none, maxlength=none, inputmode=none, plain=false, reveal=false, required=true, cls="") -%}
+<div class="field{% if error %} has-error{% endif %} {{ cls }}">
+  <label class="field__label" for="{{ name }}">{{ label }}</label>
+  {% if reveal %}<div class="secret">{% endif %}
+  <input class="field__input{% if reveal %} secret__input{% endif %}" id="{{ name }}" name="{{ name }}" type="{{ type }}"{% if value %} value="{{ value }}"{% endif %}{% if autocomplete %} autocomplete="{{ autocomplete }}"{% endif %}{% if minlength %} minlength="{{ minlength }}"{% endif %}{% if maxlength %} maxlength="{{ maxlength }}"{% endif %}{% if inputmode %} inputmode="{{ inputmode }}"{% endif %}{% if plain %} autocapitalize="none" spellcheck="false"{% endif %}{% if required %} required{% endif %}{% if error %} aria-invalid="true" aria-describedby="{{ name }}-error"{% elif hint %} aria-describedby="{{ name }}-hint"{% endif %}>
+  {% if reveal %}
+    <button class="secret__toggle" type="button" data-reveal="{{ name }}" aria-controls="{{ name }}" aria-pressed="false" hidden>{{ icon("eye", cls="secret__show") }}{{ icon("eye-off", cls="secret__hide") }}<span class="sr-only">Show password</span></button>
+  </div>
+  {% endif %}
+  {% if error %}<p class="field__error" id="{{ name }}-error">{{ icon("circle-alert") }}<span>{{ error }}</span></p>
+  {% elif hint %}<p class="field__hint" id="{{ name }}-hint">{{ hint }}</p>{% endif %}
+</div>
+{%- endmacro %}
+
+{# A problem with a whole form, rather than one box. #}
+{% macro form_alert(message) -%}
+<div class="form-alert" role="alert">{{ icon("circle-alert") }}<p>{{ message }}</p></div>
+{%- endmacro %}
+
 {% macro status_chip(status) -%}
 {% set label, glyph = {
   "record": ("New record", "trophy"),

@@ -3,12 +3,19 @@ from datetime import date, timedelta
 import pytest
 
 from gym_tracker.analytics import SetRecord, summarize
+from gym_tracker.demo_people import DEMO_PEOPLE, demo_rows, loadable
 from gym_tracker.formatting import (
+    avatar_letter,
+    avatar_plate,
     date_long,
     date_short,
     dumbbell_caption,
     dumbbell_scale,
     estimate,
+    height,
+    height_cm,
+    height_range,
+    people,
     plain_number,
     plate_caption,
     relative_day,
@@ -17,6 +24,7 @@ from gym_tracker.formatting import (
     trend_parts,
     volume_parts,
     weight,
+    weight_range,
 )
 from gym_tracker.sample_data import EQUIPMENT as SAMPLE_EQUIPMENT
 from gym_tracker.sample_data import sample_rows, workout_days
@@ -119,3 +127,42 @@ def test_plate_caption_handles_impossible_weights():
     assert plate_caption(60) == "Each side: 20 kg."
     assert plate_caption(None) == "Enter a weight to see the plates."
     assert plate_caption(1e9) == ""
+
+
+def test_heights_and_ranges():
+    assert height(69) == "5\u20329\u2033"
+    assert height(72) == "6\u20320\u2033"
+    assert height_cm(69) == "175 cm"
+    assert height_range(67, 69) == "5\u20327\u2033\u20135\u20329\u2033"
+    assert weight_range(75.4, 85.4) == "75.4\u201385.4 kg"
+    assert people(1) == "1 person" and people(12) == "12 people" and people(1500) == "1,500 people"
+
+
+def test_avatars_are_steady_for_a_name():
+    assert avatar_plate("Sam") == avatar_plate("sam") in ("25", "20", "15", "10")
+    assert len({avatar_plate(f"user{i}") for i in range(40)}) == 4  # every plate colour gets used
+    assert avatar_letter("gautam") == "G"
+    assert avatar_letter("demo-alex") == "A"
+    assert avatar_letter("demo-") == "D"
+    assert avatar_letter("7even") == "7"
+
+
+def test_demo_lifters_lift_loadable_weights():
+    assert loadable(51.3, "barbell") == 52.5
+    assert loadable(10.0, "barbell") == 20.0  # never less than the bar
+    assert loadable(7.4, "dumbbell") == 7.0
+    assert loadable(13.4, "dumbbell") == 12.5
+    assert loadable(1.0, "other") == 2.5
+    for index, (_name, _bodyweight, _height, strength) in enumerate(DEMO_PEOPLE):
+        rows = demo_rows(index, strength, TODAY)
+        assert rows and all(day < TODAY for _, day, _, _ in rows)
+        assert all(weight > 0 and (weight * 4).is_integer() for _, _, weight, _ in rows)
+
+
+def test_demo_lifters_cover_the_common_classes():
+    from gym_tracker.compare import height_band
+
+    for bodyweight in (60.0, 70.0, 80.0, 90.0):
+        assert sum(abs(person[1] - bodyweight) <= 5 for person in DEMO_PEOPLE) >= 2, bodyweight
+    for inches in (64, 67, 70):
+        assert sum(height_band(person[2]) == height_band(inches) for person in DEMO_PEOPLE) >= 2, inches

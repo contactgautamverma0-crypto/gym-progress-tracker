@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+
+{% block title %}Sharing | {% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <h1 class="page-title">Sharing</h1>
+  <p class="page-sub">Share your progress with the people you train with, and compare your lifts with theirs. Your bodyweight and height always stay private.</p>
+</div>
+
+<div class="sharing">
+  <section class="sharing__theirs" aria-labelledby="with-me-title">
+    <h2 class="section-title" id="with-me-title">Shared with you</h2>
+    {% if shared_with_me %}
+    <ul class="people">
+      {% for item in shared_with_me %}
+      <li class="person-row" style="--i: {{ loop.index0 }}">
+        {{ m.avatar(item.user) }}
+        <div class="person-row__text">
+          <a class="person-row__name" href="{{ url_for('social.person', username=item.user.username) }}">{{ item.user.username }}</a>
+          {% if item.user.is_demo %} <span class="badge badge--demo">Demo</span>{% endif %}
+          <span class="person-row__sub">Sharing since {{ item.since|date_short(today) }}</span>
+        </div>
+        <div class="person-row__actions">
+          <a class="button button--small button--primary" href="{{ url_for('social.person', username=item.user.username) }}">{{ m.icon("arrow-left-right") }}<span>Compare</span></a>
+          <form method="post" action="{{ url_for('social.remove_shared') }}" data-confirm="You'll stop seeing {{ item.user.username }}'s progress. They can share it with you again later." data-confirm-title="Remove {{ item.user.username }}?" data-confirm-button="Remove">
+            {{ m.csrf_field() }}
+            <input type="hidden" name="username" value="{{ item.user.username }}">
+            <button class="icon-button" type="submit" aria-label="Remove {{ item.user.username }} from the people shared with you">{{ m.icon("user-x") }}</button>
+          </form>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <div class="quiet">
+      <p>Nobody has shared their progress with you yet. Ask the people you train with to share with your username, <strong>{{ current_user.username }}</strong>.</p>
+    </div>
+    {% endif %}
+  </section>
+
+  <section class="sharing__mine panel" aria-labelledby="share-title">
+    <h2 class="section-title" id="share-title">Share your progress</h2>
+    <form class="share-form" method="post" action="{{ url_for('social.share') }}" novalidate>
+      {{ m.csrf_field() }}
+      <div class="field{% if errors.username %} has-error{% endif %}">
+        <label class="field__label" for="share-username">Their username</label>
+        <div class="share-form__row">
+          <input class="field__input" id="share-username" name="username" type="text" value="{{ typed }}" maxlength="30" autocomplete="off" autocapitalize="none" spellcheck="false" required{% if errors.username %} aria-invalid="true" aria-describedby="share-username-error"{% else %} aria-describedby="share-username-hint"{% endif %}>
+          <button class="button button--primary" type="submit">{{ m.icon("user-plus") }}<span>Share</span></button>
+        </div>
+        {% if errors.username %}<p class="field__error" id="share-username-error">{{ m.icon("circle-alert") }}<span>{{ errors.username }}</span></p>
+        {% else %}<p class="field__hint" id="share-username-hint">They'll see your lifts, records and progress charts. Sharing works one way, so to see theirs, they share with you too.</p>{% endif %}
+      </div>
+    </form>
+
+    <h3 class="sharing__subtitle">You share with</h3>
+    {% if sharing_with %}
+    <ul class="people people--compact">
+      {% for item in sharing_with %}
+      <li class="person-row">
+        {{ m.avatar(item.user) }}
+        <div class="person-row__text">
+          <span class="person-row__name">{{ item.user.username }}</span>
+          <span class="person-row__sub">Since {{ item.since|date_short(today) }}</span>
+        </div>
+        <form class="person-row__actions" method="post" action="{{ url_for('social.stop_sharing') }}">
+          {{ m.csrf_field() }}
+          <input type="hidden" name="username" value="{{ item.user.username }}">
+          <button class="button button--small button--secondary" type="submit">Stop sharing<span class="sr-only"> with {{ item.user.username }}</span></button>
+        </form>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="quiet-line">You aren't sharing with anyone yet.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

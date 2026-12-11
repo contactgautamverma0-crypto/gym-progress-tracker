@@ -13,6 +13,14 @@ MAX_WEIGHT = 1000.0
 MAX_REPS = 100
 MAX_SETS = 20
 
+# Bodyweight in kg and height in feet and inches, for the averages page.
+MIN_BODYWEIGHT = 30.0
+MAX_BODYWEIGHT = 300.0
+MIN_FEET = 4
+MAX_FEET = 7
+MIN_HEIGHT = MIN_FEET * 12  # inches
+MAX_HEIGHT = MAX_FEET * 12 + 11
+
 # What an exercise is done with. It decides which picture the app draws.
 EQUIPMENT = ("barbell", "dumbbell", "other")
 
@@ -132,16 +140,76 @@ def _parse_weight(raw: object, errors: Dict[str, str]) -> Optional[float]:
     return round(value, 2)
 
 
+@dataclass(frozen=True)
+class Profile:
+    bodyweight: Optional[float]  # kg, or None if not given
+    height: Optional[int]  # total inches, or None if not given
+    in_averages: bool
+
+
+def parse_profile(form: Mapping[str, object]) -> Profile:
+    """Validate bodyweight, height and the averages choice. Empty fields clear a value."""
+    errors: Dict[str, str] = {}
+    bodyweight = _parse_bodyweight(form.get("bodyweight"), errors)
+    height = _parse_height(form.get("height_feet"), form.get("height_inches"), errors)
+    if errors:
+        raise FormErrors(errors)
+    return Profile(bodyweight, height, str(form.get("in_averages", "")) == "1")
+
+
+def _parse_bodyweight(raw: object, errors: Dict[str, str]) -> Optional[float]:
+    text = str(raw or "").strip().replace(",", ".")
+    if not text:
+        return None
+    try:
+        value = float(text)
+    except ValueError:
+        value = math.nan
+    if math.isnan(value):
+        errors["bodyweight"] = "Enter your bodyweight as a number of kg, like 78.5."
+    elif not MIN_BODYWEIGHT <= value <= MAX_BODYWEIGHT:
+        errors["bodyweight"] = f"Bodyweight must be between {MIN_BODYWEIGHT:.0f} and {MAX_BODYWEIGHT:.0f} kg."
+    else:
+        return round(value, 1)
+    return None
+
+
+def _parse_height(raw_feet: object, raw_inches: object, errors: Dict[str, str]) -> Optional[int]:
+    feet_text = str(raw_feet or "").strip()
+    inches_text = str(raw_inches or "").strip()
+    if not feet_text and not inches_text:
+        return None
+    if not feet_text:
+        errors["height_feet"] = "Enter feet as well, like 5 ft 9 in."
+        return None
+    feet = _whole_number(feet_text)
+    if feet is None or not MIN_FEET <= feet <= MAX_FEET:
+        errors["height_feet"] = f"Feet must be a whole number from {MIN_FEET} to {MAX_FEET}."
+        return None
+    inches = _whole_number(inches_text or "0")
+    if inches is None or not 0 <= inches <= 11:
+        errors["height_inches"] = "Inches must be a whole number from 0 to 11."
+        return None
+    return feet * 12 + inches
+
+
+def _whole_number(text: str) -> Optional[int]:
+    """Plain digits as a number. Absurdly long ones count as too big rather than crashing int()."""
+    if not (text.isascii() and text.isdigit()):
+        return None
+    return int(text) if len(text) <= 9 else 10**9
+
+
 def _parse_count(raw: object, field: str, low: int, high: int, errors: Dict[str, str]) -> Optional[int]:
     text = str(raw if raw is not None else "").strip()
     label = field.capitalize()
     if not text:
         errors[field] = f"Enter the number of {field}."
         return None
-    if not (text.isascii() and text.isdigit()):
+    value = _whole_number(text)
+    if value is None:
         errors[field] = f"{label} must be a whole number."
         return None
-    value = int(text)
     if not low <= value <= high:
         errors[field] = f"{label} must be between {low} and {high}."
         return None

@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+
+{% block title %}You and {{ other.username }} | {% endblock %}
+
+{% macro duel_value(label, mine, theirs) -%}
+<div class="total total--duel">
+  <dt>{{ label }}</dt>
+  <dd class="duel-value"><span class="duel-value__who">You</span><span class="duel-value__num">{{ mine }}</span></dd>
+  <dd class="duel-value duel-value--them"><span class="duel-value__who">{{ other.username }}</span><span class="duel-value__num">{{ theirs }}</span></dd>
+</div>
+{%- endmacro %}
+
+{# A number with its unit in smaller type, like the dashboard totals. #}
+{% macro amount(value, unit=none) -%}
+{{ value }}{% if unit %}<span class="duel-value__unit">{{ unit }}</span>{% endif %}
+{%- endmacro %}
+
+{% macro volume_amount(totals) -%}
+{%- if totals %}{% set parts = volume_parts(totals.volume) %}{{ amount(parts.value, parts.unit) }}{% else %}{{ amount("0", "kg") }}{% endif -%}
+{%- endmacro %}
+
+{% macro weeks_amount(count) -%}
+{{ amount(count|integer, "week" if count == 1 else "weeks") }}
+{%- endmacro %}
+
+{% block content %}
+<div class="page-head person-head">
+  <a class="back-link" href="{{ url_for('social.sharing') }}">{{ m.icon("chevron-left") }}<span>Sharing</span></a>
+  <div class="versus" aria-hidden="true">
+    {{ m.avatar(current_user, size="large") }}
+    <span class="versus__vs">vs</span>
+    {{ m.avatar(other, size="large") }}
+  </div>
+  <h1 class="page-title">You and {{ other.username }}</h1>
+  <p class="page-sub">
+    <span>{{ other.username }} has shared their progress with you since {{ since|date_short(today) }}.{% if shares_back %} You share yours with them too.{% endif %}</span>
+    {% if other.is_demo %}<span class="badge badge--demo">Demo lifter</span>{% endif %}
+  </p>
+  {% if not shares_back and not other.is_demo %}
+  <form class="person-head__share" method="post" action="{{ url_for('social.share') }}">
+    {{ m.csrf_field() }}
+    <input type="hidden" name="username" value="{{ other.username }}">
+    <input type="hidden" name="back" value="person">
+    <button class="button button--secondary button--small" type="submit">{{ m.icon("user-plus") }}<span>Share yours with {{ other.username }}</span></button>
+  </form>
+  {% endif %}
+</div>
+
+{% if not they_have_lifts %}
+<div class="quiet">
+  <p>{{ other.username }} hasn't logged any workouts yet. Sample workouts only show for the person who added them, so you'll see their lifts here once they log their own.</p>
+</div>
+{% else %}
+
+{% set mine = my_totals %}
+{% set theirs = their_totals %}
+<section class="totals totals--duel" aria-label="Training totals for you and {{ other.username }}">
+  <dl class="totals__list">
+    {{ duel_value("Workouts logged", amount((mine.workouts if mine else 0)|integer), amount(theirs.workouts|integer)) }}
+    {{ duel_value("Weekly streak", weeks_amount(mine.streak if mine else 0), weeks_amount(theirs.streak)) }}
+    {{ duel_value("Records set", amount((mine.records if mine else 0)|integer), amount(theirs.records|integer)) }}
+    {{ duel_value("Total lifted", volume_amount(mine), volume_amount(theirs)) }}
+  </dl>
+</section>
+
+<section class="matchups" aria-labelledby="matchups-title">
+  <h2 class="section-title" id="matchups-title">Lifts you both do</h2>
+  {% if matchups %}
+  <p class="section-note">Your best estimated max next to theirs. Lifts match when you've both used the same name and equipment.</p>
+  <ul class="matchup-list">
+    {% for matchup in matchups %}
+    {% set my_best = matchup.mine.stats.best_e1rm %}
+    {% set their_best = matchup.theirs.stats.best_e1rm %}
+    {% set gap = matchup.gap %}
+    <li class="matchup" style="--i: {{ loop.index0 }}">
+      <div class="matchup__head">
+        <a class="matchup__name" href="{{ url_for('main.exercise', exercise_id=matchup.mine.exercise.id) }}">{{ matchup.mine.exercise.name }}</a>
+        <p class="matchup__gap">
+          {%- if gap|abs < 0.05 %}Dead level
+          {%- elif gap > 0 %}You're {{ gap|estimate }} kg ahead
+          {%- else %}{{ other.username }} is {{ (-gap)|estimate }} kg ahead{% endif -%}
+        </p>
+      </div>
+      <div class="matchup__bars">
+        <div class="duel-bar duel-bar--me">
+          <span class="duel-bar__who">You</span>
+          <span class="duel-bar__track" aria-hidden="true"><span class="duel-bar__fill" style="--share: {{ (my_best / matchup.scale)|round(4) }}"></span></span>
+          <span class="duel-bar__value">{{ my_best|estimate }} kg</span>
+        </div>
+        <div class="duel-bar duel-bar--them">
+          <span class="duel-bar__who">{{ other.username }}</span>
+          <span class="duel-bar__track" aria-hidden="true"><span class="duel-bar__fill" style="--share: {{ (their_best / matchup.scale)|round(4) }}"></span></span>
+          <span class="duel-bar__value">{{ their_best|estimate }} kg</span>
+        </div>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="quiet">
+    <p>You don't do any of the same lifts yet. Lifts match by name and equipment, so log one of {{ other.username }}'s lifts below under the same name to compare it.</p>
+  </div>
+  {% endif %}
+</section>
+
+{% if matchups %}
+<section class="panel chart-panel race" aria-labelledby="race-title">
+  <div class="chart-panel__head">
+    <h2 class="section-title" id="race-title">Progress side by side</h2>
+    <div class="select-field">
+      <label class="select-field__label" for="race-lift">Lift</label>
+      <select class="select-field__input" id="race-lift" data-race-select>
+        {% for matchup in matchups %}<option value="{{ loop.index0 }}">{{ matchup.mine.exercise.name }}</option>{% endfor %}
+      </select>
+    </div>
+  </div>
+  <div class="chart-box">
+    <canvas id="race-chart" role="img" aria-label="Chart of your best estimated max and {{ other.username }}'s at each workout. The best of each is listed above."></canvas>
+  </div>
+  <div class="chart-panel__foot">
+    <p class="chart-caption">Your best estimated max and theirs at each workout, on one timeline.</p>
+    <ul class="race-key" aria-hidden="true">
+      <li class="race-key__item"><svg class="race-key__mark race-key__mark--me" viewBox="0 0 28 12" focusable="false"><path d="M1 6h26"></path><circle cx="14" cy="6" r="4"></circle></svg>You</li>
+      <li class="race-key__item"><svg class="race-key__mark race-key__mark--them" viewBox="0 0 28 12" focusable="false"><path d="M1 6h26"></path><rect x="10" y="2" width="8" height="8" rx="1"></rect></svg>{{ other.username }}</li>
+    </ul>
+  </div>
+  <script type="application/json" id="race-data">{{ race|tojson }}</script>
+</section>
+{% endif %}
+
+{% if only_theirs %}
+<section class="their-lifts" aria-labelledby="theirs-title">
+  <h2 class="section-title" id="theirs-title">{{ other.username }}'s other lifts</h2>
+  <ul class="simple-rows">
+    {% for lift in only_theirs %}
+    <li class="simple-row">
+      <div class="simple-row__name">
+        <span class="simple-row__title">{{ lift.exercise.name }}</span>
+        <span class="simple-row__sub">{{ equipment_labels[lift.exercise.equipment] }}, last trained {{ relative_day(lift.stats.latest.day, today) }}</span>
+      </div>
+      <p class="simple-row__value"><span class="num">{{ lift.stats.best_e1rm|estimate }}</span>&nbsp;<span class="unit">kg</span> <span class="simple-row__label">best estimated max</span></p>
+      <div class="simple-row__status">{{ m.status_chip(lift.stats.status) }}</div>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if matchups %}
+<script src="{{ asset('vendor/chart.umd.min.js') }}" defer></script>
+<script src="{{ asset('js/race-chart.js') }}" defer></script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+
+{% block title %}Averages | {% endblock %}
+
+{#
+  One group's average next to your best. The bar is the group's average and
+  the line is you, on the same scale for the whole lift.
+#}
+{% macro group_line(label, group, row) -%}
+{% set top = row.scale * 1.12 %}
+<div class="avg__group{% if group.value is none %} is-empty{% endif %}">
+  <dt class="avg__label">{{ label }}</dt>
+  <dd class="avg__track" aria-hidden="true">
+    {% if group.value is not none %}<span class="avg__bar" style="--share: {{ (group.value / top)|round(4) }}"></span>{% endif %}
+    <span class="avg__you" style="--at: {{ (row.mine / top)|round(4) }}"></span>
+  </dd>
+  {% if group.value is none %}
+  <dd class="avg__value avg__value--none">Not enough people yet<span class="avg__people">{{ (group.people|people) ~ " so far" if group.people else "Nobody so far" }}</span></dd>
+  {% else %}
+  {% set diff = row.mine - group.value %}
+  <dd class="avg__value"><strong>{{ group.value|estimate }}</strong>&nbsp;kg<span class="avg__people">{{ group.people|people }}</span></dd>
+  <dd class="avg__diff">
+    {%- if diff|abs < 0.05 %}Level with you
+    {%- elif diff > 0 %}You're {{ diff|estimate }} kg above
+    {%- else %}You're {{ (-diff)|estimate }} kg below{% endif -%}
+  </dd>
+  {% endif %}
+</div>
+{%- endmacro %}
+
+{% block content %}
+<div class="page-head">
+  <h1 class="page-title">Averages</h1>
+  <p class="page-sub">How your best estimated max for each lift compares with other people who log the same lift. You're never counted in an average, and each one needs at least {{ min_people }} people, so nobody's numbers can be picked out.</p>
+</div>
+
+<section class="groups" aria-label="Your groups">
+  <dl class="groups__list">
+    <div class="group">
+      <dt class="group__label">{{ m.icon("scale") }}<span>Your weight class</span></dt>
+      {% if weight_class %}
+      <dd class="group__value">{{ weight_range(weight_class[0], weight_class[1]) }}</dd>
+      <dd class="group__note">{{ sizes.weight_class|people if sizes.weight_class else "Nobody" }} besides you</dd>
+      {% else %}
+      <dd class="group__value group__value--missing"><a href="{{ url_for('accounts.account') }}#profile">Add your bodyweight</a></dd>
+      <dd class="group__note">Everyone within 5 kg of you</dd>
+      {% endif %}
+    </div>
+    <div class="group">
+      <dt class="group__label">{{ m.icon("ruler") }}<span>Your height class</span></dt>
+      {% if height_class %}
+      <dd class="group__value">{{ height_range(height_class[0], height_class[1]) }}</dd>
+      <dd class="group__note">{{ sizes.height_class|people if sizes.height_class else "Nobody" }} besides you</dd>
+      {% else %}
+      <dd class="group__value group__value--missing"><a href="{{ url_for('accounts.account') }}#profile">Add your height</a></dd>
+      <dd class="group__note">3-inch bands, like 5′7″–5′9″</dd>
+      {% endif %}
+    </div>
+    <div class="group">
+      <dt class="group__label">{{ m.icon("users") }}<span>Everyone</span></dt>
+      <dd class="group__value">{{ sizes.everyone|people if sizes.everyone else "Nobody yet" }}</dd>
+      <dd class="group__note">{% if sizes.demo %}Including {{ sizes.demo }} demo {{ "lifter" if sizes.demo == 1 else "lifters" }}{% else %}Besides you{% endif %}</dd>
+    </div>
+  </dl>
+</section>
+
+{% if not rows %}
+<div class="quiet">
+  <p>Log a set and it shows up here next to the averages of other people who do the same lift.</p>
+  <a class="button button--primary" href="{{ url_for('main.log_set') }}">{{ m.icon("plus") }}<span>Log a set</span></a>
+</div>
+{% elif not sizes.everyone %}
+<div class="quiet">
+  <p>Nobody else counts in averages yet. Once at least {{ min_people }} other people log the same lifts as you, their averages show up here, next to your best.</p>
+</div>
+{% else %}
+<div class="avg-key" aria-hidden="true">
+  <span class="avg-key__item"><span class="avg-key__bar"></span>Average best estimated max</span>
+  <span class="avg-key__item"><span class="avg-key__you"></span>You</span>
+</div>
+<ul class="avg-list">
+  {% for row in rows %}
+  <li class="avg" style="--i: {{ loop.index0 }}">
+    <div class="avg__head">
+      <h2 class="avg__lift"><a href="{{ url_for('main.exercise', exercise_id=row.exercise.id) }}">{{ row.exercise.name }}</a></h2>
+      <p class="avg__mine">You <strong>{{ row.mine|estimate }}</strong>&nbsp;kg</p>
+    </div>
+    <dl class="avg__groups">
+      {% if row.weight_class %}{{ group_line("Weight class", row.weight_class, row) }}{% endif %}
+      {% if row.height_class %}{{ group_line("Height class", row.height_class, row) }}{% endif %}
+      {{ group_line("Everyone", row.everyone, row) }}
+    </dl>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% endblock %}

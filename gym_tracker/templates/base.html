@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#15181b">
-  <meta name="description" content="Log your sets and see your strength progress over time.">
+  <meta name="description" content="Log your sets, see your strength progress over time and compare it with the people you train with.">
   <title>{% block title %}{% endblock %}Gym Progress Tracker</title>
   <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
   <link rel="preload" href="{{ url_for('static', filename='fonts/archivo-latin-wdth-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
@@ -29,18 +29,43 @@
         </svg>
         <span class="brand__name">Gym Progress</span>
       </a>
+      {% if current_user %}
+      {% set nav = [("dashboard", "main.dashboard", "Dashboard"), ("averages", "social.averages", "Averages"), ("sharing", "social.sharing", "Sharing")] %}
       <nav class="topnav" aria-label="Main">
-        <a class="topnav__link topnav__link--home{% if page == 'dashboard' %} is-current{% endif %}" href="{{ url_for('main.dashboard') }}"{% if page == 'dashboard' %} aria-current="page"{% endif %}>Dashboard</a>
-        <a class="topnav__link" href="{{ url_for('main.export_csv') }}">{{ m.icon("download") }}<span class="topnav__text">Export CSV</span></a>
+        {% for key, endpoint, label in nav %}
+        <a class="topnav__link topnav__link--wide{% if page == key %} is-current{% endif %}" href="{{ url_for(endpoint) }}"{% if page == key %} aria-current="page"{% endif %}>{{ label }}</a>
+        {% endfor %}
         <a class="button button--primary topnav__log" href="{{ url_for('main.log_set') }}"{% if page == 'log' %} aria-current="page"{% endif %}>{{ m.icon("plus") }}<span>Log a set</span></a>
+        <details class="account-menu" data-account-menu>
+          <summary class="account-menu__button">
+            {{ m.avatar(current_user) }}<span class="sr-only">Account menu for </span><span class="account-menu__name">{{ current_user.username }}</span>{{ m.icon("chevron-down", cls="account-menu__chevron") }}
+          </summary>
+          <div class="account-menu__panel">
+            <p class="account-menu__who">Logged in as <strong>{{ current_user.username }}</strong></p>
+            <ul class="account-menu__list">
+              {% for key, endpoint, label in nav %}
+              <li class="account-menu__narrow"><a class="account-menu__item" href="{{ url_for(endpoint) }}"{% if page == key %} aria-current="page"{% endif %}>{{ m.icon({"dashboard": "chart-line", "averages": "chart-no-axes-column", "sharing": "users"}[key]) }}<span>{{ label }}</span></a></li>
+              {% endfor %}
+              <li><a class="account-menu__item" href="{{ url_for('accounts.account') }}"{% if page == 'account' %} aria-current="page"{% endif %}>{{ m.icon("settings") }}<span>Account</span></a></li>
+              <li><a class="account-menu__item" href="{{ url_for('main.export_csv') }}">{{ m.icon("download") }}<span>Export CSV</span></a></li>
+              <li>
+                <form method="post" action="{{ url_for('accounts.logout') }}">
+                  {{ m.csrf_field() }}
+                  <button class="account-menu__item" type="submit">{{ m.icon("log-out") }}<span>Log out</span></button>
+                </form>
+              </li>
+            </ul>
+          </div>
+        </details>
       </nav>
+      {% endif %}
     </div>
   </header>
 
-  {% if show_sample_banner %}
+  {% if current_user and has_sample_workouts() %}
   <section class="sample-banner" aria-label="Sample workouts">
     <div class="sample-banner__inner">
-      <p class="sample-banner__text">You're looking at sample workouts.</p>
+      <p class="sample-banner__text">You're looking at sample workouts. Only you can see them.</p>
       <form method="post" action="{{ url_for('main.remove_sample') }}">
         {{ m.csrf_field() }}
         <button class="button button--small button--secondary" type="submit">Remove sample workouts</button>
@@ -55,7 +80,11 @@
 
   <footer class="footer">
     <div class="footer__inner">
-      <p>Your workouts are saved on this computer, in a local database file. <a href="{{ url_for('main.export_csv') }}">Export them as a CSV file</a>.</p>
+      {% if current_user %}
+      <p>Your workouts are saved on the computer running this app. <a href="{{ url_for('main.export_csv') }}">Export yours as a CSV file</a>.</p>
+      {% else %}
+      <p>Your workouts are saved on the computer running this app.</p>
+      {% endif %}
       <p class="footer__version">Version {{ app_version }}</p>
     </div>
   </footer>
@@ -75,11 +104,11 @@
 
   <dialog class="confirm" data-confirm-dialog aria-labelledby="confirm-title" aria-describedby="confirm-body">
     <form class="confirm__panel" method="dialog">
-      <h2 class="confirm__title" id="confirm-title">Delete this set?</h2>
+      <h2 class="confirm__title" id="confirm-title" data-dialog-title>Delete this set?</h2>
       <p class="confirm__body" id="confirm-body"></p>
       <div class="confirm__actions">
         <button class="button button--secondary" type="submit" value="cancel" autofocus>Cancel</button>
-        <button class="button button--danger" type="submit" value="confirm">{{ m.icon("trash-2") }}<span>Delete set</span></button>
+        <button class="button button--danger" type="submit" value="confirm">{{ m.icon("trash-2") }}<span data-dialog-action>Delete set</span></button>
       </div>
     </form>
   </dialog>
