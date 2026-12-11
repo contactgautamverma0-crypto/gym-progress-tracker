@@ -86,3 +86,15 @@ def test_every_problem_is_reported_at_once():
 
 def test_weights_are_rounded_to_two_decimals():
     assert entry(weight="61.256").weight == 61.26
+
+
+def test_equipment_is_optional_and_checked():
+    assert entry().equipment is None
+    assert entry(equipment="dumbbell").equipment == "dumbbell"
+    assert errors(equipment="trampoline") == {"equipment": "Choose barbell, dumbbells or other."}
+
+
+def test_equipment_counts_as_chosen_only_when_you_touched_it():
+    assert entry(equipment="other").equipment_chosen is False
+    assert entry(equipment="other", equipment_touched="1").equipment_chosen is True
+    assert entry(equipment_touched="1").equipment_chosen is False  # nothing chosen to apply

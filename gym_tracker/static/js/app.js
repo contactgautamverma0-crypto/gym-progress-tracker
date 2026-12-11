@@ -103,6 +103,24 @@
     return `${text}.`;
   }
 
+  /* ---------- Dumbbell sizes (mirrors gym_tracker/formatting.py) ---------- */
+
+  const DUMBBELL_MAX = 60; // heads stop growing past this weight
+  const DUMBBELL_NEUTRAL = 10; // size shown before a weight is entered
+  const round4 = (value) => Math.round(value * 10000) / 10000;
+  const isWeight = (value) => Number.isFinite(value) && value > 0;
+
+  function dumbbellScale(weight) {
+    const clamped = Math.min(Math.max(isWeight(weight) ? weight : DUMBBELL_NEUTRAL, 1), DUMBBELL_MAX);
+    const share = clamped / DUMBBELL_MAX;
+    return { x: round4((22 + 68 * share) / 90), y: round4((80 + 100 * Math.sqrt(share)) / 180) };
+  }
+
+  // Must match dumbbell_caption() in gym_tracker/formatting.py.
+  function dumbbellCaption(weight) {
+    return isWeight(weight) ? `A pair of ${formatWeight(weight)} kg dumbbells.` : "Enter a weight to see the dumbbells.";
+  }
+
   /* ---------- The barbell picture ---------- */
 
   const SVG_NS = "http://www.w3.org/2000/svg";
@@ -302,8 +320,73 @@
     }
   }
 
-  function initBarbells() {
+  /* ---------- The dumbbell picture ---------- */
+
+  const BELL_STAGGER = 160; // ms between the two dumbbells landing
+  const BELL_DROP = 420; // ms, about when a dumbbell lands (see .dumbbell in app.css)
+
+  class Dumbbells {
+    constructor(figure) {
+      this.figure = figure;
+      this.svg = figure.querySelector("[data-dumbbells-svg]");
+      this.caption = figure.querySelector("[data-dumbbells-caption]");
+      this.heads = Array.from(figure.querySelectorAll(".dumbbell__head"));
+      this.bells = Array.from(figure.querySelectorAll(".dumbbell"));
+    }
+
+    // Resize the heads for a weight. The CSS transition animates the change.
+    show(weight, { animate = true } = {}) {
+      const motion = animate && !reducedMotion();
+      const scale = dumbbellScale(weight);
+      for (const head of this.heads) {
+        if (!motion) head.style.transition = "none";
+        head.style.transform = `scale(${scale.x}, ${scale.y})`;
+        if (!motion) {
+          void head.getBoundingClientRect();
+          head.style.transition = "";
+        }
+      }
+      this.figure.classList.toggle("is-empty", !isWeight(weight));
+      if (motion) window.setTimeout(() => replay(this.figure, "is-clanking"), 280);
+    }
+
+    // Drop the pair onto the floor, one after the other. Returns when they've landed.
+    dropIn() {
+      if (reducedMotion()) {
+        this.figure.classList.add("is-ready");
+        return 0;
+      }
+      this.bells.forEach((bell, index) => {
+        bell.style.transitionDelay = `${index * BELL_STAGGER}ms`;
+      });
+      this.figure.classList.add("is-ready");
+      const settle = (this.bells.length - 1) * BELL_STAGGER + BELL_DROP;
+      window.setTimeout(() => replay(this.figure, "is-clanking"), settle);
+      return settle;
+    }
+
+    describe(weight) {
+      if (this.caption) this.caption.textContent = dumbbellCaption(weight);
+      if (this.svg) {
+        const label = isWeight(weight) ? `A pair of ${formatWeight(weight)} kg dumbbells` : "A pair of dumbbells";
+        this.svg.setAttribute("aria-label", label);
+      }
+    }
+  }
+
+  function initPictures() {
     const bars = new Map();
+    const bells = new Map();
+    document.querySelectorAll("[data-dumbbells]").forEach((figure) => {
+      const pair = new Dumbbells(figure);
+      bells.set(figure, pair);
+      const mode = figure.dataset.animate;
+      if (mode === "load") {
+        if (reducedMotion()) pair.dropIn();
+        else whenVisible(figure, () => pair.dropIn());
+      }
+      // "hero" dumbbells are dropped in by the dashboard sequence.
+    });
     document.querySelectorAll("[data-barbell]").forEach((figure) => {
       const bar = new Barbell(figure);
       bars.set(figure, bar);
@@ -317,7 +400,7 @@
         bar.show(sizes, { animate: false });
       }
     });
-    return bars;
+    return { bars, bells };
   }
 
   // Hovering "Add sample workouts" loads the empty bar with the sample's best lift.
@@ -362,15 +445,40 @@
     window.requestAnimationFrame(step);
   }
 
-  function initDashboard(bars) {
+  // Count a weight up from zero, ending on the exact text the page started with.
+  function countWeight(element, duration) {
+    const target = parseNumber(element.dataset.countupWeight);
+    if (!isWeight(target)) return;
+    const finalText = element.textContent;
+    reserveWidth(element);
+    element.textContent = "0";
+    let start = null;
+    const step = (now) => {
+      if (start === null) start = now;
+      const progress = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      element.textContent = progress >= 1 ? finalText : formatWeight(Math.round(target * eased));
+      if (progress < 1) window.requestAnimationFrame(step);
+    };
+    window.requestAnimationFrame(step);
+  }
+
+  function initDashboard(pictures) {
     const heroFigure = document.querySelector('[data-barbell][data-animate="hero"]');
+    const heroBells = document.querySelector('[data-dumbbells][data-animate="hero"]');
     const heroNumber = document.querySelector("[data-hero-number]");
     const counters = Array.from(document.querySelectorAll("[data-countup]"));
-    if (!heroFigure && counters.length === 0) return;
+    if (!heroNumber && counters.length === 0) return;
 
     whenFontsReady().then(() => {
+      if (heroBells) {
+        const settle = pictures.bells.get(heroBells).dropIn();
+        if (heroNumber && !reducedMotion()) countWeight(heroNumber, settle + 300);
+      } else if (!heroFigure && heroNumber && !reducedMotion()) {
+        countWeight(heroNumber, 900); // a lift with no picture still gets its number counted up
+      }
       if (heroFigure) {
-        const bar = bars.get(heroFigure);
+        const bar = pictures.bars.get(heroFigure);
         const load = loadBar(parseNumber(heroFigure.dataset.weight));
         const sizes = load ? load.perSide : [];
         if (heroNumber && sizes.length && !reducedMotion()) {
@@ -398,14 +506,15 @@
 
   /* ---------- Log form ---------- */
 
-  function stepWeight(current, up, min, max) {
+  // Steps of 2.5 kg above `small` (on a 2.5 kg grid) and 1 kg below it. An empty box starts at `small`.
+  function stepWeight(current, up, min, max, small = BAR_WEIGHT) {
     let next;
     if (!Number.isFinite(current)) {
-      next = up ? BAR_WEIGHT : NaN;
+      next = up ? small : NaN;
     } else if (up) {
-      next = current >= BAR_WEIGHT ? Math.floor(current / 2.5 + 1e-9) * 2.5 + 2.5 : Math.floor(current + 1e-9) + 1;
+      next = current >= small ? Math.floor(current / 2.5 + 1e-9) * 2.5 + 2.5 : Math.floor(current + 1e-9) + 1;
     } else {
-      next = current > BAR_WEIGHT ? Math.ceil(current / 2.5 - 1e-9) * 2.5 - 2.5 : Math.ceil(current - 1e-9) - 1;
+      next = current > small ? Math.ceil(current / 2.5 - 1e-9) * 2.5 - 2.5 : Math.ceil(current - 1e-9) - 1;
     }
     next = Math.round(next * 100) / 100;
     return Number.isFinite(next) && next >= min && next <= max ? next : null;
@@ -416,7 +525,21 @@
     return Number.isFinite(next) && next >= min && next <= max ? next : null;
   }
 
-  function initLogForm(bars) {
+  // A first guess at the equipment from a new exercise's name. You can always change it.
+  const EQUIPMENT_GUESSES = [
+    ["other", /\b(machine|cable|pulldown|pull-down|leg press|smith|kettlebell|push-?ups?|pull-?ups?|chin-?ups?|dips?|bodyweight|band)\b/i],
+    ["dumbbell", /\b(dumbbells?|db|goblet)\b/i],
+    ["barbell", /\b(barbell|bb)\b/i],
+  ];
+
+  function guessEquipment(name) {
+    for (const [equipment, pattern] of EQUIPMENT_GUESSES) {
+      if (pattern.test(name)) return equipment;
+    }
+    return null;
+  }
+
+  function initLogForm(pictures) {
     const form = document.querySelector("[data-log-form]");
     if (!form) return;
 
@@ -430,8 +553,16 @@
 
     const known = readJson("known-exercises", []);
     const byKey = new Map(known.map((item) => [item.key, item]));
-    const figure = form.querySelector("[data-barbell]");
-    const bar = figure ? bars.get(figure) : null;
+    const barFigure = form.querySelector("[data-barbell]");
+    const bar = barFigure ? pictures.bars.get(barFigure) : null;
+    const bellsFigure = form.querySelector("[data-dumbbells]");
+    const pair = bellsFigure ? pictures.bells.get(bellsFigure) : null;
+    const panels = Array.from(form.querySelectorAll("[data-picture]"));
+    const radios = Array.from(form.querySelectorAll('input[name="equipment"]'));
+    const touched = form.querySelector("[data-equipment-touched]");
+    const weightLabel = form.querySelector('label[for="weight"] [data-label-text]');
+    const weightHint = form.querySelector("#weight-hint[data-hint]");
+    const hints = readJson("weight-hints", {});
     const estimateLine = form.querySelector("[data-estimate]");
     const recordPreview = form.querySelector("[data-record-preview]");
     const submitLabel = form.querySelector("[data-submit-label]");
@@ -453,19 +584,50 @@
       const value = Number(fields.reps.value);
       return Number.isInteger(value) && value >= 1 && value <= limit(fields.reps, 100) ? value : NaN;
     };
+    const equipment = () => {
+      const checked = radios.find((radio) => radio.checked);
+      return checked ? checked.value : "barbell";
+    };
 
+    function setEquipment(value) {
+      const radio = radios.find((item) => item.value === value);
+      if (radio) radio.checked = true;
+    }
+
+    // Show the picture for the chosen equipment and word the weight box to match.
+    function applyEquipment() {
+      const kind = equipment();
+      panels.forEach((panel) => {
+        panel.hidden = panel.dataset.picture !== kind;
+      });
+      if (weightLabel) weightLabel.textContent = kind === "dumbbell" ? "Weight per dumbbell" : "Weight";
+      if (weightHint && hints[kind]) weightHint.textContent = hints[kind];
+    }
+
+    // Both pictures follow the weight, so switching equipment shows the right one at once.
     let shownPlates = null;
-    function updateBar(animate) {
-      if (!bar) return;
+    let shownBells = null;
+    function updatePictures(animate) {
+      const kind = equipment();
       const weight = readWeight();
-      const load = Number.isFinite(weight) ? loadBar(weight) : null;
-      const sizes = load ? load.perSide : [];
-      const key = sizes.join(",");
-      if (key !== shownPlates) {
-        bar.show(sizes, { animate });
-        shownPlates = key;
+      if (bar) {
+        const load = Number.isFinite(weight) ? loadBar(weight) : null;
+        const sizes = load ? load.perSide : [];
+        const key = sizes.join(",");
+        if (key !== shownPlates) {
+          bar.show(sizes, { animate: animate && kind === "barbell" });
+          shownPlates = key;
+        }
+        bar.describe(load);
       }
-      bar.describe(load);
+      if (pair) {
+        const key = Number.isFinite(weight) ? String(weight) : "empty";
+        if (key !== shownBells) {
+          pair.show(weight, { animate: animate && kind === "dumbbell" && shownBells !== null });
+          shownBells = key;
+        }
+        pair.describe(weight);
+      }
     }
 
     function updateEstimate() {
@@ -499,10 +661,37 @@
     }
 
     function refresh(animate) {
-      updateBar(animate);
+      updatePictures(animate);
       updateEstimate();
       updateSubmit();
     }
+
+    // A known exercise shows the equipment it uses. A new one gets a guess from its
+    // name, unless you've already picked the equipment yourself.
+    let lastKey = keyOf(fields.exercise.value);
+    function nameChanged() {
+      const key = keyOf(fields.exercise.value);
+      if (key === lastKey) return;
+      lastKey = key;
+      const match = byKey.get(key);
+      if (match) {
+        setEquipment(match.equipment);
+        if (touched) touched.value = "0";
+      } else if (!touched || touched.value !== "1") {
+        const guess = guessEquipment(fields.exercise.value);
+        if (guess) setEquipment(guess);
+      }
+      applyEquipment();
+      updatePictures(true);
+    }
+
+    radios.forEach((radio) => {
+      radio.addEventListener("change", () => {
+        if (touched) touched.value = "1";
+        applyEquipment();
+        updatePictures(true);
+      });
+    });
 
     form.querySelectorAll("[data-stepper]").forEach((stepper) => {
       const input = stepper.querySelector("input");
@@ -512,7 +701,9 @@
           const current = parseNumber(input.value);
           const min = Number(input.min) || 0;
           const max = limit(input, Infinity);
-          const next = input === fields.weight ? stepWeight(current, up, min, max) : stepCount(current, up, min, max);
+          const small = equipment() === "dumbbell" ? 10 : BAR_WEIGHT;
+          const next =
+            input === fields.weight ? stepWeight(current, up, min, max, small) : stepCount(current, up, min, max);
           if (next === null) {
             replay(stepper, "is-blocked");
             return;
@@ -528,15 +719,17 @@
     fields.weight.addEventListener("input", () => {
       updateEstimate();
       window.clearTimeout(typingTimer);
-      typingTimer = window.setTimeout(() => updateBar(true), 180);
+      typingTimer = window.setTimeout(() => updatePictures(true), 180);
     });
     fields.reps.addEventListener("input", updateEstimate);
     fields.sets.addEventListener("input", updateSubmit);
     fields.exercise.addEventListener("input", () => {
       markPick();
+      nameChanged();
       updateEstimate();
     });
     fields.exercise.addEventListener("change", () => {
+      nameChanged();
       // Picking a known exercise fills in what you lifted last time, if the boxes are empty.
       const match = byKey.get(keyOf(fields.exercise.value));
       if (match && fields.weight.value === "" && fields.reps.value === "") {
@@ -555,12 +748,14 @@
         fields.weight.value = pick.dataset.weight;
         fields.reps.value = pick.dataset.reps;
         markPick();
+        nameChanged();
         replay(fields.weight, "is-bumped");
         replay(fields.reps, "is-bumped");
         refresh(true);
       });
     });
 
+    applyEquipment();
     markPick();
     refresh(false);
   }
@@ -739,10 +934,10 @@
   /* ---------- Start ---------- */
 
   function init() {
-    const bars = initBarbells();
-    initBarPreviews(bars);
-    initDashboard(bars);
-    initLogForm(bars);
+    const pictures = initPictures();
+    initBarPreviews(pictures.bars);
+    initDashboard(pictures);
+    initLogForm(pictures);
     initConfirm();
     initToasts();
   }
@@ -754,5 +949,13 @@
   }
 
   // Handy for trying the maths in the browser console.
-  window.GymTracker = Object.freeze({ loadBar, barCaption, estimatedMax, celebrate });
+  window.GymTracker = Object.freeze({
+    loadBar,
+    barCaption,
+    dumbbellScale,
+    dumbbellCaption,
+    guessEquipment,
+    estimatedMax,
+    celebrate,
+  });
 })();

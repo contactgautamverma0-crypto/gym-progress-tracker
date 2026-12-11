@@ -6,8 +6,11 @@ from gym_tracker.analytics import SetRecord, summarize
 from gym_tracker.formatting import (
     date_long,
     date_short,
+    dumbbell_caption,
+    dumbbell_scale,
     estimate,
     plain_number,
+    plate_caption,
     relative_day,
     sparkline,
     trend,
@@ -15,6 +18,7 @@ from gym_tracker.formatting import (
     volume_parts,
     weight,
 )
+from gym_tracker.sample_data import EQUIPMENT as SAMPLE_EQUIPMENT
 from gym_tracker.sample_data import sample_rows, workout_days
 
 TODAY = date(2026, 12, 11)
@@ -85,10 +89,33 @@ def test_sample_workouts_tell_the_intended_story():
     for index, (name, day, kg, reps) in enumerate(sample_rows(TODAY)):
         assert day < TODAY and kg > 0 and reps > 0
         by_name.setdefault(name, []).append(SetRecord(index + 1, day, kg, reps))
-    statuses = {name: summarize(sets).status for name, sets in by_name.items()}
+    statuses = {name: summarize(sets, SAMPLE_EQUIPMENT.get(name, "barbell")).status for name, sets in by_name.items()}
     assert statuses == {
         "Back squat": "record",
         "Bench press": "plateau",
+        "Lat pulldown": "building",
         "Deadlift": "record",
         "Overhead press": "building",
+        "Dumbbell row": "record",
     }
+    assert set(SAMPLE_EQUIPMENT) <= set(by_name)
+
+
+def test_dumbbell_caption():
+    assert dumbbell_caption(22.5) == "A pair of 22.5 kg dumbbells."
+    assert dumbbell_caption(None) == "Enter a weight to see the dumbbells."
+    assert dumbbell_caption(float("nan")) == "Enter a weight to see the dumbbells."
+
+
+def test_dumbbell_heads_grow_with_the_weight_and_stop_at_sixty():
+    sizes = [dumbbell_scale(w) for w in (2, 10, 22.5, 40, 60)]
+    assert [s["y"] for s in sizes] == sorted(s["y"] for s in sizes)
+    assert dumbbell_scale(60) == {"x": 1.0, "y": 1.0}
+    assert dumbbell_scale(90) == dumbbell_scale(60)
+    assert dumbbell_scale(None) == dumbbell_scale(10)
+
+
+def test_plate_caption_handles_impossible_weights():
+    assert plate_caption(60) == "Each side: 20 kg."
+    assert plate_caption(None) == "Enter a weight to see the plates."
+    assert plate_caption(1e9) == ""

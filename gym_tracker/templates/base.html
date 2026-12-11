@@ -12,6 +12,7 @@
   <link rel="preload" href="{{ url_for('static', filename='fonts/archivo-latin-wdth-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{{ asset('css/app.css') }}">
   <script src="{{ asset('js/page-transitions.js') }}"></script>
+  <noscript><style>.dumbbell { opacity: 1 !important; transform: none !important; }</style></noscript>
 </head>
 <body class="page page--{{ page|default('error') }}">
   <a class="skip-link" href="#main">Skip to content</a>

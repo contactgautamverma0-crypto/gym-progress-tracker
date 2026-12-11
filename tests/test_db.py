@@ -14,8 +14,8 @@ def conn(tmp_path):
     connection.close()
 
 
-def add(conn, name="Back squat", day=date(2026, 12, 1), weight=100.0, reps=5, sets=1):
-    return db.add_sets(conn, SetEntry(name, day, weight, reps, sets))
+def add(conn, name="Back squat", day=date(2026, 12, 1), weight=100.0, reps=5, sets=1, equipment=None, chosen=False):
+    return db.add_sets(conn, SetEntry(name, day, weight, reps, sets, equipment, chosen))
 
 
 def test_connect_creates_the_folder_and_tables(tmp_path):
@@ -101,4 +101,69 @@ def test_sets_by_exercise_and_export_rows_are_in_date_order(conn):
     assert sorted(len(sets) for sets in grouped.values()) == [1, 1]
     rows = db.export_rows(conn)
     assert [row[0] for row in rows] == ["Back squat", "Deadlift"]
-    assert rows[0] == ("Back squat", date(2026, 12, 1), 100.0, 5)
+    assert rows[0] == ("Back squat", "barbell", date(2026, 12, 1), 100.0, 5)
+
+
+def test_new_exercises_take_the_equipment_from_the_form(conn):
+    assert add(conn, name="Dumbbell row", equipment="dumbbell").exercise.equipment == "dumbbell"
+    assert add(conn, name="Lat pulldown", equipment="other").exercise.equipment == "other"
+    assert add(conn, name="Front squat").exercise.equipment == "barbell"
+
+
+def test_equipment_only_changes_when_you_choose_it(conn):
+    add(conn, name="Curl", equipment="dumbbell")
+    unchanged = add(conn, name="Curl", equipment="barbell", chosen=False)
+    assert unchanged.exercise.equipment == "dumbbell" and not unchanged.equipment_changed
+    changed = add(conn, name="Curl", equipment="barbell", chosen=True)
+    assert changed.exercise.equipment == "barbell" and changed.equipment_changed
+    same = add(conn, name="Curl", equipment="barbell", chosen=True)
+    assert not same.equipment_changed
+
+
+def test_set_equipment(conn):
+    exercise = add(conn).exercise
+    assert db.set_equipment(conn, exercise.id, "dumbbell").equipment == "dumbbell"
+    assert db.set_equipment(conn, 999, "dumbbell") is None
+    with pytest.raises(ValueError):
+        db.set_equipment(conn, exercise.id, "kettlebell")
+
+
+def test_the_database_refuses_unknown_equipment(conn):
+    with pytest.raises(sqlite3.IntegrityError):
+        conn.execute("INSERT INTO exercises (key, name, equipment) VALUES ('x', 'X', 'trampoline')")
+
+
+def test_bulk_insert_sets_equipment_by_name(conn):
+    rows = [("Dumbbell row", date(2026, 12, 1), 30.0, 10), ("Deadlift", date(2026, 12, 1), 140.0, 5)]
+    db.bulk_insert(conn, rows, equipment={"Dumbbell row": "dumbbell"})
+    assert {e.name: e.equipment for e in db.list_exercises(conn)} == {"Deadlift": "barbell", "Dumbbell row": "dumbbell"}
+
+
+def test_version_1_databases_are_upgraded_and_keep_their_sets(tmp_path):
+    path = str(tmp_path / "old.db")
+    old = sqlite3.connect(path)
+    old.executescript(
+        """
+        CREATE TABLE exercises (id INTEGER PRIMARY KEY, key TEXT NOT NULL UNIQUE, name TEXT NOT NULL);
+        CREATE TABLE sets (
+            id INTEGER PRIMARY KEY,
+            exercise_id INTEGER NOT NULL REFERENCES exercises (id) ON DELETE CASCADE,
+            session_date TEXT NOT NULL,
+            weight REAL NOT NULL CHECK (weight > 0),
+            reps INTEGER NOT NULL CHECK (reps > 0),
+            is_sample INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+        INSERT INTO exercises (key, name) VALUES ('deadlift', 'Deadlift');
+        INSERT INTO sets (exercise_id, session_date, weight, reps) VALUES (1, '2026-11-01', 140, 5);
+        PRAGMA user_version = 1;
+        """
+    )
+    old.close()
+
+    upgraded = db.connect(path)
+    assert upgraded.execute("PRAGMA user_version").fetchone()[0] == db.SCHEMA_VERSION
+    assert db.list_exercises(upgraded) == [db.Exercise(1, "Deadlift", "barbell")]
+    assert len(db.sets_for_exercise(upgraded, 1)) == 1
+    upgraded.close()
+    db.connect(path).close()  # opening again is harmless

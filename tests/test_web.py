@@ -175,7 +175,7 @@ def test_sample_workouts_can_be_added_and_removed(browser):
 
 def test_every_sample_page_renders(browser):
     browser.post("/sample")
-    for exercise_id in range(1, 5):
+    for exercise_id in range(1, 7):
         assert browser.get(f"/exercises/{exercise_id}").status_code == 200
     assert browser.get("/log").status_code == 200
 
@@ -190,8 +190,8 @@ def test_export_csv(browser):
     assert response.mimetype == "text/csv"
     assert 'filename="gym-progress-2026-12-11.csv"' in response.headers["Content-Disposition"]
     rows = list(csv.reader(io.StringIO(response.get_data().decode("utf-8-sig"))))
-    assert rows[0] == ["date", "exercise", "weight_kg", "reps", "estimated_max_kg"]
-    assert rows[1] == ["2026-12-01", "Back squat", "102.5", "5", "119.6"]
+    assert rows[0] == ["date", "exercise", "equipment", "weight_kg", "reps", "estimated_max_kg"]
+    assert rows[1] == ["2026-12-01", "Back squat", "barbell", "102.5", "5", "119.6"]
     assert rows[3][1] == "'=HYPERLINK(1)"  # not run as a spreadsheet formula
     assert len(rows) == 4
 
@@ -317,3 +317,94 @@ def test_environment_variables_are_respected(tmp_path, monkeypatch):
     app = create_app()
     assert app.config["DATABASE"] == str(tmp_path / "other.db")
     assert app.config["SECRET_KEY"] == "from-env"
+
+
+# --- equipment ---
+
+
+def picture(page):
+    """Which picture a page shows for its main lift: barbell, dumbbells or none."""
+    if "data-dumbbells " in page:
+        return "dumbbells"
+    if "data-barbell " in page:
+        return "barbell"
+    return "none"
+
+
+def test_dumbbell_lifts_get_dumbbells_and_matching_words(browser):
+    browser.log(exercise="Incline dumbbell press", equipment="dumbbell", weight="22.5", reps="10")
+    browser.log(
+        exercise="Incline dumbbell press", equipment="dumbbell", weight="22.5", reps="12", session_date="2026-12-04"
+    )
+    page = text(browser.get("/exercises/1"))
+    assert picture(page) == "dumbbells"
+    assert "Try 25 kg dumbbells for 12 reps next time." in page
+    assert 'id="settings-equipment-dumbbell" name="equipment" value="dumbbell" checked' in page
+    dashboard = text(browser.get("/"))
+    assert picture(dashboard) == "dumbbells"
+    assert "A pair of 22.5 kg dumbbells." in dashboard
+
+
+def test_other_equipment_has_no_picture(browser):
+    browser.log(exercise="Lat pulldown", equipment="other", weight="60", reps="10")
+    browser.log(exercise="Lat pulldown", equipment="other", weight="62.5", reps="10", session_date="2026-12-04")
+    page = text(browser.get("/exercises/1"))
+    assert picture(page) == "none"
+    assert "coach--plain" in page
+    dashboard = text(browser.get("/"))
+    assert "hero--plain" in dashboard
+    assert picture(dashboard) == "none"
+
+
+def test_changing_equipment_on_the_exercise_page(browser):
+    browser.log(exercise="Curl", weight="15", reps="10")
+    response = browser.post("/exercises/1/equipment", {"equipment": "dumbbell"}, follow_redirects=True)
+    page = text(response)
+    assert "Curl is now done with dumbbells." in page
+    assert picture(page) == "dumbbells"
+    page = text(browser.post("/exercises/1/equipment", {"equipment": "dumbbell"}, follow_redirects=True))
+    assert "Curl is already done with dumbbells." in page
+    page = text(browser.post("/exercises/1/equipment", {"equipment": "trampoline"}, follow_redirects=True))
+    assert "Choose barbell, dumbbells or other." in page
+    assert browser.post("/exercises/99/equipment", {"equipment": "other"}).status_code == 404
+
+
+def test_changing_equipment_needs_the_form_token(app):
+    client = app.test_client()
+    assert client.post("/exercises/1/equipment", data={"equipment": "other"}).status_code == 303
+
+
+def test_the_log_form_changes_equipment_only_when_you_pick_it(browser):
+    browser.log(exercise="Curl", equipment="dumbbell", weight="15", reps="10")
+    page = text(browser.log(exercise="curl", equipment="barbell", weight="15", reps="11"))
+    assert "now done with" not in page
+    assert picture(text(browser.get("/exercises/1"))) == "dumbbells"
+    page = text(browser.log(exercise="Curl", equipment="other", equipment_touched="1", weight="15", reps="12"))
+    assert "It&#39;s now done with other equipment." in page
+    assert picture(text(browser.get("/exercises/1"))) == "none"
+
+
+def test_the_log_form_shows_a_known_lifts_equipment(browser):
+    browser.log(exercise="Dumbbell row", equipment="dumbbell", weight="30", reps="10")
+    page = text(browser.get("/log?exercise=Dumbbell%20row&weight=30&reps=10"))
+    assert 'id="equipment-dumbbell" name="equipment" value="dumbbell" checked' in page
+    assert "<span data-label-text>Weight per dumbbell</span>" in page
+    assert "The weight of one dumbbell." in page
+    assert 'data-picture="barbell" hidden' in page
+    known = json.loads(re.search(r'id="known-exercises">(.*?)</script>', page, re.S).group(1))
+    assert known[0]["equipment"] == "dumbbell"
+    page = text(browser.get("/log"))
+    assert 'id="equipment-barbell" name="equipment" value="barbell" checked' in page
+    assert 'name="equipment_touched" value="0"' in page
+
+
+def test_known_best_is_sent_with_full_precision(browser):
+    browser.log(weight="100", reps="7")  # 123.333... kg
+    page = text(browser.get("/log"))
+    known = json.loads(re.search(r'id="known-exercises">(.*?)</script>', page, re.S).group(1))
+    assert known[0]["best"] == pytest.approx(100 * (1 + 7 / 30), abs=1e-12)
+
+
+def test_unknown_equipment_in_the_log_form_is_an_error(browser):
+    page = text(browser.log(follow=False, equipment="trampoline"))
+    assert "Choose barbell, dumbbells or other." in page

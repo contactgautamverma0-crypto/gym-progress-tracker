@@ -11,12 +11,12 @@ Built with Python, Flask and SQLite, plus plain JavaScript and Chart.js. It runs
 ## Features
 
 - **Quick logging.** Log several identical sets at once, pick from your recent lifts, and nudge numbers with +/− buttons. The form shows your estimated max as you type and tells you if the set would be a new record before you save it.
-- **Barbell plate calculator.** An animated barbell shows which plates to load on each side of a 20 kg bar for any weight.
+- **Pictures for your equipment.** Barbell lifts get an animated barbell showing which plates to load on each side of a 20 kg bar. Dumbbell lifts get a pair of dumbbells sized to the weight. Machines, cables and bodyweight moves go without a picture. A new exercise gets a guess from its name, and you can change it any time.
 - **Personal records.** Every workout that beats your best estimated max is marked, and a new record gets a burst of plate-coloured confetti.
 - **Advice for your next workout.** After a record, add weight. Fell short? Keep the weight and add a rep. Stuck for three workouts? Lighten the load and build back up.
 - **Progress charts.** Estimated max, heaviest set and volume on a true time axis, with hover details and a line marking your best.
 - **Dashboard.** Your latest record, weekly streak, workouts this week, total weight lifted, and a board of every lift with a trend line and status.
-- **Sample workouts.** One click adds ten weeks of example training so you can try everything. One click removes it again, without touching sets you logged yourself.
+- **Sample workouts.** One click adds ten weeks of example training, including a dumbbell lift and a machine lift, so you can try everything. One click removes it again, without touching sets you logged yourself.
 - **Your data in one file.** Everything is stored in a local SQLite database, and you can export it all as a CSV file.
 - **Works for everyone.** Responsive down to phone screens, usable with a keyboard, and calm when your system asks for reduced motion. Checked with the axe accessibility engine and the W3C HTML validator.
 
@@ -26,9 +26,13 @@ Built with Python, Flask and SQLite, plus plain JavaScript and Chart.js. It runs
 | --- | --- |
 | ![Dashboard with the latest record on a loaded barbell, training totals, a board of lifts and recent workouts](docs/dashboard.png) | ![Deadlift page with totals, advice to add weight, and a chart of estimated max over ten weeks](docs/exercise.png) |
 
-| Logging a set | Spotting a plateau |
+| Logging a barbell lift | Logging a dumbbell lift |
 | --- | --- |
-| ![Log form with plate preview and a new record warning](docs/log.png) | ![Advice to lighten the load after a bench press plateau](docs/plateau.png) |
+| ![Log form with the plates to load and a new record warning](docs/log.png) | ![Log form with a pair of dumbbells and a new record warning](docs/log-dumbbells.png) |
+
+When a lift stalls, the advice changes:
+
+![Advice to lighten the load after a bench press plateau](docs/plateau.png)
 
 ![The dashboard, an exercise chart and the log form on a phone](docs/phone.png)
 
@@ -106,7 +110,8 @@ There are over 150 tests covering the maths, form validation, the database, ever
 - **A personal record** is a workout whose best estimate beats every earlier workout. Your first workout sets the baseline.
 - **A plateau** means the best estimate from your last 3 workouts is less than 1% above your best from before them.
 - **The trend** is a least-squares line through your last 8 workouts, in kg per week. It needs at least 3 workouts spread over 2 weeks.
-- **Next-workout advice** starts from the best set of your last workout. After a record, or matching your best, add 2.5 kg (1 kg for lifts under 20 kg). On a plateau, drop to about 90%, rounded to a weight you can load. Otherwise keep the weight and add a rep.
+- **Weights** for barbell lifts are the total, including the 20 kg bar. For dumbbells, log the weight of one dumbbell.
+- **Next-workout advice** starts from the best set of your last workout. After a record, or matching your best, add 2.5 kg (1 kg for lifts under 20 kg, or dumbbells under 10 kg, to match a typical dumbbell rack). On a plateau, drop to about 90%, rounded to a weight you can load. Otherwise keep the weight and add a rep.
 - **Plates** are the fewest per side on a 20 kg bar, from 25, 20, 15, 10, 5, 2.5, 1.25, 0.5 and 0.25 kg. The Python and JavaScript versions use the same method, counted in whole quarter-kilograms so rounding can't creep in.
 - **The weekly streak** counts Monday-to-Sunday weeks in a row with at least one workout. The current week only breaks it once the week is over.
 
@@ -121,8 +126,9 @@ There are over 150 tests covering the maths, form validation, the database, ever
 | `gym_tracker/views.py` | The pages: dashboard, logging, exercise history, deleting, sample workouts, CSV export |
 | `gym_tracker/web.py` | Creates the app and sets security headers and error pages |
 | `gym_tracker/csrf.py` | Protects every form against cross-site request forgery |
+| `gym_tracker/sample_data.py` | The ten weeks of sample workouts |
 | `gym_tracker/templates/` | Jinja templates |
-| `gym_tracker/static/js/app.js` | Barbell animation, live log preview, toasts, confetti and the delete dialog |
+| `gym_tracker/static/js/app.js` | Barbell and dumbbell animations, live log preview, toasts, confetti and the delete dialog |
 | `gym_tracker/static/js/progress-chart.js` | Chart.js charts with tabs, tooltips and the draw-in animation |
 | `gym_tracker/static/css/app.css` | All the styles |
 | `tests/` | The pytest suite |
@@ -131,7 +137,7 @@ Design decisions:
 
 - **Look.** A dark "rubber gym floor" theme. Plate colours follow the international competition colour code and are used only for plates and celebrations. Status colours always come with an icon and a label.
 - **Type.** The Archivo variable font. Its width axis gives condensed numbers and headings from the same family as the body text.
-- **Motion.** Movement shows what changed: plates slide on while the number climbs, chart lines draw in, and records burst into confetti. If your system asks for reduced motion, everything appears in its final state instead.
+- **Motion.** Movement shows what changed: plates slide on while the number climbs, dumbbells drop onto the floor and grow with the weight, chart lines draw in, and records burst into confetti. If your system asks for reduced motion, everything appears in its final state instead.
 - **Security.** Forms carry CSRF tokens. A strict Content Security Policy allows only the app's own scripts. Everything is escaped, the SQL uses parameters, and the CSV export stops names from being run as spreadsheet formulas.
 - **Offline.** Chart.js, the font and the icons are bundled, so nothing loads from a CDN.
 

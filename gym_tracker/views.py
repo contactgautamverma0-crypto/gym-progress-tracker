@@ -27,8 +27,18 @@ from flask import (
 from . import db
 from .analytics import ExerciseStats, SetRecord, estimated_1rm, summarize, weekly_streak, workouts_this_week
 from .formatting import date_long, estimate
-from .forms import MAX_NAME_LENGTH, MAX_REPS, MAX_SETS, MAX_WEIGHT, FormErrors, name_key, parse_entry
-from .plates import BarLoad, load_bar
+from .forms import (
+    EQUIPMENT,
+    MAX_NAME_LENGTH,
+    MAX_REPS,
+    MAX_SETS,
+    MAX_WEIGHT,
+    FormErrors,
+    name_key,
+    parse_entry,
+    parse_equipment,
+)
+from .sample_data import EQUIPMENT as SAMPLE_EQUIPMENT
 from .sample_data import sample_rows
 
 bp = Blueprint("main", __name__)
@@ -36,7 +46,15 @@ bp = Blueprint("main", __name__)
 EPOCH_ORDINAL = date(1970, 1, 1).toordinal()
 RECENT_WORKOUTS = 6
 QUICK_PICKS = 8
-FORM_FIELDS = ("exercise", "session_date", "weight", "reps", "sets")
+FORM_FIELDS = ("exercise", "session_date", "weight", "reps", "sets", "equipment", "equipment_touched")
+# What to put in the weight box for each kind of equipment.
+WEIGHT_HINTS = {
+    "barbell": "The total, including the 20 kg bar.",
+    "dumbbell": "The weight of one dumbbell.",
+    "other": "For a bodyweight move, enter your bodyweight.",
+}
+# How equipment reads in the middle of a sentence.
+EQUIPMENT_WORDS = {"barbell": "a barbell", "dumbbell": "dumbbells", "other": "other equipment"}
 CSV_FORMULA_STARTS = ("=", "+", "-", "@", "\t", "\r")
 
 
@@ -58,13 +76,6 @@ def today() -> date:
     return current_app.config.get("TODAY") or date.today()
 
 
-def safe_load(kilograms: float) -> Optional[BarLoad]:
-    try:
-        return load_bar(kilograms)
-    except ValueError:
-        return None
-
-
 @dataclass(frozen=True)
 class Lift:
     exercise: db.Exercise
@@ -76,7 +87,10 @@ class Hero:
     kind: str  # "record" or "heaviest"
     exercise: db.Exercise
     lift: SetRecord
-    load: Optional[BarLoad]
+
+    @property
+    def has_picture(self) -> bool:
+        return self.exercise.equipment in ("barbell", "dumbbell")
 
 
 @dataclass(frozen=True)
@@ -102,9 +116,10 @@ def load_lifts(conn: sqlite3.Connection) -> List[Lift]:
     exercises = {exercise.id: exercise for exercise in db.list_exercises(conn)}
     lifts = []
     for exercise_id, sets in db.sets_by_exercise(conn).items():
-        stats = summarize(sets)
-        if stats is not None and exercise_id in exercises:
-            lifts.append(Lift(exercises[exercise_id], stats))
+        exercise = exercises.get(exercise_id)
+        stats = summarize(sets, exercise.equipment) if exercise else None
+        if exercise is not None and stats is not None:
+            lifts.append(Lift(exercise, stats))
     lifts.sort(key=lambda lift: (-lift.stats.latest.day.toordinal(), lift.exercise.name.lower()))
     return lifts
 
@@ -114,11 +129,9 @@ def pick_hero(lifts: List[Lift]) -> Hero:
     records = [(lift, lift.stats.latest_record) for lift in lifts if lift.stats.latest_record is not None]
     if records:
         lift, best_session = max(records, key=lambda item: (item[1].day, item[1].best_e1rm))
-        best = best_session.best_set
-        return Hero("record", lift.exercise, best, safe_load(best.weight))
+        return Hero("record", lift.exercise, best_session.best_set)
     lift = max(lifts, key=lambda item: (item.stats.heaviest_set.weight, item.stats.heaviest_set.reps))
-    heaviest = lift.stats.heaviest_set
-    return Hero("heaviest", lift.exercise, heaviest, safe_load(heaviest.weight))
+    return Hero("heaviest", lift.exercise, lift.stats.heaviest_set)
 
 
 def recent_workouts(lifts: List[Lift], limit: int = RECENT_WORKOUTS) -> List[Workout]:
@@ -194,19 +207,30 @@ def render_log(conn: sqlite3.Connection, form: Dict[str, str], errors: Dict[str,
         {
             "key": name_key(lift.exercise.name),
             "name": lift.exercise.name,
-            "best": round(lift.stats.best_e1rm, 2),
+            "equipment": lift.exercise.equipment,
+            # Full precision, so the "new record" preview agrees exactly with the server.
+            "best": lift.stats.best_e1rm,
             "weight": lift.stats.latest.best_set.weight,
             "reps": lift.stats.latest.best_set.reps,
         }
         for lift in lifts
     ]
+
+    # Show the equipment you chose, else what a known exercise uses, else a barbell.
+    equipment = form.get("equipment") if form.get("equipment") in EQUIPMENT else None
+    if equipment is None:
+        match = next((item for item in known if item["key"] == name_key(form.get("exercise", ""))), None)
+        equipment = match["equipment"] if match else "barbell"
+    form["equipment"] = equipment
+    form["equipment_touched"] = "1" if form.get("equipment_touched") == "1" else "0"
+
     preview = None
     try:
         typed = float(form.get("weight", "").replace(",", "."))
     except ValueError:
         typed = 0.0
     if 0 < typed <= MAX_WEIGHT:
-        preview = safe_load(typed)
+        preview = typed
 
     body = render_template(
         "log.html",
@@ -216,6 +240,7 @@ def render_log(conn: sqlite3.Connection, form: Dict[str, str], errors: Dict[str,
         known=known,
         quick_picks=lifts[:QUICK_PICKS],
         preview=preview,
+        weight_hints=WEIGHT_HINTS,
         limits={"weight": MAX_WEIGHT, "reps": MAX_REPS, "sets": MAX_SETS, "name": MAX_NAME_LENGTH},
         show_sample_banner=db.has_sample_data(conn),
     )
@@ -234,14 +259,18 @@ def log_set():
 
         result = db.add_sets(conn, entry)
         if result.is_record:
-            flash(f"New record on {result.exercise.name}: estimated max {estimate(result.e1rm)} kg.", "record")
+            message = f"New record on {result.exercise.name}: estimated max {estimate(result.e1rm)} kg."
         else:
             noun = "set" if result.count == 1 else "sets"
-            flash(f"Logged {result.count} {noun} of {result.exercise.name}.", "success")
+            message = f"Logged {result.count} {noun} of {result.exercise.name}."
+        if result.equipment_changed:
+            message += f" It's now done with {EQUIPMENT_WORDS[result.exercise.equipment]}."
+        flash(message, "record" if result.is_record else "success")
         session["just_logged"] = result.exercise.id
         return redirect(url_for("main.exercise", exercise_id=result.exercise.id), code=303)
 
     form = {
+        "equipment": request.args.get("equipment", ""),
         "exercise": request.args.get("exercise", "")[: MAX_NAME_LENGTH * 2],
         "session_date": today().isoformat(),
         "weight": request.args.get("weight", "")[:12],
@@ -277,7 +306,7 @@ def chart_data(stats: ExerciseStats, just_logged: bool) -> dict:
 def exercise(exercise_id: int):
     conn = get_db()
     found = db.get_exercise(conn, exercise_id)
-    stats = summarize(db.sets_for_exercise(conn, exercise_id)) if found else None
+    stats = summarize(db.sets_for_exercise(conn, exercise_id), found.equipment) if found else None
     if found is None or stats is None:
         abort(404)
 
@@ -292,9 +321,26 @@ def exercise(exercise_id: int):
         history=history,
         record_set_ids=record_set_ids,
         chart=chart_data(stats, just_logged),
-        advice_load=safe_load(stats.advice.weight),
         show_sample_banner=db.has_sample_data(conn),
     )
+
+
+@bp.post("/exercises/<int:exercise_id>/equipment")
+def change_equipment(exercise_id: int):
+    conn = get_db()
+    found = db.get_exercise(conn, exercise_id)
+    if found is None:
+        abort(404)
+    problems: Dict[str, str] = {}
+    equipment = parse_equipment(request.form.get("equipment"), problems)
+    if equipment is None:
+        flash("Choose barbell, dumbbells or other.", "error")
+    elif equipment == found.equipment:
+        flash(f"{found.name} is already done with {EQUIPMENT_WORDS[equipment]}.", "success")
+    else:
+        db.set_equipment(conn, exercise_id, equipment)
+        flash(f"{found.name} is now done with {EQUIPMENT_WORDS[equipment]}.", "success")
+    return redirect(url_for("main.exercise", exercise_id=exercise_id), code=303)
 
 
 @bp.post("/sets/<int:set_id>/delete")
@@ -317,7 +363,7 @@ def add_sample():
     if db.has_data(conn):
         flash("Sample workouts can only be added when the tracker is empty.", "error")
     else:
-        db.bulk_insert(conn, sample_rows(today()), sample=True)
+        db.bulk_insert(conn, sample_rows(today()), sample=True, equipment=SAMPLE_EQUIPMENT)
         flash("Sample workouts added. Remove them any time from the banner at the top.", "success")
     return redirect(url_for("main.dashboard"), code=303)
 
@@ -345,10 +391,17 @@ def _csv_number(value: float) -> str:
 def export_csv():
     buffer = io.StringIO()
     writer = csv.writer(buffer)
-    writer.writerow(["date", "exercise", "weight_kg", "reps", "estimated_max_kg"])
-    for name, day, weight_kg, reps in db.export_rows(get_db()):
+    writer.writerow(["date", "exercise", "equipment", "weight_kg", "reps", "estimated_max_kg"])
+    for name, equipment, day, weight_kg, reps in db.export_rows(get_db()):
         writer.writerow(
-            [day.isoformat(), _csv_text(name), _csv_number(weight_kg), reps, f"{estimated_1rm(weight_kg, reps):.1f}"]
+            [
+                day.isoformat(),
+                _csv_text(name),
+                equipment,
+                _csv_number(weight_kg),
+                reps,
+                f"{estimated_1rm(weight_kg, reps):.1f}",
+            ]
         )
     filename = f"gym-progress-{today().isoformat()}.csv"
     # The byte-order mark helps Excel read accented names correctly.

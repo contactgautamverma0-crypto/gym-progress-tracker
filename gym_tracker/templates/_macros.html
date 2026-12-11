@@ -59,6 +59,78 @@
 </figure>
 {%- endmacro %}
 
+{#
+  A pair of dumbbells, side on. Each head is drawn at its biggest (60 kg) and
+  scaled down for the weight, so static/js/app.js can animate size changes.
+  Weights are per dumbbell.
+#}
+{% macro dumbbells(uid, weight=none, caption="", label="A pair of dumbbells", size="large", animate="none") -%}
+{% set scale = dumbbell_scale(weight) %}
+<figure class="dumbbells dumbbells--{{ size }}{% if weight is none %} is-empty{% endif %}" data-dumbbells data-uid="{{ uid }}" data-weight="{{ weight if weight is not none else '' }}" data-animate="{{ animate }}">
+  <svg class="dumbbells__svg" viewBox="0 0 1000 240" role="img" aria-label="{{ label }}" data-dumbbells-svg>
+    <defs>
+      <linearGradient id="{{ uid }}-steel" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#f1f3f5"></stop>
+        <stop offset="0.45" stop-color="#a7aeb6"></stop>
+        <stop offset="1" stop-color="#565d65"></stop>
+      </linearGradient>
+      <linearGradient id="{{ uid }}-head" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#6b737d"></stop>
+        <stop offset="0.18" stop-color="#4a525b"></stop>
+        <stop offset="0.7" stop-color="#353b42"></stop>
+        <stop offset="1" stop-color="#22272c"></stop>
+      </linearGradient>
+      <pattern id="{{ uid }}-knurl" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <rect width="2" height="5" fill="#000000" fill-opacity="0.22"></rect>
+      </pattern>
+    </defs>
+    <ellipse class="dumbbells__floor" cx="500" cy="224" rx="430" ry="8"></ellipse>
+    {% for centre in (265, 735) %}
+    <g class="dumbbell">
+      <rect x="{{ centre - 66 }}" y="109" width="132" height="22" rx="6" fill="url(#{{ uid }}-steel)"></rect>
+      <rect x="{{ centre - 44 }}" y="109" width="88" height="22" fill="url(#{{ uid }}-knurl)"></rect>
+      <g class="dumbbell__head dumbbell__head--left" style="transform: scale({{ scale.x }}, {{ scale.y }})">
+        <rect x="{{ centre - 168 }}" y="30" width="90" height="180" rx="16" fill="url(#{{ uid }}-head)"></rect>
+        <rect class="dumbbell__rim" x="{{ centre - 168 }}" y="30" width="90" height="180" rx="16"></rect>
+        <rect x="{{ centre - 168 }}" y="66" width="7" height="108" rx="3" fill="url(#{{ uid }}-steel)"></rect>
+      </g>
+      <g class="dumbbell__head dumbbell__head--right" style="transform: scale({{ scale.x }}, {{ scale.y }})">
+        <rect x="{{ centre + 78 }}" y="30" width="90" height="180" rx="16" fill="url(#{{ uid }}-head)"></rect>
+        <rect class="dumbbell__rim" x="{{ centre + 78 }}" y="30" width="90" height="180" rx="16"></rect>
+        <rect x="{{ centre + 161 }}" y="66" width="7" height="108" rx="3" fill="url(#{{ uid }}-steel)"></rect>
+      </g>
+      <rect x="{{ centre - 78 }}" y="97" width="12" height="46" rx="3" fill="url(#{{ uid }}-steel)"></rect>
+      <rect x="{{ centre + 66 }}" y="97" width="12" height="46" rx="3" fill="url(#{{ uid }}-steel)"></rect>
+    </g>
+    {% endfor %}
+  </svg>
+  <figcaption class="dumbbells__caption" data-dumbbells-caption>{{ caption }}</figcaption>
+</figure>
+{%- endmacro %}
+
+{# The picture for a lift: plates on a barbell, a pair of dumbbells, or nothing for other equipment. #}
+{% macro lift_picture(uid, equipment, weight, size="large", animate="none") -%}
+{% if equipment == "dumbbell" %}
+{{ dumbbells(uid, weight=weight, caption=dumbbell_caption(weight), label="A pair of " ~ weight|weight ~ " kg dumbbells", size=size, animate=animate) }}
+{% elif equipment == "barbell" %}
+{{ barbell(uid, weight=weight, caption=plate_caption(weight), label="Barbell loaded with " ~ weight|weight ~ " kg", size=size, animate=animate) }}
+{% endif %}
+{%- endmacro %}
+
+{# Barbell, dumbbells or other, as one row of buttons. #}
+{% macro equipment_choice(selected, prefix, legend="Equipment", hint=none) -%}
+<fieldset class="choice">
+  <legend class="field__label">{{ legend }}</legend>
+  <div class="segmented">
+    {% for value in ("barbell", "dumbbell", "other") %}
+    <input type="radio" id="{{ prefix }}-{{ value }}" name="equipment" value="{{ value }}"{% if value == selected %} checked{% endif %}{% if hint %} aria-describedby="{{ prefix }}-hint"{% endif %}>
+    <label for="{{ prefix }}-{{ value }}">{{ equipment_labels[value] }}</label>
+    {% endfor %}
+  </div>
+  {% if hint %}<p class="field__hint" id="{{ prefix }}-hint">{{ hint }}</p>{% endif %}
+</fieldset>
+{%- endmacro %}
+
 {# A small trend line of recent estimated maxes, with a dot on the latest. #}
 {% macro spark(values, index=0) -%}
 {% set geo = sparkline(values) %}
@@ -72,13 +144,13 @@
 
 {% macro stepper(name, label, value, error=none, hint=none, unit=none, step="1", min="1", max="100", inputmode="numeric") -%}
 <div class="field field--stepper{% if error %} has-error{% endif %}">
-  <label class="field__label" for="{{ name }}">{{ label }}{% if unit %} <span class="field__unit">({{ unit }})</span>{% endif %}</label>
+  <label class="field__label" for="{{ name }}"><span data-label-text>{{ label }}</span>{% if unit %} <span class="field__unit">({{ unit }})</span>{% endif %}</label>
   <div class="stepper" data-stepper>
-    <button class="stepper__button" type="button" data-step="down" tabindex="-1" aria-label="Decrease {{ label|lower }}">{{ icon("minus") }}</button>
+    <button class="stepper__button" type="button" data-step="down" tabindex="-1" aria-label="Decrease {{ name }}">{{ icon("minus") }}</button>
     <input class="field__input stepper__input" id="{{ name }}" name="{{ name }}" type="number" inputmode="{{ inputmode }}" step="{{ step }}" min="{{ min }}" max="{{ max }}" value="{{ value }}" required{% if error %} aria-invalid="true" aria-describedby="{{ name }}-error"{% elif hint %} aria-describedby="{{ name }}-hint"{% endif %}>
-    <button class="stepper__button" type="button" data-step="up" tabindex="-1" aria-label="Increase {{ label|lower }}">{{ icon("plus") }}</button>
+    <button class="stepper__button" type="button" data-step="up" tabindex="-1" aria-label="Increase {{ name }}">{{ icon("plus") }}</button>
   </div>
   {% if error %}<p class="field__error" id="{{ name }}-error">{{ icon("circle-alert") }}<span>{{ error }}</span></p>
-  {% elif hint %}<p class="field__hint" id="{{ name }}-hint">{{ hint }}</p>{% endif %}
+  {% elif hint %}<p class="field__hint" id="{{ name }}-hint" data-hint>{{ hint }}</p>{% endif %}
 </div>
 {%- endmacro %}

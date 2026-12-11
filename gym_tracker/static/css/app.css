@@ -608,6 +608,78 @@ input {
   transition: transform 0.5s var(--ease-clank);
 }
 
+/* ---------- Dumbbells ---------- */
+
+.dumbbells {
+  min-width: 0;
+  transition: opacity 0.3s ease;
+}
+
+.dumbbells.is-empty {
+  opacity: 0.4;
+}
+
+.dumbbells__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.dumbbells__floor {
+  fill: rgba(0, 0, 0, 0.32);
+}
+
+.dumbbells__caption {
+  margin-top: 10px;
+  color: var(--steel);
+  font-size: 14px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.dumbbell {
+  transition:
+    transform 0.55s var(--ease-clank),
+    opacity 0.3s ease;
+}
+
+/* Dumbbells that drop in wait out of sight until static/js/app.js lets them fall. */
+.dumbbells[data-animate="hero"] .dumbbell,
+.dumbbells[data-animate="load"] .dumbbell {
+  opacity: 0;
+  transform: translateY(-70px);
+}
+
+.dumbbells.is-ready .dumbbell {
+  opacity: 1;
+  transform: none;
+}
+
+/* Heads are drawn at full size and scaled from the end that meets the handle. */
+.dumbbell__head {
+  transform-box: fill-box;
+  transition: transform 0.5s var(--ease-clank);
+}
+
+.dumbbell__head--left {
+  transform-origin: 100% 50%;
+}
+
+.dumbbell__head--right {
+  transform-origin: 0% 50%;
+}
+
+.dumbbell__rim {
+  fill: none;
+  stroke: rgba(0, 0, 0, 0.4);
+  stroke-width: 1.5;
+}
+
+.dumbbells.is-clanking .dumbbells__svg {
+  animation: clank 0.24s ease-out;
+}
+
 /* ---------- Empty dashboard ---------- */
 
 .empty {
@@ -655,6 +727,10 @@ input {
   align-items: center;
   gap: clamp(20px, 4vw, 56px);
   padding-bottom: clamp(28px, 4vw, 44px);
+}
+
+.hero--plain {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .hero__kicker {
@@ -1029,6 +1105,10 @@ input {
   inset: 0 auto 0 0;
   width: 4px;
   background: var(--coach-accent, var(--steel-dim));
+}
+
+.coach--plain {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .coach--add_weight {
@@ -1441,6 +1521,100 @@ input {
 .field__hint {
   color: var(--steel);
   font-size: 13px;
+}
+
+.choice {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choice legend {
+  margin-bottom: 8px;
+  padding: 0;
+}
+
+.segmented {
+  position: relative;
+  display: inline-flex;
+  justify-self: start;
+  max-width: 100%;
+  padding: 4px;
+  gap: 2px;
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  background: var(--rubber);
+}
+
+.segmented input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+}
+
+.segmented label {
+  padding: 9px 16px;
+  border-radius: 9px;
+  color: var(--steel);
+  font-size: 15px;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.25s ease,
+    color 0.25s ease,
+    transform 0.15s var(--ease-clank);
+}
+
+.segmented label:hover {
+  color: var(--chalk);
+}
+
+.segmented label:active {
+  transform: scale(0.96);
+}
+
+.segmented input:checked + label {
+  background: var(--chalk);
+  color: var(--ink-on-chalk);
+}
+
+.segmented input:focus-visible + label {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.preview-picture[hidden],
+.preview-note[hidden] {
+  display: none;
+}
+
+.preview-picture {
+  animation: fade-in 0.35s ease;
+}
+
+.preview-note {
+  padding: 28px 8px 10px;
+  color: var(--steel);
+  text-align: center;
+  animation: fade-in 0.35s ease;
+}
+
+.settings {
+  margin-top: 40px;
+  padding-top: 28px;
+  border-top: 1px solid var(--hairline);
+}
+
+.settings__form {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
 }
 
 .field-row {
@@ -2012,6 +2186,17 @@ input {
 
   .confirm__actions .button {
     flex: 1;
+  }
+
+  .segmented {
+    display: flex;
+    width: 100%;
+  }
+
+  .segmented label {
+    flex: 1;
+    padding: 9px 6px;
+    text-align: center;
   }
 }
 

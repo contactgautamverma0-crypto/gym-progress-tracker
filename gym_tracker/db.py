@@ -6,18 +6,19 @@ import sqlite3
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
-from typing import Dict, Iterable, List, Optional, Tuple
+from typing import Dict, Iterable, List, Mapping, Optional, Tuple
 
 from .analytics import SetRecord, estimated_1rm
-from .forms import SetEntry, name_key
+from .forms import EQUIPMENT, SetEntry, name_key
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS exercises (
     id INTEGER PRIMARY KEY,
     key TEXT NOT NULL UNIQUE,
-    name TEXT NOT NULL
+    name TEXT NOT NULL,
+    equipment TEXT NOT NULL DEFAULT 'barbell' CHECK (equipment IN ('barbell', 'dumbbell', 'other'))
 );
 
 CREATE TABLE IF NOT EXISTS sets (
@@ -33,6 +34,12 @@ CREATE TABLE IF NOT EXISTS sets (
 CREATE INDEX IF NOT EXISTS idx_sets_exercise_day ON sets (exercise_id, session_date);
 """
 
+# Version 1 had no equipment column. Exercises from then count as barbell lifts.
+ADD_EQUIPMENT_COLUMN = (
+    "ALTER TABLE exercises ADD COLUMN equipment TEXT NOT NULL DEFAULT 'barbell' "
+    "CHECK (equipment IN ('barbell', 'dumbbell', 'other'))"
+)
+
 # (exercise name, date, weight in kg, reps)
 Row = Tuple[str, date, float, int]
 
@@ -41,6 +48,7 @@ Row = Tuple[str, date, float, int]
 class Exercise:
     id: int
     name: str
+    equipment: str = "barbell"
 
 
 @dataclass(frozen=True)
@@ -49,16 +57,24 @@ class AddResult:
     count: int
     e1rm: float
     is_record: bool
+    equipment_changed: bool = False
 
 
 def connect(path: str) -> sqlite3.Connection:
-    """Open the database, creating the file and tables if they don't exist yet."""
+    """Open the database, creating the file and tables if they don't exist yet.
+
+    Older databases are upgraded in place, keeping every set.
+    """
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(path)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     conn.executescript(SCHEMA)
-    if conn.execute("PRAGMA user_version").fetchone()[0] == 0:
+    columns = {row["name"] for row in conn.execute("PRAGMA table_info(exercises)")}
+    if "equipment" not in columns:
+        with conn:
+            conn.execute(ADD_EQUIPMENT_COLUMN)
+    if conn.execute("PRAGMA user_version").fetchone()[0] < SCHEMA_VERSION:
         conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
     return conn
 
@@ -72,13 +88,26 @@ def _to_set(row: sqlite3.Row) -> SetRecord:
     )
 
 
-def _find_or_create_exercise(conn: sqlite3.Connection, name: str) -> Tuple[Exercise, bool]:
+def _to_exercise(row: sqlite3.Row) -> Exercise:
+    return Exercise(row["id"], row["name"], row["equipment"])
+
+
+def _check_equipment(equipment: str) -> str:
+    if equipment not in EQUIPMENT:
+        raise ValueError(f"unknown equipment: {equipment!r}")
+    return equipment
+
+
+def _find_or_create_exercise(
+    conn: sqlite3.Connection, name: str, equipment: Optional[str] = None
+) -> Tuple[Exercise, bool]:
     """Find an exercise by name, or create it. Returns (exercise, created)."""
-    row = conn.execute("SELECT id, name FROM exercises WHERE key = ?", (name_key(name),)).fetchone()
+    row = conn.execute("SELECT id, name, equipment FROM exercises WHERE key = ?", (name_key(name),)).fetchone()
     if row is not None:
-        return Exercise(row["id"], row["name"]), False
-    cursor = conn.execute("INSERT INTO exercises (key, name) VALUES (?, ?)", (name_key(name), name))
-    return Exercise(cursor.lastrowid, name), True
+        return _to_exercise(row), False
+    kind = _check_equipment(equipment or "barbell")
+    cursor = conn.execute("INSERT INTO exercises (key, name, equipment) VALUES (?, ?, ?)", (name_key(name), name, kind))
+    return Exercise(cursor.lastrowid, name, kind), True
 
 
 def add_sets(conn: sqlite3.Connection, entry: SetEntry) -> AddResult:
@@ -86,31 +115,51 @@ def add_sets(conn: sqlite3.Connection, entry: SetEntry) -> AddResult:
 
     A record means the new set's estimated max beats every set logged before
     for that exercise. The very first set of an exercise is never a record.
+    A new exercise takes the equipment from the form. An existing one only
+    changes equipment when you picked a different option yourself.
     """
     with conn:
-        exercise, created = _find_or_create_exercise(conn, entry.exercise)
+        exercise, created = _find_or_create_exercise(conn, entry.exercise, entry.equipment)
         prior_best = None
+        equipment_changed = False
         if not created:
             rows = conn.execute("SELECT weight, reps FROM sets WHERE exercise_id = ?", (exercise.id,)).fetchall()
             prior_best = max((estimated_1rm(r["weight"], r["reps"]) for r in rows), default=None)
+            if entry.equipment_chosen and entry.equipment and entry.equipment != exercise.equipment:
+                conn.execute(
+                    "UPDATE exercises SET equipment = ? WHERE id = ?",
+                    (_check_equipment(entry.equipment), exercise.id),
+                )
+                exercise = Exercise(exercise.id, exercise.name, entry.equipment)
+                equipment_changed = True
         conn.executemany(
             "INSERT INTO sets (exercise_id, session_date, weight, reps) VALUES (?, ?, ?, ?)",
             [(exercise.id, entry.day.isoformat(), entry.weight, entry.reps)] * entry.sets,
         )
     e1rm = estimated_1rm(entry.weight, entry.reps)
     is_record = prior_best is not None and e1rm > prior_best + 1e-9
-    return AddResult(exercise=exercise, count=entry.sets, e1rm=e1rm, is_record=is_record)
+    return AddResult(exercise, entry.sets, e1rm, is_record, equipment_changed)
 
 
-def bulk_insert(conn: sqlite3.Connection, rows: Iterable[Row], *, sample: bool = False) -> int:
-    """Insert many sets in one transaction. Returns how many were added."""
+def bulk_insert(
+    conn: sqlite3.Connection,
+    rows: Iterable[Row],
+    *,
+    sample: bool = False,
+    equipment: Optional[Mapping[str, str]] = None,
+) -> int:
+    """Insert many sets in one transaction. Returns how many were added.
+
+    ``equipment`` maps exercise names to their equipment; others are barbell lifts.
+    """
+    equipment = equipment or {}
     count = 0
     with conn:
         ids: Dict[str, int] = {}
         for name, day, weight, reps in rows:
             key = name_key(name)
             if key not in ids:
-                ids[key] = _find_or_create_exercise(conn, name)[0].id
+                ids[key] = _find_or_create_exercise(conn, name, equipment.get(name))[0].id
             conn.execute(
                 "INSERT INTO sets (exercise_id, session_date, weight, reps, is_sample) VALUES (?, ?, ?, ?, ?)",
                 (ids[key], day.isoformat(), weight, reps, int(sample)),
@@ -120,13 +169,20 @@ def bulk_insert(conn: sqlite3.Connection, rows: Iterable[Row], *, sample: bool =
 
 
 def get_exercise(conn: sqlite3.Connection, exercise_id: int) -> Optional[Exercise]:
-    row = conn.execute("SELECT id, name FROM exercises WHERE id = ?", (exercise_id,)).fetchone()
-    return Exercise(row["id"], row["name"]) if row else None
+    row = conn.execute("SELECT id, name, equipment FROM exercises WHERE id = ?", (exercise_id,)).fetchone()
+    return _to_exercise(row) if row else None
 
 
 def list_exercises(conn: sqlite3.Connection) -> List[Exercise]:
-    rows = conn.execute("SELECT id, name FROM exercises ORDER BY name COLLATE NOCASE").fetchall()
-    return [Exercise(row["id"], row["name"]) for row in rows]
+    rows = conn.execute("SELECT id, name, equipment FROM exercises ORDER BY name COLLATE NOCASE").fetchall()
+    return [_to_exercise(row) for row in rows]
+
+
+def set_equipment(conn: sqlite3.Connection, exercise_id: int, equipment: str) -> Optional[Exercise]:
+    """Change an exercise's equipment. Returns the updated exercise, or None if it doesn't exist."""
+    with conn:
+        conn.execute("UPDATE exercises SET equipment = ? WHERE id = ?", (_check_equipment(equipment), exercise_id))
+    return get_exercise(conn, exercise_id)
 
 
 def sets_for_exercise(conn: sqlite3.Connection, exercise_id: int) -> List[SetRecord]:
@@ -156,12 +212,12 @@ def delete_set(conn: sqlite3.Connection, set_id: int) -> Optional[Tuple[Exercise
     """
     with conn:
         row = conn.execute(
-            "SELECT e.id, e.name FROM sets s JOIN exercises e ON e.id = s.exercise_id WHERE s.id = ?",
+            "SELECT e.id, e.name, e.equipment FROM sets s JOIN exercises e ON e.id = s.exercise_id WHERE s.id = ?",
             (set_id,),
         ).fetchone()
         if row is None:
             return None
-        exercise = Exercise(row["id"], row["name"])
+        exercise = _to_exercise(row)
         conn.execute("DELETE FROM sets WHERE id = ?", (set_id,))
         remaining = conn.execute("SELECT COUNT(*) FROM sets WHERE exercise_id = ?", (exercise.id,)).fetchone()[0]
         if remaining == 0:
@@ -185,10 +241,14 @@ def remove_sample_data(conn: sqlite3.Connection) -> int:
     return removed
 
 
-def export_rows(conn: sqlite3.Connection) -> List[Row]:
+def export_rows(conn: sqlite3.Connection) -> List[Tuple[str, str, date, float, int]]:
+    """Every set as (exercise, equipment, date, weight, reps), oldest first."""
     rows = conn.execute(
-        "SELECT e.name, s.session_date, s.weight, s.reps FROM sets s "
+        "SELECT e.name, e.equipment, s.session_date, s.weight, s.reps FROM sets s "
         "JOIN exercises e ON e.id = s.exercise_id "
         "ORDER BY s.session_date, s.id"
     ).fetchall()
-    return [(row["name"], date.fromisoformat(row["session_date"]), row["weight"], row["reps"]) for row in rows]
+    return [
+        (row["name"], row["equipment"], date.fromisoformat(row["session_date"]), row["weight"], row["reps"])
+        for row in rows
+    ]

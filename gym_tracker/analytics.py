@@ -23,6 +23,7 @@ TREND_MIN_SESSIONS = 3
 TREND_MIN_DAYS = 14
 DELOAD_FACTOR = 0.9
 SMALL_WEIGHT_LIMIT = 20.0  # below this, suggest 1 kg jumps instead of 2.5 kg
+SMALL_DUMBBELL_LIMIT = 10.0  # dumbbells go up in 1 kg steps below this, 2.5 kg above
 MAX_REPS = 100
 SPARKLINE_SESSIONS = 12
 _EPSILON = 1e-9
@@ -140,14 +141,19 @@ def trend_per_week(sessions: Sequence[Session]) -> Optional[float]:
     return slope_per_day * 7
 
 
-def weight_increment(weight: float) -> float:
-    """The jump to suggest: 2.5 kg for most lifts, 1 kg for light ones."""
-    return 2.5 if weight >= SMALL_WEIGHT_LIMIT else 1.0
+def weight_increment(weight: float, equipment: str = "barbell") -> float:
+    """The jump to suggest: 2.5 kg for most lifts, 1 kg for light ones.
+
+    Dumbbell racks usually go up in 2.5 kg steps from 10 kg, so dumbbells
+    only drop to 1 kg steps below that.
+    """
+    limit = SMALL_DUMBBELL_LIMIT if equipment == "dumbbell" else SMALL_WEIGHT_LIMIT
+    return 2.5 if weight >= limit else 1.0
 
 
-def deload_weight(weight: float) -> float:
+def deload_weight(weight: float, equipment: str = "barbell") -> float:
     """About 90% of ``weight``, rounded to a weight you can actually load."""
-    increment = weight_increment(weight)
+    increment = weight_increment(weight, equipment)
     target = round(weight * DELOAD_FACTOR / increment) * increment
     if target >= weight:
         target = weight - increment
@@ -177,7 +183,7 @@ class Assessment:
     advice: Advice
 
 
-def assess(sessions: Sequence[Session]) -> Assessment:
+def assess(sessions: Sequence[Session], equipment: str = "barbell") -> Assessment:
     """Decide the status of an exercise and suggest the next session.
 
     The suggestion is based on the best set of the latest session:
@@ -191,7 +197,7 @@ def assess(sessions: Sequence[Session]) -> Assessment:
         raise ValueError("need at least one session")
 
     best = sessions[-1].best_set
-    increment = weight_increment(best.weight)
+    increment = weight_increment(best.weight, equipment)
     more_reps = min(best.reps + 1, MAX_REPS)
     heavier = round(best.weight + increment, 2)
 
@@ -205,7 +211,7 @@ def assess(sessions: Sequence[Session]) -> Assessment:
     if latest_best > previous_best + _EPSILON:
         return Assessment("record", Advice("add_weight", heavier, best.reps, increment))
     if is_plateau(bests):
-        return Assessment("plateau", Advice("deload", deload_weight(best.weight), best.reps, increment))
+        return Assessment("plateau", Advice("deload", deload_weight(best.weight, equipment), best.reps, increment))
     if latest_best >= previous_best - _EPSILON:
         return Assessment("building", Advice("add_weight", heavier, best.reps, increment))
     return Assessment("building", Advice("add_rep", best.weight, more_reps, increment))
@@ -277,7 +283,7 @@ class ExerciseStats:
         return [session.best_e1rm for session in self.sessions[-count:]]
 
 
-def summarize(sets: Iterable[SetRecord]) -> Optional[ExerciseStats]:
+def summarize(sets: Iterable[SetRecord], equipment: str = "barbell") -> Optional[ExerciseStats]:
     """Build the stats for one exercise, or return None if it has no sets."""
     sessions = group_sessions(sets)
     if not sessions:
@@ -285,7 +291,7 @@ def summarize(sets: Iterable[SetRecord]) -> Optional[ExerciseStats]:
     return ExerciseStats(
         sessions=tuple(sessions),
         records=tuple(record_flags(sessions)),
-        assessment=assess(sessions),
+        assessment=assess(sessions, equipment),
         trend=trend_per_week(sessions),
     )
 

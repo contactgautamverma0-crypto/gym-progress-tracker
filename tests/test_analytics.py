@@ -243,3 +243,17 @@ def test_streak_survives_until_the_week_is_over():
 def test_streak_is_zero_after_a_missed_week():
     assert weekly_streak([date(2026, 11, 25)], date(2026, 12, 11)) == 0
     assert weekly_streak([], date(2026, 12, 11)) == 0
+
+
+def test_dumbbells_jump_by_two_and_a_half_from_ten_kilos():
+    assert weight_increment(12.5, "dumbbell") == 2.5
+    assert weight_increment(10, "dumbbell") == 2.5
+    assert weight_increment(8, "dumbbell") == 1.0
+    assert weight_increment(12.5, "barbell") == 1.0
+    assert weight_increment(12.5, "other") == 1.0
+
+
+def test_dumbbell_advice_uses_dumbbell_jumps():
+    result = assess(sessions_from([(12.5, 10), (12.5, 12)]), "dumbbell")
+    assert (result.advice.kind, result.advice.weight, result.advice.reps) == ("add_weight", 15.0, 12)
+    assert deload_weight(15, "dumbbell") == 12.5

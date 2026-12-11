@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from datetime import date
 from typing import Dict, Optional, Sequence
 
@@ -10,7 +11,11 @@ from flask import Flask, url_for
 from . import __version__
 from .plates import BAR_WEIGHT, BarLoad, load_bar
 
-MINUS = "−"
+MINUS = "\u2212"  # a true minus sign, wider than a hyphen
+
+EQUIPMENT_LABELS = {"barbell": "Barbell", "dumbbell": "Dumbbells", "other": "Other"}
+DUMBBELL_MAX = 60.0  # heads stop growing past this weight
+DUMBBELL_NEUTRAL = 10.0  # size shown before a weight is entered
 
 
 def weight(value: float) -> str:
@@ -106,6 +111,38 @@ def bar_caption(load: Optional[BarLoad]) -> str:
     return text + "."
 
 
+def plate_caption(target: Optional[float]) -> str:
+    """The plate caption for a weight, or an empty string if it can't be loaded."""
+    if target is None:
+        return bar_caption(None)
+    try:
+        return bar_caption(load_bar(target))
+    except ValueError:
+        return ""
+
+
+def dumbbell_caption(kilograms: Optional[float]) -> str:
+    """Describe a pair of dumbbells. Must match dumbbellCaption() in static/js/app.js."""
+    if kilograms is None or not math.isfinite(kilograms) or kilograms <= 0:
+        return "Enter a weight to see the dumbbells."
+    return f"A pair of {weight(kilograms)} kg dumbbells."
+
+
+def dumbbell_scale(kilograms: Optional[float]) -> Dict[str, float]:
+    """How much to scale each dumbbell head (drawn at its biggest) for a weight.
+
+    Heavier dumbbells have bigger heads: the height grows with the square root
+    of the weight, like the diameter of a real one. Must match
+    dumbbellScale() in static/js/app.js.
+    """
+    usable = kilograms is not None and math.isfinite(kilograms) and kilograms > 0
+    clamped = min(max(kilograms if usable else DUMBBELL_NEUTRAL, 1.0), DUMBBELL_MAX)
+    share = clamped / DUMBBELL_MAX
+    length = 22 + 68 * share
+    height = 80 + 100 * math.sqrt(share)
+    return {"x": round(length / 90, 4), "y": round(height / 180, 4)}
+
+
 def sparkline(values: Sequence[float], width: int = 120, height: int = 32, pad: int = 6) -> Optional[dict]:
     """SVG path data for a small trend line. The last point gets an end dot."""
     if not values:
@@ -154,6 +191,10 @@ def register_template_helpers(app: Flask) -> None:
     app.add_template_global(trend_parts)
     app.add_template_global(relative_day)
     app.add_template_global(bar_caption)
+    app.add_template_global(plate_caption)
+    app.add_template_global(dumbbell_caption)
+    app.add_template_global(dumbbell_scale)
+    app.add_template_global(EQUIPMENT_LABELS, "equipment_labels")
     app.add_template_global(load_bar)
     app.add_template_global(sparkline)
     app.add_template_global(asset)

@@ -40,6 +40,12 @@
       {% endif %}
     </div>
 
+    <div class="field{% if errors.equipment %} has-error{% endif %}" data-equipment-field>
+      {{ m.equipment_choice(form.equipment, "equipment", hint="Other covers machines, cables, kettlebells and bodyweight moves.") }}
+      <input type="hidden" name="equipment_touched" value="{{ form.equipment_touched }}" data-equipment-touched>
+      {% if errors.equipment %}<p class="field__error">{{ m.icon("circle-alert") }}<span>{{ errors.equipment }}</span></p>{% endif %}
+    </div>
+
     <div class="field{% if errors.session_date %} has-error{% endif %}">
       <label class="field__label" for="session_date">Date</label>
       <input class="field__input field__input--date" id="session_date" name="session_date" type="date" value="{{ form.session_date }}" max="{{ today.isoformat() }}" required{% if errors.session_date %} aria-invalid="true" aria-describedby="session_date-error"{% endif %}>
@@ -47,14 +53,20 @@
     </div>
 
     <div class="field-row">
-      {{ m.stepper("weight", "Weight", form.weight, error=errors.weight, hint="Bodyweight move? Enter your bodyweight.", unit="kg", step="any", min="0.25", max=limits.weight|int, inputmode="decimal") }}
+      {{ m.stepper("weight", "Weight per dumbbell" if form.equipment == "dumbbell" else "Weight", form.weight, error=errors.weight, hint=weight_hints[form.equipment], unit="kg", step="any", min="0.25", max=limits.weight|int, inputmode="decimal") }}
       {{ m.stepper("reps", "Reps", form.reps, error=errors.reps, max=limits.reps) }}
       {{ m.stepper("sets", "Sets", form.sets, error=errors.sets, max=limits.sets) }}
     </div>
   </div>
 
-  <div class="log-form__preview" aria-live="polite">
-    {{ m.barbell("log-bar", weight=form.weight if preview else none, caption=bar_caption(preview), label="Barbell preview", size="medium") }}
+  <div class="log-form__preview" aria-live="polite" data-preview="{{ form.equipment }}">
+    <div class="preview-picture" data-picture="barbell"{% if form.equipment != "barbell" %} hidden{% endif %}>
+      {{ m.barbell("log-bar", weight=preview, caption=plate_caption(preview), label="Barbell preview", size="medium") }}
+    </div>
+    <div class="preview-picture" data-picture="dumbbell"{% if form.equipment != "dumbbell" %} hidden{% endif %}>
+      {{ m.dumbbells("log-dumbbells", weight=preview, caption=dumbbell_caption(preview), label="Dumbbell preview", size="medium") }}
+    </div>
+    <p class="preview-note" data-picture="other"{% if form.equipment != "other" %} hidden{% endif %}>Machines, cables and bodyweight moves don't get a picture. Everything else works the same.</p>
     <div class="estimate">
       <p class="estimate__line" data-estimate>Your estimated max appears here once you enter the weight and reps.</p>
       <p class="estimate__record" data-record-preview hidden>{{ m.icon("trophy") }}<span>That would be a new record</span></p>
@@ -67,4 +79,5 @@
 </form>
 
 <script type="application/json" id="known-exercises">{{ known|tojson }}</script>
+<script type="application/json" id="weight-hints">{{ weight_hints|tojson }}</script>
 {% endblock %}

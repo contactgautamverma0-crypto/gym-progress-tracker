@@ -13,6 +13,9 @@ MAX_WEIGHT = 1000.0
 MAX_REPS = 100
 MAX_SETS = 20
 
+# What an exercise is done with. It decides which picture the app draws.
+EQUIPMENT = ("barbell", "dumbbell", "other")
+
 _DATE_PATTERN = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
 
 
@@ -31,6 +34,8 @@ class SetEntry:
     weight: float
     reps: int
     sets: int
+    equipment: Optional[str] = None  # None when the form didn't say
+    equipment_chosen: bool = False  # True when you picked it yourself, rather than a default
 
 
 def clean_name(raw: object) -> str:
@@ -57,11 +62,31 @@ def parse_entry(form: Mapping[str, object], today: date) -> SetEntry:
     weight = _parse_weight(form.get("weight"), errors)
     reps = _parse_count(form.get("reps"), "reps", 1, MAX_REPS, errors)
     sets = _parse_count(form.get("sets", "1"), "sets", 1, MAX_SETS, errors)
+    equipment = parse_equipment(form.get("equipment"), errors)
 
     if errors:
         raise FormErrors(errors)
     assert day is not None and weight is not None and reps is not None and sets is not None
-    return SetEntry(exercise=name, day=day, weight=weight, reps=reps, sets=sets)
+    return SetEntry(
+        exercise=name,
+        day=day,
+        weight=weight,
+        reps=reps,
+        sets=sets,
+        equipment=equipment,
+        equipment_chosen=equipment is not None and str(form.get("equipment_touched", "")) == "1",
+    )
+
+
+def parse_equipment(raw: object, errors: Dict[str, str]) -> Optional[str]:
+    """The equipment value, or None if none was sent. Unknown values are an error."""
+    text = str(raw or "").strip()
+    if not text:
+        return None
+    if text not in EQUIPMENT:
+        errors["equipment"] = "Choose barbell, dumbbells or other."
+        return None
+    return text
 
 
 def _parse_day(raw: object, today: date, errors: Dict[str, str]) -> Optional[date]:

@@ -6,6 +6,9 @@
 {% block content %}
 {% set advice = stats.advice %}
 {% set latest = stats.latest %}
+{% set dumbbell = exercise.equipment == "dumbbell" %}
+{% set kg = " kg dumbbells" if dumbbell else " kg" %}
+{% set has_picture = exercise.equipment in ("barbell", "dumbbell") %}
 
 <div class="page-head">
   <a class="back-link" href="{{ url_for('main.dashboard') }}">{{ m.icon("chevron-left") }}<span>Dashboard</span></a>
@@ -52,27 +55,25 @@
   </dl>
 </section>
 
-<section class="coach coach--{{ advice.kind }}" aria-labelledby="coach-title">
+<section class="coach coach--{{ advice.kind }}{% if not has_picture %} coach--plain{% endif %}" aria-labelledby="coach-title">
   <div class="coach__text">
     <h2 class="coach__kicker" id="coach-title">Next workout</h2>
     {% if advice.kind == "repeat" %}
     <p class="coach__headline">Repeat it and add a rep</p>
-    <p class="coach__detail">This was your first {{ exercise.name }} workout. Next time, try {{ advice.weight|weight }} kg for {{ advice.reps }} reps. If it felt easy, add {{ advice.increment|weight }} kg instead.</p>
+    <p class="coach__detail">This was your first {{ exercise.name }} workout. Next time, try {{ advice.weight|weight }}{{ kg }} for {{ advice.reps }} reps. If it felt easy, go up {{ advice.increment|weight }} kg instead.</p>
     {% elif advice.kind == "add_weight" %}
     <p class="coach__headline">Time to add weight</p>
-    <p class="coach__detail">{% if stats.status == "record" %}You set a new record last workout.{% else %}You matched your best last workout.{% endif %} Try {{ advice.weight|weight }} kg for {{ advice.reps }} reps next time.</p>
+    <p class="coach__detail">{% if stats.status == "record" %}You set a new record last workout.{% else %}You matched your best last workout.{% endif %} Try {{ advice.weight|weight }}{{ kg }} for {{ advice.reps }} reps next time.</p>
     {% elif advice.kind == "add_rep" %}
     <p class="coach__headline">Same weight, one more rep</p>
-    <p class="coach__detail">Stay at {{ advice.weight|weight }} kg and aim for {{ advice.reps }} reps. Beat your best estimated max and the next step is more weight.</p>
+    <p class="coach__detail">Stay at {{ advice.weight|weight }}{{ kg }} and aim for {{ advice.reps }} reps. Beat your best estimated max and the next step is more weight.</p>
     {% else %}
     <p class="coach__headline">Lighten the load to break the plateau</p>
-    <p class="coach__detail">Your estimated max hasn't gone up by at least 1% in the last 3 workouts. Drop to {{ advice.weight|weight }} kg for {{ advice.reps }} reps, then build back up over the next few workouts.</p>
+    <p class="coach__detail">Your estimated max hasn't gone up by at least 1% in the last 3 workouts. Drop to {{ advice.weight|weight }}{{ kg }} for {{ advice.reps }} reps, then build back up over the next few workouts.</p>
     {% endif %}
     <a class="button button--primary" href="{{ url_for('main.log_set', exercise=exercise.name, weight=advice.weight|plain, reps=advice.reps) }}">{{ m.icon("plus") }}<span>Log next workout</span></a>
   </div>
-  {% if advice_load %}
-  {{ m.barbell("coach-bar", weight=advice.weight, caption=bar_caption(advice_load), label="Barbell loaded with " ~ advice.weight|weight ~ " kg", size="small", animate="load") }}
-  {% endif %}
+  {{ m.lift_picture("coach-picture", exercise.equipment, advice.weight, size="small", animate="load") }}
 </section>
 
 <section class="panel chart-panel" aria-labelledby="chart-title">
@@ -157,6 +158,15 @@
     </ol>
   </details>
   {% endif %}
+</section>
+
+<section class="settings" aria-labelledby="settings-title">
+  <h2 class="section-title" id="settings-title">Equipment</h2>
+  <form class="settings__form" method="post" action="{{ url_for('main.change_equipment', exercise_id=exercise.id) }}">
+    {{ m.csrf_field() }}
+    {{ m.equipment_choice(exercise.equipment, "settings-equipment", legend=exercise.name ~ " is done with", hint="This decides the picture for this lift. For dumbbells, log the weight of one dumbbell. Your sets don't change.") }}
+    <button class="button button--secondary" type="submit">Save equipment</button>
+  </form>
 </section>
 {% endblock %}
 

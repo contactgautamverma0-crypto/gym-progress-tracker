@@ -20,7 +20,7 @@
 </section>
 {% else %}
 
-<section class="hero" aria-labelledby="hero-title">
+<section class="hero{% if not hero.has_picture %} hero--plain{% endif %}" aria-labelledby="hero-title">
   <div class="hero__text">
     <p class="hero__kicker">
       {% if hero.kind == "record" %}{{ m.icon("trophy", cls="hero__kicker-icon") }}<span>Latest personal record</span>
@@ -28,7 +28,7 @@
     </p>
     <h1 class="hero__lift" id="hero-title"><a href="{{ url_for('main.exercise', exercise_id=hero.exercise.id) }}">{{ hero.exercise.name }}</a></h1>
     <p class="hero__figure">
-      <span class="hero__number" data-hero-number>{{ hero.lift.weight|weight }}</span><span class="hero__unit">kg</span>
+      <span class="hero__number" data-hero-number data-countup-weight="{{ hero.lift.weight|plain }}">{{ hero.lift.weight|weight }}</span><span class="hero__unit">kg</span>
       <span class="hero__reps">&times;&nbsp;{{ hero.lift.reps }}</span>
     </p>
     <p class="hero__meta">
@@ -36,9 +36,7 @@
       {% else %}An estimated max of {{ hero.lift.e1rm|estimate }} kg, lifted {{ relative_day(hero.lift.day, today, sentence=true) }}.{% endif %}
     </p>
   </div>
-  {% if hero.load %}
-  {{ m.barbell("hero-bar", weight=hero.lift.weight, caption=bar_caption(hero.load), label="Barbell loaded with " ~ hero.lift.weight|weight ~ " kg", animate="hero") }}
-  {% endif %}
+  {{ m.lift_picture("hero-picture", hero.exercise.equipment, hero.lift.weight, animate="hero") }}
 </section>
 
 <section class="totals" aria-label="Training totals">

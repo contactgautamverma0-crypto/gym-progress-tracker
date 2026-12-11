@@ -1,8 +1,8 @@
 """Ten weeks of example workouts, so the dashboard has something to show.
 
 The plan is fixed (no randomness), so the sample always tells the same story:
-squat and deadlift keep setting records, bench press stalls into a plateau,
-and overhead press is still building.
+squat, deadlift and dumbbell rows keep setting records, bench press stalls
+into a plateau, and overhead press and lat pulldowns are still building.
 """
 
 from __future__ import annotations
@@ -69,6 +69,40 @@ PLANS: Dict[str, Plan] = {
         (155, _FULL),
         (157.5, _FULL),
     ],
+    "Lat pulldown": [
+        (50, (10, 10, 10)),
+        (52.5, (10, 10, 9)),
+        (55, (10, 9, 9)),
+        (55, (11, 10, 10)),
+        (57.5, (10, 10, 9)),
+        (57.5, (11, 10, 10)),
+        (60, (10, 9, 8)),
+        (60, (10, 10, 9)),
+        (60, (11, 10, 10)),
+        (62.5, (10, 9, 9)),
+        (62.5, (10, 10, 10)),
+        (62.5, (11, 10, 10)),
+        (65, (10, 9, 8)),
+        (65, (9, 9, 8)),
+        (65, (9, 8, 8)),
+    ],
+    "Dumbbell row": [
+        (22.5, (10, 10, 10)),
+        (22.5, (12, 11, 10)),
+        (25, (10, 10, 9)),
+        (25, (11, 10, 10)),
+        (25, (12, 11, 10)),
+        (27.5, (10, 10, 9)),
+        (27.5, (10, 10, 10)),
+        (27.5, (11, 10, 10)),
+        (27.5, (12, 11, 10)),
+        (30, (9, 9, 8)),
+        (30, (10, 9, 9)),
+        (30, (10, 10, 9)),
+        (30, (11, 10, 10)),
+        (32.5, (8, 8, 7)),
+        (30, (12, 11, 10)),
+    ],
     "Overhead press": [
         (40, _FULL),
         (40, (6, 6, 5)),
@@ -88,9 +122,12 @@ PLANS: Dict[str, Plan] = {
     ],
 }
 
-# Workouts alternate between two days: A (squat and bench) and B (deadlift and press).
-WORKOUT_A = ("Back squat", "Bench press")
-WORKOUT_B = ("Deadlift", "Overhead press")
+# Dumbbell weights are per dumbbell. Anything not listed is a barbell lift.
+EQUIPMENT = {"Dumbbell row": "dumbbell", "Lat pulldown": "other"}
+
+# Workouts alternate between two days: A (squat, bench, pulldown) and B (deadlift, press, row).
+WORKOUT_A = ("Back squat", "Bench press", "Lat pulldown")
+WORKOUT_B = ("Deadlift", "Overhead press", "Dumbbell row")
 WEEKS = 10
 DAYS_IN_WEEK = (0, 2, 4)  # three workouts a week, two days apart
 
