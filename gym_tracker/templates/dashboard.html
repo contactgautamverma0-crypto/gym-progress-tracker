@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+
+{% block content %}
+{% if not lifts %}
+<section class="empty" aria-labelledby="empty-title">
+  <div class="empty__text">
+    <h1 class="empty__title" id="empty-title">Start with your first set</h1>
+    <p class="empty__lede">Log what you lifted and this page fills up with your progress: personal records, trends, and what to lift next time.</p>
+    <div class="empty__actions">
+      <a class="button button--primary button--large" href="{{ url_for('main.log_set') }}">{{ m.icon("plus") }}<span>Log a set</span></a>
+      <form method="post" action="{{ url_for('main.add_sample') }}">
+        {{ m.csrf_field() }}
+        <button class="button button--secondary button--large" type="submit" data-bar-preview="157.5">Add sample workouts</button>
+      </form>
+    </div>
+    <p class="empty__note">Sample workouts are ten weeks of example training, so you can try the charts. You can remove them at any time.</p>
+  </div>
+  {{ m.barbell("empty-bar", weight=20, caption="Just the 20 kg bar.", label="An empty 20 kg barbell") }}
+</section>
+{% else %}
+
+<section class="hero" aria-labelledby="hero-title">
+  <div class="hero__text">
+    <p class="hero__kicker">
+      {% if hero.kind == "record" %}{{ m.icon("trophy", cls="hero__kicker-icon") }}<span>Latest personal record</span>
+      {% else %}{{ m.icon("dumbbell", cls="hero__kicker-icon") }}<span>Heaviest set so far</span>{% endif %}
+    </p>
+    <h1 class="hero__lift" id="hero-title"><a href="{{ url_for('main.exercise', exercise_id=hero.exercise.id) }}">{{ hero.exercise.name }}</a></h1>
+    <p class="hero__figure">
+      <span class="hero__number" data-hero-number>{{ hero.lift.weight|weight }}</span><span class="hero__unit">kg</span>
+      <span class="hero__reps">&times;&nbsp;{{ hero.lift.reps }}</span>
+    </p>
+    <p class="hero__meta">
+      {% if hero.kind == "record" %}A new best estimated max of {{ hero.lift.e1rm|estimate }} kg, lifted {{ relative_day(hero.lift.day, today, sentence=true) }}.
+      {% else %}An estimated max of {{ hero.lift.e1rm|estimate }} kg, lifted {{ relative_day(hero.lift.day, today, sentence=true) }}.{% endif %}
+    </p>
+  </div>
+  {% if hero.load %}
+  {{ m.barbell("hero-bar", weight=hero.lift.weight, caption=bar_caption(hero.load), label="Barbell loaded with " ~ hero.lift.weight|weight ~ " kg", animate="hero") }}
+  {% endif %}
+</section>
+
+<section class="totals" aria-label="Training totals">
+  {% set volume = volume_parts(totals.volume) %}
+  <dl class="totals__list">
+    <div class="total">
+      <dt>Workouts logged</dt>
+      <dd><span class="total__value" data-countup="{{ totals.workouts }}">{{ totals.workouts|integer }}</span></dd>
+    </div>
+    <div class="total">
+      <dt>This week</dt>
+      <dd><span class="total__value" data-countup="{{ totals.this_week }}">{{ totals.this_week|integer }}</span><span class="total__unit">{{ "workout" if totals.this_week == 1 else "workouts" }}</span></dd>
+    </div>
+    <div class="total">
+      <dt>Weekly streak</dt>
+      <dd><span class="total__value" data-countup="{{ totals.streak }}">{{ totals.streak|integer }}</span><span class="total__unit">{{ "week" if totals.streak == 1 else "weeks" }}</span></dd>
+    </div>
+    <div class="total">
+      <dt>Total lifted</dt>
+      <dd><span class="total__value" data-countup="{{ volume.value|replace(',', '') }}" data-decimals="{{ 1 if volume.unit == 'tonnes' else 0 }}">{{ volume.value }}</span><span class="total__unit">{{ volume.unit }}</span></dd>
+    </div>
+    <div class="total">
+      <dt>Records set</dt>
+      <dd><span class="total__value" data-countup="{{ totals.records }}">{{ totals.records|integer }}</span></dd>
+    </div>
+  </dl>
+</section>
+
+<div class="dash-grid">
+  <section class="board" aria-labelledby="board-title">
+    <h2 class="section-title" id="board-title">Your lifts</h2>
+    <div class="board__head" aria-hidden="true">
+      <span>Lift</span><span>Estimated max</span><span>Last workout</span><span>Recent trend</span><span>Status</span>
+    </div>
+    <ul class="board__rows">
+      {% for lift in lifts %}
+      {% set stats = lift.stats %}
+      <li class="lift-row" style="--i: {{ loop.index0 }}">
+        <div class="lift-row__name">
+          <a class="lift-row__link" href="{{ url_for('main.exercise', exercise_id=lift.exercise.id) }}" style="view-transition-name: lift-{{ lift.exercise.id }}">{{ lift.exercise.name }}</a>
+          <span class="lift-row__sub">Last trained {{ relative_day(stats.latest.day, today) }}</span>
+        </div>
+        <div class="lift-row__max">
+          <span class="lift-row__label">Estimated max</span>
+          <span class="num">{{ stats.best_e1rm|estimate }}</span>&nbsp;<span class="unit">kg</span>
+        </div>
+        <div class="lift-row__last">
+          <span class="lift-row__label">Last workout</span>
+          <span class="num">{{ stats.latest.best_set.weight|weight }}</span>&nbsp;<span class="unit">kg</span>
+          <span class="lift-row__reps">&times;&nbsp;{{ stats.latest.best_set.reps }}</span>
+        </div>
+        <div class="lift-row__spark">{{ m.spark(stats.spark_values(), loop.index0) }}</div>
+        <div class="lift-row__status">{{ m.status_chip(stats.status) }}</div>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <section class="recent" aria-labelledby="recent-title">
+    <h2 class="section-title" id="recent-title">Recent workouts</h2>
+    <ol class="timeline">
+      {% for workout in workouts %}
+      <li class="timeline__item{% if workout.has_record %} has-record{% endif %}" style="--i: {{ loop.index0 }}">
+        <p class="timeline__date">
+          <time datetime="{{ workout.day.isoformat() }}">{{ workout.day|date_long }}</time>
+          {% if (today - workout.day).days < 7 %}<span class="timeline__when">{{ relative_day(workout.day, today) }}</span>{% endif %}
+        </p>
+        <p class="timeline__lifts">
+          {% for exercise in workout.exercises %}<a href="{{ url_for('main.exercise', exercise_id=exercise.id) }}">{{ exercise.name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}
+        </p>
+        <p class="timeline__totals">
+          {{ workout.set_count }} {{ "set" if workout.set_count == 1 else "sets" }}, {{ workout.volume|weight }} kg moved
+          {% if workout.has_record %}<span class="badge">{{ m.icon("trophy") }}Record</span>{% endif %}
+        </p>
+      </li>
+      {% endfor %}
+    </ol>
+  </section>
+</div>
+{% endif %}
+{% endblock %}

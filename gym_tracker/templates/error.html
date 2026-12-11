@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% set code = error.code if error and error.code else 500 %}
+{% if code == 404 %}
+  {% set heading = "Page not found" %}
+  {% set detail = "There's nothing here. If you followed a link to an exercise or set, it may have been deleted." %}
+{% elif code == 405 %}
+  {% set heading = "That doesn't work here" %}
+  {% set detail = "This address only accepts form submissions. Go back and use the button on the page instead." %}
+{% elif code < 500 %}
+  {% set heading = "That request didn't work" %}
+  {% set detail = "Go back and try again." %}
+{% else %}
+  {% set heading = "Something went wrong" %}
+  {% set detail = "The tracker hit an unexpected problem and nothing was changed. The details are in the terminal window running the app." %}
+{% endif %}
+
+{% block title %}{{ heading }} | {% endblock %}
+
+{% block content %}
+<section class="error-page">
+  <p class="error-page__code" aria-hidden="true">{{ code }}</p>
+  <h1 class="page-title">{{ heading }}</h1>
+  <p class="page-sub">{{ detail }}</p>
+  <a class="button button--primary" href="{{ url_for('main.dashboard') }}">Go to the dashboard</a>
+</section>
+{% endblock %}

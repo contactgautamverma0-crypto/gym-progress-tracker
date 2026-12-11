@@ -1,0 +1,359 @@
+"""The pages of the app."""
+
+from __future__ import annotations
+
+import csv
+import io
+import re
+import sqlite3
+from dataclasses import dataclass
+from datetime import date
+from typing import Dict, List, Optional, Tuple
+
+from flask import (
+    Blueprint,
+    Response,
+    abort,
+    current_app,
+    flash,
+    g,
+    redirect,
+    render_template,
+    request,
+    session,
+    url_for,
+)
+
+from . import db
+from .analytics import ExerciseStats, SetRecord, estimated_1rm, summarize, weekly_streak, workouts_this_week
+from .formatting import date_long, estimate
+from .forms import MAX_NAME_LENGTH, MAX_REPS, MAX_SETS, MAX_WEIGHT, FormErrors, name_key, parse_entry
+from .plates import BarLoad, load_bar
+from .sample_data import sample_rows
+
+bp = Blueprint("main", __name__)
+
+EPOCH_ORDINAL = date(1970, 1, 1).toordinal()
+RECENT_WORKOUTS = 6
+QUICK_PICKS = 8
+FORM_FIELDS = ("exercise", "session_date", "weight", "reps", "sets")
+CSV_FORMULA_STARTS = ("=", "+", "-", "@", "\t", "\r")
+
+
+def get_db() -> sqlite3.Connection:
+    if "db" not in g:
+        g.db = db.connect(current_app.config["DATABASE"])
+    return g.db
+
+
+@bp.teardown_app_request
+def close_db(_error: Optional[BaseException] = None) -> None:
+    conn = g.pop("db", None)
+    if conn is not None:
+        conn.close()
+
+
+def today() -> date:
+    """Today's date. Tests can pin it with the TODAY config value."""
+    return current_app.config.get("TODAY") or date.today()
+
+
+def safe_load(kilograms: float) -> Optional[BarLoad]:
+    try:
+        return load_bar(kilograms)
+    except ValueError:
+        return None
+
+
+@dataclass(frozen=True)
+class Lift:
+    exercise: db.Exercise
+    stats: ExerciseStats
+
+
+@dataclass(frozen=True)
+class Hero:
+    kind: str  # "record" or "heaviest"
+    exercise: db.Exercise
+    lift: SetRecord
+    load: Optional[BarLoad]
+
+
+@dataclass(frozen=True)
+class Totals:
+    workouts: int
+    this_week: int
+    streak: int
+    volume: float
+    records: int
+
+
+@dataclass(frozen=True)
+class Workout:
+    day: date
+    exercises: Tuple[db.Exercise, ...]  # in the order they were done
+    set_count: int
+    volume: float
+    has_record: bool
+
+
+def load_lifts(conn: sqlite3.Connection) -> List[Lift]:
+    """Every exercise with its stats, most recently trained first."""
+    exercises = {exercise.id: exercise for exercise in db.list_exercises(conn)}
+    lifts = []
+    for exercise_id, sets in db.sets_by_exercise(conn).items():
+        stats = summarize(sets)
+        if stats is not None and exercise_id in exercises:
+            lifts.append(Lift(exercises[exercise_id], stats))
+    lifts.sort(key=lambda lift: (-lift.stats.latest.day.toordinal(), lift.exercise.name.lower()))
+    return lifts
+
+
+def pick_hero(lifts: List[Lift]) -> Hero:
+    """The latest personal record, or the heaviest set if there are no records yet."""
+    records = [(lift, lift.stats.latest_record) for lift in lifts if lift.stats.latest_record is not None]
+    if records:
+        lift, best_session = max(records, key=lambda item: (item[1].day, item[1].best_e1rm))
+        best = best_session.best_set
+        return Hero("record", lift.exercise, best, safe_load(best.weight))
+    lift = max(lifts, key=lambda item: (item.stats.heaviest_set.weight, item.stats.heaviest_set.reps))
+    heaviest = lift.stats.heaviest_set
+    return Hero("heaviest", lift.exercise, heaviest, safe_load(heaviest.weight))
+
+
+def recent_workouts(lifts: List[Lift], limit: int = RECENT_WORKOUTS) -> List[Workout]:
+    by_day: Dict[date, list] = {}
+    for lift in lifts:
+        for session_, is_record in zip(lift.stats.sessions, lift.stats.records):
+            by_day.setdefault(session_.day, []).append((session_.sets[0].id, lift.exercise, session_, is_record))
+    workouts = []
+    for day in sorted(by_day, reverse=True)[:limit]:
+        entries = sorted(by_day[day], key=lambda item: item[0])
+        workouts.append(
+            Workout(
+                day=day,
+                exercises=tuple(entry[1] for entry in entries),
+                set_count=sum(len(entry[2].sets) for entry in entries),
+                volume=sum(entry[2].volume for entry in entries),
+                has_record=any(entry[3] for entry in entries),
+            )
+        )
+    return workouts
+
+
+@bp.get("/")
+def dashboard():
+    conn = get_db()
+    lifts = load_lifts(conn)
+    context = {"page": "dashboard", "show_sample_banner": db.has_sample_data(conn)}
+    if not lifts:
+        return render_template("dashboard.html", lifts=[], **context)
+
+    days = [s.day for lift in lifts for s in lift.stats.sessions]
+    totals = Totals(
+        workouts=len(set(days)),
+        this_week=workouts_this_week(days, today()),
+        streak=weekly_streak(days, today()),
+        volume=sum(lift.stats.total_volume for lift in lifts),
+        records=sum(lift.stats.record_count for lift in lifts),
+    )
+    return render_template(
+        "dashboard.html",
+        lifts=lifts,
+        totals=totals,
+        hero=pick_hero(lifts),
+        workouts=recent_workouts(lifts),
+        **context,
+    )
+
+
+_HTML_NUMBER = re.compile(r"^-?[0-9]+(\.[0-9]+)?$")
+
+
+def _input_values(form: Dict[str, str]) -> Dict[str, str]:
+    """Values safe to put back into the date and number inputs.
+
+    Browsers only accept real dates and plain numbers in those fields, so
+    anything else is cleared; the error message says what was wrong.
+    """
+    values = dict(form)
+    try:
+        values["session_date"] = date.fromisoformat(form.get("session_date", "")).isoformat()
+    except ValueError:
+        values["session_date"] = ""
+    for name in ("weight", "reps", "sets"):
+        text = form.get(name, "").strip().replace(",", ".")
+        values[name] = text if _HTML_NUMBER.match(text) else ""
+    return values
+
+
+def render_log(conn: sqlite3.Connection, form: Dict[str, str], errors: Dict[str, str], status: int = 200):
+    form = _input_values(form)
+    lifts = load_lifts(conn)
+    known = [
+        {
+            "key": name_key(lift.exercise.name),
+            "name": lift.exercise.name,
+            "best": round(lift.stats.best_e1rm, 2),
+            "weight": lift.stats.latest.best_set.weight,
+            "reps": lift.stats.latest.best_set.reps,
+        }
+        for lift in lifts
+    ]
+    preview = None
+    try:
+        typed = float(form.get("weight", "").replace(",", "."))
+    except ValueError:
+        typed = 0.0
+    if 0 < typed <= MAX_WEIGHT:
+        preview = safe_load(typed)
+
+    body = render_template(
+        "log.html",
+        page="log",
+        form=form,
+        errors=errors,
+        known=known,
+        quick_picks=lifts[:QUICK_PICKS],
+        preview=preview,
+        limits={"weight": MAX_WEIGHT, "reps": MAX_REPS, "sets": MAX_SETS, "name": MAX_NAME_LENGTH},
+        show_sample_banner=db.has_sample_data(conn),
+    )
+    return body, status
+
+
+@bp.route("/log", methods=["GET", "POST"])
+def log_set():
+    conn = get_db()
+    if request.method == "POST":
+        form = {name: request.form.get(name, "").strip() for name in FORM_FIELDS}
+        try:
+            entry = parse_entry(form, today())
+        except FormErrors as exc:
+            return render_log(conn, form, exc.errors)
+
+        result = db.add_sets(conn, entry)
+        if result.is_record:
+            flash(f"New record on {result.exercise.name}: estimated max {estimate(result.e1rm)} kg.", "record")
+        else:
+            noun = "set" if result.count == 1 else "sets"
+            flash(f"Logged {result.count} {noun} of {result.exercise.name}.", "success")
+        session["just_logged"] = result.exercise.id
+        return redirect(url_for("main.exercise", exercise_id=result.exercise.id), code=303)
+
+    form = {
+        "exercise": request.args.get("exercise", "")[: MAX_NAME_LENGTH * 2],
+        "session_date": today().isoformat(),
+        "weight": request.args.get("weight", "")[:12],
+        "reps": request.args.get("reps", "")[:4],
+        "sets": request.args.get("sets", "1")[:3],
+    }
+    return render_log(conn, form, {})
+
+
+def chart_data(stats: ExerciseStats, just_logged: bool) -> dict:
+    """The numbers the progress chart needs, one point per session."""
+    points = []
+    for session_, is_record in zip(stats.sessions, stats.records):
+        best, top = session_.best_set, session_.top_set
+        points.append(
+            {
+                "day": session_.day.toordinal() - EPOCH_ORDINAL,
+                "date": date_long(session_.day),
+                "e1rm": round(best.e1rm, 2),
+                "bestWeight": best.weight,
+                "bestReps": best.reps,
+                "topWeight": top.weight,
+                "topReps": top.reps,
+                "volume": round(session_.volume, 2),
+                "sets": len(session_.sets),
+                "record": is_record,
+            }
+        )
+    return {"points": points, "justLogged": just_logged}
+
+
+@bp.get("/exercises/<int:exercise_id>")
+def exercise(exercise_id: int):
+    conn = get_db()
+    found = db.get_exercise(conn, exercise_id)
+    stats = summarize(db.sets_for_exercise(conn, exercise_id)) if found else None
+    if found is None or stats is None:
+        abort(404)
+
+    just_logged = session.pop("just_logged", None) == exercise_id
+    record_set_ids = {s.best_set.id for s, is_record in zip(stats.sessions, stats.records) if is_record}
+    history = list(zip(reversed(stats.sessions), reversed(stats.records)))
+    return render_template(
+        "exercise.html",
+        page="exercise",
+        exercise=found,
+        stats=stats,
+        history=history,
+        record_set_ids=record_set_ids,
+        chart=chart_data(stats, just_logged),
+        advice_load=safe_load(stats.advice.weight),
+        show_sample_banner=db.has_sample_data(conn),
+    )
+
+
+@bp.post("/sets/<int:set_id>/delete")
+def delete_set(set_id: int):
+    outcome = db.delete_set(get_db(), set_id)
+    if outcome is None:
+        flash("That set had already been deleted.", "error")
+        return redirect(url_for("main.dashboard"), code=303)
+    exercise_, has_sets_left = outcome
+    if has_sets_left:
+        flash("Set deleted.", "success")
+        return redirect(url_for("main.exercise", exercise_id=exercise_.id), code=303)
+    flash(f"Set deleted. That was the last set of {exercise_.name}, so it's no longer listed.", "success")
+    return redirect(url_for("main.dashboard"), code=303)
+
+
+@bp.post("/sample")
+def add_sample():
+    conn = get_db()
+    if db.has_data(conn):
+        flash("Sample workouts can only be added when the tracker is empty.", "error")
+    else:
+        db.bulk_insert(conn, sample_rows(today()), sample=True)
+        flash("Sample workouts added. Remove them any time from the banner at the top.", "success")
+    return redirect(url_for("main.dashboard"), code=303)
+
+
+@bp.post("/sample/remove")
+def remove_sample():
+    removed = db.remove_sample_data(get_db())
+    if removed:
+        flash("Sample workouts removed.", "success")
+    else:
+        flash("There were no sample workouts to remove.", "error")
+    return redirect(url_for("main.dashboard"), code=303)
+
+
+def _csv_text(value: str) -> str:
+    """Stop spreadsheet apps treating a name like "=SUM(A1)" as a formula."""
+    return "'" + value if value.startswith(CSV_FORMULA_STARTS) else value
+
+
+def _csv_number(value: float) -> str:
+    return f"{value:.2f}".rstrip("0").rstrip(".")
+
+
+@bp.get("/export.csv")
+def export_csv():
+    buffer = io.StringIO()
+    writer = csv.writer(buffer)
+    writer.writerow(["date", "exercise", "weight_kg", "reps", "estimated_max_kg"])
+    for name, day, weight_kg, reps in db.export_rows(get_db()):
+        writer.writerow(
+            [day.isoformat(), _csv_text(name), _csv_number(weight_kg), reps, f"{estimated_1rm(weight_kg, reps):.1f}"]
+        )
+    filename = f"gym-progress-{today().isoformat()}.csv"
+    # The byte-order mark helps Excel read accented names correctly.
+    return Response(
+        "﻿" + buffer.getvalue(),
+        mimetype="text/csv",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )

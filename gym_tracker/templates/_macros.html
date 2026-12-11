@@ -1,0 +1,84 @@
+{# Small pieces shared by the pages. #}
+
+{% macro icon(name, label=none, cls="") -%}
+<svg class="icon {{ cls }}" {% if label %}role="img" aria-label="{{ label }}"{% else %}aria-hidden="true" focusable="false"{% endif %}><use href="{{ asset('icons.svg') }}#i-{{ name }}"></use></svg>
+{%- endmacro %}
+
+{% macro csrf_field() -%}
+<input type="hidden" name="{{ csrf_field_name }}" value="{{ csrf_token() }}">
+{%- endmacro %}
+
+{% macro status_chip(status) -%}
+{% set label, glyph = {
+  "record": ("New record", "trophy"),
+  "plateau": ("Plateau", "pause"),
+  "building": ("Building", "trending-up"),
+  "baseline": ("First workout", "flag"),
+}[status] %}
+<span class="chip chip--{{ status }}">{{ icon(glyph) }}<span>{{ label }}</span></span>
+{%- endmacro %}
+
+{#
+  A side-on barbell. The plates are drawn by static/js/app.js from data-weight,
+  so they can slide on and off. The caption says the same thing in words.
+  Geometry (viewBox units): bar centre y=120, inner collars end at x=292 and x=708.
+#}
+{% macro barbell(uid, weight=none, caption="", label="Barbell", size="large", animate="none") -%}
+<figure class="barbell barbell--{{ size }}" data-barbell data-uid="{{ uid }}" data-weight="{{ weight if weight is not none else '' }}" data-animate="{{ animate }}">
+  <svg class="barbell__svg" viewBox="0 0 1000 240" role="img" aria-label="{{ label }}" data-barbell-svg>
+    <defs>
+      <linearGradient id="{{ uid }}-steel" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#f1f3f5"></stop>
+        <stop offset="0.45" stop-color="#a7aeb6"></stop>
+        <stop offset="1" stop-color="#565d65"></stop>
+      </linearGradient>
+      <linearGradient id="{{ uid }}-shade" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#ffffff" stop-opacity="0.30"></stop>
+        <stop offset="0.3" stop-color="#ffffff" stop-opacity="0.05"></stop>
+        <stop offset="0.75" stop-color="#000000" stop-opacity="0.08"></stop>
+        <stop offset="1" stop-color="#000000" stop-opacity="0.32"></stop>
+      </linearGradient>
+      <pattern id="{{ uid }}-knurl" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <rect width="2" height="5" fill="#000000" fill-opacity="0.22"></rect>
+      </pattern>
+    </defs>
+    <ellipse class="barbell__floor" cx="500" cy="226" rx="440" ry="8"></ellipse>
+    <g class="barbell__bar">
+      <rect x="16" y="107" width="290" height="26" rx="5" fill="url(#{{ uid }}-steel)"></rect>
+      <rect x="694" y="107" width="290" height="26" rx="5" fill="url(#{{ uid }}-steel)"></rect>
+      <rect x="300" y="112" width="400" height="16" rx="3" fill="url(#{{ uid }}-steel)"></rect>
+      <rect x="330" y="112" width="125" height="16" fill="url(#{{ uid }}-knurl)"></rect>
+      <rect x="545" y="112" width="125" height="16" fill="url(#{{ uid }}-knurl)"></rect>
+      <rect x="292" y="94" width="16" height="52" rx="4" fill="url(#{{ uid }}-steel)"></rect>
+      <rect x="692" y="94" width="16" height="52" rx="4" fill="url(#{{ uid }}-steel)"></rect>
+    </g>
+    <g class="barbell__side" data-side="left"></g>
+    <g class="barbell__side" data-side="right"></g>
+  </svg>
+  <figcaption class="barbell__caption" data-barbell-caption>{{ caption }}</figcaption>
+</figure>
+{%- endmacro %}
+
+{# A small trend line of recent estimated maxes, with a dot on the latest. #}
+{% macro spark(values, index=0) -%}
+{% set geo = sparkline(values) %}
+{% if geo %}
+<svg class="spark" width="{{ geo.width }}" height="{{ geo.height }}" viewBox="0 0 {{ geo.width }} {{ geo.height }}" aria-hidden="true" focusable="false" style="--i: {{ index }}">
+  {% if not geo.single %}<path class="spark__line" d="{{ geo.path }}" pathLength="1"></path>{% endif %}
+  <circle class="spark__dot" cx="{{ geo.end_x }}" cy="{{ geo.end_y }}" r="4"></circle>
+</svg>
+{% endif %}
+{%- endmacro %}
+
+{% macro stepper(name, label, value, error=none, hint=none, unit=none, step="1", min="1", max="100", inputmode="numeric") -%}
+<div class="field field--stepper{% if error %} has-error{% endif %}">
+  <label class="field__label" for="{{ name }}">{{ label }}{% if unit %} <span class="field__unit">({{ unit }})</span>{% endif %}</label>
+  <div class="stepper" data-stepper>
+    <button class="stepper__button" type="button" data-step="down" tabindex="-1" aria-label="Decrease {{ label|lower }}">{{ icon("minus") }}</button>
+    <input class="field__input stepper__input" id="{{ name }}" name="{{ name }}" type="number" inputmode="{{ inputmode }}" step="{{ step }}" min="{{ min }}" max="{{ max }}" value="{{ value }}" required{% if error %} aria-invalid="true" aria-describedby="{{ name }}-error"{% elif hint %} aria-describedby="{{ name }}-hint"{% endif %}>
+    <button class="stepper__button" type="button" data-step="up" tabindex="-1" aria-label="Increase {{ label|lower }}">{{ icon("plus") }}</button>
+  </div>
+  {% if error %}<p class="field__error" id="{{ name }}-error">{{ icon("circle-alert") }}<span>{{ error }}</span></p>
+  {% elif hint %}<p class="field__hint" id="{{ name }}-hint">{{ hint }}</p>{% endif %}
+</div>
+{%- endmacro %}

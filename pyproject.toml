@@ -1,0 +1,13 @@
+# Settings for the development tools. The app itself needs only requirements.txt.
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 120
+target-version = "py39"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "UP", "I", "SIM"]
+ignore = ["UP006", "UP007", "UP035", "UP045"]  # keep Optional/List spellings that read well on Python 3.9

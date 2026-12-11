@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+
+{% block title %}Log a set | {% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <h1 class="page-title">Log a set</h1>
+  <p class="page-sub">Did the same weight for several sets? Change the number of sets and log them all at once.</p>
+</div>
+
+<form class="log-form" method="post" action="{{ url_for('main.log_set') }}" novalidate data-log-form>
+  {{ m.csrf_field() }}
+
+  <div class="log-form__fields">
+    {% if errors %}
+    <div class="form-alert" role="alert">
+      {{ m.icon("circle-alert") }}
+      <p>Nothing was saved. Fix the {{ "field" if errors|length == 1 else "fields" }} marked below and try again.</p>
+    </div>
+    {% endif %}
+
+    <div class="field{% if errors.exercise %} has-error{% endif %}">
+      <label class="field__label" for="exercise">Exercise</label>
+      <input class="field__input" id="exercise" name="exercise" type="text" value="{{ form.exercise }}" list="exercise-options" maxlength="{{ limits.name }}" autocomplete="off" autocapitalize="sentences" spellcheck="false" placeholder="For example, Back squat" required{% if errors.exercise %} aria-invalid="true" aria-describedby="exercise-error"{% endif %}>
+      <datalist id="exercise-options">
+        {% for item in known %}<option value="{{ item.name }}"></option>{% endfor %}
+      </datalist>
+      {% if errors.exercise %}<p class="field__error" id="exercise-error">{{ m.icon("circle-alert") }}<span>{{ errors.exercise }}</span></p>{% endif %}
+      {% if quick_picks %}
+      <div class="picks">
+        <p class="picks__label" id="picks-label">Your lifts</p>
+        <ul class="picks__list" aria-labelledby="picks-label">
+          {% for lift in quick_picks %}
+          {% set best = lift.stats.latest.best_set %}
+          <li><a class="pick" href="{{ url_for('main.log_set', exercise=lift.exercise.name, weight=best.weight|plain, reps=best.reps) }}" data-pick data-name="{{ lift.exercise.name }}" data-weight="{{ best.weight|plain }}" data-reps="{{ best.reps }}">{{ lift.exercise.name }}</a></li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="field{% if errors.session_date %} has-error{% endif %}">
+      <label class="field__label" for="session_date">Date</label>
+      <input class="field__input field__input--date" id="session_date" name="session_date" type="date" value="{{ form.session_date }}" max="{{ today.isoformat() }}" required{% if errors.session_date %} aria-invalid="true" aria-describedby="session_date-error"{% endif %}>
+      {% if errors.session_date %}<p class="field__error" id="session_date-error">{{ m.icon("circle-alert") }}<span>{{ errors.session_date }}</span></p>{% endif %}
+    </div>
+
+    <div class="field-row">
+      {{ m.stepper("weight", "Weight", form.weight, error=errors.weight, hint="Bodyweight move? Enter your bodyweight.", unit="kg", step="any", min="0.25", max=limits.weight|int, inputmode="decimal") }}
+      {{ m.stepper("reps", "Reps", form.reps, error=errors.reps, max=limits.reps) }}
+      {{ m.stepper("sets", "Sets", form.sets, error=errors.sets, max=limits.sets) }}
+    </div>
+  </div>
+
+  <div class="log-form__preview" aria-live="polite">
+    {{ m.barbell("log-bar", weight=form.weight if preview else none, caption=bar_caption(preview), label="Barbell preview", size="medium") }}
+    <div class="estimate">
+      <p class="estimate__line" data-estimate>Your estimated max appears here once you enter the weight and reps.</p>
+      <p class="estimate__record" data-record-preview hidden>{{ m.icon("trophy") }}<span>That would be a new record</span></p>
+    </div>
+  </div>
+
+  <div class="log-form__submit">
+    <button class="button button--primary button--large" type="submit" data-submit>{{ m.icon("check") }}{% set set_count = form.sets|int(1) %}<span data-submit-label>{{ "Log set" if set_count == 1 else "Log " ~ set_count ~ " sets" }}</span></button>
+  </div>
+</form>
+
+<script type="application/json" id="known-exercises">{{ known|tojson }}</script>
+{% endblock %}

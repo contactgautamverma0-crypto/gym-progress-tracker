@@ -1,0 +1,89 @@
+{%- import "_macros.html" as m -%}
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#15181b">
+  <meta name="description" content="Log your sets and see your strength progress over time.">
+  <title>{% block title %}{% endblock %}Gym Progress Tracker</title>
+  <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
+  <link rel="preload" href="{{ url_for('static', filename='fonts/archivo-latin-wdth-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+  <script src="{{ asset('js/page-transitions.js') }}"></script>
+</head>
+<body class="page page--{{ page|default('error') }}">
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="topbar">
+    <div class="topbar__inner">
+      <a class="brand" href="{{ url_for('main.dashboard') }}">
+        <svg class="brand__mark" viewBox="0 0 48 24" aria-hidden="true" focusable="false">
+          <rect x="1" y="10.5" width="46" height="3" rx="1.5" fill="#a7aeb6"></rect>
+          <rect x="7" y="2" width="5" height="20" rx="1.5" fill="#d93a3f"></rect>
+          <rect x="13" y="5" width="4" height="14" rx="1.5" fill="#2f6ae0"></rect>
+          <rect x="31" y="5" width="4" height="14" rx="1.5" fill="#2f6ae0"></rect>
+          <rect x="36" y="2" width="5" height="20" rx="1.5" fill="#d93a3f"></rect>
+        </svg>
+        <span class="brand__name">Gym Progress</span>
+      </a>
+      <nav class="topnav" aria-label="Main">
+        <a class="topnav__link topnav__link--home{% if page == 'dashboard' %} is-current{% endif %}" href="{{ url_for('main.dashboard') }}"{% if page == 'dashboard' %} aria-current="page"{% endif %}>Dashboard</a>
+        <a class="topnav__link" href="{{ url_for('main.export_csv') }}">{{ m.icon("download") }}<span class="topnav__text">Export CSV</span></a>
+        <a class="button button--primary topnav__log" href="{{ url_for('main.log_set') }}"{% if page == 'log' %} aria-current="page"{% endif %}>{{ m.icon("plus") }}<span>Log a set</span></a>
+      </nav>
+    </div>
+  </header>
+
+  {% if show_sample_banner %}
+  <section class="sample-banner" aria-label="Sample workouts">
+    <div class="sample-banner__inner">
+      <p class="sample-banner__text">You're looking at sample workouts.</p>
+      <form method="post" action="{{ url_for('main.remove_sample') }}">
+        {{ m.csrf_field() }}
+        <button class="button button--small button--secondary" type="submit">Remove sample workouts</button>
+      </form>
+    </div>
+  </section>
+  {% endif %}
+
+  <main id="main" class="main" tabindex="-1">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    <div class="footer__inner">
+      <p>Your workouts are saved on this computer, in a local database file. <a href="{{ url_for('main.export_csv') }}">Export them as a CSV file</a>.</p>
+      <p class="footer__version">Version {{ app_version }}</p>
+    </div>
+  </footer>
+
+  <section class="toasts-region" aria-label="Notifications">
+  <div class="toasts" data-toasts role="status" aria-live="polite">
+    {% for category, message in get_flashed_messages(with_categories=true) %}
+    {% set kind = category if category in ("record", "error") else "success" %}
+    <div class="toast toast--{{ kind }}" data-toast="{{ kind }}">
+      {{ m.icon({"record": "trophy", "error": "circle-alert"}.get(kind, "check"), cls="toast__icon") }}
+      <p class="toast__message">{{ message }}</p>
+      <button class="toast__close" type="button" data-toast-close aria-label="Dismiss message">{{ m.icon("x") }}</button>
+    </div>
+    {% endfor %}
+  </div>
+  </section>
+
+  <dialog class="confirm" data-confirm-dialog aria-labelledby="confirm-title" aria-describedby="confirm-body">
+    <form class="confirm__panel" method="dialog">
+      <h2 class="confirm__title" id="confirm-title">Delete this set?</h2>
+      <p class="confirm__body" id="confirm-body"></p>
+      <div class="confirm__actions">
+        <button class="button button--secondary" type="submit" value="cancel" autofocus>Cancel</button>
+        <button class="button button--danger" type="submit" value="confirm">{{ m.icon("trash-2") }}<span>Delete set</span></button>
+      </div>
+    </form>
+  </dialog>
+
+  {% block scripts %}{% endblock %}
+  <script src="{{ asset('js/app.js') }}" defer></script>
+</body>
+</html>

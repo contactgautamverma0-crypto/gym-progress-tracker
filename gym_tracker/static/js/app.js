@@ -1,0 +1,758 @@
+/*
+  Gym Progress Tracker: the moving parts.
+
+  The pages work without this file. It adds the barbell plates, the live
+  preview on the log form, count-ups, toasts, the delete confirmation and
+  the record celebration.
+*/
+(() => {
+  "use strict";
+
+  const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const reducedMotion = () => motionQuery.matches;
+  const LOCALE = "en-AU";
+
+  /* ---------- Numbers (mirrors gym_tracker/formatting.py) ---------- */
+
+  const weightFormat = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 2 });
+  const estimateFormat = new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const formatWeight = (value) => weightFormat.format(value);
+  const formatEstimate = (value) => estimateFormat.format(value);
+
+  // Epley formula, the same as estimated_1rm() in gym_tracker/analytics.py.
+  const estimatedMax = (weight, reps) => (reps === 1 ? weight : weight * (1 + reps / 30));
+
+  function parseNumber(text) {
+    const cleaned = String(text == null ? "" : text).trim().replace(",", ".");
+    return cleaned === "" ? NaN : Number(cleaned);
+  }
+
+  function readJson(id, fallback) {
+    const element = document.getElementById(id);
+    if (!element) return fallback;
+    try {
+      return JSON.parse(element.textContent);
+    } catch (error) {
+      return fallback;
+    }
+  }
+
+  // Restart a CSS animation by toggling its class.
+  function replay(element, className) {
+    element.classList.remove(className);
+    void element.getBoundingClientRect();
+    element.classList.add(className);
+  }
+
+  // Keep a number's width steady while it counts, so nothing beside it jumps.
+  function reserveWidth(element) {
+    element.style.minWidth = `${Math.ceil(element.getBoundingClientRect().width)}px`;
+  }
+
+  function whenFontsReady() {
+    const timeout = new Promise((resolve) => window.setTimeout(resolve, 700));
+    return document.fonts && document.fonts.ready ? Promise.race([document.fonts.ready, timeout]) : timeout;
+  }
+
+  function whenVisible(element, callback) {
+    if (!("IntersectionObserver" in window)) {
+      callback();
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          observer.disconnect();
+          callback();
+        }
+      },
+      { threshold: 0.35 }
+    );
+    observer.observe(element);
+  }
+
+  /* ---------- Plate maths (mirrors gym_tracker/plates.py) ---------- */
+
+  const BAR_WEIGHT = 20;
+  const MAX_TARGET = 10000;
+  const PLATE_QUARTERS = [100, 80, 60, 40, 20, 10, 5, 2, 1]; // 25 kg down to 0.25 kg
+
+  function loadBar(target) {
+    if (!Number.isFinite(target) || target < 0 || target > MAX_TARGET) return null;
+    if (target < BAR_WEIGHT) return { target, perSide: [], loaded: null };
+    const totalQuarters = Math.floor(target * 4 + 0.5);
+    let remaining = Math.floor((totalQuarters - BAR_WEIGHT * 4) / 2);
+    const perSide = [];
+    for (const size of PLATE_QUARTERS) {
+      const count = Math.floor(remaining / size);
+      remaining -= count * size;
+      for (let i = 0; i < count; i += 1) perSide.push(size / 4);
+    }
+    const loaded = BAR_WEIGHT + 2 * perSide.reduce((sum, plate) => sum + plate, 0);
+    return { target, perSide, loaded };
+  }
+
+  // Must match bar_caption() in gym_tracker/formatting.py.
+  function barCaption(load) {
+    if (!load) return "Enter a weight to see the plates.";
+    if (load.loaded === null) return `Lighter than the ${formatWeight(BAR_WEIGHT)} kg bar.`;
+    let text = load.perSide.length
+      ? `Each side: ${load.perSide.map(formatWeight).join(" + ")} kg`
+      : `Just the ${formatWeight(BAR_WEIGHT)} kg bar`;
+    if (Math.abs(load.loaded - load.target) >= 1e-9) text += ` (nearest load ${formatWeight(load.loaded)} kg)`;
+    return `${text}.`;
+  }
+
+  /* ---------- The barbell picture ---------- */
+
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const PLATE_SHAPES = {
+    25: { width: 30, height: 200, kind: "25" },
+    20: { width: 26, height: 200, kind: "20" },
+    15: { width: 22, height: 200, kind: "15" },
+    10: { width: 18, height: 200, kind: "10" },
+    5: { width: 15, height: 136, kind: "5" },
+    2.5: { width: 12, height: 104, kind: "2-5" },
+    1.25: { width: 10, height: 84, kind: "1-25" },
+    0.5: { width: 7, height: 68, kind: "0-5" },
+    0.25: { width: 6, height: 58, kind: "fraction" },
+  };
+  // Positions in the SVG's viewBox, matching the barbell macro in _macros.html.
+  const BAR = { centreY: 120, leftInner: 292, rightInner: 708, capacity: 262, gap: 3, clipWidth: 10, clipHeight: 40, slide: 170 };
+  const PLATE_STAGGER = 130; // ms between plates sliding on
+  const PLATE_TRAVEL = 500; // ms, matches the .plate transition in app.css
+
+  class Barbell {
+    constructor(figure) {
+      this.figure = figure;
+      this.uid = figure.dataset.uid;
+      this.svg = figure.querySelector("[data-barbell-svg]");
+      this.caption = figure.querySelector("[data-barbell-caption]");
+      this.sides = {
+        left: figure.querySelector('[data-side="left"]'),
+        right: figure.querySelector('[data-side="right"]'),
+      };
+      this.plates = { left: [], right: [] };
+      this.sizes = [];
+      this.timers = [];
+      this.clips = { left: this.makeClip("left"), right: this.makeClip("right") };
+    }
+
+    later(callback, delay) {
+      this.timers.push(window.setTimeout(callback, delay));
+    }
+
+    makeClip(side) {
+      const clip = document.createElementNS(SVG_NS, "rect");
+      clip.setAttribute("class", "barbell__clip");
+      clip.setAttribute("width", String(BAR.clipWidth));
+      clip.setAttribute("height", String(BAR.clipHeight));
+      clip.setAttribute("rx", "3");
+      clip.setAttribute("y", String(BAR.centreY - BAR.clipHeight / 2));
+      this.sides[side].appendChild(clip);
+      this.placeClip(clip, side, 0);
+      return clip;
+    }
+
+    placeClip(clip, side, offset) {
+      const x = side === "left" ? BAR.leftInner - offset - BAR.clipWidth : BAR.rightInner + offset;
+      clip.setAttribute("x", x.toFixed(2));
+    }
+
+    // Where each plate sits, measured out from the collar. Squeezes the stack if it won't fit.
+    layout(sizes) {
+      const widths = sizes.map((size) => PLATE_SHAPES[size].width);
+      const natural = widths.reduce((sum, width) => sum + width + BAR.gap, 0) + BAR.clipWidth;
+      const scale = natural > BAR.capacity ? BAR.capacity / natural : 1;
+      let offset = 0;
+      const slots = sizes.map((size, index) => {
+        const slot = { size, offset, width: widths[index] * scale };
+        offset += slot.width + BAR.gap * scale;
+        return slot;
+      });
+      return { slots, clipOffset: offset };
+    }
+
+    makePlate(slot, side) {
+      const shape = PLATE_SHAPES[slot.size];
+      const group = document.createElementNS(SVG_NS, "g");
+      group.setAttribute("class", "plate");
+      const layers = [
+        ["rect", `plate__body plate__body--${shape.kind}`, null],
+        ["rect", "plate__shade", `url(#${this.uid}-shade)`],
+        ["rect", "plate__rim", null],
+      ];
+      for (const [tag, className, fill] of layers) {
+        const rect = document.createElementNS(SVG_NS, tag);
+        rect.setAttribute("class", className);
+        if (fill) rect.setAttribute("fill", fill);
+        rect.setAttribute("rx", "3");
+        rect.setAttribute("y", String(BAR.centreY - shape.height / 2));
+        rect.setAttribute("height", String(shape.height));
+        group.appendChild(rect);
+      }
+      this.position(group, slot, side);
+      return group;
+    }
+
+    position(group, slot, side) {
+      const x = side === "left" ? BAR.leftInner - slot.offset - slot.width : BAR.rightInner + slot.offset;
+      for (const rect of group.children) {
+        rect.setAttribute("x", x.toFixed(2));
+        rect.setAttribute("width", slot.width.toFixed(2));
+      }
+    }
+
+    slideOn(node, outward, delay) {
+      node.classList.add("is-out");
+      node.style.transition = "none";
+      node.style.transform = `translateX(${outward * BAR.slide}px)`;
+      void node.getBoundingClientRect(); // lock in the starting point
+      node.style.transition = "";
+      node.style.transitionDelay = `${delay}ms`;
+      node.classList.remove("is-out");
+      node.style.transform = "translateX(0px)";
+    }
+
+    slideOff(node, outward, delay, motion) {
+      if (!motion) {
+        node.remove();
+        return;
+      }
+      node.classList.add("is-leaving");
+      node.style.transitionDelay = `${delay}ms`;
+      node.style.transform = `translateX(${outward * BAR.slide}px)`;
+      node.style.opacity = "0";
+      this.later(() => node.remove(), delay + 400);
+    }
+
+    /*
+      Show `sizes` (kg per side, heaviest first). Plates that stay the same
+      are left alone; outer plates come off first and new ones slide on from
+      the end of the sleeve, the way you would load a real bar.
+    */
+    show(sizes, { animate = true, onLanded = null } = {}) {
+      const motion = animate && !reducedMotion();
+      this.timers.forEach((timer) => window.clearTimeout(timer));
+      this.timers = [];
+      for (const side of ["left", "right"]) {
+        this.sides[side].querySelectorAll(".plate.is-leaving").forEach((node) => node.remove());
+      }
+
+      let keep = 0;
+      while (keep < this.sizes.length && keep < sizes.length && this.sizes[keep] === sizes[keep]) keep += 1;
+      const removed = this.sizes.length - keep;
+      const { slots, clipOffset } = this.layout(sizes);
+      const startDelay = motion && removed > 0 ? Math.min(removed, 6) * 60 + 140 : 0;
+
+      for (const side of ["left", "right"]) {
+        const outward = side === "left" ? -1 : 1;
+        const plates = this.plates[side];
+        plates
+          .splice(keep)
+          .reverse()
+          .forEach((node, order) => this.slideOff(node, outward, motion ? order * 60 : 0, motion));
+        plates.forEach((node, index) => this.position(node, slots[index], side));
+      }
+
+      const added = sizes.length - keep;
+      for (let index = keep; index < sizes.length; index += 1) {
+        const delay = motion ? startDelay + (index - keep) * PLATE_STAGGER : 0;
+        for (const side of ["left", "right"]) {
+          const node = this.makePlate(slots[index], side);
+          this.plates[side].push(node);
+          this.sides[side].appendChild(node);
+          if (motion) this.slideOn(node, side === "left" ? -1 : 1, delay);
+        }
+        if (onLanded) {
+          const loaded = BAR_WEIGHT + 2 * sizes.slice(0, index + 1).reduce((sum, plate) => sum + plate, 0);
+          this.later(() => onLanded(loaded), motion ? delay + PLATE_TRAVEL * 0.55 : 0);
+        }
+        if (motion) this.later(() => replay(this.figure, "is-clanking"), delay + PLATE_TRAVEL * 0.55);
+      }
+
+      // The spring clip comes off while plates change, then goes back on the outside.
+      const settle = motion ? startDelay + Math.max(added - 1, 0) * PLATE_STAGGER + PLATE_TRAVEL : 0;
+      for (const side of ["left", "right"]) {
+        const clip = this.clips[side];
+        if (!motion || (removed === 0 && added === 0)) {
+          this.placeClip(clip, side, clipOffset);
+          clip.style.opacity = "1";
+          continue;
+        }
+        clip.style.opacity = "0";
+        this.later(() => this.placeClip(clip, side, clipOffset), 160);
+        this.later(() => {
+          clip.style.opacity = "1";
+        }, settle);
+      }
+
+      this.figure.classList.toggle("has-floor", sizes.some((size) => size >= 10));
+      this.sizes = sizes.slice();
+      return settle;
+    }
+
+    describe(load) {
+      if (this.caption) this.caption.textContent = barCaption(load);
+      if (this.svg) {
+        const label =
+          load && load.loaded !== null ? `Barbell loaded with ${formatWeight(load.loaded)} kg` : "Empty barbell";
+        this.svg.setAttribute("aria-label", label);
+      }
+    }
+  }
+
+  function initBarbells() {
+    const bars = new Map();
+    document.querySelectorAll("[data-barbell]").forEach((figure) => {
+      const bar = new Barbell(figure);
+      bars.set(figure, bar);
+      const load = loadBar(parseNumber(figure.dataset.weight));
+      const sizes = load ? load.perSide : [];
+      const mode = figure.dataset.animate;
+      if (mode === "hero") return; // started by the dashboard sequence
+      if (mode === "load" && !reducedMotion()) {
+        whenVisible(figure, () => bar.show(sizes, { animate: true }));
+      } else {
+        bar.show(sizes, { animate: false });
+      }
+    });
+    return bars;
+  }
+
+  // Hovering "Add sample workouts" loads the empty bar with the sample's best lift.
+  function initBarPreviews(bars) {
+    const figure = document.querySelector(".empty [data-barbell]");
+    const bar = figure ? bars.get(figure) : null;
+    if (!bar) return;
+    const resting = loadBar(parseNumber(figure.dataset.weight));
+    document.querySelectorAll("[data-bar-preview]").forEach((trigger) => {
+      const preview = loadBar(parseNumber(trigger.dataset.barPreview));
+      if (!preview) return;
+      const load = (target) => () => {
+        bar.show(target ? target.perSide : [], { animate: true });
+        bar.describe(target);
+      };
+      trigger.addEventListener("mouseenter", load(preview));
+      trigger.addEventListener("focus", load(preview));
+      trigger.addEventListener("mouseleave", load(resting));
+      trigger.addEventListener("blur", load(resting));
+    });
+  }
+
+  /* ---------- Dashboard: load the bar, count the numbers ---------- */
+
+  function countUp(element, delay) {
+    const target = parseFloat(element.dataset.countup);
+    const decimals = parseInt(element.dataset.decimals || "0", 10);
+    if (!Number.isFinite(target) || target <= 0) return;
+    const format = new Intl.NumberFormat(LOCALE, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+    const finalText = element.textContent;
+    const duration = 1100;
+    reserveWidth(element);
+    element.textContent = format.format(0);
+    let start = null;
+    const step = (now) => {
+      if (start === null) start = now + delay;
+      const progress = Math.min(1, Math.max(0, (now - start) / duration));
+      const eased = 1 - Math.pow(1 - progress, 3);
+      element.textContent = progress >= 1 ? finalText : format.format(target * eased);
+      if (progress < 1) window.requestAnimationFrame(step);
+    };
+    window.requestAnimationFrame(step);
+  }
+
+  function initDashboard(bars) {
+    const heroFigure = document.querySelector('[data-barbell][data-animate="hero"]');
+    const heroNumber = document.querySelector("[data-hero-number]");
+    const counters = Array.from(document.querySelectorAll("[data-countup]"));
+    if (!heroFigure && counters.length === 0) return;
+
+    whenFontsReady().then(() => {
+      if (heroFigure) {
+        const bar = bars.get(heroFigure);
+        const load = loadBar(parseNumber(heroFigure.dataset.weight));
+        const sizes = load ? load.perSide : [];
+        if (heroNumber && sizes.length && !reducedMotion()) {
+          // The big number climbs as each pair of plates goes on.
+          const finalText = heroNumber.textContent;
+          reserveWidth(heroNumber);
+          heroNumber.textContent = formatWeight(BAR_WEIGHT);
+          const settle = bar.show(sizes, {
+            animate: true,
+            onLanded: (loaded) => {
+              heroNumber.textContent = formatWeight(loaded);
+              replay(heroNumber, "is-bumped");
+            },
+          });
+          window.setTimeout(() => {
+            heroNumber.textContent = finalText;
+          }, settle + 60);
+        } else {
+          bar.show(sizes, { animate: false });
+        }
+      }
+      if (!reducedMotion()) counters.forEach((element, index) => countUp(element, 150 + index * 70));
+    });
+  }
+
+  /* ---------- Log form ---------- */
+
+  function stepWeight(current, up, min, max) {
+    let next;
+    if (!Number.isFinite(current)) {
+      next = up ? BAR_WEIGHT : NaN;
+    } else if (up) {
+      next = current >= BAR_WEIGHT ? Math.floor(current / 2.5 + 1e-9) * 2.5 + 2.5 : Math.floor(current + 1e-9) + 1;
+    } else {
+      next = current > BAR_WEIGHT ? Math.ceil(current / 2.5 - 1e-9) * 2.5 - 2.5 : Math.ceil(current - 1e-9) - 1;
+    }
+    next = Math.round(next * 100) / 100;
+    return Number.isFinite(next) && next >= min && next <= max ? next : null;
+  }
+
+  function stepCount(current, up, min, max) {
+    const next = Number.isFinite(current) ? Math.round(current) + (up ? 1 : -1) : up ? min : NaN;
+    return Number.isFinite(next) && next >= min && next <= max ? next : null;
+  }
+
+  function initLogForm(bars) {
+    const form = document.querySelector("[data-log-form]");
+    if (!form) return;
+
+    const fields = {
+      exercise: form.querySelector("#exercise"),
+      weight: form.querySelector("#weight"),
+      reps: form.querySelector("#reps"),
+      sets: form.querySelector("#sets"),
+    };
+    if (Object.values(fields).some((field) => !field)) return;
+
+    const known = readJson("known-exercises", []);
+    const byKey = new Map(known.map((item) => [item.key, item]));
+    const figure = form.querySelector("[data-barbell]");
+    const bar = figure ? bars.get(figure) : null;
+    const estimateLine = form.querySelector("[data-estimate]");
+    const recordPreview = form.querySelector("[data-record-preview]");
+    const submitLabel = form.querySelector("[data-submit-label]");
+    const picks = Array.from(form.querySelectorAll("[data-pick]"));
+    const emptyEstimate = estimateLine ? estimateLine.textContent : "";
+
+    // Same rule as name_key() in gym_tracker/forms.py.
+    const keyOf = (name) => name.trim().split(/\s+/).join(" ").toLowerCase();
+    const limit = (input, fallback) => {
+      const value = Number(input.max);
+      return Number.isFinite(value) && value > 0 ? value : fallback;
+    };
+
+    const readWeight = () => {
+      const value = parseNumber(fields.weight.value);
+      return value > 0 && value <= limit(fields.weight, 1000) ? value : NaN;
+    };
+    const readReps = () => {
+      const value = Number(fields.reps.value);
+      return Number.isInteger(value) && value >= 1 && value <= limit(fields.reps, 100) ? value : NaN;
+    };
+
+    let shownPlates = null;
+    function updateBar(animate) {
+      if (!bar) return;
+      const weight = readWeight();
+      const load = Number.isFinite(weight) ? loadBar(weight) : null;
+      const sizes = load ? load.perSide : [];
+      const key = sizes.join(",");
+      if (key !== shownPlates) {
+        bar.show(sizes, { animate });
+        shownPlates = key;
+      }
+      bar.describe(load);
+    }
+
+    function updateEstimate() {
+      if (!estimateLine) return;
+      const weight = readWeight();
+      const reps = readReps();
+      const match = byKey.get(keyOf(fields.exercise.value));
+      let isRecord = false;
+      if (Number.isFinite(weight) && Number.isFinite(reps)) {
+        const estimate = estimatedMax(weight, reps);
+        const strong = document.createElement("strong");
+        strong.textContent = `${formatEstimate(estimate)} kg`;
+        estimateLine.replaceChildren("Estimated max ", strong);
+        estimateLine.append(match ? `. Your best so far is ${formatEstimate(match.best)} kg.` : ".");
+        isRecord = Boolean(match) && estimate > match.best + 1e-9;
+      } else {
+        estimateLine.textContent = emptyEstimate;
+      }
+      if (recordPreview && recordPreview.hidden === isRecord) recordPreview.hidden = !isRecord;
+    }
+
+    function updateSubmit() {
+      if (!submitLabel) return;
+      const count = Number(fields.sets.value);
+      submitLabel.textContent = Number.isInteger(count) && count > 1 ? `Log ${count} sets` : "Log set";
+    }
+
+    function markPick() {
+      const key = keyOf(fields.exercise.value);
+      picks.forEach((pick) => pick.classList.toggle("is-active", key !== "" && keyOf(pick.dataset.name) === key));
+    }
+
+    function refresh(animate) {
+      updateBar(animate);
+      updateEstimate();
+      updateSubmit();
+    }
+
+    form.querySelectorAll("[data-stepper]").forEach((stepper) => {
+      const input = stepper.querySelector("input");
+      stepper.querySelectorAll("[data-step]").forEach((button) => {
+        button.addEventListener("click", () => {
+          const up = button.dataset.step === "up";
+          const current = parseNumber(input.value);
+          const min = Number(input.min) || 0;
+          const max = limit(input, Infinity);
+          const next = input === fields.weight ? stepWeight(current, up, min, max) : stepCount(current, up, min, max);
+          if (next === null) {
+            replay(stepper, "is-blocked");
+            return;
+          }
+          input.value = String(next);
+          replay(input, "is-bumped");
+          refresh(true);
+        });
+      });
+    });
+
+    let typingTimer = null;
+    fields.weight.addEventListener("input", () => {
+      updateEstimate();
+      window.clearTimeout(typingTimer);
+      typingTimer = window.setTimeout(() => updateBar(true), 180);
+    });
+    fields.reps.addEventListener("input", updateEstimate);
+    fields.sets.addEventListener("input", updateSubmit);
+    fields.exercise.addEventListener("input", () => {
+      markPick();
+      updateEstimate();
+    });
+    fields.exercise.addEventListener("change", () => {
+      // Picking a known exercise fills in what you lifted last time, if the boxes are empty.
+      const match = byKey.get(keyOf(fields.exercise.value));
+      if (match && fields.weight.value === "" && fields.reps.value === "") {
+        fields.weight.value = String(match.weight);
+        fields.reps.value = String(match.reps);
+        replay(fields.weight, "is-bumped");
+        replay(fields.reps, "is-bumped");
+        refresh(true);
+      }
+    });
+
+    picks.forEach((pick) => {
+      pick.addEventListener("click", (event) => {
+        event.preventDefault();
+        fields.exercise.value = pick.dataset.name;
+        fields.weight.value = pick.dataset.weight;
+        fields.reps.value = pick.dataset.reps;
+        markPick();
+        replay(fields.weight, "is-bumped");
+        replay(fields.reps, "is-bumped");
+        refresh(true);
+      });
+    });
+
+    markPick();
+    refresh(false);
+  }
+
+  /* ---------- Delete confirmation ---------- */
+
+  function initConfirm() {
+    const dialog = document.querySelector("[data-confirm-dialog]");
+    if (!dialog || typeof dialog.showModal !== "function") return; // forms then submit straight away
+    const body = dialog.querySelector("#confirm-body");
+    let pending = null;
+
+    document.addEventListener("submit", (event) => {
+      const form = event.target;
+      if (!(form instanceof HTMLFormElement) || !form.dataset.confirm) return;
+      event.preventDefault();
+      pending = form;
+      body.textContent = form.dataset.confirm;
+      dialog.returnValue = "";
+      dialog.showModal();
+    });
+
+    dialog.addEventListener("close", () => {
+      const form = pending;
+      pending = null;
+      if (form && dialog.returnValue === "confirm") form.submit();
+    });
+
+    // A click on the dimmed backdrop cancels.
+    dialog.addEventListener("click", (event) => {
+      if (event.target === dialog) dialog.close("cancel");
+    });
+  }
+
+  /* ---------- Toasts ---------- */
+
+  function dismiss(toast) {
+    if (!toast.isConnected || toast.classList.contains("is-leaving")) return;
+    toast.classList.add("is-leaving");
+    const remove = () => toast.remove();
+    toast.addEventListener("animationend", remove, { once: true });
+    window.setTimeout(remove, 600);
+  }
+
+  function setupToast(toast, index) {
+    const close = toast.querySelector("[data-toast-close]");
+    if (close) close.addEventListener("click", () => dismiss(toast));
+    if (toast.dataset.toast === "error") return; // errors stay until you close them
+
+    const life = (toast.dataset.toast === "record" ? 7000 : 5000) + index * 400;
+    let timer = window.setTimeout(() => dismiss(toast), life);
+    const pause = () => window.clearTimeout(timer);
+    const resume = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => dismiss(toast), 2500);
+    };
+    toast.addEventListener("mouseenter", pause);
+    toast.addEventListener("focusin", pause);
+    toast.addEventListener("mouseleave", resume);
+    toast.addEventListener("focusout", resume);
+  }
+
+  function initToasts() {
+    const region = document.querySelector("[data-toasts]");
+    if (!region) return;
+    const toasts = Array.from(region.querySelectorAll("[data-toast]"));
+    if (toasts.length === 0) return;
+    // Adding them again after the page loads makes screen readers announce them.
+    toasts.forEach((toast) => toast.remove());
+    window.requestAnimationFrame(() => {
+      toasts.forEach((toast, index) => {
+        region.appendChild(toast);
+        setupToast(toast, index);
+      });
+    });
+    if (toasts.some((toast) => toast.dataset.toast === "record")) window.setTimeout(celebrate, 300);
+  }
+
+  /* ---------- Record celebration: plate-coloured confetti ---------- */
+
+  function celebrate() {
+    if (reducedMotion()) return;
+    const canvas = document.createElement("canvas");
+    const context = canvas.getContext("2d");
+    if (!context) return;
+    canvas.className = "confetti";
+    canvas.setAttribute("aria-hidden", "true");
+    document.body.appendChild(canvas);
+
+    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    let width = 0;
+    let height = 0;
+    const resize = () => {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = Math.round(width * ratio);
+      canvas.height = Math.round(height * ratio);
+      context.setTransform(ratio, 0, 0, ratio, 0, 0);
+    };
+    resize();
+    window.addEventListener("resize", resize);
+
+    const style = window.getComputedStyle(document.documentElement);
+    const colours = ["--plate-25", "--plate-20", "--plate-15", "--plate-10", "--plate-5"].map(
+      (name) => style.getPropertyValue(name).trim() || "#ffffff"
+    );
+    const pieces = Array.from({ length: 160 }, (_, index) => {
+      const fromLeft = index % 2 === 0;
+      const angle = ((fromLeft ? -62 : -118) + (Math.random() - 0.5) * 34) * (Math.PI / 180);
+      const speed = 900 + Math.random() * 700; // pixels per second
+      return {
+        x: fromLeft ? -8 : width + 8,
+        y: height * (0.72 + Math.random() * 0.12),
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        size: 7 + Math.random() * 7,
+        colour: colours[index % colours.length],
+        disc: Math.random() < 0.35,
+        angle: Math.random() * Math.PI,
+        spin: (Math.random() - 0.5) * 12,
+        flip: Math.random() * Math.PI * 2,
+        delay: Math.random() * 0.25,
+      };
+    });
+
+    const GRAVITY = 1500; // pixels per second squared
+    const LIFE = 3.6; // seconds
+    const begin = window.performance.now();
+    let last = begin;
+
+    const frame = (now) => {
+      const dt = Math.min(0.034, Math.max(0, (now - last) / 1000));
+      last = now;
+      const elapsed = (now - begin) / 1000;
+      context.clearRect(0, 0, width, height);
+      context.globalAlpha = Math.min(1, Math.max(0, (LIFE - elapsed) / 0.8));
+      for (const piece of pieces) {
+        if (elapsed < piece.delay) continue;
+        piece.vy += GRAVITY * dt;
+        piece.vx *= Math.pow(0.35, dt);
+        piece.vy *= Math.pow(0.55, dt);
+        piece.x += piece.vx * dt;
+        piece.y += piece.vy * dt;
+        piece.angle += piece.spin * dt;
+        piece.flip += dt * 6;
+        if (piece.y > height + 40) continue;
+        context.save();
+        context.translate(piece.x, piece.y);
+        context.rotate(piece.angle);
+        context.fillStyle = piece.colour;
+        if (piece.disc) {
+          // A tiny plate, centre hole and all.
+          const outer = piece.size * 0.42;
+          const inner = piece.size * 0.14;
+          context.beginPath();
+          context.arc(0, 0, outer, 0, Math.PI * 2);
+          context.moveTo(inner, 0);
+          context.arc(0, 0, inner, 0, Math.PI * 2, true);
+          context.fill();
+        } else {
+          context.scale(1, Math.cos(piece.flip));
+          context.fillRect(-piece.size / 2, -piece.size * 0.22, piece.size, piece.size * 0.44);
+        }
+        context.restore();
+      }
+      if (elapsed < LIFE) {
+        window.requestAnimationFrame(frame);
+      } else {
+        window.removeEventListener("resize", resize);
+        canvas.remove();
+      }
+    };
+    window.requestAnimationFrame(frame);
+  }
+
+  /* ---------- Start ---------- */
+
+  function init() {
+    const bars = initBarbells();
+    initBarPreviews(bars);
+    initDashboard(bars);
+    initLogForm(bars);
+    initConfirm();
+    initToasts();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+
+  // Handy for trying the maths in the browser console.
+  window.GymTracker = Object.freeze({ loadBar, barCaption, estimatedMax, celebrate });
+})();

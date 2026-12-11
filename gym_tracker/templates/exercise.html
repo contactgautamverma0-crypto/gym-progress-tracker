@@ -1,36 +1,166 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{ name }} · Gym Progress Tracker</title>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <style>
-    body { font-family: system-ui, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; color: #222; }
-    .alert { background: #fff4e5; border-left: 4px solid #f0a020; padding: .75rem 1rem; border-radius: 4px; }
-  </style>
-</head>
-<body>
-  <p><a href="{{ url_for('index') }}">&larr; All exercises</a></p>
-  <h1>{{ name }}</h1>
-  <p>Sessions: {{ sessions }} · Latest estimated 1RM: {{ latest }} kg · Best estimated 1RM: {{ peak }} kg</p>
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
 
-  {% if plateau %}
-    <p class="alert">Your estimated 1RM hasn't improved by at least {{ plateau_gain }}% over the last {{ plateau_window }} sessions. Consider adding weight or changing your rep range.</p>
+{% block title %}{{ exercise.name }} | {% endblock %}
+
+{% block content %}
+{% set advice = stats.advice %}
+{% set latest = stats.latest %}
+
+<div class="page-head">
+  <a class="back-link" href="{{ url_for('main.dashboard') }}">{{ m.icon("chevron-left") }}<span>Dashboard</span></a>
+  <div class="page-head__row">
+    <div class="page-head__text">
+      <h1 class="page-title" style="view-transition-name: lift-{{ exercise.id }}">{{ exercise.name }}</h1>
+      <p class="page-sub">
+        {{ stats.sessions|length }} {{ "workout" if stats.sessions|length == 1 else "workouts" }} since {{ stats.first.day|date_short(today) }}
+        {{ m.status_chip(stats.status) }}
+      </p>
+    </div>
+  </div>
+</div>
+
+<section class="totals totals--four" aria-label="{{ exercise.name }} summary">
+  {% set volume = volume_parts(stats.total_volume) %}
+  {% set trend_value = trend_parts(stats.trend) %}
+  <dl class="totals__list">
+    <div class="total">
+      <dt>Best estimated max</dt>
+      <dd><span class="total__value">{{ stats.best_e1rm|estimate }}</span><span class="total__unit">kg</span></dd>
+      <dd class="total__note">Reached {{ relative_day(stats.best_session.day, today, sentence=true) }}</dd>
+    </div>
+    <div class="total">
+      <dt>Last workout</dt>
+      <dd><span class="total__value">{{ latest.best_e1rm|estimate }}</span><span class="total__unit">kg</span></dd>
+      <dd class="total__note">Best set {{ latest.best_set.weight|weight }} kg &times; {{ latest.best_set.reps }}</dd>
+    </div>
+    <div class="total">
+      <dt>Trend</dt>
+      {% if trend_value %}
+      <dd><span class="total__value">{{ trend_value.value }}</span><span class="total__unit">{{ trend_value.unit }}</span></dd>
+      <dd class="total__note">Over the last {{ [stats.sessions|length, 8]|min }} workouts</dd>
+      {% else %}
+      <dd><span class="total__value total__value--muted">Not yet</span></dd>
+      <dd class="total__note">Needs 3 workouts over 2 weeks</dd>
+      {% endif %}
+    </div>
+    <div class="total">
+      <dt>Total lifted</dt>
+      <dd><span class="total__value">{{ volume.value }}</span><span class="total__unit">{{ volume.unit }}</span></dd>
+      <dd class="total__note">{{ stats.total_sets|integer }} {{ "set" if stats.total_sets == 1 else "sets" }}</dd>
+    </div>
+  </dl>
+</section>
+
+<section class="coach coach--{{ advice.kind }}" aria-labelledby="coach-title">
+  <div class="coach__text">
+    <h2 class="coach__kicker" id="coach-title">Next workout</h2>
+    {% if advice.kind == "repeat" %}
+    <p class="coach__headline">Repeat it and add a rep</p>
+    <p class="coach__detail">This was your first {{ exercise.name }} workout. Next time, try {{ advice.weight|weight }} kg for {{ advice.reps }} reps. If it felt easy, add {{ advice.increment|weight }} kg instead.</p>
+    {% elif advice.kind == "add_weight" %}
+    <p class="coach__headline">Time to add weight</p>
+    <p class="coach__detail">{% if stats.status == "record" %}You set a new record last workout.{% else %}You matched your best last workout.{% endif %} Try {{ advice.weight|weight }} kg for {{ advice.reps }} reps next time.</p>
+    {% elif advice.kind == "add_rep" %}
+    <p class="coach__headline">Same weight, one more rep</p>
+    <p class="coach__detail">Stay at {{ advice.weight|weight }} kg and aim for {{ advice.reps }} reps. Beat your best estimated max and the next step is more weight.</p>
+    {% else %}
+    <p class="coach__headline">Lighten the load to break the plateau</p>
+    <p class="coach__detail">Your estimated max hasn't gone up by at least 1% in the last 3 workouts. Drop to {{ advice.weight|weight }} kg for {{ advice.reps }} reps, then build back up over the next few workouts.</p>
+    {% endif %}
+    <a class="button button--primary" href="{{ url_for('main.log_set', exercise=exercise.name, weight=advice.weight|plain, reps=advice.reps) }}">{{ m.icon("plus") }}<span>Log next workout</span></a>
+  </div>
+  {% if advice_load %}
+  {{ m.barbell("coach-bar", weight=advice.weight, caption=bar_caption(advice_load), label="Barbell loaded with " ~ advice.weight|weight ~ " kg", size="small", animate="load") }}
   {% endif %}
+</section>
 
-  <canvas id="chart" height="160"></canvas>
+<section class="panel chart-panel" aria-labelledby="chart-title">
+  <div class="chart-panel__head">
+    <h2 class="section-title" id="chart-title">Progress</h2>
+    <div class="tabs" role="tablist" aria-label="What the chart shows" data-tabs>
+      <button class="tab" type="button" role="tab" id="tab-e1rm" aria-selected="true" aria-controls="chart-box" data-metric="e1rm">Estimated max</button>
+      <button class="tab" type="button" role="tab" id="tab-top" aria-selected="false" aria-controls="chart-box" tabindex="-1" data-metric="top">Heaviest set</button>
+      <button class="tab" type="button" role="tab" id="tab-volume" aria-selected="false" aria-controls="chart-box" tabindex="-1" data-metric="volume">Volume</button>
+      <span class="tabs__indicator" aria-hidden="true"></span>
+    </div>
+  </div>
+  <div class="chart-box" id="chart-box" role="tabpanel" aria-labelledby="tab-e1rm">
+    <canvas id="progress-chart" role="img" aria-label="Chart of your best estimated max at each workout. The same numbers are listed in the history below."></canvas>
+    <span class="chart-pulse" data-chart-pulse hidden></span>
+  </div>
+  <div class="chart-panel__foot">
+    <p class="chart-caption" data-chart-caption>Your best estimated one-rep max at each workout, using the Epley formula.</p>
+    <p class="chart-key" data-chart-key>
+      <svg class="chart-key__mark" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><rect x="3" y="3" width="8" height="8" transform="rotate(45 7 7)"></rect></svg>
+      <span>New record</span>
+    </p>
+  </div>
+  {% if stats.sessions|length == 1 %}
+  <p class="chart-hint">Log another workout to see your progress line.</p>
+  {% endif %}
+  <script type="application/json" id="chart-data">{{ chart|tojson }}</script>
+</section>
 
-  <script>
-    const points = {{ points|tojson }};
-    new Chart(document.getElementById('chart'), {
-      type: 'line',
-      data: {
-        labels: points.map(p => p.x),
-        datasets: [{ label: 'Estimated 1RM (kg)', data: points.map(p => p.y), tension: 0.2 }]
-      },
-      options: { scales: { y: { beginAtZero: false } } }
-    });
-  </script>
-</body>
-</html>
+<section class="history" aria-labelledby="history-title">
+  {% macro workout_card(workout, is_record) -%}
+  <li class="session">
+    <div class="session__summary">
+      <div class="session__head">
+        <h3 class="session__date"><time datetime="{{ workout.day.isoformat() }}">{{ workout.day|date_long }}</time></h3>
+        {% if is_record %}<span class="chip chip--record">{{ m.icon("trophy") }}<span>New record</span></span>{% endif %}
+      </div>
+      <dl class="session__totals">
+        <div><dt>Estimated max</dt><dd>{{ workout.best_e1rm|estimate }} kg</dd></div>
+        <div><dt>Heaviest</dt><dd>{{ workout.top_set.weight|weight }} kg</dd></div>
+        <div><dt>Volume</dt><dd>{{ workout.volume|weight }} kg</dd></div>
+      </dl>
+    </div>
+    <table class="sets">
+      <caption class="sr-only">Sets on {{ workout.day|date_long }}</caption>
+      <thead class="sr-only">
+        <tr><th scope="col">Set</th><th scope="col">Weight and reps</th><th scope="col">Estimated max</th><th scope="col">Delete</th></tr>
+      </thead>
+      <tbody>
+        {% for item in workout.sets %}
+        <tr{% if item.id in record_set_ids %} class="is-record"{% endif %}>
+          <th class="sets__number" scope="row">Set {{ loop.index }}</th>
+          <td class="sets__lift">{{ item.weight|weight }} kg &times; {{ item.reps }}</td>
+          <td class="sets__estimate">{{ item.e1rm|estimate }} kg</td>
+          <td class="sets__actions">
+            <form method="post" action="{{ url_for('main.delete_set', set_id=item.id) }}" data-confirm="Set {{ loop.index }} from {{ workout.day|date_long }}, {{ item.weight|weight }} kg &times; {{ item.reps }}, will be deleted. This can't be undone.">
+              {{ m.csrf_field() }}
+              <button class="icon-button" type="submit" aria-label="Delete set {{ loop.index }} from {{ workout.day|date_long }}">{{ m.icon("trash-2") }}</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </li>
+  {%- endmacro %}
+
+  {% set shown = 5 %}
+  <h2 class="section-title" id="history-title">History</h2>
+  <ol class="history__list">
+    {% for workout, is_record in history[:shown] %}{{ workout_card(workout, is_record) }}{% endfor %}
+  </ol>
+  {% if history|length > shown %}
+  {% set older = history|length - shown %}
+  <details class="history__more">
+    <summary class="button button--secondary history__toggle">
+      <span class="history__toggle-closed">Show {{ older }} older {{ "workout" if older == 1 else "workouts" }}</span>
+      <span class="history__toggle-open">Hide older workouts</span>
+    </summary>
+    <ol class="history__list" start="{{ shown + 1 }}">
+      {% for workout, is_record in history[shown:] %}{{ workout_card(workout, is_record) }}{% endfor %}
+    </ol>
+  </details>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ asset('vendor/chart.umd.min.js') }}" defer></script>
+<script src="{{ asset('js/progress-chart.js') }}" defer></script>
+{% endblock %}

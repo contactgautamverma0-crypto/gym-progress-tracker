@@ -1,5 +1,17 @@
+# Python
 __pycache__/
-*.pyc
-*.db
+*.py[cod]
 .venv/
+venv/
 .pytest_cache/
+.ruff_cache/
+
+# Your data and secret key live here
+instance/
+*.db
+
+# Editors and operating systems
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

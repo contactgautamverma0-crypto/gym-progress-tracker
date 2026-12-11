@@ -1,54 +1,319 @@
+import csv
+import io
+import json
+import re
+from datetime import date
+from html.parser import HTMLParser
+
 import pytest
 
-from gym_tracker import db
 from gym_tracker.web import create_app
 
-
-@pytest.fixture
-def client(tmp_path):
-    app = create_app(str(tmp_path / "test.db"))
-    app.config["TESTING"] = True
-    return app.test_client()
+TODAY = date(2026, 12, 11)
 
 
-def log(client, **overrides):
-    data = {
-        "exercise": "Back Squat",
-        "session_date": "2026-01-01",
-        "weight": "100",
-        "reps": "5",
-    }
-    data.update(overrides)
-    return client.post("/log", data=data, follow_redirects=True)
+def text(response):
+    return response.get_data(as_text=True)
 
 
-def test_logging_a_set_shows_confirmation_and_exercise(client):
-    response = log(client)
-    assert b"Set logged." in response.data
-    assert b"Back Squat" in response.data
+def chart_points(html):
+    match = re.search(r'<script type="application/json" id="chart-data">(.*?)</script>', html, re.S)
+    return json.loads(match.group(1))["points"]
 
 
-def test_invalid_input_shows_error(client):
-    response = log(client, weight="abc")
-    assert b"weight and reps must be numbers" in response.data
+class AssetCollector(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.urls = set()
+        self.ids = []
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        for name in ("src", "href"):
+            value = attrs.get(name) or ""
+            if value.startswith("/static/"):
+                self.urls.add(value.split("#")[0])
+        if attrs.get("id"):
+            self.ids.append(attrs["id"])
 
 
-def test_exercise_page_renders_chart_data(client):
-    log(client, session_date="2026-01-01", weight="100", reps="5")
-    log(client, session_date="2026-01-08", weight="105", reps="5")
-    response = client.get("/exercise/back%20squat")
+# --- pages ---
+
+
+def test_empty_dashboard_invites_you_to_start(browser):
+    page = text(browser.get("/"))
+    assert "Start with your first set" in page
+    assert "Add sample workouts" in page
+    assert "You're looking at sample workouts" not in page
+
+
+def test_logging_a_set_goes_to_the_exercise_page(browser):
+    response = browser.log(follow=False, sets="3")
+    assert response.status_code == 303
+    assert response.headers["Location"].endswith("/exercises/1")
+    page = text(browser.get("/exercises/1"))
+    assert "Logged 3 sets of Back squat." in page
+    assert page.count('class="sets__lift"') == 3
+
+
+def test_a_new_record_is_celebrated(browser):
+    browser.log(weight="100")
+    page = text(browser.log(weight="105", session_date="2026-12-04"))
+    assert "New record on Back squat: estimated max 122.5 kg." in page
+    assert 'data-toast="record"' in page
+
+
+def test_the_first_set_is_not_called_a_record(browser):
+    page = text(browser.log())
+    assert "Logged 1 set of Back squat." in page
+    assert 'data-toast="record"' not in page
+
+
+def test_invalid_form_keeps_what_you_typed(browser):
+    response = browser.log(follow=False, exercise="Front squat", weight="lots", reps="5")
+    page = text(response)
     assert response.status_code == 200
-    assert b"Estimated 1RM" in response.data
-    assert b"2026-01-08" in response.data
+    assert "Nothing was saved." in page
+    assert "Enter the weight as a number, like 60 or 62.5." in page
+    assert 'value="Front squat"' in page
+    assert 'aria-invalid="true"' in page
 
 
-def test_unknown_exercise_returns_404(client):
-    assert client.get("/exercise/nothing-here").status_code == 404
+def test_dashboard_shows_lifts_records_and_totals(browser):
+    browser.log(weight="100", session_date="2026-12-01")
+    browser.log(weight="110", session_date="2026-12-08")
+    browser.log(exercise="Bench press", weight="70", reps="8", session_date="2026-12-08")
+    page = text(browser.get("/"))
+    assert "Latest personal record" in page
+    assert ">Back squat</a>" in page
+    assert ">Bench press</a>" in page
+    assert 'data-countup="2"' in page  # workouts logged
+    assert "Recent workouts" in page
+    # Every lift has a unique view-transition name for the page animation.
+    names = re.findall(r"view-transition-name: (lift-\d+)", page)
+    assert len(names) == len(set(names)) == 2
 
 
-def test_storage_normalises_exercise_names(tmp_path):
-    conn = db.connect(str(tmp_path / "norm.db"))
-    db.add_set(conn, "  Back   Squat ", "2026-01-01", "100", "5")
-    db.add_set(conn, "back squat", "2026-01-02", "100", "5")
-    assert db.list_exercises(conn) == ["back squat"]
-    assert len(db.get_sets(conn, "BACK SQUAT")) == 2
+def test_exercise_page_has_chart_data_coach_and_history(browser):
+    browser.log(weight="100", session_date="2026-11-01")
+    browser.log(weight="105", session_date="2026-11-08")
+    page = text(browser.get("/exercises/1"))
+    points = chart_points(page)
+    assert [p["record"] for p in points] == [False, True]
+    assert points[1]["e1rm"] == pytest.approx(122.5)
+    assert "Time to add weight" in page
+    assert "weight=107.5" in page and "reps=5" in page
+    assert page.count('class="session"') == 2
+    assert "data-confirm=" in page
+
+
+def test_unknown_pages_get_a_friendly_404(browser):
+    for path in ("/exercises/999", "/no-such-page"):
+        response = browser.get(path)
+        assert response.status_code == 404
+        assert "Page not found" in text(response)
+
+
+def test_delete_needs_a_post(browser):
+    browser.log()
+    assert browser.get("/sets/1/delete").status_code == 405
+
+
+def test_deleting_sets(browser):
+    browser.log(sets="2")
+    response = browser.post("/sets/1/delete", follow_redirects=True)
+    assert "Set deleted." in text(response)
+    response = browser.post("/sets/2/delete", follow_redirects=True)
+    assert "That was the last set of Back squat" in text(response)
+    assert browser.get("/exercises/1").status_code == 404
+    response = browser.post("/sets/2/delete", follow_redirects=True)
+    assert "That set had already been deleted." in text(response)
+
+
+def test_invalid_values_are_not_put_back_into_date_and_number_inputs(browser):
+    page = text(browser.log(follow=False, session_date="soon", weight="heavy", reps="5x", sets="2"))
+    assert 'name="session_date" type="date" value=""' in page
+    assert 'name="weight" type="number"' in page and 'value="heavy"' not in page
+    assert 'value="5x"' not in page
+    assert 'name="sets" type="number" inputmode="numeric" step="1" min="1" max="20" value="2"' in page
+
+
+def test_log_form_prefills_from_the_address(browser):
+    page = text(browser.get("/log?exercise=Deadlift&weight=160&reps=5"))
+    assert 'value="Deadlift"' in page
+    assert 'value="160"' in page
+    assert "Each side: 25 + 25 + 20 kg." in page
+    assert f'max="{TODAY.isoformat()}"' in page
+
+
+@pytest.mark.parametrize("weight", ["1e12", "nan", "-5", "inf", "abc"])
+def test_log_form_survives_odd_prefill(browser, weight):
+    response = browser.get(f"/log?weight={weight}")
+    assert response.status_code == 200
+    assert "Enter a weight to see the plates." in text(response)
+
+
+# --- sample workouts ---
+
+
+def test_sample_workouts_can_be_added_and_removed(browser):
+    page = text(browser.post("/sample", follow_redirects=True))
+    assert "Sample workouts added." in page
+    assert "You're looking at sample workouts" in page
+    assert "Deadlift" in page and "Plateau" in page
+
+    page = text(browser.post("/sample", follow_redirects=True))
+    assert "only be added when the tracker is empty" in page
+
+    page = text(browser.post("/sample/remove", follow_redirects=True))
+    assert "Sample workouts removed." in page
+    assert "Start with your first set" in page
+
+    page = text(browser.post("/sample/remove", follow_redirects=True))
+    assert "There were no sample workouts to remove." in page
+
+
+def test_every_sample_page_renders(browser):
+    browser.post("/sample")
+    for exercise_id in range(1, 5):
+        assert browser.get(f"/exercises/{exercise_id}").status_code == 200
+    assert browser.get("/log").status_code == 200
+
+
+# --- export ---
+
+
+def test_export_csv(browser):
+    browser.log(weight="102.5", sets="2")
+    browser.log(exercise="=HYPERLINK(1)", weight="60", reps="1")
+    response = browser.get("/export.csv")
+    assert response.mimetype == "text/csv"
+    assert 'filename="gym-progress-2026-12-11.csv"' in response.headers["Content-Disposition"]
+    rows = list(csv.reader(io.StringIO(response.get_data().decode("utf-8-sig"))))
+    assert rows[0] == ["date", "exercise", "weight_kg", "reps", "estimated_max_kg"]
+    assert rows[1] == ["2026-12-01", "Back squat", "102.5", "5", "119.6"]
+    assert rows[3][1] == "'=HYPERLINK(1)"  # not run as a spreadsheet formula
+    assert len(rows) == 4
+
+
+# --- security ---
+
+
+def test_forms_without_the_token_are_refused(app):
+    client = app.test_client()
+    response = client.post(
+        "/log",
+        data={"exercise": "Back squat", "session_date": "2026-12-01", "weight": "100", "reps": "5"},
+    )
+    assert response.status_code == 303
+    page = text(client.get("/"))
+    assert "That form had expired" in page
+    assert "Start with your first set" in page
+
+
+def test_a_wrong_or_unusual_token_is_refused(browser):
+    browser.token()
+    for bad in ("wrong", "ünïcode"):
+        response = browser.client.post("/sample", data={"csrf_token": bad})
+        assert response.status_code == 303
+    assert "Start with your first set" in text(browser.get("/"))
+
+
+def test_expired_form_returns_to_the_same_page(app):
+    client = app.test_client()
+    response = client.post("/log", data={}, headers={"Referer": "http://localhost/log?exercise=Curl"})
+    assert response.headers["Location"] == "/log?exercise=Curl"
+    response = client.post("/log", data={}, headers={"Referer": "https://evil.example/phish"})
+    assert response.headers["Location"] == "/"
+
+
+def test_security_headers(browser):
+    response = browser.get("/")
+    policy = response.headers["Content-Security-Policy"]
+    assert "script-src 'self'" in policy and "frame-ancestors 'none'" in policy
+    assert response.headers["X-Content-Type-Options"] == "nosniff"
+    assert response.headers["X-Frame-Options"] == "DENY"
+
+
+def test_no_inline_scripts_so_the_policy_holds(browser):
+    browser.post("/sample")
+    for path in ("/", "/log", "/exercises/1", "/no-such-page"):
+        page = text(browser.get(path))
+        for script in re.findall(r"<script([^>]*)>(.*?)</script>", page, re.S):
+            attributes, body = script
+            assert 'type="application/json"' in attributes or ("src=" in attributes and not body.strip())
+        assert " onclick=" not in page and " onsubmit=" not in page
+
+
+def test_names_are_escaped(browser):
+    browser.log(exercise="<script>alert(1)</script>")
+    page = text(browser.get("/"))
+    assert "<script>alert(1)</script>" not in page
+    assert "&lt;script&gt;alert(1)&lt;/script&gt;" in page
+
+
+# --- assets ---
+
+
+def test_every_static_file_a_page_uses_exists(browser):
+    browser.post("/sample")
+    collector = AssetCollector()
+    for path in ("/", "/log", "/exercises/1"):
+        collector.feed(text(browser.get(path)))
+    assert any("chart.umd.min.js" in url for url in collector.urls)
+    assert any("icons.svg" in url for url in collector.urls)
+    for url in collector.urls:
+        assert browser.get(url).status_code == 200, url
+
+
+def test_static_files_have_the_right_types_even_if_the_system_says_otherwise(app):
+    import mimetypes
+
+    mimetypes.add_type("text/plain", ".js")  # what a misconfigured Windows registry reports
+    mimetypes.add_type("text/plain", ".css")
+    create_app({"DATABASE": app.config["DATABASE"], "SECRET_KEY": "x"})
+    client = app.test_client()
+    assert client.get("/static/js/app.js").mimetype == "text/javascript"
+    assert client.get("/static/css/app.css").mimetype == "text/css"
+    assert client.get("/static/icons.svg").mimetype == "image/svg+xml"
+
+
+def test_icons_used_by_templates_are_in_the_sprite(browser):
+    browser.post("/sample")
+    sprite = text(browser.get("/static/icons.svg"))
+    pages = "".join(text(browser.get(path)) for path in ("/", "/log", "/exercises/2", "/exercises/3"))
+    used = set(re.findall(r"icons\.svg\?v=[^#\"]+#(i-[a-z0-9-]+)", pages))
+    assert used
+    for icon in used:
+        assert f'id="{icon}"' in sprite
+
+
+def test_ids_are_unique_on_each_page(browser):
+    browser.post("/sample")
+    for path in ("/", "/log", "/exercises/1"):
+        collector = AssetCollector()
+        collector.feed(text(browser.get(path)))
+        assert len(collector.ids) == len(set(collector.ids)), path
+
+
+# --- app setup ---
+
+
+def test_database_and_secret_key_default_to_the_instance_folder(tmp_path, monkeypatch):
+    monkeypatch.delenv("GYM_DB", raising=False)
+    monkeypatch.delenv("SECRET_KEY", raising=False)
+    folder = tmp_path / "instance"
+    first = create_app({"TESTING": True}, instance_path=str(folder))
+    second = create_app({"TESTING": True}, instance_path=str(folder))
+    assert first.config["DATABASE"] == str(folder / "gym.db")
+    assert len(first.config["SECRET_KEY"]) == 64
+    assert second.config["SECRET_KEY"] == first.config["SECRET_KEY"]  # kept between restarts
+    assert (folder / "secret_key").exists()
+
+
+def test_environment_variables_are_respected(tmp_path, monkeypatch):
+    monkeypatch.setenv("GYM_DB", str(tmp_path / "other.db"))
+    monkeypatch.setenv("SECRET_KEY", "from-env")
+    app = create_app()
+    assert app.config["DATABASE"] == str(tmp_path / "other.db")
+    assert app.config["SECRET_KEY"] == "from-env"
