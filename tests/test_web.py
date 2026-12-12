@@ -7,6 +7,7 @@ from html.parser import HTMLParser
 
 import pytest
 
+from gym_tracker import auth, db
 from gym_tracker.web import create_app
 
 TODAY = date(2026, 12, 11)
@@ -249,6 +250,22 @@ PAGES = (
 
 
 @pytest.fixture
+def auth_pages(guest, make_browser, local_app):
+    """The pages people see before they're logged in, in every form they take."""
+    pages = [text(guest.get("/login"))]
+    conn = db.connect(guest.client.application.config["DATABASE"])
+    db.create_user(conn, "oldie", auth.hash_password("old password here", "pbkdf2:sha256:1000"), TODAY)
+    conn.close()
+    newcomer = make_browser()
+    newcomer.google_login("g-new", "new@example.com", name="New")
+    pages.append(text(newcomer.get("/welcome")))
+    pages.append(text(newcomer.post("/welcome", {"username": "a b"})))
+    local = local_app.test_client()
+    pages.append(text(local.get("/login")))
+    return pages
+
+
+@pytest.fixture
 def full_browser(browser, make_browser):
     """Logged in, with sample workouts and a friend who shares with them."""
     browser.post("/sample")
@@ -258,8 +275,8 @@ def full_browser(browser, make_browser):
     return browser
 
 
-def test_no_inline_scripts_so_the_policy_holds(full_browser, guest):
-    pages = [text(full_browser.get(path)) for path in PAGES] + [text(guest.get(path)) for path in ("/login", "/signup")]
+def test_no_inline_scripts_so_the_policy_holds(full_browser, auth_pages):
+    pages = [text(full_browser.get(path)) for path in PAGES] + auth_pages
     for page in pages:
         for script in re.findall(r"<script([^>]*)>(.*?)</script>", page, re.S):
             attributes, body = script
@@ -277,11 +294,12 @@ def test_names_are_escaped(browser):
 # --- assets ---
 
 
-def test_every_static_file_a_page_uses_exists(full_browser, guest):
+def test_every_static_file_a_page_uses_exists(full_browser, auth_pages):
     collector = AssetCollector()
     for path in PAGES:
         collector.feed(text(full_browser.get(path)))
-    collector.feed(text(guest.get("/login")))
+    for page in auth_pages:
+        collector.feed(page)
     assert any("chart.umd.min.js" in url for url in collector.urls)
     assert any("race-chart.js" in url for url in collector.urls)
     assert any("icons.svg" in url for url in collector.urls)
@@ -301,25 +319,25 @@ def test_static_files_have_the_right_types_even_if_the_system_says_otherwise(app
     assert client.get("/static/icons.svg").mimetype == "image/svg+xml"
 
 
-def test_icons_used_by_templates_are_in_the_sprite(full_browser, guest):
+def test_icons_used_by_templates_are_in_the_sprite(full_browser, auth_pages):
     sprite = text(full_browser.get("/static/icons.svg"))
     pages = "".join(text(full_browser.get(path)) for path in PAGES + ("/exercises/3",))
-    pages += "".join(text(guest.get(path)) for path in ("/login", "/signup"))
+    pages += "".join(auth_pages)
     used = set(re.findall(r"icons\.svg\?v=[^#\"]+#(i-[a-z0-9-]+)", pages))
     assert used
     for icon in used:
         assert f'id="{icon}"' in sprite
 
 
-def test_ids_are_unique_on_each_page(full_browser, guest):
+def test_ids_are_unique_on_each_page(full_browser, auth_pages):
     for path in PAGES:
         collector = AssetCollector()
         collector.feed(text(full_browser.get(path)))
         assert len(collector.ids) == len(set(collector.ids)), path
-    for path in ("/login", "/signup"):
+    for page in auth_pages:
         collector = AssetCollector()
-        collector.feed(text(guest.get(path)))
-        assert len(collector.ids) == len(set(collector.ids)), path
+        collector.feed(page)
+        assert len(collector.ids) == len(set(collector.ids))
 
 
 # --- app setup ---

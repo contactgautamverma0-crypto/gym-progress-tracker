@@ -28,6 +28,7 @@ LOGIN_WINDOW = 15 * 60  # seconds
 
 # Starts with a letter or number, so names like "." or ".." can't upset URLs.
 _USERNAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
+DEMO_PREFIX = "demo-"  # the demo lifters' usernames start with this
 
 # A few of the most common passwords that pass the length rule.
 COMMON_PASSWORDS = frozenset(
@@ -92,6 +93,8 @@ def check_username(raw: object, errors: Dict[str, str], field: str = "username")
         errors[field] = f"Use {USERNAME_MAX} characters or fewer."
     elif not _USERNAME.match(name):
         errors[field] = "Use only letters, numbers, dots, dashes and underscores, starting with a letter or number."
+    elif name.lower().startswith(DEMO_PREFIX):
+        errors[field] = f"Names starting with {DEMO_PREFIX} are kept for the demo lifters. Choose another."
     else:
         return name
     return None

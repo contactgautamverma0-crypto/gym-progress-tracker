@@ -2181,6 +2181,45 @@ input {
   min-width: 0;
 }
 
+/* What Google shares, said plainly under the sign-in button. */
+.auth__privacy {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  max-width: 46ch;
+  margin-top: 22px;
+  color: var(--steel);
+  font-size: 14px;
+}
+
+.auth__privacy .icon {
+  flex: none;
+  margin-top: 2px;
+}
+
+/* Long addresses wrap instead of pushing the page sideways. */
+.auth__email,
+.setting__email {
+  color: var(--chalk);
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.auth__link {
+  margin-top: 26px;
+  padding-top: 18px;
+  border-top: 1px solid var(--hairline);
+}
+
+.auth__form--tight {
+  gap: 14px;
+  margin-top: 16px;
+}
+
+.auth__form--tight .button {
+  justify-self: start;
+}
+
 /* A button inside a password box that shows what you typed. */
 .secret {
   position: relative;
@@ -2273,6 +2312,11 @@ input {
 .setting__form input[type="number"]::-webkit-outer-spin-button {
   -webkit-appearance: none;
   margin: 0;
+}
+
+.setting__note {
+  max-width: 44ch;
+  color: var(--steel);
 }
 
 .setting__actions {

@@ -1,8 +1,17 @@
-"""Accounts: signing up, logging in and out, and the account page.
+"""Accounts: signing in with Google, choosing a username, and the account page.
 
 A logged-in browser keeps the account's id and session key in Flask's signed
-session cookie. The session key changes with the password, so changing it
-logs out every other browser.
+session cookie. Changing the session key logs out every browser, which is how
+"Log out everywhere" works.
+
+People sign in with Google (see google_auth.py). The first time, they choose
+a username, which is what other people see; their email address is only ever
+shown to them. Accounts made with a password before Google sign-in can be
+moved over once, by entering that password.
+
+When the app runs on this computer without Google set up, it offers a local
+sign-in with just a username instead. ``python -m gym_tracker`` turns that on
+only when it listens on this computer's own address, never on a server.
 """
 
 from __future__ import annotations
@@ -12,12 +21,13 @@ import hmac
 import re
 import secrets
 import time
-from typing import Callable, Dict, Optional
+import unicodedata
+from typing import Any, Callable, Dict, Mapping, Optional
 from urllib.parse import urlsplit
 
-from flask import Blueprint, current_app, flash, g, redirect, render_template, request, session, url_for
+from flask import Blueprint, abort, current_app, flash, g, redirect, render_template, request, session, url_for
 
-from . import auth, db
+from . import auth, db, google_auth
 from .context import get_db, today
 from .csrf import same_site_path
 from .formatting import plain_number
@@ -27,10 +37,14 @@ bp = Blueprint("accounts", __name__)
 
 SESSION_USER = "user_id"
 SESSION_KEY = "session_key"
-AUTH_PATHS = ("/login", "/signup", "/logout")
+SESSION_FLOW = "google_flow"  # the state, nonce and PKCE verifier while someone is at Google
+SESSION_NEW = "google_new"  # a Google account that hasn't chosen a username yet
+NEW_ACCOUNT_LIFETIME = 30 * 60  # seconds to choose a username before signing in again
+AUTH_PATHS = ("/login", "/signup", "/logout", "/login/google", google_auth.CALLBACK_PATH, "/welcome", "/login/local")
 # What the number boxes on the account page can be given back after a mistake.
 _BODYWEIGHT = re.compile(r"^[0-9]{1,3}(\.[0-9]{1,2})?$")
 _WHOLE = re.compile(r"^[0-9]{1,2}$")
+_NOT_ALLOWED_IN_USERNAME = re.compile(r"[^A-Za-z0-9._-]+")
 
 
 def _now() -> float:
@@ -40,6 +54,14 @@ def _now() -> float:
 
 def hash_method() -> str:
     return current_app.config.get("PASSWORD_HASH_METHOD") or auth.HASH_METHOD
+
+
+def google_settings() -> Optional[google_auth.Settings]:
+    return current_app.config.get("GOOGLE")
+
+
+def local_sign_in() -> bool:
+    return bool(current_app.config.get("LOCAL_SIGN_IN")) and google_settings() is None
 
 
 _dummy_hashes: Dict[str, str] = {}
@@ -68,7 +90,7 @@ def load_user() -> None:
     user = db.get_user(get_db(), user_id)
     key = session.get(SESSION_KEY)
     if user is None or not isinstance(key, str) or not hmac.compare_digest(key.encode(), user.session_key.encode()):
-        # The account was deleted, or its password changed in another browser.
+        # The account was deleted, or logged out everywhere from another browser.
         session.pop(SESSION_USER, None)
         session.pop(SESSION_KEY, None)
         return
@@ -86,12 +108,14 @@ def login_user(user: db.User) -> None:
 def safe_next(target: Optional[str]) -> Optional[str]:
     """``target`` if it's a page on this site to go to after logging in, otherwise None.
 
-    Stops the login form being used to send people to another website.
+    Stops the login page being used to send people to another website.
     """
-    if not target or not target.startswith("/") or target.startswith("//") or "\\" in target:
+    if not isinstance(target, str) or not target.startswith("/") or target.startswith("//") or "\\" in target:
         return None
     # Browsers drop tabs and newlines from addresses, which could turn "/\t/evil.example" into "//evil.example".
     if any(character.isspace() or ord(character) < 32 or ord(character) == 127 for character in target):
+        return None
+    if len(target) > 2000:
         return None
     parts = urlsplit(target)
     if parts.scheme or parts.netloc or parts.path in AUTH_PATHS or target == "/":
@@ -100,15 +124,14 @@ def safe_next(target: Optional[str]) -> Optional[str]:
 
 
 def require_login():
-    """Send anyone who isn't logged in to the login page, or the sign-up page if there are no accounts yet."""
+    """Send anyone who isn't logged in to the login page."""
     if g.get("user") is not None:
         return None
-    endpoint = "accounts.login" if db.has_real_users(get_db()) else "accounts.signup"
     if request.method == "GET":
         query = request.query_string.decode("utf-8", "replace")
-        return redirect(url_for(endpoint, next=safe_next(request.path + ("?" + query if query else ""))))
+        return redirect(url_for("accounts.login", next=safe_next(request.path + ("?" + query if query else ""))))
     flash("You're logged out, so nothing was saved. Log in and try again.", "error")
-    return redirect(url_for(endpoint, next=safe_next(same_site_path(request.referrer))), code=303)
+    return redirect(url_for("accounts.login", next=safe_next(same_site_path(request.referrer))), code=303)
 
 
 def login_required(view: Callable) -> Callable:
@@ -120,7 +143,202 @@ def login_required(view: Callable) -> Callable:
     return wrapped
 
 
-# ---------- Wrong-password limits ----------
+def _signed_in(user: db.User, next_page: Optional[str], message: str):
+    login_user(user)
+    flash(message, "success")
+    return redirect(next_page or url_for("main.dashboard"), code=303)
+
+
+# ---------- The login page ----------
+
+
+@bp.get("/login")
+def login():
+    if g.user is not None:
+        return redirect(safe_next(request.args.get("next")) or url_for("main.dashboard"))
+    conn = get_db()
+    has_accounts = db.has_real_users(conn)
+    return render_template(
+        "auth.html",
+        page="login",
+        next_page=safe_next(request.args.get("next")),
+        google_ready=google_settings() is not None,
+        local=local_sign_in(),
+        username="",
+        errors={},
+        has_accounts=has_accounts,
+        unclaimed=not has_accounts and db.has_unclaimed_lifts(conn),
+        username_max=auth.USERNAME_MAX,
+    )
+
+
+@bp.get("/signup")
+def signup():
+    """Old address for creating an account. Google sign-in does both now."""
+    return redirect(url_for("accounts.login", next=safe_next(request.args.get("next"))), code=301)
+
+
+@bp.post("/logout")
+def logout():
+    session.clear()
+    flash("You've logged out.", "success")
+    return redirect(url_for("accounts.login"), code=303)
+
+
+# ---------- Signing in with Google ----------
+
+
+@bp.get("/login/google")
+def google_start():
+    settings = google_settings()
+    next_page = safe_next(request.args.get("next"))
+    if g.user is not None:
+        return redirect(next_page or url_for("main.dashboard"))
+    if settings is None:
+        flash("Google sign-in isn't set up on this tracker yet.", "error")
+        return redirect(url_for("accounts.login", next=next_page))
+    redirect_uri = settings.redirect_uri(request.host_url)
+    address, flow = google_auth.start(
+        settings, redirect_uri, _now(), current_app.config.get("GOOGLE_AUTH_URL") or google_auth.AUTH_URL
+    )
+    flow["redirect_uri"] = redirect_uri
+    flow["next"] = next_page
+    session[SESSION_FLOW] = flow
+    return redirect(address)
+
+
+@bp.get("/login/google/callback")
+def google_callback():
+    settings = google_settings()
+    flow = session.pop(SESSION_FLOW, None)
+    next_page = safe_next(flow.get("next")) if isinstance(flow, dict) else None
+    if settings is None:
+        abort(404)
+    try:
+        identity = google_auth.finish(
+            settings,
+            flow,
+            request.args,
+            str(flow.get("redirect_uri", "")) if isinstance(flow, dict) else "",
+            _now(),
+            current_app.config.get("GOOGLE_TOKEN_URL") or google_auth.TOKEN_URL,
+        )
+    except google_auth.SignInError as error:
+        flash(str(error), "error")
+        return redirect(url_for("accounts.login", next=next_page), code=303)
+
+    conn = get_db()
+    user = db.find_google_user(conn, identity.sub)
+    if user is not None:
+        if user.email != identity.email:
+            db.update_email(conn, user.id, identity.email)
+        return _signed_in(user, next_page, f"Welcome back, {user.username}.")
+
+    # A new face: they choose a username before the account is made.
+    session.clear()
+    session[SESSION_NEW] = {
+        "sub": identity.sub,
+        "email": identity.email,
+        "name": identity.name,
+        "at": _now(),
+        "next": next_page,
+    }
+    return redirect(url_for("accounts.welcome"), code=303)
+
+
+def _new_google_account() -> Optional[Mapping[str, Any]]:
+    """The Google account waiting to choose a username, if it hasn't waited too long."""
+    pending = session.get(SESSION_NEW)
+    if not isinstance(pending, dict):
+        return None
+    started = pending.get("at")
+    if not isinstance(started, (int, float)) or not 0 <= _now() - started <= NEW_ACCOUNT_LIFETIME:
+        session.pop(SESSION_NEW, None)
+        return None
+    if not isinstance(pending.get("sub"), str) or not isinstance(pending.get("email"), str):
+        return None
+    return pending
+
+
+def suggest_username(conn, name: str = "") -> str:
+    """A free username from someone's first name, like "Priya", or "Priya2" if that's taken.
+
+    It never comes from the email address, which stays private: a username
+    made from it would show part of the address to everyone.
+    """
+    plain = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode("ascii")  # José -> Jose
+    base = _NOT_ALLOWED_IN_USERNAME.sub("", plain).lstrip("._-")[: auth.USERNAME_MAX]
+    if len(base) < auth.USERNAME_MIN or base.lower().startswith(auth.DEMO_PREFIX):
+        base = "lifter"
+    candidate = base
+    number = 2
+    while db.find_user(conn, candidate) is not None and number < 10_000:
+        suffix = str(number)
+        candidate = base[: auth.USERNAME_MAX - len(suffix)] + suffix
+        number += 1
+    return candidate
+
+
+def _render_welcome(pending: Mapping[str, Any], username: str, errors: Dict[str, str], link_username: str = ""):
+    conn = get_db()
+    body = render_template(
+        "welcome.html",
+        page="welcome",
+        email=pending["email"],
+        name=pending.get("name") or "",
+        username=username,
+        link_username=link_username,
+        errors=errors,
+        can_link=db.has_password_accounts(conn),
+        unclaimed=not db.has_real_users(conn) and db.has_unclaimed_lifts(conn),
+        username_min=auth.USERNAME_MIN,
+        username_max=auth.USERNAME_MAX,
+    )
+    return body, 200
+
+
+def _start_again():
+    flash("That took too long, so sign in with Google again.", "error")
+    return redirect(url_for("accounts.login"), code=303)
+
+
+@bp.route("/welcome", methods=["GET", "POST"])
+def welcome():
+    if g.user is not None:
+        session.pop(SESSION_NEW, None)
+        return redirect(url_for("main.dashboard"))
+    pending = _new_google_account()
+    if pending is None:
+        return _start_again()
+    conn = get_db()
+    if request.method == "GET":
+        return _render_welcome(pending, suggest_username(conn, pending.get("name") or ""), {})
+
+    typed = request.form.get("username", "").strip()
+    errors: Dict[str, str] = {}
+    username = auth.check_username(typed, errors)
+    if username and db.find_user(conn, username) is not None:
+        errors["username"] = "That username is taken. Try another."
+    if errors or username is None:
+        return _render_welcome(pending, typed[:60], errors)
+    try:
+        user, claimed = db.create_user(
+            conn, username, db.NO_PASSWORD, today(), google_sub=pending["sub"], email=pending["email"]
+        )
+    except db.UsernameTaken:
+        return _render_welcome(pending, typed[:60], {"username": "That username is taken. Try another."})
+    except db.GoogleAccountTaken:
+        # Sent twice, perhaps from two tabs. The first one made the account.
+        existing = db.find_google_user(conn, pending["sub"])
+        if existing is None:
+            return _start_again()
+        return _signed_in(existing, safe_next(pending.get("next")), f"Welcome back, {existing.username}.")
+
+    db.share_demo_people(conn, user.id, today())  # only if someone added them, to try sharing
+    message = f"Welcome, {user.username}. Your account is ready."
+    if claimed:
+        message += " The workouts logged before accounts existed are in it."
+    return _signed_in(user, safe_next(pending.get("next")), message)
 
 
 def _locked_for(conn, key: str) -> float:
@@ -133,137 +351,106 @@ def _note_failure(conn, key: str) -> None:
     db.record_login_failure(conn, key, now, forget_before=now - auth.LOGIN_WINDOW)
 
 
-def _confirm_password(conn, user: db.User, password: str, errors: Dict[str, str], field: str) -> bool:
-    """Check the password of the logged-in account, with the same limits as the login form."""
-    key = auth.username_key(user.username)
-    wait = _locked_for(conn, key)
-    if wait:
-        errors[field] = f"Too many wrong passwords. Wait {auth.wait_text(wait)}, then try again."
-        return False
-    stored = db.password_hash(conn, user.id)
-    if stored and auth.check_password(stored, password):
-        db.clear_login_failures(conn, key)
-        return True
-    _note_failure(conn, key)
-    errors[field] = "That isn't your current password."
-    return False
-
-
-# ---------- Signing up and logging in ----------
-
-
-def _logged_in_redirect():
-    return redirect(safe_next(request.values.get("next")) or url_for("main.dashboard"))
-
-
-def render_auth(mode: str, username: str, errors: Dict[str, str], next_page: Optional[str]):
-    conn = get_db()
-    has_accounts = db.has_real_users(conn)
-    body = render_template(
-        "auth.html",
-        page=mode,
-        mode=mode,
-        username=username,
-        errors=errors,
-        next_page=next_page,
-        has_accounts=has_accounts,
-        unclaimed=mode == "signup" and not has_accounts and db.has_unclaimed_lifts(conn),
-        limits={
-            "username_min": auth.USERNAME_MIN,
-            "username_max": auth.USERNAME_MAX,
-            "password_min": auth.PASSWORD_MIN,
-            "password_max": auth.PASSWORD_MAX,
-        },
-    )
-    return body, 200
-
-
-@bp.route("/signup", methods=["GET", "POST"])
-def signup():
+@bp.post("/welcome/link")
+def link_account():
+    """Move an account from before Google sign-in over to the Google account that just signed in."""
     if g.user is not None:
-        return _logged_in_redirect()
-    next_page = safe_next(request.values.get("next"))
-    if request.method == "GET":
-        return render_auth("signup", "", {}, next_page)
-
+        return redirect(url_for("main.dashboard"))
+    pending = _new_google_account()
+    if pending is None:
+        return _start_again()
     conn = get_db()
-    typed = request.form.get("username", "").strip()
-    errors: Dict[str, str] = {}
-    username = auth.check_username(typed, errors)
-    password = auth.check_new_password(
-        request.form.get("password"), request.form.get("confirm"), errors, username=username or typed
-    )
-    if username and "username" not in errors and db.find_user(conn, username) is not None:
-        errors["username"] = "That username is taken. Try another."
-    if errors or username is None or password is None:
-        return render_auth("signup", typed[:60], errors, next_page)
-    try:
-        user, claimed = db.create_user(conn, username, auth.hash_password(password, hash_method()), today())
-    except db.UsernameTaken:
-        return render_auth("signup", typed[:60], {"username": "That username is taken. Try another."}, next_page)
-
-    db.share_demo_people(conn, user.id, today())  # only if someone added them, to try sharing
-    login_user(user)
-    message = f"Welcome, {user.username}. Your account is ready."
-    if claimed:
-        message += " The workouts you logged before accounts existed are in it."
-    flash(message, "success")
-    return redirect(next_page or url_for("main.dashboard"), code=303)
-
-
-@bp.route("/login", methods=["GET", "POST"])
-def login():
-    if g.user is not None:
-        return _logged_in_redirect()
-    next_page = safe_next(request.values.get("next"))
-    if request.method == "GET":
-        return render_auth("login", "", {}, next_page)
-
-    conn = get_db()
-    typed = request.form.get("username", "").strip()
-    password = request.form.get("password", "")
+    typed = request.form.get("link_username", "").strip()
+    password = request.form.get("link_password", "")
+    suggestion = suggest_username(conn, pending.get("name") or "")
     errors: Dict[str, str] = {}
     if not typed:
-        errors["username"] = "Enter your username."
+        errors["link_username"] = "Enter the username of your old account."
     if not password:
-        errors["password"] = "Enter your password."
+        errors["link_password"] = "Enter its password."
     if errors:
-        return render_auth("login", typed[:60], errors, next_page)
+        return _render_welcome(pending, suggestion, errors, typed[:60])
 
     key = auth.username_key(typed)[:64]
     wait = _locked_for(conn, key)
     if wait:
-        errors["form"] = f"Too many wrong passwords for that username. Wait {auth.wait_text(wait)}, then try again."
-        return render_auth("login", typed[:60], errors, next_page)
+        errors["link"] = f"Too many wrong passwords for that username. Wait {auth.wait_text(wait)}, then try again."
+        return _render_welcome(pending, suggestion, errors, typed[:60])
 
     user = db.find_user(conn, typed) if len(typed) <= auth.USERNAME_MAX else None
-    stored = db.password_hash(conn, user.id) if user is not None else None
-    if user is None or stored is None:
+    stored = db.password_hash(conn, user.id) if user is not None and not user.is_demo else None
+    if user is None or not stored or stored == db.NO_PASSWORD:
         auth.check_password(_dummy_hash(), password)  # the same work as a real check
     elif auth.check_password(stored, password):
         db.clear_login_failures(conn, key)
-        if auth.needs_rehash(stored, hash_method()):
-            db.set_password(conn, user.id, auth.hash_password(password, hash_method()), sign_out_others=False)
-        login_user(user)
-        flash(f"Welcome back, {user.username}.", "success")
-        return redirect(next_page or url_for("main.dashboard"), code=303)
-
+        try:
+            linked = db.link_google(conn, user.id, pending["sub"], pending["email"])
+        except db.GoogleAccountTaken:
+            return _start_again()
+        assert linked is not None
+        return _signed_in(
+            linked,
+            safe_next(pending.get("next")),
+            f"Your Google account now signs in to {linked.username}. Your password won't be needed again.",
+        )
     _note_failure(conn, key)
-    errors["form"] = "That username and password don't match. Check them and try again."
-    return render_auth("login", typed[:60], errors, next_page)
+    errors["link"] = "That username and password don't match an account from before Google sign-in."
+    return _render_welcome(pending, suggestion, errors, typed[:60])
 
 
-@bp.post("/logout")
-def logout():
-    session.clear()
-    flash("You've logged out.", "success")
-    return redirect(url_for("accounts.login"), code=303)
+# ---------- Signing in on this computer, without Google ----------
+
+
+@bp.post("/login/local")
+def local_login():
+    if not local_sign_in():
+        abort(404)
+    if g.user is not None:
+        return redirect(url_for("main.dashboard"), code=303)
+    conn = get_db()
+    next_page = safe_next(request.form.get("next"))
+    typed = request.form.get("username", "").strip()
+    user = db.find_user(conn, typed) if typed and len(typed) <= auth.USERNAME_MAX else None
+    if user is not None and not user.is_demo:
+        return _signed_in(user, next_page, f"Welcome back, {user.username}.")
+
+    errors: Dict[str, str] = {}
+    username = auth.check_username(typed, errors)
+    if username is not None:
+        try:
+            user, claimed = db.create_user(conn, username, db.NO_PASSWORD, today())
+        except db.UsernameTaken:
+            errors["username"] = "That username belongs to a demo lifter. Choose another."
+        else:
+            db.share_demo_people(conn, user.id, today())
+            message = f"Welcome, {user.username}. Your account is ready."
+            if claimed:
+                message += " The workouts logged before accounts existed are in it."
+            return _signed_in(user, next_page, message)
+    has_accounts = db.has_real_users(conn)
+    body = render_template(
+        "auth.html",
+        page="login",
+        next_page=next_page,
+        google_ready=False,
+        local=True,
+        username=typed[:60],
+        errors=errors,
+        has_accounts=has_accounts,
+        unclaimed=not has_accounts and db.has_unclaimed_lifts(conn),
+        username_max=auth.USERNAME_MAX,
+    )
+    return body, 200
 
 
 # ---------- The account page ----------
 
 
-def render_account(errors: Optional[Dict[str, Dict[str, str]]] = None, profile: Optional[Dict[str, object]] = None):
+def render_account(
+    errors: Optional[Dict[str, Dict[str, str]]] = None,
+    profile: Optional[Dict[str, object]] = None,
+    username: Optional[str] = None,
+):
     user = g.user
     lifts, workouts, sets = db.account_summary(get_db(), user.id)
     if profile is None:
@@ -279,8 +466,9 @@ def render_account(errors: Optional[Dict[str, Dict[str, str]]] = None, profile: 
         user=user,
         summary={"lifts": lifts, "workouts": workouts, "sets": sets},
         profile=profile,
+        new_username=user.username if username is None else username,
         errors=errors or {},
-        password_min=auth.PASSWORD_MIN,
+        username_max=auth.USERNAME_MAX,
     )
     return body, 200
 
@@ -313,35 +501,39 @@ def update_profile():
     return redirect(url_for("accounts.account"), code=303)
 
 
-@bp.post("/account/password")
+@bp.post("/account/username")
 @login_required
-def change_password():
+def change_username():
     conn = get_db()
     user = g.user
+    typed = request.form.get("username", "").strip()
     errors: Dict[str, str] = {}
-    current = request.form.get("current_password", "")
-    new = auth.check_new_password(
-        request.form.get("new_password"),
-        request.form.get("confirm_password"),
-        errors,
-        username=user.username,
-        field="new_password",
-        confirm_field="confirm_password",
-    )
-    if not current:
-        errors["current_password"] = "Enter your current password."
-    elif new is not None and not errors:
-        if new == auth.normalize(current):
-            errors["new_password"] = "Choose a password that's different from your current one."
-        else:
-            _confirm_password(conn, user, current, errors, "current_password")
-    if errors or new is None:
-        return render_account(errors={"password": errors})
+    username = auth.check_username(typed, errors)
+    if username is not None and username == user.username:
+        errors["username"] = "That's already your username."
+    elif username is not None:
+        other = db.find_user(conn, username)
+        if other is not None and other.id != user.id:
+            errors["username"] = "That username is taken. Try another."
+    if errors or username is None:
+        return render_account(errors={"username": errors}, username=typed[:60])
+    try:
+        db.rename_user(conn, user.id, username)
+    except db.UsernameTaken:
+        return render_account(
+            errors={"username": {"username": "That username is taken. Try another."}}, username=typed[:60]
+        )
+    flash(f"Your username is now {username}. People you share with will see the new name.", "success")
+    return redirect(url_for("accounts.account"), code=303)
 
-    updated = db.set_password(conn, user.id, auth.hash_password(new, hash_method()))
+
+@bp.post("/account/logout-everywhere")
+@login_required
+def logout_everywhere():
+    updated = db.new_session_key(get_db(), g.user.id)
     assert updated is not None
-    login_user(updated)  # this browser stays logged in with the new session key
-    flash("Password changed. Any other browsers you were logged in on will need to log in again.", "success")
+    login_user(updated)  # this browser stays logged in with the new key
+    flash("Logged out of every other browser and device.", "success")
     return redirect(url_for("accounts.account"), code=303)
 
 
@@ -350,13 +542,14 @@ def change_password():
 def delete_account():
     conn = get_db()
     user = g.user
-    errors: Dict[str, str] = {}
-    password = request.form.get("delete_password", "")
-    if not password:
-        errors["delete_password"] = "Enter your password to delete your account."
-    elif _confirm_password(conn, user, password, errors, "delete_password"):
+    typed = request.form.get("confirm_username", "").strip()
+    if not typed:
+        error = "Type your username to delete your account."
+    elif auth.username_key(typed) != auth.username_key(user.username):
+        error = f"That isn't your username. Type {user.username} to delete your account."
+    else:
         db.delete_user(conn, user.id)
         session.clear()
         flash(f"Deleted the account {user.username} and all its workouts.", "success")
-        return redirect(url_for("accounts.signup"), code=303)
-    return render_account(errors={"delete": errors})
+        return redirect(url_for("accounts.login"), code=303)
+    return render_account(errors={"delete": {"confirm_username": error}})

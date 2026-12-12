@@ -15,3 +15,6 @@ instance/
 Thumbs.db
 .vscode/
 .idea/
+
+# Google client secrets, if you download them here by mistake
+client_secret*.json

@@ -1,63 +1,48 @@
 {% extends "base.html" %}
 {% import "_macros.html" as m %}
 
-{% set signing_up = mode == "signup" %}
-{% block title %}{{ "Create an account" if signing_up else "Log in" }} | {% endblock %}
+{% block title %}Log in | {% endblock %}
 
 {% block content %}
-<section class="auth auth--{{ mode }}" aria-labelledby="auth-title">
+<section class="auth auth--login" aria-labelledby="auth-title">
   <div class="auth__panel">
-    <h1 class="auth__title" id="auth-title">{{ "Create your account" if signing_up else "Log in" }}</h1>
-    <p class="auth__lede">
-      {% if signing_up %}Log your sets, watch your records climb, and compare your progress with the people you train with.
-      {% else %}Pick up where you left off.{% endif %}
-    </p>
+    <h1 class="auth__title" id="auth-title">Log in</h1>
+    <p class="auth__lede">Log your sets, watch your records climb, and compare your progress with the people you train with.</p>
     {% if unclaimed %}
-    <p class="auth__note">{{ m.icon("history") }}<span>This tracker already has workouts from before accounts were added. They'll move into the account you create now.</span></p>
+    <p class="auth__note">{{ m.icon("history") }}<span>This tracker already has workouts from before accounts were added. They'll move into the first account made here.</span></p>
     {% endif %}
 
-    <form class="auth__form" method="post" action="{{ url_for('accounts.signup' if signing_up else 'accounts.login') }}" novalidate data-auth-form="{{ mode }}">
+    {% if google_ready %}
+    <div class="auth__form">
+      <a class="button button--primary button--large auth__submit" href="{{ url_for('accounts.google_start', next=next_page) }}">
+        {{ m.icon("log-in") }}<span>Continue with Google</span>
+      </a>
+      <p class="auth__switch">New here? The same button makes your account, and you'll choose a username next.</p>
+    </div>
+    <p class="auth__privacy">{{ m.icon("lock") }}<span>Google checks your password and any sign-in codes, so the tracker never sees them. It only gets your name and email address, and your email is never shown to anyone else.</span></p>
+
+    {% elif local %}
+    <form class="auth__form" method="post" action="{{ url_for('accounts.local_login') }}" novalidate>
       {{ m.csrf_field() }}
       {% if next_page %}<input type="hidden" name="next" value="{{ next_page }}">{% endif %}
-      {% if errors.form %}{{ m.form_alert(errors.form) }}{% endif %}
-
       {{ m.field("username", "Username", value=username, error=errors.username,
-                 hint=("Letters, numbers, dots, dashes and underscores. People use it to share with you." if signing_up else none),
-                 autocomplete="username", maxlength=limits.username_max, plain=true) }}
-
-      {% if signing_up %}
-      {{ m.field("password", "Password", error=errors.password, hint="At least " ~ limits.password_min ~ " characters. A few words strung together is long and easy to remember.",
-                 type="password", autocomplete="new-password", minlength=limits.password_min, maxlength=limits.password_max, reveal=true) }}
-      {{ m.field("confirm", "Type the password again", error=errors.confirm, type="password", autocomplete="new-password", maxlength=limits.password_max) }}
-      {% else %}
-      {{ m.field("password", "Password", error=errors.password, type="password", autocomplete="current-password", maxlength=limits.password_max, reveal=true) }}
-      {% endif %}
-
-      <button class="button button--primary button--large auth__submit" type="submit">
-        {{ m.icon("user-plus" if signing_up else "log-in") }}<span>{{ "Create account" if signing_up else "Log in" }}</span>
-      </button>
+                 hint=("Type yours to carry on, or a new one to make an account." if has_accounts else "Letters, numbers, dots, dashes and underscores. People use it to share with you."),
+                 autocomplete="username", maxlength=username_max, plain=true) }}
+      <button class="button button--primary button--large auth__submit" type="submit">{{ m.icon("log-in") }}<span>Continue</span></button>
     </form>
+    <p class="auth__privacy">{{ m.icon("lock") }}<span>Google sign-in isn't set up, so on this computer a username is all you need. To put the tracker online for friends, set up Google sign-in as the README explains.</span></p>
 
-    <p class="auth__switch">
-      {% if signing_up %}Already have an account? <a href="{{ url_for('accounts.login', next=next_page) }}">Log in</a>
-      {% else %}New here? <a href="{{ url_for('accounts.signup', next=next_page) }}">Create an account</a>{% endif %}
-    </p>
-
-    {% if not signing_up %}
-    <details class="auth__help">
-      <summary>Forgot your password?</summary>
-      <p>Passwords are stored scrambled, so nobody can look yours up. Whoever runs the tracker can set a new one by running this in its folder:</p>
-      <pre class="auth__code"><code>python -m gym_tracker --reset-password your-username</code></pre>
-    </details>
+    {% else %}
+    <div class="auth__form">
+      {{ m.form_alert("Google sign-in isn't set up on this tracker yet, so nobody can log in.") }}
+      <p class="auth__switch">Whoever runs the tracker can set it up by running this in its folder:</p>
+      <pre class="auth__code"><code>python -m gym_tracker --setup-google</code></pre>
+    </div>
     {% endif %}
   </div>
 
   <div class="auth__art">
-    {% if signing_up %}
-    {{ m.barbell("signup-bar", weight=20, caption="The bar loads up as your password gets longer.", label="A barbell that gets heavier as your password gets longer", animate="password") }}
-    {% else %}
     {{ m.barbell("login-bar", weight=140, caption="Your lifts are waiting.", label="A loaded barbell", animate="load") }}
-    {% endif %}
   </div>
 </section>
 {% endblock %}

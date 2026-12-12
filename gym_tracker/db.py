@@ -17,7 +17,7 @@ from .analytics import SetRecord, estimated_1rm
 from .auth import username_key
 from .forms import EQUIPMENT, MAX_BODYWEIGHT, MAX_HEIGHT, MIN_BODYWEIGHT, MIN_HEIGHT, SetEntry, name_key
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 
 # Shared by a new database and the upgrade from version 2, which rebuilds the table.
 EXERCISE_COLUMNS = """(
@@ -41,7 +41,9 @@ SCHEMA = (
         bodyweight REAL CHECK (bodyweight IS NULL OR bodyweight BETWEEN {MIN_BODYWEIGHT} AND {MAX_BODYWEIGHT}),
         height INTEGER CHECK (height IS NULL OR height BETWEEN {MIN_HEIGHT} AND {MAX_HEIGHT}),
         in_averages INTEGER NOT NULL DEFAULT 1 CHECK (in_averages IN (0, 1)),
-        is_demo INTEGER NOT NULL DEFAULT 0 CHECK (is_demo IN (0, 1))
+        is_demo INTEGER NOT NULL DEFAULT 0 CHECK (is_demo IN (0, 1)),
+        google_sub TEXT,
+        email TEXT
     )
     """,
     "CREATE TABLE IF NOT EXISTS exercises " + EXERCISE_COLUMNS,
@@ -77,6 +79,10 @@ SCHEMA = (
     "CREATE INDEX IF NOT EXISTS idx_login_failures_key ON login_failures (username_key, failed_at)",
 )
 
+# Version 4 added Google sign-in. Each Google account can belong to one account here.
+GOOGLE_COLUMNS = ("google_sub", "email")
+GOOGLE_INDEX = "CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google_sub ON users (google_sub)"
+
 # Version 1 had no equipment column. Exercises from then count as barbell lifts.
 ADD_EQUIPMENT_COLUMN = (
     "ALTER TABLE exercises ADD COLUMN equipment TEXT NOT NULL DEFAULT 'barbell' "
@@ -86,7 +92,8 @@ ADD_EQUIPMENT_COLUMN = (
 # (exercise name, date, weight in kg, reps)
 Row = Tuple[str, date, float, int]
 
-# Demo accounts get this instead of a password hash, so nobody can log in as them.
+# Accounts that sign in with Google, and demo lifters, get this instead of a
+# password hash, so no password can ever log in to them.
 NO_PASSWORD = "!"
 
 
@@ -110,12 +117,13 @@ class AddResult:
 class User:
     id: int
     username: str
-    session_key: str  # changes with the password, which logs out every other browser
+    session_key: str  # changing it logs out every browser
     created_on: date
     bodyweight: Optional[float] = None  # kg
     height: Optional[int] = None  # inches
     in_averages: bool = True
     is_demo: bool = False
+    email: Optional[str] = None  # from Google; only ever shown to its owner
 
 
 @dataclass(frozen=True)
@@ -126,6 +134,10 @@ class Share:
 
 class UsernameTaken(Exception):
     """Someone already has that username, whatever its capitals."""
+
+
+class GoogleAccountTaken(Exception):
+    """That Google account already belongs to an account here."""
 
 
 # ---------- Opening the database ----------
@@ -159,7 +171,8 @@ def _upgrade(conn: sqlite3.Connection) -> None:
     Version 2 had no accounts, so its exercises are kept without an owner
     until the first account is created, which takes them over. SQLite can't
     change a UNIQUE constraint in place, so the exercises table is rebuilt
-    with the same ids, the way the SQLite documentation describes.
+    with the same ids, the way the SQLite documentation describes. Version 3
+    had no Google sign-in, so its accounts get empty Google columns.
     """
     conn.commit()
     conn.execute("PRAGMA foreign_keys = OFF")  # only allowed outside a transaction
@@ -178,6 +191,11 @@ def _upgrade(conn: sqlite3.Connection) -> None:
                 )
                 conn.execute("DROP TABLE exercises")
                 conn.execute("ALTER TABLE exercises_v3 RENAME TO exercises")
+            user_columns = _columns(conn, "users")
+            for column in GOOGLE_COLUMNS:
+                if column not in user_columns:
+                    conn.execute(f"ALTER TABLE users ADD COLUMN {column} TEXT")
+            conn.execute(GOOGLE_INDEX)
             conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
         conn.commit()
     except BaseException:
@@ -187,7 +205,7 @@ def _upgrade(conn: sqlite3.Connection) -> None:
 
 # ---------- Accounts ----------
 
-USER_COLUMNS = "id, username, session_key, created_on, bodyweight, height, in_averages, is_demo"
+USER_COLUMNS = "id, username, session_key, created_on, bodyweight, height, in_averages, is_demo, email"
 
 
 def _to_user(row: sqlite3.Row) -> User:
@@ -200,6 +218,7 @@ def _to_user(row: sqlite3.Row) -> User:
         height=row["height"],
         in_averages=bool(row["in_averages"]),
         is_demo=bool(row["is_demo"]),
+        email=row["email"],
     )
 
 
@@ -208,19 +227,27 @@ def _new_session_key() -> str:
 
 
 def create_user(
-    conn: sqlite3.Connection, username: str, password_hash: str, created_on: date, *, is_demo: bool = False
+    conn: sqlite3.Connection,
+    username: str,
+    password_hash: str,
+    created_on: date,
+    *,
+    is_demo: bool = False,
+    google_sub: Optional[str] = None,
+    email: Optional[str] = None,
 ) -> Tuple[User, int]:
     """Add an account. Returns (the account, how many older exercises it took over).
 
     Lifts logged before accounts existed have no owner. The first real
     account takes them over, in the same transaction that creates it.
-    Raises UsernameTaken if the name is in use, whatever its capitals.
+    Raises UsernameTaken if the name is in use, whatever its capitals, and
+    GoogleAccountTaken if the Google account already has an account here.
     """
     try:
         with conn:
             cursor = conn.execute(
-                "INSERT INTO users (username, username_key, password_hash, session_key, created_on, is_demo) "
-                "VALUES (?, ?, ?, ?, ?, ?)",
+                "INSERT INTO users (username, username_key, password_hash, session_key, created_on, is_demo, "
+                "google_sub, email) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     username,
                     username_key(username),
@@ -228,6 +255,8 @@ def create_user(
                     _new_session_key(),
                     created_on.isoformat(),
                     int(is_demo),
+                    google_sub,
+                    email,
                 ),
             )
             user_id = cursor.lastrowid
@@ -241,6 +270,8 @@ def create_user(
     except sqlite3.IntegrityError as error:
         if "username_key" in str(error):
             raise UsernameTaken(username) from error
+        if "google_sub" in str(error):
+            raise GoogleAccountTaken(username) from error
         raise
     user = get_user(conn, user_id)
     assert user is not None
@@ -256,6 +287,65 @@ def find_user(conn: sqlite3.Connection, username: str) -> Optional[User]:
     """The account with this username, whatever its capitals."""
     row = conn.execute(f"SELECT {USER_COLUMNS} FROM users WHERE username_key = ?", (username_key(username),)).fetchone()
     return _to_user(row) if row else None
+
+
+def find_google_user(conn: sqlite3.Connection, google_sub: str) -> Optional[User]:
+    """The account that signs in with this Google account, if there is one."""
+    row = conn.execute(f"SELECT {USER_COLUMNS} FROM users WHERE google_sub = ?", (google_sub,)).fetchone()
+    return _to_user(row) if row else None
+
+
+def update_email(conn: sqlite3.Connection, user_id: int, email: str) -> None:
+    """Keep the email address up to date when someone changes it at Google."""
+    with conn:
+        conn.execute("UPDATE users SET email = ? WHERE id = ?", (email, user_id))
+
+
+def link_google(conn: sqlite3.Connection, user_id: int, google_sub: str, email: str) -> Optional[User]:
+    """Move an account from a password to Google sign-in.
+
+    The password stops working and every browser is logged out. Raises
+    GoogleAccountTaken if that Google account already has an account here.
+    """
+    try:
+        with conn:
+            conn.execute(
+                "UPDATE users SET google_sub = ?, email = ?, password_hash = ?, session_key = ? "
+                "WHERE id = ? AND is_demo = 0",
+                (google_sub, email, NO_PASSWORD, _new_session_key(), user_id),
+            )
+    except sqlite3.IntegrityError as error:
+        raise GoogleAccountTaken(google_sub) from error
+    return get_user(conn, user_id)
+
+
+def has_password_accounts(conn: sqlite3.Connection) -> bool:
+    """True if some accounts still log in with a password from before Google sign-in."""
+    row = conn.execute(
+        "SELECT EXISTS (SELECT 1 FROM users WHERE is_demo = 0 AND google_sub IS NULL AND password_hash <> ?)",
+        (NO_PASSWORD,),
+    ).fetchone()
+    return row[0] == 1
+
+
+def rename_user(conn: sqlite3.Connection, user_id: int, username: str) -> Optional[User]:
+    """Change an account's username. Raises UsernameTaken if someone else has it."""
+    try:
+        with conn:
+            conn.execute(
+                "UPDATE users SET username = ?, username_key = ? WHERE id = ?",
+                (username, username_key(username), user_id),
+            )
+    except sqlite3.IntegrityError as error:
+        raise UsernameTaken(username) from error
+    return get_user(conn, user_id)
+
+
+def new_session_key(conn: sqlite3.Connection, user_id: int) -> Optional[User]:
+    """Log the account out of every browser."""
+    with conn:
+        conn.execute("UPDATE users SET session_key = ? WHERE id = ?", (_new_session_key(), user_id))
+    return get_user(conn, user_id)
 
 
 def password_hash(conn: sqlite3.Connection, user_id: int) -> Optional[str]:

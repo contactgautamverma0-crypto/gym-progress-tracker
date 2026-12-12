@@ -392,3 +392,124 @@ def test_two_connections_upgrading_at_once_do_it_once(tmp_path):
     assert check.execute("SELECT COUNT(*) FROM exercises").fetchone()[0] == 2
     assert check.execute("SELECT COUNT(*) FROM sets").fetchone()[0] == 2
     check.close()
+
+
+# The tables as version 3 made them, before Google sign-in.
+V3_SCHEMA = """
+    CREATE TABLE users (
+        id INTEGER PRIMARY KEY,
+        username TEXT NOT NULL,
+        username_key TEXT NOT NULL UNIQUE,
+        password_hash TEXT NOT NULL,
+        session_key TEXT NOT NULL,
+        created_on TEXT NOT NULL,
+        bodyweight REAL CHECK (bodyweight IS NULL OR bodyweight BETWEEN 30 AND 300),
+        height INTEGER CHECK (height IS NULL OR height BETWEEN 48 AND 95),
+        in_averages INTEGER NOT NULL DEFAULT 1 CHECK (in_averages IN (0, 1)),
+        is_demo INTEGER NOT NULL DEFAULT 0 CHECK (is_demo IN (0, 1))
+    );
+    CREATE TABLE exercises (
+        id INTEGER PRIMARY KEY,
+        user_id INTEGER REFERENCES users (id) ON DELETE CASCADE,
+        key TEXT NOT NULL,
+        name TEXT NOT NULL,
+        equipment TEXT NOT NULL DEFAULT 'barbell' CHECK (equipment IN ('barbell', 'dumbbell', 'other')),
+        UNIQUE (user_id, key)
+    );
+    CREATE TABLE sets (
+        id INTEGER PRIMARY KEY,
+        exercise_id INTEGER NOT NULL REFERENCES exercises (id) ON DELETE CASCADE,
+        session_date TEXT NOT NULL,
+        weight REAL NOT NULL CHECK (weight > 0),
+        reps INTEGER NOT NULL CHECK (reps > 0),
+        is_sample INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE TABLE shares (
+        owner_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        viewer_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        created_on TEXT NOT NULL,
+        PRIMARY KEY (owner_id, viewer_id),
+        CHECK (owner_id <> viewer_id)
+    );
+    CREATE TABLE login_failures (id INTEGER PRIMARY KEY, username_key TEXT NOT NULL, failed_at REAL NOT NULL);
+    INSERT INTO users (username, username_key, password_hash, session_key, created_on, bodyweight)
+        VALUES ('Gautam', 'gautam', 'pbkdf2:sha256:1000$salt$hash', 'key-1', '2026-12-10', 80);
+    INSERT INTO users (username, username_key, password_hash, session_key, created_on, is_demo)
+        VALUES ('demo-x', 'demo-x', '!', 'key-2', '2026-12-10', 1);
+    INSERT INTO exercises (user_id, key, name) VALUES (1, 'deadlift', 'Deadlift');
+    INSERT INTO sets (exercise_id, session_date, weight, reps) VALUES (1, '2026-11-01', 140, 5);
+    INSERT INTO shares (owner_id, viewer_id, created_on) VALUES (2, 1, '2026-12-10');
+    PRAGMA user_version = 3;
+"""
+
+
+def test_version_3_databases_get_google_sign_in_and_keep_everything(tmp_path):
+    path = str(tmp_path / "v3.db")
+    old = sqlite3.connect(path)
+    old.executescript(V3_SCHEMA)
+    old.close()
+
+    upgraded = db.connect(path)
+    assert upgraded.execute("PRAGMA user_version").fetchone()[0] == db.SCHEMA_VERSION
+    assert upgraded.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+    gautam = db.find_user(upgraded, "gautam")
+    assert (gautam.username, gautam.bodyweight, gautam.session_key, gautam.email) == ("Gautam", 80, "key-1", None)
+    assert db.password_hash(upgraded, gautam.id) == "pbkdf2:sha256:1000$salt$hash"
+    assert len(db.sets_for_exercise(upgraded, gautam.id, 1)) == 1
+    assert len(db.people_sharing_with_me(upgraded, gautam.id)) == 1
+    assert db.has_password_accounts(upgraded)
+
+    linked = db.link_google(upgraded, gautam.id, "g-1", "gautam@example.com")
+    assert linked.email == "gautam@example.com" and linked.session_key != "key-1"
+    assert not db.has_password_accounts(upgraded)
+    with pytest.raises(db.GoogleAccountTaken):
+        db.create_user(upgraded, "copycat", db.NO_PASSWORD, TODAY, google_sub="g-1")
+    upgraded.close()
+    db.connect(path).close()  # opening again is harmless
+
+
+def test_google_accounts(conn, me):
+    user, _ = db.create_user(conn, "sam", db.NO_PASSWORD, TODAY, google_sub="g-sam", email="sam@example.com")
+    assert user.email == "sam@example.com"
+    assert db.find_google_user(conn, "g-sam") == user
+    assert db.find_google_user(conn, "g-nobody") is None
+    db.update_email(conn, user.id, "sam.new@example.com")
+    assert db.get_user(conn, user.id).email == "sam.new@example.com"
+    with pytest.raises(db.GoogleAccountTaken):
+        db.create_user(conn, "sam2", db.NO_PASSWORD, TODAY, google_sub="g-sam")
+    # Accounts without Google sign-in don't clash with each other.
+    db.create_user(conn, "local1", db.NO_PASSWORD, TODAY)
+    db.create_user(conn, "local2", db.NO_PASSWORD, TODAY)
+
+
+def test_has_password_accounts(conn):
+    assert not db.has_password_accounts(conn)
+    db.create_user(conn, "demo-x", db.NO_PASSWORD, TODAY, is_demo=True)
+    db.create_user(conn, "google", db.NO_PASSWORD, TODAY, google_sub="g-1")
+    db.create_user(conn, "local", db.NO_PASSWORD, TODAY)
+    assert not db.has_password_accounts(conn)
+    user, _ = db.create_user(conn, "old", "pbkdf2:sha256:1000$x$y", TODAY)
+    assert db.has_password_accounts(conn)
+    db.link_google(conn, user.id, "g-2", "old@example.com")
+    assert not db.has_password_accounts(conn)
+    assert db.password_hash(conn, user.id) == db.NO_PASSWORD
+
+
+def test_demo_lifters_cant_be_linked(conn):
+    demo, _ = db.create_user(conn, "demo-x", db.NO_PASSWORD, TODAY, is_demo=True)
+    db.link_google(conn, demo.id, "g-1", "x@example.com")
+    assert db.find_google_user(conn, "g-1") is None
+
+
+def test_rename_user(conn, me):
+    db.create_user(conn, "taken", "hash", TODAY)
+    renamed = db.rename_user(conn, me.id, "New.Name")
+    assert renamed.username == "New.Name" and db.find_user(conn, "new.name") == renamed
+    assert db.find_user(conn, "lifter") is None
+    with pytest.raises(db.UsernameTaken):
+        db.rename_user(conn, me.id, "TAKEN")
+
+
+def test_new_session_key(conn, me):
+    assert db.new_session_key(conn, me.id).session_key != me.session_key

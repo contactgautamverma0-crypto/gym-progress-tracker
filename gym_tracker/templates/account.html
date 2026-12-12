@@ -5,7 +5,7 @@
 
 {% block content %}
 {% set profile_errors = errors.profile or {} %}
-{% set password_errors = errors.password or {} %}
+{% set username_errors = errors.username or {} %}
 {% set delete_errors = errors.delete or {} %}
 
 <div class="page-head account-head">
@@ -18,6 +18,19 @@
     </p>
   </div>
 </div>
+
+<section class="setting" id="name" aria-labelledby="username-title">
+  <div class="setting__intro">
+    <h2 class="section-title" id="username-title">Username</h2>
+    <p>People see it when you share your progress with them, and type it to share theirs with you.</p>
+  </div>
+  <form class="setting__form" method="post" action="{{ url_for('accounts.change_username') }}" novalidate>
+    {{ m.csrf_field() }}
+    {{ m.field("username", "Username", value=new_username, error=username_errors.username,
+               hint="Letters, numbers, dots, dashes and underscores.", autocomplete="username", maxlength=username_max, plain=true) }}
+    <button class="button button--secondary" type="submit">Change username</button>
+  </form>
+</section>
 
 <section class="setting" id="profile" aria-labelledby="profile-title">
   <div class="setting__intro">
@@ -59,19 +72,19 @@
   </form>
 </section>
 
-<section class="setting" id="password" aria-labelledby="password-title">
+<section class="setting" id="sign-in" aria-labelledby="sign-in-title">
   <div class="setting__intro">
-    <h2 class="section-title" id="password-title">Password</h2>
-    <p>Changing it logs you out on every other browser.</p>
+    <h2 class="section-title" id="sign-in-title">Signing in</h2>
+    {% if user.email %}
+    <p>You sign in with Google as <strong class="setting__email">{{ user.email }}</strong>. Only you can see this address. Google looks after your password and sign-in codes.</p>
+    {% else %}
+    <p>This account signs in on this computer with just its username.</p>
+    {% endif %}
   </div>
-  <form class="setting__form" method="post" action="{{ url_for('accounts.change_password') }}" novalidate>
+  <form class="setting__form" method="post" action="{{ url_for('accounts.logout_everywhere') }}">
     {{ m.csrf_field() }}
-    {# Lets password managers save the new password against the right account. #}
-    <input type="text" name="username" value="{{ user.username }}" autocomplete="username" hidden>
-    {{ m.field("current_password", "Current password", error=password_errors.current_password, type="password", autocomplete="current-password", maxlength=200, reveal=true) }}
-    {{ m.field("new_password", "New password", error=password_errors.new_password, hint="At least " ~ password_min ~ " characters.", type="password", autocomplete="new-password", maxlength=200, reveal=true) }}
-    {{ m.field("confirm_password", "Type the new password again", error=password_errors.confirm_password, type="password", autocomplete="new-password", maxlength=200) }}
-    <button class="button button--secondary" type="submit">Change password</button>
+    <p class="setting__note">Signed in on a phone or computer that isn't yours? This logs out everywhere except here.</p>
+    <button class="button button--secondary" type="submit">{{ m.icon("log-out") }}<span>Log out everywhere else</span></button>
   </form>
 </section>
 
@@ -98,7 +111,7 @@
         data-confirm="Your account {{ user.username }} and all {{ summary.sets|integer }} {{ 'set' if summary.sets == 1 else 'sets' }} in it will be deleted. This can't be undone."
         data-confirm-title="Delete your account?" data-confirm-button="Delete account">
     {{ m.csrf_field() }}
-    {{ m.field("delete_password", "Your password", error=delete_errors.delete_password, type="password", autocomplete="current-password", maxlength=200) }}
+    {{ m.field("confirm_username", "Type your username, " ~ user.username ~ ", to confirm", error=delete_errors.confirm_username, autocomplete="off", maxlength=60, plain=true) }}
     <button class="button button--danger" type="submit">{{ m.icon("trash-2") }}<span>Delete account</span></button>
   </form>
 </section>

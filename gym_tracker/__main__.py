@@ -4,17 +4,19 @@ from __future__ import annotations
 
 import argparse
 import getpass
+import os
 import sys
 from datetime import date
 from typing import Callable, Dict, List, Optional
 
 from flask import Flask
 
-from . import __version__, auth, db
+from . import __version__, auth, db, google_auth
 from .demo_people import DEMO_PEOPLE, add_demo_people
 from .web import create_app
 
 DEFAULT_PORT = 8000  # not 5000, which macOS uses for AirPlay
+LOOPBACK = ("127.0.0.1", "localhost", "::1")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -31,9 +33,18 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--db", help="path to the database file (default: instance/gym.db)")
     parser.add_argument("--debug", action="store_true", help="reload when the code changes and show error details")
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
-    tools = parser.add_argument_group("account tools (each one runs and exits instead of starting the app)")
+    tools = parser.add_argument_group("tools (each one runs and exits instead of starting the app)")
     actions = tools.add_mutually_exclusive_group()
-    actions.add_argument("--reset-password", metavar="USERNAME", help="set a new password for an account")
+    actions.add_argument(
+        "--setup-google",
+        action="store_true",
+        help="save the Google sign-in client ID, secret and website address",
+    )
+    actions.add_argument(
+        "--reset-password",
+        metavar="USERNAME",
+        help="set a new password for an account made before Google sign-in, so it can be moved over",
+    )
     actions.add_argument(
         "--add-demo-people",
         action="store_true",
@@ -73,6 +84,56 @@ def reset_password(app: Flask, username: str, ask: Optional[Callable[[str], str]
         conn.close()
 
 
+def _ask_until_valid(ask: Callable[[str], str], prompt: str, check: Callable[[str], Optional[str]]) -> str:
+    for _ in range(5):
+        value = ask(prompt).strip()
+        problem = check(value)
+        if problem is None:
+            return value
+        print(problem, file=sys.stderr)
+    raise KeyboardInterrupt
+
+
+def setup_google(
+    app: Flask,
+    ask: Optional[Callable[[str], str]] = None,
+    ask_secret: Optional[Callable[[str], str]] = None,
+    port: int = DEFAULT_PORT,
+) -> int:
+    """Ask for the Google client's details in the terminal and save them in the instance folder."""
+    ask = ask or input
+    ask_secret = ask_secret or getpass.getpass
+    print("Set up Google sign-in. You need an OAuth client from Google Cloud; the README shows how to make one.\n")
+    try:
+        client_id = _ask_until_valid(ask, "Client ID: ", google_auth.check_client_id)
+        client_secret = _ask_until_valid(
+            ask_secret, "Client secret (it won't show as you type): ", google_auth.check_client_secret
+        )
+
+        def check_url(value: str) -> Optional[str]:
+            return google_auth.normalize_public_url(value)[1]
+
+        print("\nThe website's address, like https://yourname.pythonanywhere.com")
+        public_url = _ask_until_valid(ask, "Leave it empty if the tracker only runs on this computer: ", check_url)
+    except (EOFError, KeyboardInterrupt):
+        print("\nCancelled. Nothing was saved.", file=sys.stderr)
+        return 1
+
+    settings = google_auth.Settings(client_id, client_secret, google_auth.normalize_public_url(public_url)[0])
+    path = google_auth.save_settings(app.instance_path, settings)
+    callback = settings.redirect_uri(f"http://127.0.0.1:{port}")
+    print(f"\nSaved in {path}")
+    print("In Google Cloud, this client's Authorized redirect URIs must include exactly:")
+    print(f"  {callback}")
+    if os.environ.get("GOOGLE_CLIENT_ID") or os.environ.get("GOOGLE_CLIENT_SECRET"):
+        print("Note: the GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET environment variables are set, and they win.")
+    if settings.public_url:
+        print("Then reload the website. On PythonAnywhere, press Reload on the Web tab.")
+    else:
+        print("Then start the tracker with: python -m gym_tracker")
+    return 0
+
+
 def add_demo(app: Flask) -> int:
     conn = db.connect(app.config["DATABASE"])
     try:
@@ -105,7 +166,16 @@ def remove_demo(app: Flask) -> int:
 
 def main(argv: Optional[List[str]] = None) -> int:
     args = build_parser().parse_args(argv)
-    app = create_app({"DATABASE": args.db} if args.db else None)
+    config: Dict[str, object] = {"DATABASE": args.db} if args.db else {}
+    if args.setup_google:
+        config["GOOGLE"] = None  # don't read the old settings, which may be what's being fixed
+    try:
+        app = create_app(config or None)
+    except google_auth.SettingsError as error:
+        print(error, file=sys.stderr)
+        return 1
+    if args.setup_google:
+        return setup_google(app, port=args.port)
     if args.reset_password is not None:
         return reset_password(app, args.reset_password)
     if args.add_demo_people:
@@ -113,9 +183,24 @@ def main(argv: Optional[List[str]] = None) -> int:
     if args.remove_demo_people:
         return remove_demo(app)
 
+    settings = app.config["GOOGLE"]
+    on_this_computer = args.host in LOOPBACK
+    if settings is None and on_this_computer:
+        app.config["LOCAL_SIGN_IN"] = True
     shown_host = "127.0.0.1" if args.host in ("0.0.0.0", "::") else args.host
-    print(f"\nGym Progress Tracker is running at http://{shown_host}:{args.port}")
-    print("Open that address in your browser. Press Ctrl+C here to stop.\n")
+    if ":" in shown_host:
+        shown_host = f"[{shown_host}]"
+    address = f"http://{shown_host}:{args.port}"
+    print(f"\nGym Progress Tracker is running at {address}")
+    print("Open that address in your browser. Press Ctrl+C here to stop.")
+    if settings is not None:
+        print(f"Google sign-in is on. Google sends people back to {settings.redirect_uri(address)}")
+    elif on_this_computer:
+        print("Google sign-in isn't set up, so on this computer you log in with just a username.")
+        print("To set it up: python -m gym_tracker --setup-google")
+    else:
+        print("Google sign-in isn't set up, so nobody can log in. Set it up with: python -m gym_tracker --setup-google")
+    print()
     try:
         app.run(host=args.host, port=args.port, debug=args.debug)
     except OSError as error:

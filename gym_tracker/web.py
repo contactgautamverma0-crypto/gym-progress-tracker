@@ -11,10 +11,10 @@ from datetime import date, timedelta
 from pathlib import Path
 from typing import Any, Mapping, Optional
 
-from flask import Flask, current_app, g, render_template
+from flask import Flask, abort, current_app, g, render_template, request
 from werkzeug.exceptions import HTTPException
 
-from . import accounts, context, db, social, views
+from . import accounts, context, db, google_auth, social, views
 from .auth import HASH_METHOD
 from .compare import MIN_PEOPLE
 from .csrf import init_csrf
@@ -58,10 +58,18 @@ def create_app(config: Optional[Mapping[str, Any]] = None, instance_path: Option
     """Build the app.
 
     ``config`` can set DATABASE (path to the SQLite file), SECRET_KEY, TODAY
-    (a fixed date, used by the tests), PASSWORD_HASH_METHOD and
-    AVERAGE_MIN_PEOPLE. Without them, the database and a generated secret key
-    are kept in the ``instance`` folder, next to the ``gym_tracker`` folder
-    unless ``instance_path`` says otherwise.
+    (a fixed date, used by the tests), PASSWORD_HASH_METHOD,
+    AVERAGE_MIN_PEOPLE, GOOGLE (a google_auth.Settings, or None to turn
+    Google sign-in off) and LOCAL_SIGN_IN. Without them, the database, a
+    generated secret key and the Google settings are kept in the ``instance``
+    folder, next to the ``gym_tracker`` folder unless ``instance_path`` says
+    otherwise.
+
+    LOCAL_SIGN_IN lets people in with just a username when Google isn't set
+    up. Only ``python -m gym_tracker`` turns it on, and only when it listens
+    on this computer's own address. Pages are then only served to addresses
+    that mean this computer, so another website can't reach them through a
+    look-alike domain (DNS rebinding).
     """
     _register_static_types()
     app = Flask(__name__, instance_relative_config=True, instance_path=instance_path)
@@ -71,7 +79,12 @@ def create_app(config: Optional[Mapping[str, Any]] = None, instance_path: Option
         TODAY=None,
         PASSWORD_HASH_METHOD=HASH_METHOD,
         AVERAGE_MIN_PEOPLE=MIN_PEOPLE,
+        # Lax, not Strict: the session must come back with the browser from Google's sign-in page.
         SESSION_COOKIE_SAMESITE="Lax",
+        SESSION_COOKIE_HTTPONLY=True,
+        LOCAL_SIGN_IN=False,
+        GOOGLE_AUTH_URL=google_auth.AUTH_URL,
+        GOOGLE_TOKEN_URL=google_auth.TOKEN_URL,
         PERMANENT_SESSION_LIFETIME=timedelta(days=30),
         MAX_CONTENT_LENGTH=64 * 1024,
     )
@@ -82,6 +95,19 @@ def create_app(config: Optional[Mapping[str, Any]] = None, instance_path: Option
         app.config["DATABASE"] = os.environ.get("GYM_DB") or str(Path(app.instance_path) / "gym.db")
     if not app.config["SECRET_KEY"]:
         app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY") or _instance_secret_key(app)
+    if "GOOGLE" not in app.config:
+        app.config["GOOGLE"] = google_auth.load_settings(app.instance_path)
+    settings = app.config["GOOGLE"]
+    online = settings is not None and (settings.public_url or "").startswith("https://")
+    if online:
+        # The session cookie only travels over HTTPS once the site is online.
+        app.config["SESSION_COOKIE_SECURE"] = True
+
+    # Registered first, so nothing else runs for a request that doesn't belong here.
+    @app.before_request
+    def only_this_computer():
+        if current_app.config.get("LOCAL_SIGN_IN") and not is_loopback_host(request.host):
+            abort(400)
 
     context.init_app(app)
     init_csrf(app)  # before the blueprints, so a forged form is turned away first
@@ -110,9 +136,20 @@ def create_app(config: Optional[Mapping[str, Any]] = None, instance_path: Option
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("Referrer-Policy", "same-origin")
         response.headers.setdefault("X-Frame-Options", "DENY")
+        if online:
+            response.headers.setdefault("Strict-Transport-Security", "max-age=31536000")
         return response
 
     return app
+
+
+def is_loopback_host(host: str) -> bool:
+    """True if a Host header names this computer, like 127.0.0.1:8000 or localhost."""
+    if host.startswith("["):
+        name = host[1 : host.find("]")] if "]" in host else ""
+    else:
+        name = host.rsplit(":", 1)[0] if host.count(":") == 1 else host
+    return name.lower() in google_auth.LOOPBACK_HOSTS
 
 
 def _has_sample_workouts() -> bool:

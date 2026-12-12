@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+
+{% block title %}Choose a username | {% endblock %}
+
+{% block content %}
+{% set linking = errors.link or errors.link_username or errors.link_password %}
+<section class="auth auth--welcome" aria-labelledby="auth-title">
+  <div class="auth__panel">
+    <h1 class="auth__title" id="auth-title">{% if name %}Welcome, {{ name }}{% else %}Welcome{% endif %}</h1>
+    <p class="auth__lede">You've signed in with Google as <strong class="auth__email">{{ email }}</strong>. Choose a username: it's what people see when you share your progress. Your email address stays private.</p>
+    {% if unclaimed %}
+    <p class="auth__note">{{ m.icon("history") }}<span>This tracker already has workouts from before accounts were added. They'll move into the account you make now.</span></p>
+    {% endif %}
+
+    <form class="auth__form" method="post" action="{{ url_for('accounts.welcome') }}" novalidate>
+      {{ m.csrf_field() }}
+      {{ m.field("username", "Username", value=username, error=errors.username,
+                 hint="Letters, numbers, dots, dashes and underscores, " ~ username_min ~ " to " ~ username_max ~ " of them. You can change it later.",
+                 autocomplete="username", maxlength=username_max, plain=true) }}
+      <button class="button button--primary button--large auth__submit" type="submit">{{ m.icon("user-plus") }}<span>Create account</span></button>
+    </form>
+
+    {% if can_link or linking %}
+    <details class="auth__help auth__link"{% if linking %} open{% endif %}>
+      <summary>Already have an account from before Google sign-in?</summary>
+      <p>Enter its username and password once. From then on your Google account signs in to it, with all its workouts.</p>
+      <form class="auth__form auth__form--tight" method="post" action="{{ url_for('accounts.link_account') }}" novalidate>
+        {{ m.csrf_field() }}
+        {% if errors.link %}{{ m.form_alert(errors.link) }}{% endif %}
+        {{ m.field("link_username", "Old username", value=link_username, error=errors.link_username, autocomplete="username", maxlength=60, plain=true) }}
+        {{ m.field("link_password", "Its password", error=errors.link_password, type="password", autocomplete="current-password", maxlength=200, reveal=true) }}
+        <button class="button button--secondary" type="submit">{{ m.icon("arrow-left-right") }}<span>Move it to Google sign-in</span></button>
+      </form>
+    </details>
+    {% endif %}
+
+    <p class="auth__switch">Not you? <a href="{{ url_for('accounts.google_start') }}">Use a different Google account</a></p>
+  </div>
+
+  <div class="auth__art">
+    {{ m.barbell("welcome-bar", weight=60, caption="A fresh bar, ready to load.", label="A barbell with a light load", animate="load") }}
+  </div>
+</section>
+{% endblock %}

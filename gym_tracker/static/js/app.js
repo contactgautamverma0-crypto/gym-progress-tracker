@@ -846,42 +846,6 @@
     });
   }
 
-  const PASSWORD_PLATE = 5; // kg added to the bar for each character
-  const PASSWORD_CAP = 32; // characters; the bar stops getting heavier after this
-
-  function meterCaption(length, minimum) {
-    if (length === 0) return "The bar loads up as your password gets longer.";
-    if (length < minimum) {
-      const left = minimum - length;
-      return `${left} more ${left === 1 ? "character" : "characters"} to go.`;
-    }
-    if (length < minimum * 2) return "Long enough. Longer is even better.";
-    return "Nice and heavy.";
-  }
-
-  // On the sign-up page, every character you type loads the bar a little more.
-  function initPasswordMeter(bars) {
-    const figure = document.querySelector('[data-barbell][data-animate="password"]');
-    const bar = figure ? bars.get(figure) : null;
-    const input = document.getElementById("password");
-    if (!bar || !input) return;
-    const caption = figure.querySelector("[data-barbell-caption]");
-    const minimum = input.minLength > 0 ? input.minLength : 8;
-    let shown = BAR_WEIGHT;
-    const update = () => {
-      const length = Array.from(input.value).length; // counts emoji as one character, like the server
-      const weight = BAR_WEIGHT + PASSWORD_PLATE * Math.min(length, PASSWORD_CAP);
-      if (weight !== shown) {
-        const load = loadBar(weight);
-        bar.show(load ? load.perSide : [], { animate: true });
-        shown = weight;
-      }
-      if (caption) caption.textContent = meterCaption(length, minimum);
-    };
-    input.addEventListener("input", update);
-    if (input.value) update(); // the browser may have kept what was typed
-  }
-
   /* ---------- Toasts ---------- */
 
   function dismiss(toast) {
@@ -1030,7 +994,6 @@
     initBarPreviews(pictures.bars);
     initDashboard(pictures);
     initLogForm(pictures);
-    initPasswordMeter(pictures.bars);
     initPasswordReveal();
     initAccountMenu();
     initConfirm();
