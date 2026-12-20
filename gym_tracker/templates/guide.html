@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+
+{% block title %}{{ guide.name }} | {% endblock %}
+
+{% block content %}
+<nav class="crumbs" aria-label="Breadcrumb">
+  <a href="{{ url_for('library.index') }}">{{ m.icon("chevron-left") }}<span>Exercises</span></a>
+  <span aria-hidden="true">/</span>
+  <a href="{{ url_for('library.index', group=guide.group) }}">{{ guide.group_name }}</a>
+</nav>
+
+<div class="guide">
+  {% set labels = {"start": "Start", "peak": "Finish", "main": "Hold"} %}
+  <div class="viewer" data-viewer>
+    <div class="viewer__stage">
+      {% for picture in guide.pictures %}
+      <figure class="viewer__frame{% if loop.first %} is-active{% endif %}" data-viewer-frame="{{ loop.index0 }}">
+        <img src="{{ asset(guide.picture(picture)) }}" alt="{{ guide.name }}: the {{ labels[picture]|lower }} position" width="512" height="512">
+        <figcaption><span class="viewer__number">{{ loop.index }}</span>{{ labels[picture] }}</figcaption>
+      </figure>
+      {% endfor %}
+    </div>
+    {% if guide.pictures|length > 1 %}
+    <div class="viewer__controls" data-viewer-controls hidden>
+      <button class="viewer__play" type="button" aria-pressed="true" data-viewer-play>
+        <span class="viewer__play-pause">{{ m.icon("pause") }}<span>Pause</span></span>
+        <span class="viewer__play-play">{{ m.icon("play") }}<span>Play</span></span>
+      </button>
+      <div class="viewer__steps" role="group" aria-label="Position">
+        {% for picture in guide.pictures %}
+        <button class="viewer__step" type="button" aria-pressed="{{ 'true' if loop.first else 'false' }}" data-viewer-show="{{ loop.index0 }}"><span class="viewer__number">{{ loop.index }}</span>{{ labels[picture] }}</button>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="guide__text">
+    <p class="guide__kicker"><a href="{{ url_for('library.index', group=guide.group) }}">{{ guide.group_name }}</a><span aria-hidden="true">·</span><a href="{{ url_for('library.index', equipment=guide.equipment) }}">{{ guide.equipment_name }}</a></p>
+    <h1 class="page-title guide__title">{{ guide.name }}</h1>
+    <p class="guide__summary">{{ guide.summary }}</p>
+
+    <h2 class="section-title guide__heading">How to do it</h2>
+    <ol class="guide-steps" data-viewer-steps>
+      {% for step in guide.steps %}
+      <li class="guide-steps__item{% if loop.first %} is-active{% endif %}" data-step="{{ loop.index0 }}"><span class="guide-steps__number">{{ loop.index }}</span><span>{{ step }}</span></li>
+      {% endfor %}
+    </ol>
+    <p class="guide-tip">{{ m.icon("lightbulb") }}<span><strong>Tip:</strong> {{ guide.tip }}</span></p>
+
+    <div class="guide__actions">
+      <a class="button button--primary" href="{{ url_for('main.log_set', exercise=log_name, equipment=guide.log_equipment) }}">{{ m.icon("plus") }}<span>Log this exercise</span></a>
+      {% if lift %}<a class="button button--secondary" href="{{ url_for('main.exercise', exercise_id=lift.exercise.id) }}">{{ m.icon("chart-line") }}<span>Your progress</span></a>{% endif %}
+    </div>
+    {% if lift %}
+    <p class="guide-yours">{{ m.icon("trophy") }}<span>Your best: <strong>{{ lift.stats.best_e1rm|estimate }}&nbsp;kg</strong> estimated max. Last trained {{ relative_day(lift.stats.latest.day, today) }}.</span></p>
+    {% endif %}
+  </div>
+</div>
+
+<section class="guide-muscles" aria-labelledby="muscles-title">
+  <h2 class="section-title" id="muscles-title">Muscles it trains</h2>
+  <ul class="muscle-list">
+    {% for key in guide.primary %}<li>{{ m.muscle_tile(key, muscle_names[key], url_for('library.index', muscle=key), role="Main") }}</li>{% endfor %}
+    {% for key in guide.secondary %}<li>{{ m.muscle_tile(key, muscle_names[key], url_for('library.index', muscle=key), role="Also works") }}</li>{% endfor %}
+  </ul>
+  <p class="section-note">Tap a muscle to see other exercises that train it.</p>
+</section>
+
+{% if related %}
+<section class="guide-related" aria-labelledby="related-title">
+  <h2 class="section-title" id="related-title">Similar exercises</h2>
+  <ul class="lib-grid lib-grid--related">
+    {% for other in related %}{{ m.guide_card(other, muscle_names) }}{% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+{{ m.picture_credit() }}
+{% endblock %}

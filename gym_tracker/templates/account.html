@@ -35,7 +35,7 @@
 <section class="setting" id="profile" aria-labelledby="profile-title">
   <div class="setting__intro">
     <h2 class="section-title" id="profile-title">Bodyweight and height</h2>
-    <p>These put you in a weight class and a height class on the <a href="{{ url_for('social.averages') }}">Averages</a> page. Nobody else ever sees them.</p>
+    <p>These put you in a weight class and a height class on the <a href="{{ url_for('social.averages') }}">Averages</a> page, and your bodyweight sets the targets for your <a href="{{ url_for('main.badges') }}#bodyweight">bodyweight badges</a>. Nobody else ever sees them.</p>
   </div>
   <form class="setting__form" method="post" action="{{ url_for('accounts.update_profile') }}" novalidate>
     {{ m.csrf_field() }}

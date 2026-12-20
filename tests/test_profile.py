@@ -1,0 +1,141 @@
+from datetime import date
+
+from conftest import TODAY
+
+from gym_tracker import badges, db
+from gym_tracker.analytics import SetRecord, summarize
+from gym_tracker.lifts import Lift, record_board
+
+
+def text(response):
+    return response.get_data(as_text=True)
+
+
+def make_lift(name, sessions, exercise_id=1, equipment="barbell"):
+    sets = [SetRecord(index, day, float(weight), reps) for index, (day, weight, reps) in enumerate(sessions, 1)]
+    return Lift(db.Exercise(exercise_id, name, equipment), summarize(sets, equipment))
+
+
+def set_bodyweight(person, bodyweight):
+    form = {"bodyweight": bodyweight, "height_feet": "", "height_inches": "", "in_averages": "1"}
+    assert person.post("/account/profile", form).status_code == 303
+
+
+# --- record history ---
+
+
+def test_record_board_lists_every_record_newest_first():
+    squat = make_lift(
+        "Back squat",
+        [
+            (date(2026, 11, 1), 100, 5),  # the baseline
+            (date(2026, 11, 4), 105, 5),  # a record
+            (date(2026, 11, 8), 100, 5),  # not a record
+            (date(2026, 11, 11), 110, 3),  # an estimated 121 kg doesn't beat 122.5 kg
+            (date(2026, 11, 15), 107.5, 5),  # a record
+        ],
+        exercise_id=1,
+    )
+    bench = make_lift("Bench press", [(date(2026, 11, 20), 80, 5)], exercise_id=2)
+    boards = record_board([squat, bench])
+
+    assert [board.lift.exercise.name for board in boards] == ["Bench press", "Back squat"]  # latest first
+    history = boards[1].history
+    assert [entry.day for entry in history] == [date(2026, 11, 15), date(2026, 11, 4), date(2026, 11, 1)]
+    assert round(history[0].gain, 2) == 2.92  # 125.42 - 122.5
+    assert history[-1].gain is None
+    assert boards[1].best.best_set.weight == 107.5
+    assert boards[1].count == 2
+    assert boards[0].count == 0
+
+
+# --- what other people see ---
+
+
+def test_shared_badges_leave_out_bodyweight_badges():
+    lift = make_lift("Deadlift", [(date(2026, 12, 1), 300, 1)])
+    shared = badges.shared_collection([lift], TODAY)
+    assert shared.total == len(badges.CATALOGUE) - len(
+        [badge for badge in badges.CATALOGUE if badge.group in badges.PRIVATE_GROUPS]
+    )
+    assert all(status.badge.group != "bodyweight" for status in shared.statuses)
+    assert "deadlift-220" in shared.earned_ids
+
+
+def test_showcase_puts_the_hardest_badges_first():
+    days = [date(2026, 12, 1), date(2026, 12, 3)]
+    lift = make_lift("Deadlift", [(days[0], 140, 5), (days[1], 220, 1)])
+    names = [status.badge.id for status in badges.showcase(badges.shared_collection([lift], TODAY))]
+    assert names[0] == "deadlift-220"  # red
+    assert names.index("deadlift-180") < names.index("deadlift-140")  # blue before yellow
+    assert names[-1] == "workouts-1"  # green, and the oldest
+
+
+# --- your own profile ---
+
+
+def test_your_profile_shows_your_badges_and_records(browser):
+    browser.log(exercise="Back squat", weight="100", reps="5", session_date="2026-12-01")
+    browser.log(exercise="Back squat", weight="105", reps="5", session_date="2026-12-03")
+    response = browser.get("/people/lifter")
+    page = text(response)
+    assert response.status_code == 200
+    assert "Your profile" in page
+    assert "Two-plate squat" in page
+    assert "First PR" in page
+    assert "Back squat" in page
+    assert "+5.8&nbsp;kg" in page  # 122.5 kg beat 116.7 kg
+    assert "First workout" in page
+    assert "1 record" in page
+    assert 'href="/exercises/1"' in page  # your own lifts link to their pages
+    assert "Only you can see this for now." in page
+
+
+def test_profile_links(browser):
+    assert browser.get("/profile").headers["Location"].endswith("/people/lifter")
+    assert browser.get("/people/LIFTER").headers["Location"].endswith("/people/lifter")
+    assert 'href="/people/lifter"' in text(browser.get("/"))  # in the account menu
+
+
+def test_your_profile_leaves_out_bodyweight_badges_and_sample_workouts(browser, make_browser):
+    set_bodyweight(browser, "80")
+    browser.log(exercise="Deadlift", weight="160", reps="1")
+    page = text(browser.get("/people/lifter"))
+    assert "Three-plate deadlift" in page
+    assert "2× bodyweight deadlift" not in page
+    assert "of 34" in page
+    assert "2× bodyweight deadlift" in text(browser.get("/badges"))  # still yours to see
+
+    sampler = make_browser("sampler")
+    sampler.post("/sample")
+    page = text(sampler.get("/people/sampler"))
+    assert "Sample workouts only show for you" in page
+    assert "Personal records" not in page
+
+
+# --- someone else's profile ---
+
+
+def test_friends_see_your_badges_and_records(browser, make_browser):
+    friend = make_browser("friend")
+    set_bodyweight(browser, "80")
+    browser.log(exercise="Deadlift", weight="150", reps="5", session_date="2026-12-01")
+    browser.log(exercise="Deadlift", weight="160", reps="3", session_date="2026-12-04")
+    assert friend.get("/people/lifter").status_code == 404  # not shared yet
+    browser.post("/sharing", {"username": "friend"})
+
+    page = text(friend.get("/people/lifter"))
+    assert "lifter's badges" in page
+    assert "Three-plate deadlift" in page
+    assert "2× bodyweight deadlift" not in page  # it would give away their bodyweight
+    assert "lifter's personal records" in page
+    assert "160&nbsp;kg &times;&nbsp;3 on 4 Dec" in page
+    assert "First workout" in page
+    assert 'href="/exercises/' not in page.split("lifter's personal records")[1].split("Lifts you both do")[0]
+    assert "You have 0." in page
+
+    assert "Shared with friend." in text(browser.get("/people/lifter"))
+
+
+def test_sharing_says_badges_are_shared(browser):
+    assert "They'll see your lifts, records, badges and progress charts." in text(browser.get("/sharing"))

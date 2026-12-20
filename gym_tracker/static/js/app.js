@@ -3,7 +3,7 @@
 
   The pages work without this file. It adds the barbell plates, the live
   preview on the log form, count-ups, toasts, the delete confirmation and
-  the record celebration.
+  the record and badge celebration.
 */
 (() => {
   "use strict";
@@ -553,6 +553,7 @@
 
     const known = readJson("known-exercises", []);
     const byKey = new Map(known.map((item) => [item.key, item]));
+    const libraryEquipment = readJson("library-equipment", {});
     const barFigure = form.querySelector("[data-barbell]");
     const bar = barFigure ? pictures.bars.get(barFigure) : null;
     const bellsFigure = form.querySelector("[data-dumbbells]");
@@ -678,7 +679,7 @@
         setEquipment(match.equipment);
         if (touched) touched.value = "0";
       } else if (!touched || touched.value !== "1") {
-        const guess = guessEquipment(fields.exercise.value);
+        const guess = libraryEquipment[key] || guessEquipment(fields.exercise.value);
         if (guess) setEquipment(guess);
       }
       applyEquipment();
@@ -861,7 +862,7 @@
     if (close) close.addEventListener("click", () => dismiss(toast));
     if (toast.dataset.toast === "error") return; // errors stay until you close them
 
-    const life = (toast.dataset.toast === "record" ? 7000 : 5000) + index * 400;
+    const life = (toast.dataset.toast === "record" || toast.dataset.toast === "badge" ? 7000 : 5000) + index * 400;
     let timer = window.setTimeout(() => dismiss(toast), life);
     const pause = () => window.clearTimeout(timer);
     const resume = () => {
@@ -887,7 +888,9 @@
         setupToast(toast, index);
       });
     });
-    if (toasts.some((toast) => toast.dataset.toast === "record")) window.setTimeout(celebrate, 300);
+    if (toasts.some((toast) => toast.dataset.toast === "record" || toast.dataset.toast === "badge")) {
+      window.setTimeout(celebrate, 300);
+    }
   }
 
   /* ---------- Record celebration: plate-coloured confetti ---------- */
@@ -989,6 +992,179 @@
 
   /* ---------- Start ---------- */
 
+  /* ---------- AI coach ---------- */
+
+  // The answer can take a few seconds, so show that the question was sent.
+  function initCoach() {
+    document.querySelectorAll(".coach-form, .coach-presets").forEach((form) => {
+      form.addEventListener("submit", (event) => {
+        if (form.classList.contains("is-thinking")) {
+          event.preventDefault();
+          return;
+        }
+        form.classList.add("is-thinking");
+        const button = event.submitter || form.querySelector("button[type=submit]");
+        if (button) {
+          const label = button.querySelector("span") || button;
+          label.textContent = "Coach is thinking…";
+          button.setAttribute("aria-busy", "true");
+        }
+      });
+    });
+  }
+
+  /* ---------- Exercise library ---------- */
+
+  // Same rule as name_key() in gym_tracker/exercise_library.py.
+  const libraryKey = (text) => ((text || "").toLowerCase().match(/[a-z0-9]+/g) || []).join(" ");
+
+  // Filters the library as you tap and type, and keeps the address in step
+  // so a filtered page can be bookmarked. Without the script, the same
+  // filters work as links.
+  function initLibrary() {
+    const grid = document.querySelector("[data-library-grid]");
+    const form = document.querySelector("[data-library-filters]");
+    if (!grid || !form) return;
+    const cards = Array.from(grid.querySelectorAll("[data-guide]"));
+    const search = form.querySelector("[data-library-search]");
+    const count = document.querySelector("[data-library-count]");
+    const empty = document.querySelector("[data-library-empty]");
+    const clear = document.querySelector("[data-library-clear]");
+    const links = Array.from(document.querySelectorAll("[data-filter]"));
+    const names = readJson("muscle-names", {});
+    const params = new URLSearchParams(window.location.search);
+    const state = {
+      q: search ? search.value : "",
+      group: params.get("group") || "",
+      muscle: params.get("muscle") || "",
+      equipment: params.get("equipment") || "",
+    };
+    const haystacks = new Map(cards.map((card) => [card, card.dataset.names.split("|").map(libraryKey).join(" ")]));
+    form.querySelectorAll("[data-library-hidden]").forEach((input) => input.remove());
+
+    function matches(card) {
+      if (state.group && card.dataset.group !== state.group) return false;
+      if (state.equipment && card.dataset.equipment !== state.equipment) return false;
+      if (state.muscle && !card.dataset.muscles.split(" ").includes(state.muscle)) return false;
+      const words = libraryKey(state.q).split(" ").filter(Boolean);
+      const haystack = haystacks.get(card);
+      return words.every((word) => haystack.includes(word));
+    }
+
+    function apply() {
+      let shown = 0;
+      cards.forEach((card) => {
+        const visible = matches(card);
+        card.hidden = !visible;
+        if (visible) shown += 1;
+      });
+      links.forEach((link) => {
+        const active = state[link.dataset.filter] === link.dataset.value;
+        link.classList.toggle("is-active", active);
+        if (link.dataset.filter === "muscle") {
+          if (active) link.setAttribute("aria-current", "true");
+          else link.removeAttribute("aria-current");
+        }
+      });
+      const total = cards.length;
+      const muscle = state.muscle && names[state.muscle] ? ` for ${names[state.muscle].toLowerCase()}` : "";
+      if (count) count.textContent = shown === total ? `All ${total} exercises` : `${shown} of ${total} exercises${muscle}`;
+      if (empty) empty.hidden = shown !== 0;
+      if (clear) clear.hidden = shown === total;
+
+      const query = new URLSearchParams();
+      ["q", "group", "muscle", "equipment"].forEach((name) => {
+        if (state[name]) query.set(name, state[name]);
+      });
+      const text = query.toString();
+      window.history.replaceState(null, "", window.location.pathname + (text ? `?${text}` : ""));
+    }
+
+    links.forEach((link) => {
+      link.addEventListener("click", (event) => {
+        event.preventDefault();
+        const name = link.dataset.filter;
+        state[name] = state[name] === link.dataset.value ? "" : link.dataset.value;
+        apply();
+      });
+    });
+    if (search) {
+      search.addEventListener("input", () => {
+        state.q = search.value;
+        apply();
+      });
+    }
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      if (search) search.blur();
+    });
+    if (clear) {
+      clear.addEventListener("click", (event) => {
+        event.preventDefault();
+        state.q = state.group = state.muscle = state.equipment = "";
+        if (search) search.value = "";
+        apply();
+      });
+    }
+  }
+
+  // An exercise's pictures: one big picture that moves between the start and
+  // finish positions by itself. Pause it, pick a position, or tap the picture
+  // to switch. The matching step lights up below.
+  function initViewer() {
+    const viewer = document.querySelector("[data-viewer]");
+    if (!viewer) return;
+    const frames = Array.from(viewer.querySelectorAll("[data-viewer-frame]"));
+    const controls = viewer.querySelector("[data-viewer-controls]");
+    if (frames.length < 2 || !controls) return;
+    const playButton = controls.querySelector("[data-viewer-play]");
+    const stepButtons = Array.from(controls.querySelectorAll("[data-viewer-show]"));
+    const steps = Array.from(document.querySelectorAll("[data-viewer-steps] [data-step]"));
+    const stage = viewer.querySelector(".viewer__stage");
+    let current = 0;
+    let playing = !reducedMotion();
+    let timer = null;
+
+    function show(index) {
+      current = index;
+      frames.forEach((frame, i) => frame.classList.toggle("is-active", i === index));
+      stepButtons.forEach((button, i) => button.setAttribute("aria-pressed", String(i === index)));
+      steps.forEach((step, i) => step.classList.toggle("is-active", i === index));
+    }
+
+    function schedule() {
+      window.clearTimeout(timer);
+      if (!playing || document.hidden) return;
+      timer = window.setTimeout(() => {
+        show((current + 1) % frames.length);
+        schedule();
+      }, current === 0 ? 1500 : 1200);
+    }
+
+    function setPlaying(value) {
+      playing = value;
+      playButton.setAttribute("aria-pressed", String(value));
+      schedule();
+    }
+
+    viewer.classList.add("is-live");
+    controls.hidden = false;
+    playButton.addEventListener("click", () => setPlaying(!playing));
+    stepButtons.forEach((button, i) => {
+      button.addEventListener("click", () => {
+        setPlaying(false);
+        show(i);
+      });
+    });
+    stage.addEventListener("click", () => {
+      setPlaying(false);
+      show((current + 1) % frames.length);
+    });
+    document.addEventListener("visibilitychange", schedule);
+    show(0);
+    setPlaying(playing);
+  }
+
   function init() {
     const pictures = initPictures();
     initBarPreviews(pictures.bars);
@@ -998,6 +1174,9 @@
     initAccountMenu();
     initConfirm();
     initToasts();
+    initCoach();
+    initLibrary();
+    initViewer();
   }
 
   if (document.readyState === "loading") {

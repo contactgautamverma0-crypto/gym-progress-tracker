@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+
+{% block title %}Exercises | {% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <h1 class="page-title">Exercises</h1>
+  <p class="page-sub">How to do {{ guides|length }} of the most common gym exercises, and the muscles each one trains.</p>
+</div>
+
+<form class="lib-filters" method="get" action="{{ url_for('library.index') }}" role="search" data-library-filters>
+  <div class="lib-search">
+    {{ m.icon("search", cls="lib-search__icon") }}
+    <label class="sr-only" for="lib-q">Search exercises</label>
+    <input class="field__input lib-search__input" id="lib-q" name="q" type="search" value="{{ filters.q }}" placeholder="Search, like squat or curl" autocomplete="off" enterkeyhint="search" data-library-search>
+    {% for name in ("group", "muscle", "equipment") %}{% if filters[name] %}<input type="hidden" name="{{ name }}" value="{{ filters[name] }}" data-library-hidden="{{ name }}">{% endif %}{% endfor %}
+  </div>
+  <div class="lib-chips" role="group" aria-label="Body part">
+    <a class="lib-chip{% if not filters.group %} is-active{% endif %}" href="{{ link(group='') }}" data-filter="group" data-value="">All</a>
+    {% for key, name in groups %}
+    <a class="lib-chip{% if filters.group == key %} is-active{% endif %}" href="{{ link(group=key) }}" data-filter="group" data-value="{{ key }}">{{ name }}</a>
+    {% endfor %}
+  </div>
+  <div class="lib-chips lib-chips--quiet" role="group" aria-label="Equipment">
+    {% for key, name in equipment_options %}
+    <a class="lib-chip lib-chip--small{% if filters.equipment == key %} is-active{% endif %}" href="{{ link(equipment=key) }}" data-filter="equipment" data-value="{{ key }}">{{ name }}</a>
+    {% endfor %}
+  </div>
+</form>
+
+<section class="lib-muscles" aria-labelledby="lib-muscles-title">
+  <div class="lib-muscles__head">
+    <h2 class="section-title" id="lib-muscles-title">Find by muscle</h2>
+    <p class="lib-muscles__hint">Tap a muscle to see what trains it.</p>
+  </div>
+  <ul class="lib-muscles__list">
+    {% for key, name in muscles %}
+    <li>{{ m.muscle_tile(key, name, link(muscle=key), active=filters.muscle == key, filter=true) }}</li>
+    {% endfor %}
+  </ul>
+</section>
+
+<div class="lib-results">
+  <p class="lib-count" aria-live="polite" data-library-count>{% if shown|length == guides|length %}All {{ guides|length }} exercises{% else %}{{ shown|length }} of {{ guides|length }} exercises{% if filters.muscle %} for {{ muscle_names[filters.muscle]|lower }}{% endif %}{% endif %}</p>
+  <a class="lib-clear" href="{{ url_for('library.index') }}" data-library-clear{% if shown|length == guides|length %} hidden{% endif %}>{{ m.icon("x") }}<span>Clear filters</span></a>
+</div>
+
+<ul class="lib-grid" data-library-grid>
+  {% for guide in guides %}{{ m.guide_card(guide, muscle_names, logged=guide.slug in yours, hidden=guide.slug not in shown) }}{% endfor %}
+</ul>
+<p class="lib-empty" data-library-empty{% if shown %} hidden{% endif %}>No exercises match that. <a href="{{ url_for('library.index') }}">Clear the filters</a> to see them all.</p>
+
+{{ m.picture_credit() }}
+<script type="application/json" id="muscle-names">{{ muscle_names|tojson }}</script>
+{% endblock %}

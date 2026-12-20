@@ -103,6 +103,24 @@
   <script type="application/json" id="chart-data">{{ chart|tojson }}</script>
 </section>
 
+{% if guide %}
+<section class="howto" aria-labelledby="howto-title">
+  <div class="howto__pics">
+    {% for picture in guide.pictures %}
+    <a class="howto__pic" href="{{ url_for('library.guide', slug=guide.slug) }}" tabindex="-1" aria-hidden="true">
+      <img src="{{ asset(guide.picture(picture)) }}" alt="" width="512" height="512" loading="lazy" decoding="async">
+    </a>
+    {% endfor %}
+  </div>
+  <div class="howto__text">
+    <h2 class="section-title" id="howto-title">How to do it</h2>
+    <p class="howto__summary">{{ guide.summary }}</p>
+    <p class="howto__muscles"><span class="howto__label">Trains</span>{% for key in guide.primary %}<a class="lib-tag lib-tag--muscle" href="{{ url_for('library.index', muscle=key) }}">{{ muscle_names[key] }}</a>{% endfor %}</p>
+    <a class="button button--secondary howto__link" href="{{ url_for('library.guide', slug=guide.slug) }}"><span>Step-by-step guide</span>{{ m.icon("chevron-right") }}</a>
+  </div>
+</section>
+{% endif %}
+
 <section class="history" aria-labelledby="history-title">
   {% macro workout_card(workout, is_record) -%}
   <li class="session">

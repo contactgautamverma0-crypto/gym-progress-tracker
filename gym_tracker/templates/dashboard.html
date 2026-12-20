@@ -65,6 +65,17 @@
   </dl>
 </section>
 
+<section class="award-strip" aria-labelledby="award-strip-title">
+  <div class="award-strip__head">
+    <h2 class="section-title" id="award-strip-title">Badges</h2>
+    <a class="award-strip__all" href="{{ url_for('main.badges') }}"><span>{{ awards.count }} of {{ awards.total }} earned</span>{{ m.icon("chevron-right") }}</a>
+  </div>
+  <ul class="award-strip__list">
+    {% if awards.latest %}{{ m.award_card(awards.latest, today, compact=true) }}{% endif %}
+    {% for status in awards.next_up(2 if awards.latest else 3) %}{{ m.award_card(status, today, compact=true) }}{% endfor %}
+  </ul>
+</section>
+
 <div class="dash-grid">
   <section class="board" aria-labelledby="board-title">
     <h2 class="section-title" id="board-title">Your lifts</h2>

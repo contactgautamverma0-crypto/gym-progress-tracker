@@ -182,3 +182,106 @@
   {% elif hint %}<p class="field__hint" id="{{ name }}-hint" data-hint>{{ hint }}</p>{% endif %}
 </div>
 {%- endmacro %}
+
+{# A badge drawn as a weight plate. Earned plates are in their tier's plate colour; the rim of a
+   locked plate fills up as you get closer. #}
+{% macro award_plate(status, size="medium") -%}
+{%- set badge = status.badge -%}
+<span class="award-plate award-plate--{{ size }}{% if status.earned %} is-earned{% endif %}" style="--ring: var(--plate-{{ badge.plate }}); --p: {{ status.percent }}%" aria-hidden="true">
+  {%- if badge.icon %}{{ icon(badge.icon, cls="award-plate__icon") }}
+  {%- else %}<span class="award-plate__num">{{ badge.label }}</span>{% if badge.unit %}<span class="award-plate__unit">{{ badge.unit }}</span>{% endif %}{% endif -%}
+</span>
+{%- endmacro %}
+
+{% macro award_card(status, today, fresh=(), compact=false) -%}
+{%- set badge = status.badge -%}
+<li class="award{% if status.earned %} is-earned{% else %} is-locked{% endif %}{% if badge.id in fresh %} is-fresh{% endif %}{% if compact %} award--compact{% endif %}">
+  {{ award_plate(status, size="small" if compact else "medium") }}
+  <div class="award__text">
+    <h3 class="award__name">{{ badge.name }}{% if badge.id in fresh %} <span class="award__new">New</span>{% endif %}</h3>
+    {% if not compact %}<p class="award__req">{{ badge.requirement }}</p>{% endif %}
+    {% if status.earned %}
+    <p class="award__status award__status--earned">{{ icon("check") }}<span>Earned {{ status.earned_on|date_short(today) }}</span></p>
+    {% else %}
+    {% if status.target %}<span class="award__bar" aria-hidden="true"><span style="width: {{ status.percent }}%"></span></span>{% endif %}
+    <p class="award__status"><span class="sr-only">Not earned yet. </span>{{ status.note }}</p>
+    {% endif %}
+  </div>
+</li>
+{%- endmacro %}
+
+{# Earned badges on a profile, hardest first, like plates on a rack. #}
+{% macro badge_shelf(statuses, today) -%}
+<ul class="award-shelf">
+  {% for status in statuses %}
+  <li class="award-shelf__item">
+    {{ award_plate(status) }}
+    <span class="award-shelf__name">{{ status.badge.name }}</span>
+    <span class="award-shelf__date">{{ status.earned_on|date_short(today) }}</span>
+  </li>
+  {% endfor %}
+</ul>
+{%- endmacro %}
+
+{# Each lift's best estimated max, with every record before it a tap away. Links go to the
+   exercise pages only on your own profile. #}
+{% macro record_board(boards, today, own=false) -%}
+<ul class="pr-board">
+  {% for board in boards %}
+  {% set best = board.best %}
+  <li class="pr-row">
+    <div class="pr-row__head">
+      <div class="pr-row__name">
+        {% if own %}<a class="pr-row__lift" href="{{ url_for('main.exercise', exercise_id=board.lift.exercise.id) }}">{{ board.lift.exercise.name }}</a>
+        {% else %}<span class="pr-row__lift">{{ board.lift.exercise.name }}</span>{% endif %}
+        <span class="pr-row__sub">{{ best.best_set.weight|weight }}&nbsp;kg &times;&nbsp;{{ best.best_set.reps }} on {{ best.day|date_short(today) }}</span>
+      </div>
+      <p class="pr-row__value"><span class="num">{{ best.e1rm|estimate }}</span>&nbsp;<span class="unit">kg</span><span class="pr-row__label">best estimated max</span></p>
+    </div>
+    <details class="pr-row__history">
+      <summary>{{ icon("history") }}<span>{% if board.count %}{{ board.count }} {{ "record" if board.count == 1 else "records" }}{% else %}No records yet{% endif %}</span>{{ icon("chevron-down", cls="pr-row__chevron") }}</summary>
+      <ol class="pr-history">
+        {% for entry in board.history %}
+        <li class="pr-history__item">
+          <time datetime="{{ entry.day.isoformat() }}">{{ entry.day|date_short(today) }}</time>
+          <span class="pr-history__set">{{ entry.best_set.weight|weight }}&nbsp;kg &times;&nbsp;{{ entry.best_set.reps }}</span>
+          <span class="pr-history__max">{{ entry.e1rm|estimate }}&nbsp;kg</span>
+          <span class="pr-history__gain">{% if entry.gain is none %}First workout{% else %}+{{ entry.gain|estimate }}&nbsp;kg{% endif %}</span>
+        </li>
+        {% endfor %}
+      </ol>
+    </details>
+  </li>
+  {% endfor %}
+</ul>
+{%- endmacro %}
+
+{# An exercise in the library: the finish position, swapping to the start on hover. #}
+{% macro guide_card(guide, muscle_names, logged=false, hidden=false) -%}
+<li class="lib-card" data-guide data-group="{{ guide.group }}" data-equipment="{{ guide.equipment }}" data-muscles="{{ guide.muscles|join(' ') }}" data-names="{{ ([guide.name] + guide.aliases|list)|join('|')|lower }}"{% if hidden %} hidden{% endif %}>
+  <a class="lib-card__link" href="{{ url_for('library.guide', slug=guide.slug) }}">
+    <span class="lib-card__pics">
+      <img class="lib-card__img" src="{{ asset(guide.cover) }}" alt="" width="512" height="512" loading="lazy" decoding="async">
+      {% if guide.pictures|length > 1 %}<img class="lib-card__img lib-card__img--alt" src="{{ asset(guide.picture(guide.pictures[0])) }}" alt="" width="512" height="512" loading="lazy" decoding="async">{% endif %}
+    </span>
+    <span class="lib-card__body">
+      <span class="lib-card__name">{{ guide.name }}</span>
+      <span class="lib-card__meta">{% for key in guide.primary %}{{ muscle_names[key] }}{% if not loop.last %}, {% endif %}{% endfor %}</span>
+      <span class="lib-card__tags"><span class="lib-tag">{{ guide.equipment_name }}</span>{% if logged %}<span class="lib-tag lib-tag--yours">{{ icon("check") }}You log this</span>{% endif %}</span>
+    </span>
+  </a>
+</li>
+{%- endmacro %}
+
+{# A muscle diagram with its name. #}
+{% macro muscle_tile(key, name, href, role="", active=false, filter=false) -%}
+<a class="muscle-tile{% if role == 'Main' %} muscle-tile--main{% endif %}{% if active %} is-active{% endif %}" href="{{ href }}"{% if filter %} data-filter="muscle" data-value="{{ key }}"{% endif %}{% if active %} aria-current="true"{% endif %}>
+  <img class="muscle-tile__img" src="{{ asset('exercises/muscles/' ~ key ~ '.webp') }}" alt="" width="128" height="128" loading="lazy" decoding="async">
+  <span class="muscle-tile__name">{{ name }}</span>
+  {% if role %}<span class="muscle-tile__role">{{ role }}</span>{% endif %}
+</a>
+{%- endmacro %}
+
+{% macro picture_credit() -%}
+<p class="credit">Exercise pictures and muscle diagrams by <a href="https://repdb.co" rel="nofollow">RepDB (repdb.co)</a></p>
+{%- endmacro %}

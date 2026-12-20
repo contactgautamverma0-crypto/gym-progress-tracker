@@ -14,7 +14,7 @@ from typing import Any, Mapping, Optional
 from flask import Flask, abort, current_app, g, render_template, request
 from werkzeug.exceptions import HTTPException
 
-from . import accounts, context, db, google_auth, social, views
+from . import accounts, ai_coach, context, db, google_auth, library, social, views
 from .auth import HASH_METHOD
 from .compare import MIN_PEOPLE
 from .csrf import init_csrf
@@ -60,7 +60,8 @@ def create_app(config: Optional[Mapping[str, Any]] = None, instance_path: Option
     ``config`` can set DATABASE (path to the SQLite file), SECRET_KEY, TODAY
     (a fixed date, used by the tests), PASSWORD_HASH_METHOD,
     AVERAGE_MIN_PEOPLE, GOOGLE (a google_auth.Settings, or None to turn
-    Google sign-in off) and LOCAL_SIGN_IN. Without them, the database, a
+    Google sign-in off), LOCAL_SIGN_IN, and AI_API_KEY and AI_MODEL for the
+    AI coach (otherwise read from ANTHROPIC_API_KEY and ANTHROPIC_MODEL). Without them, the database, a
     generated secret key and the Google settings are kept in the ``instance``
     folder, next to the ``gym_tracker`` folder unless ``instance_path`` says
     otherwise.
@@ -115,6 +116,8 @@ def create_app(config: Optional[Mapping[str, Any]] = None, instance_path: Option
     app.register_blueprint(accounts.bp)
     app.register_blueprint(views.bp)
     app.register_blueprint(social.bp)
+    app.register_blueprint(ai_coach.bp)
+    app.register_blueprint(library.bp)
 
     @app.context_processor
     def inject_globals():

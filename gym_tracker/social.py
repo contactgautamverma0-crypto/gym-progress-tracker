@@ -1,4 +1,10 @@
-"""Sharing your progress, comparing it with someone who shares theirs, and group averages."""
+"""Sharing your progress, profiles, comparing with someone who shares theirs, and group averages.
+
+A profile shows someone's badges and personal records. People see the
+profile of anyone who shares with them, under the comparison, and your own
+profile shows you what they see. Profiles leave out sample workouts and
+bodyweight badges, so they never give away anyone's bodyweight.
+"""
 
 from __future__ import annotations
 
@@ -6,11 +12,11 @@ from typing import Dict, Optional
 
 from flask import Blueprint, abort, current_app, flash, g, redirect, render_template, request, url_for
 
-from . import auth, db
+from . import auth, badges, db
 from .accounts import require_login
 from .compare import compare_with_groups, group_sizes, height_band, match_lifts, race_data, weight_range
 from .context import get_db, today
-from .lifts import load_lifts, totals_for
+from .lifts import load_lifts, record_board, totals_for
 
 bp = Blueprint("social", __name__)
 bp.before_request(require_login)
@@ -90,13 +96,40 @@ def remove_shared():
     return redirect(url_for("social.sharing"), code=303)
 
 
-# ---------- Comparing with one person ----------
+# ---------- Profiles and comparing with one person ----------
+
+
+def render_own_profile():
+    """Your profile, as the people you share with see it."""
+    conn = get_db()
+    lifts = load_lifts(conn, g.user.id, include_sample=False)
+    awards = badges.shared_collection(lifts, today())
+    return render_template(
+        "profile.html",
+        page="profile",
+        lifts=lifts,
+        totals=totals_for(lifts, today()) if lifts else None,
+        awards=awards,
+        showcase=badges.showcase(awards),
+        records=record_board(lifts),
+        sharing_with=db.people_i_share_with(conn, g.user.id),
+        has_sample=db.has_sample_data(conn, g.user.id),
+    )
+
+
+@bp.get("/profile")
+def own_profile():
+    return redirect(url_for("social.person", username=g.user.username))
 
 
 @bp.get("/people/<username>")
 def person(username: str):
     conn = get_db()
     other = _find(username)
+    if other is not None and other.id == g.user.id:
+        if other.username != username:
+            return redirect(url_for("social.person", username=other.username))
+        return render_own_profile()
     since = db.shared_since(conn, other.id, g.user.id) if other is not None else None
     if other is None or since is None:
         abort(404)  # the same whether they don't exist or just don't share with you
@@ -106,6 +139,7 @@ def person(username: str):
     mine = load_lifts(conn, g.user.id)
     theirs = load_lifts(conn, other.id, include_sample=False)
     matchups, only_theirs = match_lifts(mine, theirs)
+    their_awards = badges.shared_collection(theirs, today())
     return render_template(
         "person.html",
         page="person",
@@ -119,6 +153,10 @@ def person(username: str):
         they_have_lifts=bool(theirs),
         race=race_data(matchups, other.username),
         shares_back=db.shared_since(conn, g.user.id, other.id) is not None,
+        my_awards=badges.shared_collection(mine, today()),
+        their_awards=their_awards,
+        their_showcase=badges.showcase(their_awards),
+        their_records=record_board(theirs),
     )
 
 

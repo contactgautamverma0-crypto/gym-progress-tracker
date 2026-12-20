@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+
+{% block title %}Your profile | {% endblock %}
+
+{% block content %}
+<div class="page-head profile-head">
+  {{ m.avatar(current_user, size="large") }}
+  <div class="profile-head__text">
+    <p class="profile-head__kicker">Your profile</p>
+    <h1 class="page-title">{{ current_user.username }}</h1>
+    <p class="page-sub">Member since {{ current_user.created_on|date_short(today) }}. This is what the people you share with see when they compare with you. Sample workouts and bodyweight badges stay private.</p>
+  </div>
+</div>
+
+{% if sharing_with %}
+{% set names = sharing_with|map(attribute="user.username")|list %}
+<p class="profile-note">{{ m.icon("users") }}<span>Shared with {% if names|length <= 3 %}{{ names[:-1]|join(", ") }}{% if names|length > 1 %} and {% endif %}{{ names[-1] }}{% else %}{{ names[:2]|join(", ") }} and {{ names|length - 2 }} more{% endif %}. <a href="{{ url_for('social.sharing') }}">Change who</a></span></p>
+{% else %}
+<p class="profile-note">{{ m.icon("lock") }}<span>Only you can see this for now. <a href="{{ url_for('social.sharing') }}">Share your progress</a> with the people you train with.</span></p>
+{% endif %}
+
+{% if not lifts %}
+<div class="quiet">
+  {% if has_sample %}
+  <p>Sample workouts only show for you, so your profile fills up once you <a href="{{ url_for('main.log_set') }}">log your own</a>.</p>
+  {% else %}
+  <p>Your profile fills up as you <a href="{{ url_for('main.log_set') }}">log workouts</a>: your badges, and every personal record you set.</p>
+  {% endif %}
+</div>
+{% else %}
+
+<section class="totals" aria-label="Training totals">
+  {% set volume = volume_parts(totals.volume) %}
+  <dl class="totals__list">
+    <div class="total">
+      <dt>Workouts logged</dt>
+      <dd><span class="total__value">{{ totals.workouts|integer }}</span></dd>
+    </div>
+    <div class="total">
+      <dt>Weekly streak</dt>
+      <dd><span class="total__value">{{ totals.streak|integer }}</span><span class="total__unit">{{ "week" if totals.streak == 1 else "weeks" }}</span></dd>
+    </div>
+    <div class="total">
+      <dt>Records set</dt>
+      <dd><span class="total__value">{{ totals.records|integer }}</span></dd>
+    </div>
+    <div class="total">
+      <dt>Total lifted</dt>
+      <dd><span class="total__value">{{ volume.value }}</span><span class="total__unit">{{ volume.unit }}</span></dd>
+    </div>
+    <div class="total">
+      <dt>Badges</dt>
+      <dd><span class="total__value">{{ awards.count }}</span><span class="total__unit">of {{ awards.total }}</span></dd>
+    </div>
+  </dl>
+</section>
+
+<section class="profile-section" aria-labelledby="profile-badges-title">
+  <div class="profile-section__head">
+    <h2 class="section-title" id="profile-badges-title">Badges</h2>
+    <a class="profile-section__link" href="{{ url_for('main.badges') }}"><span>All your badges</span>{{ m.icon("chevron-right") }}</a>
+  </div>
+  {% if showcase %}
+  {{ m.badge_shelf(showcase, today) }}
+  {% else %}
+  <p class="quiet-line">No badges yet. Keep logging and they'll show up here.</p>
+  {% endif %}
+</section>
+
+<section class="profile-section" aria-labelledby="profile-records-title">
+  <div class="profile-section__head">
+    <h2 class="section-title" id="profile-records-title">Personal records</h2>
+  </div>
+  <p class="section-note">Each lift's best estimated max. Open a lift to see every record before it.</p>
+  {{ m.record_board(records, today, own=true) }}
+</section>
+{% endif %}
+{% endblock %}
