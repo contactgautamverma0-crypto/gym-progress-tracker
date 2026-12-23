@@ -1,4 +1,4 @@
-"""The workout pages: dashboard, logging, exercise history, sample workouts and CSV export.
+"""The workout pages: dashboard, logging, exercise history, badges, sample workouts and CSV export.
 
 Every page here needs an account, and only ever shows the logged-in person's lifts.
 """
@@ -26,7 +26,8 @@ from flask import (
     url_for,
 )
 
-from . import db
+from . import badges, db
+from . import exercise_library as library
 from .accounts import require_login
 from .analytics import ExerciseStats, SetRecord, estimated_1rm, summarize
 from .context import get_db, today
@@ -126,6 +127,34 @@ def dashboard():
         totals=totals_for(lifts, today()),
         hero=pick_hero(lifts),
         workouts=recent_workouts(lifts),
+        awards=badges.evaluate(lifts, g.user.bodyweight, today()),
+    )
+
+
+def badge_collection(conn: sqlite3.Connection) -> badges.Collection:
+    return badges.evaluate(load_lifts(conn, g.user.id), g.user.bodyweight, today())
+
+
+def celebrate_badges(before: frozenset, after: badges.Collection) -> None:
+    """Announce badges that ``after`` has and ``before`` didn't, and mark them new on the badges page."""
+    fresh = badges.newly_earned(before, after)
+    if fresh:
+        flash(badges.unlocked_message(fresh), "badge")
+        session["new_badges"] = [status.badge.id for status in fresh]
+
+
+@bp.get("/badges", endpoint="badges")
+def show_badges():
+    collection = badge_collection(get_db())
+    fresh = session.pop("new_badges", None) or []
+    return render_template(
+        "badges.html",
+        page="badges",
+        collection=collection,
+        groups=badges.GROUPS,
+        next_up=collection.next_up(),
+        fresh=set(fresh) if isinstance(fresh, list) else set(),
+        has_bodyweight=g.user.bodyweight is not None,
     )
 
 
@@ -149,6 +178,12 @@ def _input_values(form: Dict[str, str]) -> Dict[str, str]:
     return values
 
 
+def library_suggestions(known: List[dict]) -> List[str]:
+    """Exercise library names to suggest, leaving out ones you already log under some name."""
+    yours = {library.find(item["name"]) for item in known}
+    return [guide.name for guide in library.GUIDES if guide not in yours]
+
+
 def render_log(conn: sqlite3.Connection, form: Dict[str, str], errors: Dict[str, str], status: int = 200):
     form = _input_values(form)
     lifts = load_lifts(conn, g.user.id)
@@ -165,11 +200,13 @@ def render_log(conn: sqlite3.Connection, form: Dict[str, str], errors: Dict[str,
         for lift in lifts
     ]
 
-    # Show the equipment you chose, else what a known exercise uses, else a barbell.
+    # Show the equipment you chose, else what a known exercise uses, else what the
+    # exercise library says, else a barbell.
     equipment = form.get("equipment") if form.get("equipment") in EQUIPMENT else None
     if equipment is None:
         match = next((item for item in known if item["key"] == name_key(form.get("exercise", ""))), None)
-        equipment = match["equipment"] if match else "barbell"
+        guide = library.find(form.get("exercise", ""))
+        equipment = match["equipment"] if match else guide.log_equipment if guide else "barbell"
     form["equipment"] = equipment
     form["equipment_touched"] = "1" if form.get("equipment_touched") == "1" else "0"
 
@@ -187,6 +224,10 @@ def render_log(conn: sqlite3.Connection, form: Dict[str, str], errors: Dict[str,
         form=form,
         errors=errors,
         known=known,
+        library_names=library_suggestions(known),
+        library_equipment={
+            name_key(name): guide.log_equipment for guide in library.GUIDES for name in (guide.name,) + guide.aliases
+        },
         quick_picks=lifts[:QUICK_PICKS],
         preview=preview,
         weight_hints=WEIGHT_HINTS,
@@ -205,6 +246,7 @@ def log_set():
         except FormErrors as exc:
             return render_log(conn, form, exc.errors)
 
+        earned_before = badge_collection(conn).earned_ids
         result = db.add_sets(conn, g.user.id, entry)
         if result.is_record:
             message = f"New record on {result.exercise.name}: estimated max {estimate(result.e1rm)} kg."
@@ -214,6 +256,7 @@ def log_set():
         if result.equipment_changed:
             message += f" It's now done with {EQUIPMENT_WORDS[result.exercise.equipment]}."
         flash(message, "record" if result.is_record else "success")
+        celebrate_badges(earned_before, badge_collection(conn))
         session["just_logged"] = result.exercise.id
         return redirect(url_for("main.exercise", exercise_id=result.exercise.id), code=303)
 
@@ -269,6 +312,8 @@ def exercise(exercise_id: int):
         history=history,
         record_set_ids=record_set_ids,
         chart=chart_data(stats, just_logged),
+        guide=library.find(found.name),
+        muscle_names=library.MUSCLE_NAMES,
     )
 
 

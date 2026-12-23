@@ -25,6 +25,7 @@
       <input class="field__input" id="exercise" name="exercise" type="text" value="{{ form.exercise }}" list="exercise-options" maxlength="{{ limits.name }}" autocomplete="off" autocapitalize="sentences" spellcheck="false" placeholder="For example, Back squat" required{% if errors.exercise %} aria-invalid="true" aria-describedby="exercise-error"{% endif %}>
       <datalist id="exercise-options">
         {% for item in known %}<option value="{{ item.name }}"></option>{% endfor %}
+        {% for name in library_names %}<option value="{{ name }}"></option>{% endfor %}
       </datalist>
       {% if errors.exercise %}<p class="field__error" id="exercise-error">{{ m.icon("circle-alert") }}<span>{{ errors.exercise }}</span></p>{% endif %}
       {% if quick_picks %}
@@ -80,4 +81,5 @@
 
 <script type="application/json" id="known-exercises">{{ known|tojson }}</script>
 <script type="application/json" id="weight-hints">{{ weight_hints|tojson }}</script>
+<script type="application/json" id="library-equipment">{{ library_equipment|tojson }}</script>
 {% endblock %}

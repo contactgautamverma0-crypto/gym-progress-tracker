@@ -11,11 +11,14 @@ Built with Python, Flask and SQLite, plus plain JavaScript and Chart.js. Run it 
 ## Features
 
 - **Sign in with Google.** No password to make up or forget: Google checks it, along with any sign-in codes, and the tracker never sees them. You choose a username for other people to see, and your email address stays private. Every page shows only your own lifts, and nobody else can see or change them.
-- **Sharing and comparing.** Share your progress with someone by entering their username. They see your lifts next to theirs: who's ahead on each lift, your training totals side by side, and both progress lines on one chart. Sharing works one way, and you can stop at any time.
+- **Sharing and comparing.** Share your progress with someone by entering their username. They see your profile, with your badges and every personal record you've set, and your lifts next to theirs: who's ahead on each lift, your training totals side by side, and both progress lines on one chart. **Your profile** in the account menu shows you what they see. Sharing works one way, and you can stop at any time.
 - **Averages for people your size.** Add your bodyweight and height, and each lift shows the average best of people within 5 kg of your bodyweight, of people in your height class (3-inch bands such as 5′7″–5′9″), and of everyone.
 - **Quick logging.** Log several identical sets at once, pick from your recent lifts, and nudge numbers with +/− buttons. The form shows your estimated max as you type and tells you if the set would be a new record before you save it.
 - **Pictures for your equipment.** Barbell lifts get an animated barbell showing which plates to load on each side of a 20 kg bar. Dumbbell lifts get a pair of dumbbells sized to the weight. Machines, cables and bodyweight moves go without a picture.
 - **Personal records.** Every workout that beats your best estimated max is marked, and a new record gets a burst of plate-coloured confetti.
+- **AI coach.** Ask questions about your own training, like "Plan my next workout" or "Why is my bench stuck?", and get answers from Claude based on your logged lifts, records and plateaus. Only your lifts are sent, never your name, email, bodyweight or height. It's optional: [turn it on](#turn-on-the-ai-coach) with an Anthropic API key.
+- **Badges.** 42 badges to earn, each drawn as a weight plate that gets heavier as the badge gets harder: green, yellow, blue, then red. Earn them for showing up (workouts logged and weekly streaks), for records (including breaking a plateau), for plate milestones like a two-plate squat, for lifting a multiple of your bodyweight like a double-bodyweight deadlift, and for total tonnes lifted. A new badge gets a toast and confetti, locked badges show how close you are, and the dashboard shows the next ones to chase. The people you share with see your badges on your profile, apart from bodyweight badges, which only you see.
+- **Exercise library.** 34 of the most common gym exercises, each with pictures of a model at the start and finish that play like a short animation, three steps, a tip, and diagrams of the muscles it trains. Cable exercises show the cable column and pulley, and bench exercises the bench. Search, filter by body part or equipment, or tap a muscle to see everything that trains it. Exercises you log link to their guide, and the log form suggests them with the right equipment picked.
 - **Advice for your next workout.** After a record, add weight. Fell short? Keep the weight and add a rep. Stuck for three workouts? Lighten the load and build back up.
 - **Progress charts.** Estimated max, heaviest set and volume on a true time axis, with hover details and a line marking your best.
 - **Sample workouts and demo lifters.** One click adds ten weeks of example training to your account, so you can try the charts. One command adds twelve demo lifters, so you can try sharing and averages without making several accounts.
@@ -32,6 +35,10 @@ Built with Python, Flask and SQLite, plus plain JavaScript and Chart.js. Run it 
 | --- | --- |
 | ![You and demo-alex: training totals side by side and a pair of bars for each lift you both do](docs/compare.png) | ![Each lift with bars for the average of your weight class, your height class and everyone, and a line marking your best](docs/averages.png) |
 
+| Exercise library | An exercise guide |
+| --- | --- |
+| ![The exercise library: search, body part and equipment filters, a row of muscle diagrams to tap, and exercise cards with pictures](docs/library.png) | ![The lat pulldown guide: a picture of the start position with play, start and finish buttons, three numbered steps and a tip](docs/guide.png) |
+
 Both progress lines on one chart:
 
 ![Back squat progress for you and a training partner on one timeline, with a tooltip on one workout](docs/compare-chart.png)
@@ -39,6 +46,10 @@ Both progress lines on one chart:
 | Logging a barbell lift | Logging a dumbbell lift |
 | --- | --- |
 | ![Log form with the plates to load and a new record warning](docs/log.png) | ![Log form with a pair of dumbbells and a new record warning](docs/log-dumbbells.png) |
+
+Badges for showing up, beating your best and strength milestones, with the closest ones to unlock:
+
+![The badges page: 19 of 42 earned, the latest badge is a double-bodyweight deadlift on a blue plate, and the three badges closest to unlocking show how many kilograms are left](docs/badges.png)
 
 When a lift stalls, the advice changes:
 
@@ -127,6 +138,30 @@ python -m gym_tracker --help                       # list every option
 
 Your workouts are saved in `instance/gym.db` inside the project folder, next to a generated `instance/secret_key` and, once you set it up, `instance/google.json`. All three are left out of Git. To back up everything, copy `gym.db`. Each person can also use **Export CSV** in their account menu.
 
+### Turn on the AI coach
+
+The **AI coach** page sends your question and a summary of your lifts to Claude, Anthropic's AI, and shows the answer. It needs an API key:
+
+1. Make an account at [console.anthropic.com](https://console.anthropic.com), add some credit under **Billing**, and create a key under **API keys**. Each question costs about a cent.
+2. Start the tracker with the key.
+
+   Mac or Linux:
+
+   ```bash
+   ANTHROPIC_API_KEY=your-key python -m gym_tracker
+   ```
+
+   Windows (PowerShell):
+
+   ```powershell
+   $env:ANTHROPIC_API_KEY = "your-key"
+   .venv\Scripts\python -m gym_tracker
+   ```
+
+Without a key, the AI coach page explains how to turn it on and everything else works as before. Each account can ask 20 questions a day, so friends on your site can't run up your bill. To change that, edit `DAILY_LIMIT` in `gym_tracker/ai_coach.py`. To use a different Claude model, set `ANTHROPIC_MODEL` as well.
+
+Keep the key out of Git: never paste it into a file you commit.
+
 ### Upgrading from an earlier version
 
 Nothing is lost. The database upgrades itself the first time the new version opens it.
@@ -200,6 +235,14 @@ If `python3.13` isn't found, use the newest version the **Web** tab offers in th
    application = create_app()
    ```
 
+   To turn on the [AI coach](#turn-on-the-ai-coach), add these two lines above `from gym_tracker.web import create_app`, with your key. This file stays on PythonAnywhere, so the key never goes to GitHub. Free accounts can reach Anthropic's API.
+
+   ```python
+   import os
+
+   os.environ["ANTHROPIC_API_KEY"] = "your-key"
+   ```
+
 4. Back on the **Web** tab, under **Security**, turn on **Force HTTPS**.
 5. Press the green **Reload** button at the top.
 
@@ -240,6 +283,9 @@ There are over 2,400 tests. They cover the maths, form validation, the database 
 - **Next-workout advice** starts from the best set of your last workout. After a record, or matching your best, add 2.5 kg (1 kg for lifts under 20 kg, or dumbbells under 10 kg, to match a typical dumbbell rack). On a plateau, drop to about 90%, rounded to a weight you can load. Otherwise keep the weight and add a rep.
 - **Plates** are the fewest per side on a 20 kg bar, from 25, 20, 15, 10, 5, 2.5, 1.25, 0.5 and 0.25 kg. The Python and JavaScript versions use the same method, counted in whole quarter-kilograms so rounding can't creep in.
 - **The weekly streak** counts Monday-to-Sunday weeks in a row with at least one workout. The current week only breaks it once the week is over.
+- **Badges** are worked out from your logged sets every time the page loads, so workouts from before badges existed count, and deleting a set takes back any badge it earned. The date shown is the day you first reached it.
+- **Strength badges** count barbell lifts recognised by name (squat, bench press, deadlift and overhead press), using the heaviest weight lifted for at least one rep, bar included, never the estimated max. Easier variations don't count: Romanian, stiff-leg and trap bar deadlifts, goblet, hack and split squats, decline bench and push press. Plate badges count 20 kg plates on each side of a 20 kg bar, so one plate is 60 kg, two is 100 kg, three is 140 kg and so on. Bodyweight badges use the bodyweight on your account page.
+- **Streak badges** need that many Monday-to-Sunday weeks in a row with a workout, at any point. **Plateau breaker** needs a record on a lift that was on a plateau just before it.
 - **Comparisons and averages** use each person's best estimated max. Lifts are matched by name, whatever the capitals and spacing, and by equipment, so dumbbell curls are never mixed with barbell curls.
 - **Your weight class** is everyone whose bodyweight is within 5 kg of yours, either way. **Your height class** is a 3-inch band lined up so 5′7″–5′9″ is one of them; the others are 5′4″–5′6″, 5′10″–6′0″ and so on.
 - **Averages leave you out** and only appear once at least 2 other people are in them, so nobody's own numbers can be picked out. Sample workouts never count, and anyone can turn off "Count my lifts in other people's averages" on their account page.
@@ -255,10 +301,14 @@ There are over 2,400 tests. They cover the maths, form validation, the database 
 | `gym_tracker/plates.py` | The plate calculator |
 | `gym_tracker/forms.py` | Checks the log and profile forms and explains any problem |
 | `gym_tracker/db.py` | SQLite tables, queries and upgrades from older databases. Every workout query takes an account id |
-| `gym_tracker/lifts.py` | Loads an account's lifts with their stats and totals |
+| `gym_tracker/lifts.py` | Loads an account's lifts with their stats, totals and record history |
 | `gym_tracker/accounts.py` | Logging in and out, choosing a username, moving old accounts, the account page, and who is logged in |
 | `gym_tracker/views.py` | The workout pages: dashboard, logging, exercise history, deleting, sample workouts, CSV export |
-| `gym_tracker/social.py` | Sharing, the comparison page and averages |
+| `gym_tracker/social.py` | Sharing, profiles, the comparison page and averages |
+| `gym_tracker/exercise_library.py` | The exercise guides: names and other names they go by, muscles, steps and pictures, plus search and filters |
+| `gym_tracker/library.py` | The exercise library pages |
+| `gym_tracker/badges.py` | The badge catalogue and when each badge was earned, as plain functions |
+| `gym_tracker/ai_coach.py` | The AI coach: a text summary of your lifts, the request to Claude, and the daily question limit |
 | `gym_tracker/demo_people.py` | The demo lifters |
 | `gym_tracker/web.py` | Creates the app and sets security headers and error pages |
 | `gym_tracker/csrf.py` | Protects every form against cross-site request forgery |
@@ -272,13 +322,14 @@ There are over 2,400 tests. They cover the maths, form validation, the database 
 
 Design decisions:
 
-- **Look.** A dark "rubber gym floor" theme. Plate colours follow the international competition colour code and are used only for plates, avatars and celebrations. Status colours always come with an icon and a label.
+- **Look.** A dark "rubber gym floor" theme. Plate colours follow the international competition colour code and are used only for plates, avatars, badges and celebrations. Status colours always come with an icon and a label.
 - **Type.** The Archivo variable font. Its width axis gives condensed numbers and headings from the same family as the body text.
 - **Motion.** Movement shows what changed: plates slide on while the number climbs, dumbbells drop onto the floor, two avatars roll in like plates before a comparison, bars grow to their values, chart lines draw in, and records burst into confetti. If your system asks for reduced motion, everything appears in its final state instead.
-- **Accounts and privacy.** Every workout query is scoped to one account, so a page can't show someone else's lifts by accident, and a link to another person's exercise just says "Page not found". You only see someone's progress if they share it with you. Email addresses are only ever shown to their owner, and suggested usernames come from your first name, never your address. Bodyweight and height are never shown to anyone, and averages need at least 2 other people.
+- **Accounts and privacy.** Every workout query is scoped to one account, so a page can't show someone else's lifts by accident, and a link to another person's exercise just says "Page not found". You only see someone's progress if they share it with you. Email addresses are only ever shown to their owner, and suggested usernames come from your first name, never your address. Bodyweight and height are never shown to anyone, so profiles leave out bodyweight badges, which would give away a bound on your bodyweight next to your heaviest lifts. Averages need at least 2 other people.
 - **Google sign-in.** The server-side OpenID Connect flow, written out in `google_auth.py` with no sign-in library, so every check can be read and tested. Each trip to Google carries a random state, a nonce and a PKCE challenge, kept in the signed session cookie. The code is swapped for an ID token directly with Google over HTTPS using the client secret, which Google's guide says makes the token trustworthy without checking its signature. Its issuer, audience, expiry and nonce are still checked, and people are recognised by Google's account id, which never changes, rather than their email address, which can. The tracker asks only for your name and email.
 - **Security.** Logging in starts a fresh session, and **Log out everywhere else** ends every other one. The login page only ever sends you back to a page on this site. Online, cookies only travel over HTTPS and the site sends HSTS. Forms carry CSRF tokens. A strict Content Security Policy allows only the app's own scripts. Everything is escaped, the SQL uses parameters, and the CSV export stops names from being run as spreadsheet formulas. The username-only sign-in is switched on only by `python -m gym_tracker` listening on this computer's own address, and then pages are only served to addresses that mean this computer, so another website can't reach them through a look-alike domain. Moving an old account checks its password hash (PBKDF2-SHA256, 600,000 rounds) with a limit of five wrong tries in 15 minutes.
-- **Offline.** Chart.js, the font and the icons are bundled, so nothing loads from a CDN.
+- **AI coach.** The server calls Claude, not your browser, so the API key never reaches a web page and the Content Security Policy stays strict. Nothing is sent until you ask a question, and then only your own lifts: the summary has no username, email, bodyweight or height. Answers are shown as plain text, never as HTML.
+- **Offline.** Chart.js, the font and the icons are bundled, so nothing loads from a CDN. Only the AI coach uses the internet, when you ask it something.
 
 ## Troubleshooting
 
@@ -305,3 +356,5 @@ Design decisions:
 ## Credits
 
 The app bundles [Chart.js](https://www.chartjs.org) (MIT licence), the [Archivo](https://github.com/Omnibus-Type/Archivo) font (SIL Open Font License) and icons from [Lucide](https://lucide.dev) (ISC licence). See [`gym_tracker/static/vendor/LICENSES.md`](gym_tracker/static/vendor/LICENSES.md).
+
+Exercise data by [RepDB](https://repdb.co): the exercise pictures and muscle diagrams in `gym_tracker/static/exercises` come from RepDB's free tier, which allows them inside an app with a visible credit. The library and every guide link to RepDB. The licence doesn't allow republishing the pictures as a dataset; see [`gym_tracker/static/exercises/CREDITS.md`](gym_tracker/static/exercises/CREDITS.md). The guides' text is the app's own.

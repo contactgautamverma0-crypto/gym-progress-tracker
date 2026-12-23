@@ -64,6 +64,24 @@
   </dl>
 </section>
 
+<section class="profile-section" aria-labelledby="their-badges-title">
+  <div class="profile-section__head">
+    <h2 class="section-title" id="their-badges-title">{{ other.username }}'s badges</h2>
+    <p class="profile-section__count">{{ their_awards.count }} of {{ their_awards.total }} earned. You have {{ my_awards.count }}.</p>
+  </div>
+  {% if their_showcase %}
+  {{ m.badge_shelf(their_showcase, today) }}
+  {% else %}
+  <p class="quiet-line">{{ other.username }} hasn't earned a badge yet.</p>
+  {% endif %}
+</section>
+
+<section class="profile-section" aria-labelledby="their-records-title">
+  <h2 class="section-title" id="their-records-title">{{ other.username }}'s personal records</h2>
+  <p class="section-note">Each lift's best estimated max. Open a lift to see every record before it.</p>
+  {{ m.record_board(their_records, today) }}
+</section>
+
 <section class="matchups" aria-labelledby="matchups-title">
   <h2 class="section-title" id="matchups-title">Lifts you both do</h2>
   {% if matchups %}

@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+
+{% block title %}Badges | {% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <h1 class="page-title">Badges</h1>
+  <p class="page-sub">Earn a plate for showing up, beating your best and hitting strength milestones. Harder badges get heavier plates: green, yellow, blue, then red.</p>
+  <p class="page-sub">The people you share with see your badges on <a href="{{ url_for('social.person', username=current_user.username) }}">your profile</a>, apart from bodyweight badges, which only you see.</p>
+</div>
+
+<section class="award-summary" aria-label="Your badges">
+  <div class="award-summary__count">
+    <p class="award-summary__figure"><span class="award-summary__number" data-countup="{{ collection.count }}">{{ collection.count }}</span><span class="award-summary__of">of {{ collection.total }} earned</span></p>
+    <span class="award-meter" aria-hidden="true"><span style="width: {{ (collection.count / collection.total * 100)|round(1) }}%"></span></span>
+    <ol class="award-tiers" aria-label="Badges by plate colour">
+      {% for plate, label in [("10", "Green"), ("15", "Yellow"), ("20", "Blue"), ("25", "Red")] %}
+      {% set tier_total = collection.statuses|selectattr("badge.plate", "equalto", plate)|list|length %}
+      {% set tier_earned = collection.earned|selectattr("badge.plate", "equalto", plate)|list|length %}
+      <li class="award-tiers__item" style="--ring: var(--plate-{{ plate }})"><span class="award-tiers__dot" aria-hidden="true"></span><span>{{ label }} {{ tier_earned }}/{{ tier_total }}</span></li>
+      {% endfor %}
+    </ol>
+  </div>
+  {% set latest = collection.latest %}
+  {% if latest %}
+  <div class="award-latest">
+    {{ m.award_plate(latest, size="large") }}
+    <div>
+      <p class="award-latest__kicker">Latest badge</p>
+      <p class="award-latest__name">{{ latest.badge.name }}</p>
+      <p class="award-latest__when">{{ latest.badge.requirement }} Earned {{ relative_day(latest.earned_on, today, sentence=true) }}.</p>
+    </div>
+  </div>
+  {% else %}
+  <div class="award-latest award-latest--empty">
+    <p>Your first badge is one workout away. <a href="{{ url_for('main.log_set') }}">Log a set</a> to earn <strong>Day one</strong>.</p>
+  </div>
+  {% endif %}
+</section>
+
+{% if next_up %}
+<section class="award-next" aria-labelledby="next-title">
+  <h2 class="section-title" id="next-title">Closest to unlocking</h2>
+  <ul class="award-list award-list--next">
+    {% for status in next_up %}{{ m.award_card(status, today, fresh) }}{% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+{% for key, title, blurb in groups %}
+{% set items = collection.group(key) %}
+{% set earned = items|selectattr("earned")|list|length %}
+<section class="award-group" id="{{ key }}" aria-labelledby="group-{{ key }}-title">
+  <div class="award-group__head">
+    <h2 class="section-title" id="group-{{ key }}-title">{{ title }}</h2>
+    <p class="award-group__count">{{ earned }} of {{ items|length }}</p>
+  </div>
+  <p class="award-group__blurb">{{ blurb }}</p>
+  {% if key == "bodyweight" and not has_bodyweight %}
+  <p class="award-group__callout">{{ m.icon("scale") }}<span><a href="{{ url_for('accounts.account') }}#profile">Add your bodyweight</a> to unlock these. Only you ever see it.</span></p>
+  {% endif %}
+  <ul class="award-list">
+    {% for status in items %}{{ m.award_card(status, today, fresh) }}{% endfor %}
+  </ul>
+</section>
+{% endfor %}
+{% endblock %}

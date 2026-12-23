@@ -1,0 +1,13 @@
+# Exercise pictures
+
+The exercise pictures and muscle diagrams in this folder are from the free
+tier of RepDB: Exercise data by [RepDB](https://repdb.co).
+
+They're used here inside the app, as RepDB's free-tier license allows,
+with a visible credit link on the exercise library and every exercise
+guide. The license doesn't allow republishing them as a dataset, so don't
+copy this folder into another dataset, dataset repository or API. Full
+terms: https://github.com/sergei-argutin/exercise-dataset/blob/main/LICENSE-DATA.md
+
+The files were renamed to match the app's exercise names and are otherwise
+unchanged.

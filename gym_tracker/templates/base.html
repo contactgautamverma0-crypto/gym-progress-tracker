@@ -30,7 +30,7 @@
         <span class="brand__name">Gym Progress</span>
       </a>
       {% if current_user %}
-      {% set nav = [("dashboard", "main.dashboard", "Dashboard"), ("averages", "social.averages", "Averages"), ("sharing", "social.sharing", "Sharing")] %}
+      {% set nav = [("dashboard", "main.dashboard", "Dashboard"), ("library", "library.index", "Exercises"), ("badges", "main.badges", "Badges"), ("averages", "social.averages", "Averages"), ("sharing", "social.sharing", "Sharing"), ("coach", "coach.coach", "AI coach")] %}
       <nav class="topnav" aria-label="Main">
         {% for key, endpoint, label in nav %}
         <a class="topnav__link topnav__link--wide{% if page == key %} is-current{% endif %}" href="{{ url_for(endpoint) }}"{% if page == key %} aria-current="page"{% endif %}>{{ label }}</a>
@@ -44,8 +44,9 @@
             <p class="account-menu__who">Logged in as <strong>{{ current_user.username }}</strong></p>
             <ul class="account-menu__list">
               {% for key, endpoint, label in nav %}
-              <li class="account-menu__narrow"><a class="account-menu__item" href="{{ url_for(endpoint) }}"{% if page == key %} aria-current="page"{% endif %}>{{ m.icon({"dashboard": "chart-line", "averages": "chart-no-axes-column", "sharing": "users"}[key]) }}<span>{{ label }}</span></a></li>
+              <li class="account-menu__narrow"><a class="account-menu__item" href="{{ url_for(endpoint) }}"{% if page == key %} aria-current="page"{% endif %}>{{ m.icon({"dashboard": "chart-line", "averages": "chart-no-axes-column", "sharing": "users", "coach": "sparkles", "badges": "award", "library": "dumbbell"}[key]) }}<span>{{ label }}</span></a></li>
               {% endfor %}
+              <li><a class="account-menu__item" href="{{ url_for('social.person', username=current_user.username) }}"{% if page == 'profile' %} aria-current="page"{% endif %}>{{ m.icon("user") }}<span>Your profile</span></a></li>
               <li><a class="account-menu__item" href="{{ url_for('accounts.account') }}"{% if page == 'account' %} aria-current="page"{% endif %}>{{ m.icon("settings") }}<span>Account</span></a></li>
               <li><a class="account-menu__item" href="{{ url_for('main.export_csv') }}">{{ m.icon("download") }}<span>Export CSV</span></a></li>
               <li>
@@ -92,9 +93,9 @@
   <section class="toasts-region" aria-label="Notifications">
   <div class="toasts" data-toasts role="status" aria-live="polite">
     {% for category, message in get_flashed_messages(with_categories=true) %}
-    {% set kind = category if category in ("record", "error") else "success" %}
+    {% set kind = category if category in ("record", "error", "badge") else "success" %}
     <div class="toast toast--{{ kind }}" data-toast="{{ kind }}">
-      {{ m.icon({"record": "trophy", "error": "circle-alert"}.get(kind, "check"), cls="toast__icon") }}
+      {{ m.icon({"record": "trophy", "error": "circle-alert", "badge": "award"}.get(kind, "check"), cls="toast__icon") }}
       <p class="toast__message">{{ message }}</p>
       <button class="toast__close" type="button" data-toast-close aria-label="Dismiss message">{{ m.icon("x") }}</button>
     </div>

@@ -1,14 +1,14 @@
-"""An account's lifts with their stats, and the totals shown above them."""
+"""An account's lifts with their stats, the totals shown above them, and their record history."""
 
 from __future__ import annotations
 
 import sqlite3
 from dataclasses import dataclass
 from datetime import date
-from typing import List
+from typing import List, Optional, Tuple
 
 from . import db
-from .analytics import ExerciseStats, summarize, weekly_streak, workouts_this_week
+from .analytics import ExerciseStats, SetRecord, summarize, weekly_streak, workouts_this_week
 
 
 @dataclass(frozen=True)
@@ -48,3 +48,45 @@ def totals_for(lifts: List[Lift], today: date) -> Totals:
         volume=sum(lift.stats.total_volume for lift in lifts),
         records=sum(lift.stats.record_count for lift in lifts),
     )
+
+
+@dataclass(frozen=True)
+class RecordEntry:
+    """One step in a lift's record history: the first workout, or a workout that beat every earlier one."""
+
+    day: date
+    best_set: SetRecord
+    e1rm: float
+    gain: Optional[float]  # kg above the best before it; None for the first workout, which sets the baseline
+
+
+@dataclass(frozen=True)
+class LiftRecords:
+    lift: Lift
+    history: Tuple[RecordEntry, ...]  # newest first, ending with the first workout
+
+    @property
+    def best(self) -> RecordEntry:
+        return self.history[0]
+
+    @property
+    def count(self) -> int:
+        """How many records, not counting the first workout."""
+        return len(self.history) - 1
+
+
+def record_board(lifts: List[Lift]) -> List[LiftRecords]:
+    """Every lift's personal records, newest first, with the most recent record at the top."""
+    boards = []
+    for lift in lifts:
+        entries: List[RecordEntry] = []
+        best: Optional[float] = None
+        for session, is_record in zip(lift.stats.sessions, lift.stats.records):
+            if best is None:
+                entries.append(RecordEntry(session.day, session.best_set, session.best_e1rm, None))
+            elif is_record:
+                entries.append(RecordEntry(session.day, session.best_set, session.best_e1rm, session.best_e1rm - best))
+            best = session.best_e1rm if best is None else max(best, session.best_e1rm)
+        boards.append(LiftRecords(lift, tuple(reversed(entries))))
+    boards.sort(key=lambda board: (-board.best.day.toordinal(), board.lift.exercise.name.lower()))
+    return boards

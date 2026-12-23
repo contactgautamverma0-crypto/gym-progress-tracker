@@ -27,11 +27,12 @@ from urllib.parse import urlsplit
 
 from flask import Blueprint, abort, current_app, flash, g, redirect, render_template, request, session, url_for
 
-from . import auth, db, google_auth
+from . import auth, badges, db, google_auth
 from .context import get_db, today
 from .csrf import same_site_path
 from .formatting import plain_number
 from .forms import FormErrors, parse_profile
+from .lifts import load_lifts
 
 bp = Blueprint("accounts", __name__)
 
@@ -496,8 +497,18 @@ def update_profile():
             "in_averages": request.form.get("in_averages") == "1",
         }
         return render_account(errors={"profile": exc.errors}, profile=values)
-    db.update_profile(get_db(), g.user.id, profile.bodyweight, profile.height, profile.in_averages)
+    conn = get_db()
+    old_bodyweight = g.user.bodyweight
+    db.update_profile(conn, g.user.id, profile.bodyweight, profile.height, profile.in_averages)
     flash("Saved your details.", "success")
+    if profile.bodyweight != old_bodyweight:
+        # A new bodyweight moves the targets of the bodyweight badges, which can unlock some.
+        lifts = load_lifts(conn, g.user.id)
+        before = badges.evaluate(lifts, old_bodyweight, today()).earned_ids
+        fresh = badges.newly_earned(before, badges.evaluate(lifts, profile.bodyweight, today()))
+        if fresh:
+            flash(badges.unlocked_message(fresh), "badge")
+            session["new_badges"] = [status.badge.id for status in fresh]
     return redirect(url_for("accounts.account"), code=303)
 
 

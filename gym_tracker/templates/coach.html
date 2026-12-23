@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+
+{% block title %}AI coach | {% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <h1 class="page-title">AI coach</h1>
+  <p class="page-sub">Ask anything about your training. The coach reads your logged lifts, records and plateaus, and answers from your own numbers.</p>
+</div>
+
+{% if not enabled %}
+<div class="quiet">
+  <p><strong>The AI coach isn't turned on yet.</strong> Whoever runs this tracker needs to add an Anthropic API key. Get one at console.anthropic.com, then start the app with it:</p>
+  <pre class="coach__code">ANTHROPIC_API_KEY=your-key python -m gym_tracker</pre>
+  <p>Online, add <code>ANTHROPIC_API_KEY</code> as an environment variable where the app runs. Everything else in the tracker works without it.</p>
+</div>
+{% else %}
+
+<div class="coach-page">
+  <section class="coach-ask panel" aria-labelledby="ask-title">
+    <h2 class="section-title" id="ask-title">Ask the coach</h2>
+    {% if not has_lifts %}
+    <p class="coach-ask__note">You haven't logged any sets yet, so the coach will give general advice. Log a few workouts for answers about your own lifts.</p>
+    {% endif %}
+
+    <form method="post" action="{{ url_for('coach.coach') }}" class="coach-presets" aria-label="Suggested questions">
+      {{ m.csrf_field() }}
+      {% for name, label, _prompt in presets %}
+      <button class="coach-preset" type="submit" name="preset" value="{{ name }}"{% if not left %} disabled{% endif %}>{{ label }}</button>
+      {% endfor %}
+    </form>
+
+    <form method="post" action="{{ url_for('coach.coach') }}" class="coach-form" data-coach-form>
+      {{ m.csrf_field() }}
+      <div class="field{% if error and typed %} has-error{% endif %}">
+        <label class="field__label" for="coach-question">Or ask your own question</label>
+        <textarea class="field__input coach-form__input" id="coach-question" name="question" rows="3" maxlength="{{ max_length }}" placeholder="e.g. How do I get my bench to 100 kg?" aria-describedby="coach-hint">{{ typed }}</textarea>
+        <p class="field__hint" id="coach-hint">{{ left }} of {{ daily_limit }} questions left today. Only your lifts are sent to the coach, never your name, email, bodyweight or height.</p>
+      </div>
+      <button class="button button--primary coach-form__send" type="submit"{% if not left %} disabled{% endif %}>{{ m.icon("sparkles") }}<span>Ask</span></button>
+    </form>
+  </section>
+
+  <section class="coach-answer" aria-labelledby="answer-title" aria-live="polite">
+    {% if error %}
+    <h2 class="section-title" id="answer-title">Answer</h2>
+    <p class="field__error coach-answer__error">{{ m.icon("circle-alert") }}<span>{{ error }}</span></p>
+    {% elif answer %}
+    <h2 class="section-title" id="answer-title">Answer</h2>
+    <p class="coach-answer__question">{{ answer.question }}</p>
+    <div class="coach-answer__text">
+      {% for kind, content in answer.blocks %}
+      {% if kind == "ul" %}<ul>{% for item in content %}<li>{{ item }}</li>{% endfor %}</ul>
+      {% else %}<p>{{ content }}</p>{% endif %}
+      {% endfor %}
+    </div>
+    <p class="coach-answer__small">AI answers can be wrong. Stop and see a professional if something hurts.</p>
+    {% else %}
+    <h2 class="section-title" id="answer-title">What it can help with</h2>
+    <ul class="coach-ideas">
+      <li>{{ m.icon("calendar") }}<span>Planning your next workout from what you did last time</span></li>
+      <li>{{ m.icon("pause") }}<span>Breaking a plateau on a stalled lift</span></li>
+      <li>{{ m.icon("trending-up") }}<span>Setting a realistic target, like a 100 kg bench</span></li>
+      <li>{{ m.icon("dumbbell") }}<span>Spotting muscle groups you're skipping</span></li>
+    </ul>
+    {% endif %}
+  </section>
+</div>
+{% endif %}
+{% endblock %}
