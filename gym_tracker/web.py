@@ -14,7 +14,7 @@ from typing import Any, Mapping, Optional
 from flask import Flask, abort, current_app, g, render_template, request
 from werkzeug.exceptions import HTTPException
 
-from . import accounts, ai_coach, context, db, google_auth, library, social, views
+from . import accounts, ai_coach, context, db, google_auth, library, social, streaks, views
 from .auth import HASH_METHOD
 from .compare import MIN_PEOPLE
 from .csrf import init_csrf
@@ -125,6 +125,7 @@ def create_app(config: Optional[Mapping[str, Any]] = None, instance_path: Option
             "today": current_app.config.get("TODAY") or date.today(),
             "current_user": g.get("user"),
             "has_sample_workouts": _has_sample_workouts,
+            "header_streak": _header_streak,
         }
 
     # Also used for unexpected crashes, which Flask turns into a 500 error
@@ -153,6 +154,19 @@ def is_loopback_host(host: str) -> bool:
     else:
         name = host.rsplit(":", 1)[0] if host.count(":") == 1 else host
     return name.lower() in google_auth.LOOPBACK_HOSTS
+
+
+def _header_streak() -> Optional[streaks.Streak]:
+    """The day streak shown in the top bar. Worked out only when a page draws it."""
+    user = g.get("user")
+    if user is None:
+        return None
+    if "header_streak" not in g:
+        try:
+            g.header_streak = streaks.streak(db.workout_days(context.get_db(), user.id), context.today())
+        except sqlite3.Error:  # an error page shouldn't fail because of the streak
+            g.header_streak = None
+    return g.header_streak
 
 
 def _has_sample_workouts() -> bool:

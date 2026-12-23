@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from datetime import date
 from typing import List, Optional, Tuple
 
-from . import db
+from . import db, streaks
 from .analytics import ExerciseStats, SetRecord, summarize, weekly_streak, workouts_this_week
 
 
@@ -21,9 +21,11 @@ class Lift:
 class Totals:
     workouts: int
     this_week: int
-    streak: int
+    streak: int  # weeks in a row
     volume: float
     records: int
+    day_streak: int = 0
+    best_day_streak: int = 0
 
 
 def load_lifts(conn: sqlite3.Connection, user_id: int, *, include_sample: bool = True) -> List[Lift]:
@@ -41,12 +43,15 @@ def load_lifts(conn: sqlite3.Connection, user_id: int, *, include_sample: bool =
 
 def totals_for(lifts: List[Lift], today: date) -> Totals:
     days = [session.day for lift in lifts for session in lift.stats.sessions]
+    days_streak = streaks.streak(days, today)
     return Totals(
         workouts=len(set(days)),
         this_week=workouts_this_week(days, today),
         streak=weekly_streak(days, today),
         volume=sum(lift.stats.total_volume for lift in lifts),
         records=sum(lift.stats.record_count for lift in lifts),
+        day_streak=days_streak.days,
+        best_day_streak=days_streak.best_days,
     )
 
 

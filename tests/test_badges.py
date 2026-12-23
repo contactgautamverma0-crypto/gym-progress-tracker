@@ -35,7 +35,7 @@ def days_before(count, gap=1):
 
 def test_catalogue_ids_are_unique_and_tiers_are_plates():
     ids = [badge.id for badge in badges.CATALOGUE]
-    assert len(ids) == len(set(ids)) == 42
+    assert len(ids) == len(set(ids)) == 46
     groups = {key for key, _title, _blurb in badges.GROUPS}
     for badge in badges.CATALOGUE:
         assert badge.group in groups
@@ -332,6 +332,6 @@ def test_badges_are_your_own(browser, make_browser):
 def test_dashboard_shows_your_latest_and_next_badges(browser):
     browser.log(exercise="Back squat", weight="100", reps="5")
     page = text(browser.get("/"))
-    assert "2 of 42 earned" in page
+    assert "2 of 46 earned" in page
     assert "Two-plate squat" in page
     assert "award--compact" in page

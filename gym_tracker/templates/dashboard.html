@@ -65,6 +65,24 @@
   </dl>
 </section>
 
+<section class="streak-card streak-card--{{ streak.state }}" aria-labelledby="streak-card-title">
+  <a class="streak-card__main" href="{{ url_for('main.streak') }}">
+    {{ m.flame(cls="streak-card__flame", lit=streak.days > 0) }}
+    <span class="streak-card__text">
+      <span class="streak-card__title" id="streak-card-title">{% if streak.days %}<span class="streak-card__num" data-countup="{{ streak.days }}">{{ streak.days }}</span>-day streak{% else %}{{ streak.headline }}{% endif %}</span>
+      <span class="streak-card__msg">{{ streak.message }}</span>
+      {% if streak.days and streak.next_milestone %}
+      <span class="streak-card__next">
+        <span class="streak-card__bar" aria-hidden="true"><span style="width: {{ (streak.progress * 100)|round(1) }}%"></span></span>
+        <span>{{ streak.next_milestone - streak.days }} {{ "day" if streak.next_milestone - streak.days == 1 else "days" }} to {{ streak.next_milestone }}{% if streak.best_days > streak.days %} &middot; Best {{ streak.best_days }}{% endif %}</span>
+      </span>
+      {% elif streak.best_days %}<span class="streak-card__next"><span>Best: {{ streak.best_days }} {{ "day" if streak.best_days == 1 else "days" }}</span></span>{% endif %}
+    </span>
+    {{ m.icon("chevron-right", cls="streak-card__chevron") }}
+  </a>
+  {{ m.streak_week(week) }}
+</section>
+
 <section class="award-strip" aria-labelledby="award-strip-title">
   <div class="award-strip__head">
     <h2 class="section-title" id="award-strip-title">Badges</h2>

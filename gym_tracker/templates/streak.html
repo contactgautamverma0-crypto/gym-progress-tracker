@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+
+{% block title %}Streak | {% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <h1 class="page-title">Streak</h1>
+  <p class="page-sub">Train at least once every {{ rest_days + 1 }} days to keep your streak going. Rest days in between count towards it.</p>
+</div>
+
+<section class="streak-hero streak-hero--{{ streak.state }}" aria-labelledby="streak-hero-title">
+  {{ m.flame(cls="streak-hero__flame", lit=streak.days > 0) }}
+  <div class="streak-hero__text">
+    <h2 class="streak-hero__title" id="streak-hero-title">
+      {% if streak.days %}<span class="streak-hero__num" data-countup="{{ streak.days }}">{{ streak.days }}</span><span class="streak-hero__unit">{{ "day" if streak.days == 1 else "days" }}</span>
+      {% else %}{{ streak.headline }}{% endif %}
+    </h2>
+    <p class="streak-hero__msg">{{ streak.message }}</p>
+    {% if streak.current %}
+    <p class="streak-hero__since">Started {{ streak.current.start|date_long }}, {{ streak.current.workouts }} {{ "workout" if streak.current.workouts == 1 else "workouts" }} so far.{% if streak.is_best and streak.runs|length > 1 %} Your longest yet.{% endif %}</p>
+    {% endif %}
+  </div>
+  {% if streak.state != "none" %}
+  <a class="button button--primary streak-hero__log" href="{{ url_for('main.log_set') }}">{{ m.icon("plus") }}<span>{% if streak.state == "last_chance" %}Save your streak{% else %}Log a set{% endif %}</span></a>
+  {% endif %}
+</section>
+
+<section class="totals totals--four" aria-label="Streak totals">
+  <dl class="totals__list">
+    <div class="total">
+      <dt>Current streak</dt>
+      <dd><span class="total__value">{{ streak.days }}</span><span class="total__unit">{{ "day" if streak.days == 1 else "days" }}</span></dd>
+    </div>
+    <div class="total">
+      <dt>Best streak</dt>
+      <dd><span class="total__value">{{ streak.best_days }}</span><span class="total__unit">{{ "day" if streak.best_days == 1 else "days" }}</span></dd>
+    </div>
+    <div class="total">
+      <dt>Weekly streak</dt>
+      <dd><span class="total__value">{{ weekly }}</span><span class="total__unit">{{ "week" if weekly == 1 else "weeks" }}</span></dd>
+    </div>
+    <div class="total">
+      <dt>Workouts logged</dt>
+      <dd><span class="total__value">{{ workouts }}</span></dd>
+    </div>
+  </dl>
+</section>
+
+<section class="streak-section" aria-labelledby="streak-milestones-title">
+  <h2 class="section-title" id="streak-milestones-title">Milestones</h2>
+  <ol class="milestones">
+    {% for target in streak_milestones %}
+    {% set done = streak.best_days >= target %}
+    {% set is_next = target == streak.next_milestone %}
+    <li class="milestone{% if done %} is-done{% elif is_next %} is-next{% endif %}">
+      <span class="milestone__mark" aria-hidden="true">{% if done %}{{ m.icon("check") }}{% else %}{{ m.flame(lit=false) }}{% endif %}</span>
+      <span class="milestone__num">{{ target }}</span>
+      <span class="milestone__label">days{% if done %}<span class="sr-only">, reached</span>{% elif is_next %}<span class="milestone__left">{{ target - streak.days }} to go</span>{% endif %}</span>
+    </li>
+    {% endfor %}
+  </ol>
+  <p class="section-note">Reached milestones stay ticked, even after a streak ends. Four of them earn a badge:</p>
+  <ul class="award-list streak-badges">
+    {% for status in milestones %}{{ m.award_card(status, today) }}{% endfor %}
+  </ul>
+</section>
+
+<section class="streak-section" aria-labelledby="streak-calendar-title">
+  <h2 class="section-title" id="streak-calendar-title">The last {{ calendar|length }} weeks</h2>
+  <div class="streak-cal" role="img" aria-label="Calendar of the last {{ calendar|length }} weeks: {{ trained_count }} days with a workout.">
+    <div class="streak-cal__days" aria-hidden="true">
+      {% for name in ["", "Mon", "", "Wed", "", "Fri", "", "Sun"] %}<span>{{ name }}</span>{% endfor %}
+    </div>
+    <div class="streak-cal__grid" style="--weeks: {{ calendar|length }}">
+      {% for week in calendar %}
+      {% set first = week[0].day %}
+      <span class="streak-cal__month">{% if loop.first or first.day <= 7 %}{{ first.strftime("%b") }}{% endif %}</span>
+      {% for cell in week %}
+      <span class="streak-cal__cell streak-cal__cell--{{ cell.kind }}{% if cell.is_today %} is-today{% endif %}" title="{{ cell.day|date_long }}{% if cell.kind == 'trained' %}: workout{% elif cell.kind == 'rest' %}: rest day{% endif %}"></span>
+      {% endfor %}
+      {% endfor %}
+    </div>
+  </div>
+  <ul class="streak-legend">
+    <li><span class="streak-cal__cell streak-cal__cell--trained"></span>Workout</li>
+    <li><span class="streak-cal__cell streak-cal__cell--rest"></span>Rest day in a streak</li>
+    <li><span class="streak-cal__cell streak-cal__cell--off"></span>No streak</li>
+  </ul>
+</section>
+
+<section class="streak-section streak-rules" aria-labelledby="streak-rules-title">
+  <h2 class="section-title" id="streak-rules-title">How streaks work</h2>
+  <ul class="streak-rules__list">
+    <li>Any workout counts, even one set.</li>
+    <li>You can rest up to {{ rest_days }} days in a row. Rest a third day and the streak ends.</li>
+    <li>Your streak counts every day from its first workout to its latest, rest days included.</li>
+    <li>Forgot to log a workout? Log it with the right date and it fills the gap.</li>
+  </ul>
+</section>
+{% endblock %}

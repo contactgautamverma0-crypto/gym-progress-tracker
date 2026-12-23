@@ -58,7 +58,7 @@
 <section class="totals totals--duel" aria-label="Training totals for you and {{ other.username }}">
   <dl class="totals__list">
     {{ duel_value("Workouts logged", amount((mine.workouts if mine else 0)|integer), amount(theirs.workouts|integer)) }}
-    {{ duel_value("Weekly streak", weeks_amount(mine.streak if mine else 0), weeks_amount(theirs.streak)) }}
+    {{ duel_value("Day streak", amount((mine.day_streak if mine else 0)|integer, "day" if mine and mine.day_streak == 1 else "days"), amount(theirs.day_streak|integer, "day" if theirs.day_streak == 1 else "days")) }}
     {{ duel_value("Records set", amount((mine.records if mine else 0)|integer), amount(theirs.records|integer)) }}
     {{ duel_value("Total lifted", volume_amount(mine), volume_amount(theirs)) }}
   </dl>

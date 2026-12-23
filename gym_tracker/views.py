@@ -26,10 +26,10 @@ from flask import (
     url_for,
 )
 
-from . import badges, db
+from . import badges, db, streaks
 from . import exercise_library as library
 from .accounts import require_login
-from .analytics import ExerciseStats, SetRecord, estimated_1rm, summarize
+from .analytics import ExerciseStats, SetRecord, estimated_1rm, summarize, weekly_streak
 from .context import get_db, today
 from .formatting import date_long, estimate
 from .forms import (
@@ -128,6 +128,33 @@ def dashboard():
         hero=pick_hero(lifts),
         workouts=recent_workouts(lifts),
         awards=badges.evaluate(lifts, g.user.bodyweight, today()),
+        streak=day_streak(get_db()),
+        week=streaks.this_week(db.workout_days(get_db(), g.user.id), today()),
+    )
+
+
+def day_streak(conn: sqlite3.Connection) -> streaks.Streak:
+    return streaks.streak(db.workout_days(conn, g.user.id), today())
+
+
+@bp.get("/streak")
+def streak():
+    conn = get_db()
+    days = db.workout_days(conn, g.user.id)
+    current = streaks.streak(days, today())
+    grid = streaks.calendar(days, today())
+    milestones = [status for status in badge_collection(conn).statuses if status.badge.kind == "day_streak"]
+    return render_template(
+        "streak.html",
+        page="streak",
+        streak=current,
+        calendar=grid,
+        trained_count=sum(cell.kind == "trained" for week in grid for cell in week),
+        streak_milestones=streaks.MILESTONES,
+        milestones=milestones,
+        weekly=weekly_streak(days, today()),
+        workouts=len(days),
+        rest_days=streaks.REST_DAYS,
     )
 
 
@@ -247,6 +274,7 @@ def log_set():
             return render_log(conn, form, exc.errors)
 
         earned_before = badge_collection(conn).earned_ids
+        streak_before = day_streak(conn)
         result = db.add_sets(conn, g.user.id, entry)
         if result.is_record:
             message = f"New record on {result.exercise.name}: estimated max {estimate(result.e1rm)} kg."
@@ -256,6 +284,9 @@ def log_set():
         if result.equipment_changed:
             message += f" It's now done with {EQUIPMENT_WORDS[result.exercise.equipment]}."
         flash(message, "record" if result.is_record else "success")
+        cheer = streaks.celebration(streak_before, day_streak(conn))
+        if cheer:
+            flash(cheer, "streak")
         celebrate_badges(earned_before, badge_collection(conn))
         session["just_logged"] = result.exercise.id
         return redirect(url_for("main.exercise", exercise_id=result.exercise.id), code=303)
