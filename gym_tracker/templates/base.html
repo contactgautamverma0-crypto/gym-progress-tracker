@@ -35,6 +35,10 @@
         {% for key, endpoint, label in nav %}
         <a class="topnav__link topnav__link--wide{% if page == key %} is-current{% endif %}" href="{{ url_for(endpoint) }}"{% if page == key %} aria-current="page"{% endif %}>{{ label }}</a>
         {% endfor %}
+        {% set top_streak = header_streak() %}
+        {% if top_streak %}
+        <a class="streak-chip streak-chip--{{ top_streak.state }}" href="{{ url_for('main.streak') }}" title="{{ top_streak.message }}"{% if page == 'streak' %} aria-current="page"{% endif %}>{{ m.flame(lit=top_streak.days > 0) }}<span class="streak-chip__num">{{ top_streak.days }}</span><span class="sr-only">-day streak. {{ top_streak.message }}</span></a>
+        {% endif %}
         <a class="button button--primary topnav__log" href="{{ url_for('main.log_set') }}"{% if page == 'log' %} aria-current="page"{% endif %}>{{ m.icon("plus") }}<span>Log a set</span></a>
         <details class="account-menu" data-account-menu>
           <summary class="account-menu__button">
@@ -93,9 +97,9 @@
   <section class="toasts-region" aria-label="Notifications">
   <div class="toasts" data-toasts role="status" aria-live="polite">
     {% for category, message in get_flashed_messages(with_categories=true) %}
-    {% set kind = category if category in ("record", "error", "badge") else "success" %}
+    {% set kind = category if category in ("record", "error", "badge", "streak") else "success" %}
     <div class="toast toast--{{ kind }}" data-toast="{{ kind }}">
-      {{ m.icon({"record": "trophy", "error": "circle-alert", "badge": "award"}.get(kind, "check"), cls="toast__icon") }}
+      {% if kind == "streak" %}{{ m.flame(cls="toast__icon") }}{% else %}{{ m.icon({"record": "trophy", "error": "circle-alert", "badge": "award"}.get(kind, "check"), cls="toast__icon") }}{% endif %}
       <p class="toast__message">{{ message }}</p>
       <button class="toast__close" type="button" data-toast-close aria-label="Dismiss message">{{ m.icon("x") }}</button>
     </div>

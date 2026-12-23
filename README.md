@@ -17,7 +17,8 @@ Built with Python, Flask and SQLite, plus plain JavaScript and Chart.js. Run it 
 - **Pictures for your equipment.** Barbell lifts get an animated barbell showing which plates to load on each side of a 20 kg bar. Dumbbell lifts get a pair of dumbbells sized to the weight. Machines, cables and bodyweight moves go without a picture.
 - **Personal records.** Every workout that beats your best estimated max is marked, and a new record gets a burst of plate-coloured confetti.
 - **AI coach.** Ask questions about your own training, like "Plan my next workout" or "Why is my bench stuck?", and get answers from Claude based on your logged lifts, records and plateaus. Only your lifts are sent, never your name, email, bodyweight or height. It's optional: [turn it on](#turn-on-the-ai-coach) with an Anthropic API key.
-- **Badges.** 42 badges to earn, each drawn as a weight plate that gets heavier as the badge gets harder: green, yellow, blue, then red. Earn them for showing up (workouts logged and weekly streaks), for records (including breaking a plateau), for plate milestones like a two-plate squat, for lifting a multiple of your bodyweight like a double-bodyweight deadlift, and for total tonnes lifted. A new badge gets a toast and confetti, locked badges show how close you are, and the dashboard shows the next ones to chase. The people you share with see your badges on your profile, apart from bodyweight badges, which only you see.
+- **Day streaks.** A flame in the top bar counts how many days in a row you've kept training. Rest days are fine: up to two in a row, so a Monday, Wednesday, Friday routine keeps it going. The dashboard shows this week's workouts and how far you are from the next milestone, warns you on the last day you can train before the streak ends, and a toast cheers each day it grows. The streak page has your best streak, milestones from 3 to 365 days and a calendar of the last 18 weeks.
+- **Badges.** 46 badges to earn, each drawn as a weight plate that gets heavier as the badge gets harder: green, yellow, blue, then red. Earn them for showing up (workouts logged, weekly streaks and day streaks), for records (including breaking a plateau), for plate milestones like a two-plate squat, for lifting a multiple of your bodyweight like a double-bodyweight deadlift, and for total tonnes lifted. A new badge gets a toast and confetti, locked badges show how close you are, and the dashboard shows the next ones to chase. The people you share with see your badges on your profile, apart from bodyweight badges, which only you see.
 - **Exercise library.** 34 of the most common gym exercises, each with pictures of a model at the start and finish that play like a short animation, three steps, a tip, and diagrams of the muscles it trains. Cable exercises show the cable column and pulley, and bench exercises the bench. Search, filter by body part or equipment, or tap a muscle to see everything that trains it. Exercises you log link to their guide, and the log form suggests them with the right equipment picked.
 - **Advice for your next workout.** After a record, add weight. Fell short? Keep the weight and add a rep. Stuck for three workouts? Lighten the load and build back up.
 - **Progress charts.** Estimated max, heaviest set and volume on a true time axis, with hover details and a line marking your best.
@@ -38,6 +39,10 @@ Built with Python, Flask and SQLite, plus plain JavaScript and Chart.js. Run it 
 | Exercise library | An exercise guide |
 | --- | --- |
 | ![The exercise library: search, body part and equipment filters, a row of muscle diagrams to tap, and exercise cards with pictures](docs/library.png) | ![The lat pulldown guide: a picture of the start position with play, start and finish buttons, three numbered steps and a tip](docs/guide.png) |
+
+| Your streak |
+| --- |
+| ![The streak page: a 69-day streak with a flame, best and weekly streaks, ticked milestones, streak badges and a calendar of the last 18 weeks](docs/streak.png) |
 
 Both progress lines on one chart:
 
@@ -282,10 +287,11 @@ There are over 2,400 tests. They cover the maths, form validation, the database 
 - **Weights** for barbell lifts are the total, including the 20 kg bar. For dumbbells, log the weight of one dumbbell.
 - **Next-workout advice** starts from the best set of your last workout. After a record, or matching your best, add 2.5 kg (1 kg for lifts under 20 kg, or dumbbells under 10 kg, to match a typical dumbbell rack). On a plateau, drop to about 90%, rounded to a weight you can load. Otherwise keep the weight and add a rep.
 - **Plates** are the fewest per side on a 20 kg bar, from 25, 20, 15, 10, 5, 2.5, 1.25, 0.5 and 0.25 kg. The Python and JavaScript versions use the same method, counted in whole quarter-kilograms so rounding can't creep in.
+- **The day streak** is a run of workouts with no more than two rest days in a row between them. It counts every day from the run's first workout to its latest, rest days included. Rest days after your latest workout count once you train again; rest a third day and the streak ends. Logging a missed workout with its real date fills the gap.
 - **The weekly streak** counts Monday-to-Sunday weeks in a row with at least one workout. The current week only breaks it once the week is over.
 - **Badges** are worked out from your logged sets every time the page loads, so workouts from before badges existed count, and deleting a set takes back any badge it earned. The date shown is the day you first reached it.
 - **Strength badges** count barbell lifts recognised by name (squat, bench press, deadlift and overhead press), using the heaviest weight lifted for at least one rep, bar included, never the estimated max. Easier variations don't count: Romanian, stiff-leg and trap bar deadlifts, goblet, hack and split squats, decline bench and push press. Plate badges count 20 kg plates on each side of a 20 kg bar, so one plate is 60 kg, two is 100 kg, three is 140 kg and so on. Bodyweight badges use the bodyweight on your account page.
-- **Streak badges** need that many Monday-to-Sunday weeks in a row with a workout, at any point. **Plateau breaker** needs a record on a lift that was on a plateau just before it.
+- **Day streak badges** (7, 30, 100 and 365 days) need a day streak that long at any point. **Weekly streak badges** need that many Monday-to-Sunday weeks in a row with a workout, at any point. **Plateau breaker** needs a record on a lift that was on a plateau just before it.
 - **Comparisons and averages** use each person's best estimated max. Lifts are matched by name, whatever the capitals and spacing, and by equipment, so dumbbell curls are never mixed with barbell curls.
 - **Your weight class** is everyone whose bodyweight is within 5 kg of yours, either way. **Your height class** is a 3-inch band lined up so 5′7″–5′9″ is one of them; the others are 5′4″–5′6″, 5′10″–6′0″ and so on.
 - **Averages leave you out** and only appear once at least 2 other people are in them, so nobody's own numbers can be picked out. Sample workouts never count, and anyone can turn off "Count my lifts in other people's averages" on their account page.
@@ -295,6 +301,7 @@ There are over 2,400 tests. They cover the maths, form validation, the database 
 | Path | What it does |
 | --- | --- |
 | `gym_tracker/analytics.py` | Estimated max, sessions, records, plateaus, trend, advice and streaks, as plain functions |
+| `gym_tracker/streaks.py` | Day streaks: runs of workouts, where the streak stands today, milestones and the calendar, as plain functions |
 | `gym_tracker/compare.py` | Weight and height classes, group averages and matching lifts between two people, as plain functions |
 | `gym_tracker/google_auth.py` | Google sign-in with OpenID Connect: the settings, the trip to Google and back, and checking what Google sends |
 | `gym_tracker/auth.py` | Username rules, and the password checks used when moving an account from before Google sign-in |

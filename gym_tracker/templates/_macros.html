@@ -285,3 +285,25 @@
 {% macro picture_credit() -%}
 <p class="credit">Exercise pictures and muscle diagrams by <a href="https://repdb.co" rel="nofollow">RepDB (repdb.co)</a></p>
 {%- endmacro %}
+
+{# A filled flame for streaks. Unlit (grey) when there's no streak going. #}
+{% macro flame(cls="", lit=true) -%}
+<svg class="flame{% if not lit %} flame--out{% endif %}{% if cls %} {{ cls }}{% endif %}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+  <path class="flame__outer" d="M12.6 1.5c.5 3.3 2.3 5.3 4.1 7.3 1.7 1.8 3.3 3.8 3.3 6.7a8 8 0 0 1-16 0c0-2.6 1.1-4.7 2.8-6.3.1 1.8.9 3.1 2.3 3.8-.4-4.5.8-8.4 3.5-11.5z"></path>
+  <path class="flame__inner" d="M12.7 11.2c.4 1.9 1.4 3 2.3 4 .8.9 1.4 1.8 1.4 3.1a4.2 4.2 0 0 1-8.4 0c0-1.5.7-2.7 1.7-3.5.2 1 .7 1.6 1.4 1.9-.2-2 .3-3.9 1.6-5.5z"></path>
+</svg>
+{%- endmacro %}
+
+{# Monday to Sunday, with a mark on each day you trained and the rest days that kept a streak going. #}
+{% macro streak_week(days) -%}
+<ol class="streak-week">
+  {% for cell in days %}
+  {% set word = {"trained": "trained", "rest": "rest day", "off": "no workout", "future": "still to come"}[cell.kind] %}
+  <li class="streak-week__day streak-week__day--{{ cell.kind }}{% if cell.is_today %} is-today{% endif %}">
+    <span class="streak-week__name" aria-hidden="true">{{ cell.day.strftime("%a")[0] }}</span>
+    <span class="streak-week__mark" aria-hidden="true">{% if cell.kind == "trained" %}{{ icon("check") }}{% endif %}</span>
+    <span class="sr-only">{{ cell.day.strftime("%A") }}{% if cell.is_today %} (today){% endif %}: {{ word }}</span>
+  </li>
+  {% endfor %}
+</ol>
+{%- endmacro %}

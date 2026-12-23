@@ -24,6 +24,7 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Dict, FrozenSet, Iterable, List, Optional, Sequence, Set, Tuple
 
+from . import streaks
 from .analytics import is_plateau, week_start, weekly_streak
 from .formatting import estimate, volume_parts
 from .formatting import weight as kg
@@ -88,7 +89,8 @@ class Badge:
     name: str
     requirement: str
     tier: int  # 1 to 4, from green to red plates
-    kind: str  # how it's earned: workouts, streak, records, hat_trick, plateau, lift, bodyweight, total, volume
+    # how it's earned: workouts, streak, day_streak, records, hat_trick, plateau, lift, bodyweight, total, volume
+    kind: str
     amount: float = 0  # the number to reach
     family: str = ""  # the lift, for lift and bodyweight badges
     label: str = ""  # printed on the plate, like "100" or "2×"
@@ -117,6 +119,13 @@ def _workouts(count: int, name: str, tier: int) -> Badge:
 def _streak(weeks: int, name: str, tier: int) -> Badge:
     requirement = f"Train at least once a week for {weeks} weeks in a row."
     return Badge(f"streak-{weeks}", "showing-up", name, requirement, tier, "streak", weeks, label=str(weeks), unit="wk")
+
+
+def _day_streak(days: int, name: str, tier: int) -> Badge:
+    requirement = f"Keep a {days}-day streak going: train without resting more than two days in a row."
+    return Badge(
+        f"days-{days}", "showing-up", name, requirement, tier, "day_streak", days, label=str(days), unit="days"
+    )
 
 
 def _records(count: int, name: str, tier: int) -> Badge:
@@ -184,6 +193,10 @@ CATALOGUE: Tuple[Badge, ...] = (
     _streak(12, "Three months straight", 2),
     _streak(26, "Half-year habit", 3),
     _streak(52, "Year of iron", 4),
+    _day_streak(7, "Week on fire", 1),
+    _day_streak(30, "Thirty days strong", 2),
+    _day_streak(100, "Hundred-day fire", 3),
+    _day_streak(365, "Unbroken year", 4),
     _records(1, "First PR", 1),
     _records(10, "On a roll", 1),
     _records(25, "Record breaker", 2),
@@ -415,8 +428,9 @@ def evaluate(lifts: Sequence[Lift], bodyweight: Optional[float], today: date) ->
         running += volume_by_day[day]
         cumulative.append((day, running))
 
-    streaks = _streaks_reached(days)
+    weeks_reached = _streaks_reached(days)
     streak_now = weekly_streak(days, today)
+    day_streak = streaks.streak(days, today)
 
     def lift_note(family: str, target: float, intro: str = "") -> str:
         best = heaviest[family]
@@ -439,7 +453,15 @@ def evaluate(lifts: Sequence[Lift], bodyweight: Optional[float], today: date) ->
                 if streak_now
                 else "Train this week to start a streak."
             )
-            statuses.append(Status(badge, streaks.get(int(amount)), streak_now, amount, note))
+            statuses.append(Status(badge, weeks_reached.get(int(amount)), streak_now, amount, note))
+        elif kind == "day_streak":
+            if day_streak.days:
+                note = f"Current streak: {_plural(day_streak.days, 'day')}."
+                if day_streak.best_days > day_streak.days:
+                    note += f" Best: {_plural(day_streak.best_days, 'day')}."
+            else:
+                note = "Log a workout to start a streak."
+            statuses.append(Status(badge, streaks.reached(days, int(amount)), day_streak.days, amount, note))
         elif kind == "records":
             earned = record_days[int(amount) - 1][0] if len(record_days) >= amount else None
             left = int(amount) - len(record_days)

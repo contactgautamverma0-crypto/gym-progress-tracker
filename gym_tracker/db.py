@@ -692,6 +692,17 @@ def sets_by_exercise(
     return grouped
 
 
+def workout_days(conn: sqlite3.Connection, user_id: int, *, include_sample: bool = True) -> List[date]:
+    """Every day an account logged a set, oldest first."""
+    rows = conn.execute(
+        "SELECT DISTINCT s.session_date FROM sets s JOIN exercises e ON e.id = s.exercise_id WHERE e.user_id = ?"
+        + _sample_filter(include_sample)
+        + " ORDER BY s.session_date",
+        (user_id,),
+    ).fetchall()
+    return [date.fromisoformat(row[0]) for row in rows]
+
+
 def delete_set(conn: sqlite3.Connection, user_id: int, set_id: int) -> Optional[Tuple[Exercise, bool]]:
     """Delete one of your sets. Returns (its exercise, whether that exercise still has sets).
 

@@ -1,3 +1,3 @@
 """Gym Progress Tracker: log sets and chart your strength over time."""
 
-__version__ = "4.1.0"
+__version__ = "4.2.0"

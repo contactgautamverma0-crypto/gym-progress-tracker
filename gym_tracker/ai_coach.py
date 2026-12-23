@@ -159,6 +159,7 @@ def training_summary(lifts: List[Lift], on: date) -> str:
     lines = [
         f"Today is {date_long(on)} ({on.isoformat()}).",
         f"Workouts logged: {totals.workouts}. This week: {totals.this_week}. "
+        f"Day streak: {totals.day_streak} (best {totals.best_day_streak}). "
         f"Weekly streak: {totals.streak}. Personal records: {totals.records}.",
         "",
     ]

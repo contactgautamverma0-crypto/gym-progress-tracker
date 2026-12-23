@@ -30,12 +30,16 @@
 </div>
 {% else %}
 
-<section class="totals" aria-label="Training totals">
+<section class="totals totals--six" aria-label="Training totals">
   {% set volume = volume_parts(totals.volume) %}
   <dl class="totals__list">
     <div class="total">
       <dt>Workouts logged</dt>
       <dd><span class="total__value">{{ totals.workouts|integer }}</span></dd>
+    </div>
+    <div class="total">
+      <dt>Day streak</dt>
+      <dd><span class="total__value">{{ totals.day_streak|integer }}</span><span class="total__unit">{{ "day" if totals.day_streak == 1 else "days" }}</span></dd>
     </div>
     <div class="total">
       <dt>Weekly streak</dt>
