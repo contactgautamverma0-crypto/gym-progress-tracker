@@ -156,8 +156,8 @@ GUIDES: Tuple[Guide, ...] = (
         "Push-up",
         "chest",
         "bodyweight",
-        ("chest", "triceps"),
-        ("front_delts", "abs"),
+        ("chest",),
+        ("triceps", "front_delts", "abs"),
         "Needs no equipment. Lower your chest to the floor and push back up, keeping your body straight.",
         (
             "Hands just wider than your shoulders, body in a straight line from head to heels.",
@@ -392,8 +392,8 @@ GUIDES: Tuple[Guide, ...] = (
         "Hammer curl",
         "arms",
         "dumbbell",
-        ("biceps", "brachialis"),
-        ("forearms",),
+        ("brachialis", "forearms"),
+        ("biceps",),
         "Builds thicker arms and forearms. Curl dumbbells with your palms facing each other.",
         (
             "Hold the dumbbells at your sides, palms facing your legs.",
@@ -425,7 +425,7 @@ GUIDES: Tuple[Guide, ...] = (
         "arms",
         "cable",
         ("triceps",),
-        ("forearms",),
+        (),
         "A simple way to grow the back of your arms. Push a bar or rope down from a high pulley.",
         (
             "Face the high pulley and tuck your elbows in at your sides.",
@@ -449,7 +449,7 @@ GUIDES: Tuple[Guide, ...] = (
         "arms",
         "cable",
         ("triceps",),
-        ("front_delts",),
+        (),
         "Stretches and works the long part of your triceps. Extend a rope overhead, facing away from the pulley.",
         (
             "Face away from the pulley with the rope behind your head, elbows pointing forward.",
@@ -489,7 +489,7 @@ GUIDES: Tuple[Guide, ...] = (
         "barbell",
         ("quads", "glutes"),
         ("hamstrings", "lower_back", "adductors"),
-        "The king of leg exercises. With the bar on your upper back, sit down between your heels and stand up.",
+        "The king of leg exercises. With the bar on your upper back, squat down and stand back up.",
         (
             "Bar on your upper back, feet shoulder width, stomach braced.",
             "Sit your hips back and down until your thighs are level with the floor.",
@@ -707,6 +707,17 @@ def find(name: str) -> Optional[Guide]:
     return _BY_NAME.get(name_key(name))
 
 
+def trains(guide: Guide, muscle: str) -> bool:
+    """Whether a guide counts for a muscle filter: it's one of the main muscles.
+
+    Muscles that only help, like your abs keeping you straight in a push-up, don't count,
+    unless no exercise has that muscle as a main one (the soleus, say).
+    """
+    if any(muscle in other.primary for other in GUIDES):
+        return muscle in guide.primary
+    return muscle in guide.muscles
+
+
 def filtered(group: str = "", muscle: str = "", equipment: str = "", query: str = "") -> List[Guide]:
     """Guides matching every filter given. Searching looks at names and aliases."""
     words = name_key(query).split()
@@ -714,7 +725,7 @@ def filtered(group: str = "", muscle: str = "", equipment: str = "", query: str 
     for guide in GUIDES:
         if group and guide.group != group:
             continue
-        if muscle and muscle not in guide.muscles:
+        if muscle and not trains(guide, muscle):
             continue
         if equipment and guide.equipment != equipment:
             continue

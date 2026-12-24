@@ -1042,10 +1042,17 @@
     const haystacks = new Map(cards.map((card) => [card, card.dataset.names.split("|").map(libraryKey).join(" ")]));
     form.querySelectorAll("[data-library-hidden]").forEach((input) => input.remove());
 
+    // Filter by main muscles only, so push-ups don't show up under abs. A muscle that's never a
+    // main one (the soleus) falls back to every muscle an exercise works.
+    function musclesKey() {
+      const anyMain = cards.some((card) => card.dataset.muscles.split(" ").includes(state.muscle));
+      return anyMain ? "muscles" : "musclesAll";
+    }
+
     function matches(card) {
       if (state.group && card.dataset.group !== state.group) return false;
       if (state.equipment && card.dataset.equipment !== state.equipment) return false;
-      if (state.muscle && !card.dataset.muscles.split(" ").includes(state.muscle)) return false;
+      if (state.muscle && !card.dataset[musclesKey()].split(" ").includes(state.muscle)) return false;
       const words = libraryKey(state.q).split(" ").filter(Boolean);
       const haystack = haystacks.get(card);
       return words.every((word) => haystack.includes(word));
