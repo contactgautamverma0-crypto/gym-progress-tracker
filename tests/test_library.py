@@ -96,6 +96,22 @@ def test_filters():
     assert lib.filtered(group="legs", equipment="cable") == []
 
 
+def test_muscle_filter_goes_by_main_muscles():
+    abs_slugs = {guide.slug for guide in lib.filtered(muscle="abs")}
+    assert abs_slugs == {"plank", "hanging-leg-raise", "cable-crunch"}
+    assert "push-up" not in abs_slugs and "goblet-squat" not in abs_slugs
+    assert all("triceps" in guide.primary for guide in lib.filtered(muscle="triceps"))
+    # the soleus is never a main muscle, so it falls back to exercises that work it at all
+    assert [guide.slug for guide in lib.filtered(muscle="soleus")] == ["standing-calf-raise"]
+
+
+def test_abs_page_has_no_push_ups(browser):
+    page = browser.get("/library?muscle=abs").get_data(as_text=True)
+    push_up = page.split('data-guide data-group="chest" data-equipment="bodyweight"')[1].split("</li>")[0]
+    assert "hidden" in push_up.split(">")[0]
+    assert "3 of 34 exercises for" in page
+
+
 def test_related_exercises_share_a_main_muscle_first():
     bench = lib.BY_SLUG["bench-press"]
     related = lib.related(bench)

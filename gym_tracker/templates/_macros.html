@@ -258,7 +258,7 @@
 
 {# An exercise in the library: the finish position, swapping to the start on hover. #}
 {% macro guide_card(guide, muscle_names, logged=false, hidden=false) -%}
-<li class="lib-card" data-guide data-group="{{ guide.group }}" data-equipment="{{ guide.equipment }}" data-muscles="{{ guide.muscles|join(' ') }}" data-names="{{ ([guide.name] + guide.aliases|list)|join('|')|lower }}"{% if hidden %} hidden{% endif %}>
+<li class="lib-card" data-guide data-group="{{ guide.group }}" data-equipment="{{ guide.equipment }}" data-muscles="{{ guide.primary|join(' ') }}" data-muscles-all="{{ guide.muscles|join(' ') }}" data-names="{{ ([guide.name] + guide.aliases|list)|join('|')|lower }}"{% if hidden %} hidden{% endif %}>
   <a class="lib-card__link" href="{{ url_for('library.guide', slug=guide.slug) }}">
     <span class="lib-card__pics">
       <img class="lib-card__img" src="{{ asset(guide.cover) }}" alt="" width="512" height="512" loading="lazy" decoding="async">
