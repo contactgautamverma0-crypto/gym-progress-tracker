@@ -98,18 +98,36 @@ def test_filters():
 
 def test_muscle_filter_goes_by_main_muscles():
     abs_slugs = {guide.slug for guide in lib.filtered(muscle="abs")}
-    assert abs_slugs == {"plank", "hanging-leg-raise", "cable-crunch"}
+    assert abs_slugs == {"plank", "hanging-leg-raise", "cable-crunch", "machine-crunch"}
     assert "push-up" not in abs_slugs and "goblet-squat" not in abs_slugs
     assert all("triceps" in guide.primary for guide in lib.filtered(muscle="triceps"))
-    # the soleus is never a main muscle, so it falls back to exercises that work it at all
-    assert [guide.slug for guide in lib.filtered(muscle="soleus")] == ["standing-calf-raise"]
+    assert [guide.slug for guide in lib.filtered(muscle="soleus")] == ["seated-calf-raise"]
+    # a muscle that's never a main one falls back to exercises that work it at all
+    assert {guide.slug for guide in lib.filtered(muscle="traps")} >= {"deadlift", "face-pull"}
+
+
+def test_machine_exercises():
+    machines = [guide for guide in lib.GUIDES if guide.equipment == "machine"]
+    assert len(machines) >= 20
+    assert {guide.group for guide in machines} == {key for key, _ in lib.GROUPS}
+    for name in (
+        "Chest press",
+        "Pec deck",
+        "Hack squat",
+        "Seated leg curl",
+        "Smith squat",
+        "Ab machine",
+        "Dip machine",
+    ):
+        assert lib.find(name) is not None and lib.find(name).equipment == "machine", name
+    assert lib.find("Pec deck").log_equipment == "other"
 
 
 def test_abs_page_has_no_push_ups(browser):
     page = browser.get("/library?muscle=abs").get_data(as_text=True)
     push_up = page.split('data-guide data-group="chest" data-equipment="bodyweight"')[1].split("</li>")[0]
     assert "hidden" in push_up.split(">")[0]
-    assert "3 of 34 exercises for" in page
+    assert f"4 of {len(lib.GUIDES)} exercises for" in page
 
 
 def test_related_exercises_share_a_main_muscle_first():
