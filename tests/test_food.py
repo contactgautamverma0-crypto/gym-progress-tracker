@@ -9,7 +9,17 @@ import pytest
 from conftest import TODAY
 
 from gym_tracker import db, foods
-from gym_tracker.food_data import COMMON_FOODS, FOOD101_LABELS, GYM_LABELS, NUTRIENTS, SCAN_CLASSES
+from gym_tracker.food_data import (
+    COMMON_FOODS,
+    FOOD101_LABELS,
+    FOODSEG103_LABELS,
+    FOODSEG103_NAMES,
+    GYM_LABELS,
+    HIDDEN_INGREDIENTS,
+    INGREDIENT_CLASSES,
+    NUTRIENTS,
+    SCAN_CLASSES,
+)
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -37,9 +47,9 @@ def model_dir(tmp_path, app):
     folder.mkdir()
     (folder / "model.onnx").write_bytes(b"not a real model")
     (folder / "labels.json").write_text(json.dumps(FOOD101 + ["chicken_breast", "my_lunch"]))
-    (folder / "metrics.json").write_text(
-        json.dumps({"top1": 0.846, "top5": 0.962, "model_mb": 8.1, "dataset": "Food-101"})
-    )
+    (folder / "ingredients.json").write_text(json.dumps(list(FOODSEG103_LABELS)))
+    metrics = {"top1": 0.846, "top5": 0.962, "model_mb": 8.1, "dataset": "Food-101", "ingredients_map": 0.612}
+    (folder / "metrics.json").write_text(json.dumps(metrics))
     app.config["FOOD_MODEL_DIR"] = str(folder)
     return folder
 
@@ -100,6 +110,37 @@ def test_scan_classes_cover_food101_and_gym_staples():
     assert len(FOOD101_LABELS) == 101
     assert {"chicken_breast", "white_rice", "banana", "protein_shake"} <= set(GYM_LABELS)
     assert not set(GYM_LABELS) & set(FOOD101)
+
+
+def test_foodseg103_foods_all_map_to_usda_foods():
+    assert len(FOODSEG103_LABELS) == 103 and set(INGREDIENT_CLASSES) == set(FOODSEG103_LABELS)
+    assert FOODSEG103_LABELS[47] == "chicken_duck" and FOODSEG103_LABELS[65] == "rice"  # mask ids 48 and 66
+    for label, scan in INGREDIENT_CLASSES.items():
+        assert foods.get(scan.food_id) is not None, label
+    assert set(FOODSEG103_LABELS) >= HIDDEN_INGREDIENTS
+
+
+def test_training_uses_the_same_foodseg103_list():
+    import ast
+
+    tree = ast.parse((ROOT / "ml/train_food_model.py").read_text())
+    names = next(
+        ast.literal_eval(node.value)
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Assign) and getattr(node.targets[0], "id", "") == "FOODSEG_NAMES"
+    )
+    assert tuple(names) == FOODSEG103_NAMES
+
+
+def test_ingredient_choices_leave_out_garnishes():
+    choices = foods.scan_choices(list(FOODSEG103_LABELS), ingredients=True)
+    assert len(choices) == 103 - len(HIDDEN_INGREDIENTS)
+    assert "garlic" not in choices and "spring_onion" not in choices
+    assert choices["rice"]["scan"] == "ingredient:rice" and choices["rice"]["food"] == "sr-20045"
+    assert choices["wonton_dumplings"]["count"] == 6
+    assert foods.scan_class("ingredient:chicken_duck").name == "Chicken"
+    assert foods.scan_class("ingredient:pizza").food_id == foods.scan_class("pizza").food_id
+    assert foods.scan_class("ingredient:nope") is None and foods.scan_class("") is None
 
 
 def test_starting_portions_are_everyday_amounts():
@@ -313,12 +354,36 @@ def test_scanner_with_a_model(browser, model_dir):
     assert re.search(r'data-model="/food-model/model.onnx\?v=[0-9a-f]+"', page)
     assert 'data-wasm-path="/runtime/ort/"' in page and 'data-meal="lunch"' in page
     assert "names the dish right 85% of the time" in page and "top 5 96%" in page
-    assert "It knows 103 foods" in page and "(11.9 MB)" in page
+    assert "It knows 103 dishes and can spot 97 everyday foods" in page and "(11.9 MB)" in page
+    assert "61% mean average precision on FoodSeg103" in page
+    assert "Foods I can see" in page
+    food_choices = json.loads(re.search(r'id="ingredient-choices">(.*?)</script>', page, re.S).group(1))
+    assert "rice" in food_choices and "garlic" not in food_choices
     choices = json.loads(re.search(r'id="scan-choices">(.*?)</script>', page, re.S).group(1))
     assert choices["sushi"]["food"] == "fndds-58151100" and choices["my_lunch"]["search"] == "my lunch"
     assert "script-src 'self' 'wasm-unsafe-eval'" in response.headers["Content-Security-Policy"]
     assert "img-src 'self' data: blob:" in response.headers["Content-Security-Policy"]
     assert "Scan food" in text(browser.get("/food"))
+
+
+def test_scanned_foods_come_back_to_the_scan(browser, model_dir):
+    back = "/food/scan?day=2026-12-11&restore=1&added=ingredient:rice"
+    page = text(browser.get(f"/food/add/sr-20045?scan=ingredient:rice&portion=0&next={back.replace('&', '%26')}"))
+    assert '<h1 class="page-title">Rice</h1>' in page
+    assert 'name="next" value="/food/scan?day=2026-12-11&amp;restore=1&amp;added=ingredient:rice"' in page
+    assert 'href="/food/scan?day=2026-12-11&amp;restore=1">Back to the scan' in page
+    response = add(browser, "sr-20045", portion="0", scan="ingredient:rice", meal="lunch", next=back)
+    assert response.headers["Location"] == "/food/scan?day=2026-12-11&restore=1&added=ingredient%3Arice&meal=lunch"
+    page = text(browser.get(response.headers["Location"]))
+    assert "Added Rice to lunch" in page
+    assert '">Rice</a>' in text(browser.get("/food"))
+
+
+def test_only_the_scan_page_is_a_place_to_come_back_to(browser):
+    for target in ("https://evil.example/food/scan", "//evil.example/food/scan", "/food", "/account"):
+        response = add(browser, next=target)
+        assert response.headers["Location"].startswith("/food?day="), target
+        assert "Back to the scan" not in text(browser.get(f"/food/add/sr-09040?next={target}"))
 
 
 def test_only_the_scanner_may_run_webassembly(browser, model_dir):
@@ -332,6 +397,7 @@ def test_model_files(guest, model_dir):
     assert response.data == b"not a real model"
     assert "immutable" in response.headers["Cache-Control"]
     assert guest.get("/food-model/labels.json").json[0] == "apple_pie"
+    assert guest.get("/food-model/ingredients.json").json[65] == "rice"
     assert guest.get("/food-model/secret.txt").status_code == 404
     assert guest.get("/food-model/..%2Fconfig.py").status_code == 404
 

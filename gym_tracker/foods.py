@@ -13,7 +13,16 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, List, Optional, Sequence, Tuple
 
-from .food_data import BY_KEY, COMMON_FOODS, NUTRIENTS, SCAN_CLASSES, ScanClass
+from .food_data import (
+    BY_KEY,
+    COMMON_FOODS,
+    HIDDEN_INGREDIENTS,
+    INGREDIENT_CLASSES,
+    INGREDIENT_PREFIX,
+    NUTRIENTS,
+    SCAN_CLASSES,
+    ScanClass,
+)
 
 DATA_PATH = Path(__file__).parent / "data" / "foods.sqlite"
 MAX_GRAMS = 5000
@@ -209,17 +218,30 @@ def _hit(row) -> Hit:
 
 
 def scan_class(label: str) -> Optional[ScanClass]:
+    """A dish label like "pizza", or a food the model saw, like "ingredient:rice"."""
+    label = label or ""
+    if label.startswith(INGREDIENT_PREFIX):
+        return INGREDIENT_CLASSES.get(label[len(INGREDIENT_PREFIX) :])
     return SCAN_CLASSES.get(label)
 
 
-def scan_choices(labels: Sequence[str]) -> Dict[str, dict]:
-    """What the scanner shows for each label the model knows: food, starting portion and calories."""
+def scan_choices(labels: Sequence[str], ingredients: bool = False) -> Dict[str, dict]:
+    """What the scanner shows for each label the model knows: food, starting portion and calories.
+
+    With ingredients=True, the labels are foods the model can see (FoodSeg103's), and garnishes
+    like garlic are left out, so the scanner never offers them.
+    """
+    classes = INGREDIENT_CLASSES if ingredients else SCAN_CLASSES
+    prefix = INGREDIENT_PREFIX if ingredients else ""
     out = {}
     for label in labels:
-        scan = SCAN_CLASSES.get(label)
+        if ingredients and label in HIDDEN_INGREDIENTS:
+            continue
+        scan = classes.get(label)
         food = get(scan.food_id) if scan else None
         if scan is None or food is None:
-            out[label] = {"name": label.replace("_", " ").capitalize(), "search": label.replace("_", " ")}
+            if not ingredients:
+                out[label] = {"name": label.replace("_", " ").capitalize(), "search": label.replace("_", " ")}
             continue
         index = food.find_portion(scan.portion_word)
         portion = food.portion_choices[index] if index >= 0 else food.starting_portion
@@ -228,6 +250,7 @@ def scan_choices(labels: Sequence[str]) -> Dict[str, dict]:
         kcal = food.per_100g["kcal"]
         out[label] = {
             "name": scan.name,
+            "scan": prefix + label,
             "food": food.id,
             "portion": index,
             "count": scan.count,

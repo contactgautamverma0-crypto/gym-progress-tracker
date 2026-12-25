@@ -18,6 +18,7 @@
   {{ m.csrf_field() }}
   <input type="hidden" name="day" value="{{ day.isoformat() }}">
   {% if scan_label %}<input type="hidden" name="scan" value="{{ scan_label }}">{% endif %}
+  {% if back %}<input type="hidden" name="next" value="{{ back }}">{% endif %}
 
   <div class="food-add__controls">
     <div class="field">
@@ -56,7 +57,10 @@
     </ul>
   </section>
 
-  <button class="button button--primary button--large food-add__save" type="submit">{{ m.icon("plus") }}<span>Add to food log</span></button>
+  <div class="food-add__buttons">
+    <button class="button button--primary button--large food-add__save" type="submit">{{ m.icon("plus") }}<span>Add to food log</span></button>
+    {% if back_cancel %}<a class="button button--secondary" href="{{ back_cancel }}">Back to the scan</a>{% endif %}
+  </div>
 </form>
 
 <section class="food-section" aria-labelledby="breakdown-title">

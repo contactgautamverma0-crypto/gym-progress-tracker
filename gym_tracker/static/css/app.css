@@ -6568,3 +6568,44 @@ a.pr-row__lift:hover {
     transition: none;
   }
 }
+
+/* Scanner: foods it can see, and coming back after adding one */
+
+.scanner__group {
+  display: grid;
+  gap: 10px;
+}
+
+.scanner__group + .scanner__group {
+  margin-top: 10px;
+}
+
+.scanner__group[hidden],
+.scanner__done[hidden] {
+  display: none;
+}
+
+.scanner__results {
+  align-items: start;
+}
+
+.scanner__search,
+.scanner__done {
+  justify-self: start;
+}
+
+.scan-guess.is-added .scan-guess__link {
+  border-color: rgba(87, 196, 120, 0.55);
+  background: rgba(87, 196, 120, 0.08);
+}
+
+.scan-guess.is-added .scan-guess__chance {
+  color: #57c478;
+}
+
+.food-add__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}

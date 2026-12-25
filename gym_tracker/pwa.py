@@ -25,7 +25,7 @@ bp = Blueprint("pwa", __name__)
 PACKAGE = Path(__file__).parent
 RUNTIME_DIR = PACKAGE / "runtime" / "ort"
 DEFAULT_MODEL_DIR = PACKAGE / "data" / "food_model"
-MODEL_FILES = ("model.onnx", "labels.json", "metrics.json")
+MODEL_FILES = ("model.onnx", "labels.json", "ingredients.json", "metrics.json")
 RUNTIME_TYPES = {".mjs": "text/javascript", ".wasm": "application/wasm"}
 YEAR = 31536000
 
@@ -152,7 +152,13 @@ def _model_info(folder: str, stamp: tuple) -> Optional[dict]:
         metrics = {}
     if not isinstance(labels, list) or not labels or not all(isinstance(label, str) for label in labels):
         return None
-    return {"labels": labels, "metrics": metrics, "version": f"{stamp[0]:x}{stamp[1]:x}"}
+    try:  # a model trained with FoodSeg103 also says which foods it can see
+        ingredients = json.loads((path / "ingredients.json").read_text())
+    except (OSError, ValueError):
+        ingredients = []
+    if not isinstance(ingredients, list) or not all(isinstance(label, str) for label in ingredients):
+        ingredients = []
+    return {"labels": labels, "ingredients": ingredients, "metrics": metrics, "version": f"{stamp[0]:x}{stamp[1]:x}"}
 
 
 def food_model() -> Optional[dict]:
