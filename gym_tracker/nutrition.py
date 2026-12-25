@@ -9,11 +9,12 @@ from __future__ import annotations
 import math
 from datetime import date, timedelta
 from typing import Dict, List, Optional
+from urllib.parse import parse_qsl, urlencode, urlsplit
 
 from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
 
 from . import db, foods, pwa
-from .accounts import require_login
+from .accounts import require_login, safe_next
 from .context import get_db, today
 from .food_data import MACROS, NUTRIENTS
 
@@ -139,6 +140,8 @@ def add(food_id: str):
         meals=MEAL_NAMES,
         scan_label=scan_label if scan else "",
         scan=scan,
+        back=_back_to_scanner(request.args.get("next")),
+        back_cancel=_without_added(_back_to_scanner(request.args.get("next"))),
         confidence=request.args.get("confidence", "")[:3],
         nutrients=NUTRIENTS,
         format_amount=foods.format_amount,
@@ -196,7 +199,30 @@ def save(food_id: str):
     kcal = food.per_100g.get("kcal")
     calories = f", {kcal * grams / 100:,.0f} kcal" if kcal is not None else ""
     flash(f"Added {name} to {MEAL_NAMES[meal].lower()} ({grams:g} g{calories}).", "success")
+    back = _back_to_scanner(form.get("next"))
+    if back:  # back to the scan results, to add the next food on the plate to the same meal
+        parts = urlsplit(back)
+        query = dict(parse_qsl(parts.query))
+        query["meal"] = meal
+        return redirect(f"{parts.path}?{urlencode(query)}", code=303)
     return redirect(url_for("food.index", day=day.isoformat()) + f"#meal-{meal}", code=303)
+
+
+def _without_added(target: Optional[str]) -> Optional[str]:
+    """The scan page without marking a food as added, for going back without saving."""
+    if not target:
+        return None
+    parts = urlsplit(target)
+    query = [(key, value) for key, value in parse_qsl(parts.query) if key != "added"]
+    return f"{parts.path}?{urlencode(query)}"
+
+
+def _back_to_scanner(target: Optional[str]) -> Optional[str]:
+    """Only ever go back to this site's scan page."""
+    target = safe_next(target or "")
+    if target and urlsplit(target).path == url_for("food.scan"):
+        return target
+    return None
 
 
 @bp.post("/entries/<int:entry_id>/delete")
@@ -238,6 +264,7 @@ def scan():
         page="food",
         model=model,
         choices=foods.scan_choices(model["labels"]) if model else {},
+        ingredient_choices=foods.scan_choices(model["ingredients"], ingredients=True) if model else {},
         day=day,
         meal=meal,
     )

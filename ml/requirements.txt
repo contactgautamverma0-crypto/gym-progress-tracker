@@ -7,3 +7,4 @@ onnxscript
 onnxruntime
 numpy
 pillow
+datasets
