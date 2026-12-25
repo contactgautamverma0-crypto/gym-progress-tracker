@@ -14,7 +14,7 @@ from typing import Any, Mapping, Optional
 from flask import Flask, abort, current_app, g, render_template, request
 from werkzeug.exceptions import HTTPException
 
-from . import accounts, ai_coach, context, db, google_auth, library, social, streaks, views
+from . import accounts, ai_coach, context, db, google_auth, library, nutrition, pwa, social, streaks, views
 from .auth import HASH_METHOD
 from .compare import MIN_PEOPLE
 from .csrf import init_csrf
@@ -118,6 +118,8 @@ def create_app(config: Optional[Mapping[str, Any]] = None, instance_path: Option
     app.register_blueprint(social.bp)
     app.register_blueprint(ai_coach.bp)
     app.register_blueprint(library.bp)
+    app.register_blueprint(nutrition.bp)
+    app.register_blueprint(pwa.bp)
 
     @app.context_processor
     def inject_globals():

@@ -18,3 +18,9 @@ Thumbs.db
 
 # Google client secrets, if you download them here by mistake
 client_secret*.json
+
+# Food model training: the dataset, checkpoints and outputs
+ml/data/
+ml/food_model/
+*.pt
+model-float32.onnx

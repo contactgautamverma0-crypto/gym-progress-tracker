@@ -6,10 +6,11 @@ the account's id, so one person's lifts can never show up in another's pages.
 
 from __future__ import annotations
 
+import json
 import secrets
 import sqlite3
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Dict, Iterable, List, Mapping, Optional, Tuple
 
@@ -17,7 +18,7 @@ from .analytics import SetRecord, estimated_1rm
 from .auth import username_key
 from .forms import EQUIPMENT, MAX_BODYWEIGHT, MAX_HEIGHT, MIN_BODYWEIGHT, MIN_HEIGHT, SetEntry, name_key
 
-SCHEMA_VERSION = 5
+SCHEMA_VERSION = 6
 
 # Shared by a new database and the upgrade from version 2, which rebuilds the table.
 EXERCISE_COLUMNS = """(
@@ -86,6 +87,32 @@ SCHEMA = (
     )
     """,
     "CREATE INDEX IF NOT EXISTS idx_coach_questions_user ON coach_questions (user_id, asked_at)",
+    # Version 6 added the food log. Each entry keeps its own nutrients, so it never changes later.
+    """
+    CREATE TABLE IF NOT EXISTS food_entries (
+        id INTEGER PRIMARY KEY,
+        user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        eaten_on TEXT NOT NULL,
+        meal TEXT NOT NULL CHECK (meal IN ('breakfast', 'lunch', 'dinner', 'snacks')),
+        food_id TEXT NOT NULL,
+        name TEXT NOT NULL,
+        grams REAL NOT NULL CHECK (grams > 0),
+        portion TEXT NOT NULL DEFAULT '',
+        nutrients TEXT NOT NULL,
+        scanned INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_food_entries_user_day ON food_entries (user_id, eaten_on)",
+    """
+    CREATE TABLE IF NOT EXISTS food_targets (
+        user_id INTEGER PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
+        kcal INTEGER,
+        protein INTEGER,
+        carbs INTEGER,
+        fat INTEGER
+    )
+    """,
 )
 
 # Version 4 added Google sign-in. Each Google account can belong to one account here.
@@ -210,6 +237,106 @@ def _upgrade(conn: sqlite3.Connection) -> None:
     except BaseException:
         conn.rollback()
         raise
+
+
+# ---------- Food log ----------
+
+MEALS = ("breakfast", "lunch", "dinner", "snacks")
+
+
+@dataclass(frozen=True)
+class FoodEntry:
+    id: int
+    eaten_on: date
+    meal: str
+    food_id: str
+    name: str
+    grams: float
+    portion: str
+    nutrients: Dict[str, Optional[float]]
+    scanned: bool
+
+
+def add_food_entry(
+    conn: sqlite3.Connection,
+    user_id: int,
+    *,
+    eaten_on: date,
+    meal: str,
+    food_id: str,
+    name: str,
+    grams: float,
+    portion: str,
+    nutrients: Dict[str, Optional[float]],
+    scanned: bool = False,
+) -> int:
+    with conn:
+        cursor = conn.execute(
+            "INSERT INTO food_entries (user_id, eaten_on, meal, food_id, name, grams, portion, nutrients, scanned, "
+            "created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                user_id,
+                eaten_on.isoformat(),
+                meal,
+                food_id,
+                name,
+                grams,
+                portion,
+                json.dumps({key: (None if value is None else round(value, 4)) for key, value in nutrients.items()}),
+                int(scanned),
+                datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            ),
+        )
+    return cursor.lastrowid
+
+
+def food_entries(conn: sqlite3.Connection, user_id: int, day: date) -> List[FoodEntry]:
+    rows = conn.execute(
+        "SELECT * FROM food_entries WHERE user_id = ? AND eaten_on = ? ORDER BY id", (user_id, day.isoformat())
+    ).fetchall()
+    return [
+        FoodEntry(
+            id=row["id"],
+            eaten_on=date.fromisoformat(row["eaten_on"]),
+            meal=row["meal"],
+            food_id=row["food_id"],
+            name=row["name"],
+            grams=row["grams"],
+            portion=row["portion"],
+            nutrients=json.loads(row["nutrients"]),
+            scanned=bool(row["scanned"]),
+        )
+        for row in rows
+    ]
+
+
+def delete_food_entry(conn: sqlite3.Connection, user_id: int, entry_id: int) -> bool:
+    with conn:
+        return conn.execute("DELETE FROM food_entries WHERE id = ? AND user_id = ?", (entry_id, user_id)).rowcount == 1
+
+
+def food_days(conn: sqlite3.Connection, user_id: int, limit: int = 60) -> List[date]:
+    """Days with food logged, newest first."""
+    rows = conn.execute(
+        "SELECT DISTINCT eaten_on FROM food_entries WHERE user_id = ? ORDER BY eaten_on DESC LIMIT ?", (user_id, limit)
+    ).fetchall()
+    return [date.fromisoformat(row[0]) for row in rows]
+
+
+def food_targets(conn: sqlite3.Connection, user_id: int) -> Dict[str, Optional[int]]:
+    row = conn.execute("SELECT kcal, protein, carbs, fat FROM food_targets WHERE user_id = ?", (user_id,)).fetchone()
+    keys = ("kcal", "protein", "carbs", "fat")
+    return {key: (row[key] if row else None) for key in keys}
+
+
+def set_food_targets(conn: sqlite3.Connection, user_id: int, targets: Dict[str, Optional[int]]) -> None:
+    with conn:
+        conn.execute(
+            "INSERT INTO food_targets (user_id, kcal, protein, carbs, fat) VALUES (?, ?, ?, ?, ?) "
+            "ON CONFLICT (user_id) DO UPDATE SET kcal = excluded.kcal, protein = excluded.protein, "
+            "carbs = excluded.carbs, fat = excluded.fat",
+            (user_id, targets.get("kcal"), targets.get("protein"), targets.get("carbs"), targets.get("fat")),
+        )
 
 
 # ---------- AI coach ----------

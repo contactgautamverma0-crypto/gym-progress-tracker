@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+
+{% block title %}{% if query %}{{ query }} | {% endif %}Add food | {% endblock %}
+
+{% block content %}
+<nav class="crumbs" aria-label="Breadcrumb"><a href="{{ url_for('food.index', day=day.isoformat()) }}">Food</a><span aria-hidden="true">/</span><span>Add food</span></nav>
+<div class="page-head">
+  <h1 class="page-title">Add food{% if meal_name %} to {{ meal_name|lower }}{% endif %}</h1>
+</div>
+
+<div class="food-actions">
+  {% if scanner %}
+  <a class="button button--primary food-actions__scan" href="{{ url_for('food.scan', day=day.isoformat(), meal=meal or none) }}">{{ m.icon("camera") }}<span>Scan food</span></a>
+  {% endif %}
+  <form class="food-actions__search" action="{{ url_for('food.search') }}" method="get" role="search">
+    <input type="hidden" name="day" value="{{ day.isoformat() }}">
+    {% if meal %}<input type="hidden" name="meal" value="{{ meal }}">{% endif %}
+    <div class="lib-search">
+      {{ m.icon("search", cls="lib-search__icon") }}
+      <label class="sr-only" for="food-q">Search foods</label>
+      <input class="field__input lib-search__input" id="food-q" name="q" type="search" value="{{ query }}" placeholder="Search foods, like chicken breast" autocomplete="off" enterkeyhint="search"{% if not query %} autofocus{% endif %}>
+    </div>
+  </form>
+</div>
+
+<section class="food-results" aria-labelledby="results-title">
+  <h2 class="section-title" id="results-title">{% if query %}{{ hits|length }}{% if hits|length == 30 %}+{% endif %} {{ "match" if hits|length == 1 else "matches" }} for “{{ query }}”{% else %}Everyday foods{% endif %}</h2>
+  {% if hits %}
+  <ul class="food-hits">
+    {% for hit in hits %}{{ m.food_hit(hit, day, meal) }}{% endfor %}
+  </ul>
+  {% else %}
+  <div class="food-empty">
+    <p>No foods match “{{ query }}”. Try fewer or simpler words, like “chicken” instead of “chicken tenders with sauce”.</p>
+  </div>
+  {% endif %}
+</section>
+
+<p class="credit">Nutrition data from <a href="https://fdc.nal.usda.gov" rel="nofollow">USDA FoodData Central</a> (public domain).</p>
+{% endblock %}

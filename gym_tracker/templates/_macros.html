@@ -307,3 +307,49 @@
   {% endfor %}
 </ol>
 {%- endmacro %}
+
+{# Nutrients with their % of the daily value. With live=true, the add page's script updates the numbers. #}
+{% macro nutrient_table(values, nutrients, format_amount, groups=("macro", "fat", "mineral", "vitamin", "other"), live=false, caption="") -%}
+{% set group_names = {"energy": "Energy", "macro": "Macros", "fat": "Fats", "mineral": "Minerals", "vitamin": "Vitamins", "other": "Other"} %}
+<div class="nutrients"{% if live %} data-nutrients{% endif %}>
+  {% for group in groups %}
+  {% set rows = nutrients|selectattr("group", "equalto", group)|list %}
+  {% if rows %}
+  <table class="nutrients__table">
+    <caption class="nutrients__caption">{{ group_names[group] }}</caption>
+    <thead class="sr-only"><tr><th scope="col">Nutrient</th><th scope="col">Amount</th><th scope="col">Daily value</th></tr></thead>
+    <tbody>
+      {% for n in rows %}
+      {% set value = values.get(n.key) %}
+      {% set share = ((value or 0) / n.daily_value * 100) if n.daily_value else none %}
+      <tr class="nutrients__row{% if value is none %} is-missing{% endif %}" data-nutrient="{{ n.key }}" data-unit="{{ n.unit }}" data-decimals="{{ n.decimals }}"{% if n.daily_value %} data-dv="{{ n.daily_value }}"{% endif %}>
+        <th scope="row" class="nutrients__name">{{ n.label }}</th>
+        <td class="nutrients__amount"><span data-amount>{{ format_amount(n.key, value) }}</span> <span class="nutrients__unit">{{ n.unit }}</span></td>
+        <td class="nutrients__dv">
+          {% if n.daily_value %}
+          <span class="nutrients__bar" aria-hidden="true"><span data-bar style="width: {{ [share or 0, 100]|min|round(1) }}%"></span></span>
+          <span class="nutrients__pct" data-pct>{{ "–" if value is none else (share|round|int ~ "%") }}</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+  {% endfor %}
+</div>
+{%- endmacro %}
+
+{# A food in search results, linking to its add page. #}
+{% macro food_hit(hit, day, meal) -%}
+<li class="food-hit">
+  <a class="food-hit__link" href="{{ url_for('food.add', food_id=hit.id, day=day.isoformat(), meal=meal or none) }}">
+    <span class="food-hit__text">
+      <span class="food-hit__name">{{ hit.name }}</span>
+      <span class="food-hit__portion">{% if hit.portion %}{{ hit.portion.text }}{% else %}100 g{% endif %}</span>
+    </span>
+    <span class="food-hit__kcal">{% if hit.portion_kcal is not none %}<strong>{{ "{:,.0f}".format(hit.portion_kcal) }}</strong> kcal{% endif %}</span>
+    {{ icon("chevron-right", cls="food-hit__chevron") }}
+  </a>
+</li>
+{%- endmacro %}

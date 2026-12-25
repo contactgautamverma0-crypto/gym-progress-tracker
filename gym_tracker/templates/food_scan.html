@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+
+{% block title %}Scan food | {% endblock %}
+
+{% block content %}
+<nav class="crumbs" aria-label="Breadcrumb"><a href="{{ url_for('food.index', day=day.isoformat()) }}">Food</a><span aria-hidden="true">/</span><span>Scan food</span></nav>
+<div class="page-head">
+  <h1 class="page-title">Scan food</h1>
+  <p class="page-sub">Take a photo of your meal. The model on your phone guesses the dish, then you check it and the portion.</p>
+</div>
+
+{% if not model %}
+<section class="scan-missing">
+  {{ m.icon("scan", cls="scan-missing__icon") }}
+  <h2 class="scan-missing__title">The food scanner isn't set up yet</h2>
+  <p>It needs a trained model, which isn't on this site yet. Whoever runs the site can train one for free and add it: see <code>ml/README.md</code> in the code.</p>
+  <a class="button button--primary" href="{{ url_for('food.search', day=day.isoformat(), meal=meal or none) }}">{{ m.icon("search") }}<span>Search foods instead</span></a>
+</section>
+{% else %}
+{% set runtime_mb = 3.8 %}
+<section class="scanner" data-scanner
+  data-runtime="{{ url_for('pwa.runtime', name='ort.wasm.min.mjs') }}"
+  data-wasm-path="{{ url_for('pwa.runtime', name='x').rsplit('/', 1)[0] }}/"
+  data-model="{{ url_for('pwa.model_file', name='model.onnx', v=model.version) }}"
+  data-add="{{ url_for('food.add', food_id='FOOD_ID') }}"
+  data-search="{{ url_for('food.search') }}"
+  data-day="{{ day.isoformat() }}"
+  data-meal="{{ meal }}">
+  <div class="scanner__stage">
+    <img class="scanner__photo" alt="Your photo" data-scan-photo hidden>
+    <div class="scanner__placeholder" data-scan-placeholder>
+      {{ m.icon("camera", cls="scanner__placeholder-icon") }}
+      <p>Shoot from above, with the food filling most of the photo.</p>
+    </div>
+    <div class="scanner__busy" data-scan-busy hidden>
+      <span class="scanner__spinner" aria-hidden="true"></span>
+      <span data-scan-status>Looking at your food…</span>
+    </div>
+  </div>
+
+  <div class="scanner__buttons">
+    <label class="button button--primary button--large scanner__take">
+      {{ m.icon("camera") }}<span>Take a photo</span>
+      <input class="scanner__input" type="file" accept="image/*" capture="environment" data-scan-input>
+    </label>
+    <label class="button button--secondary scanner__pick">
+      {{ m.icon("image") }}<span>Choose a photo</span>
+      <input class="scanner__input" type="file" accept="image/*" data-scan-input>
+    </label>
+  </div>
+
+  <p class="scanner__error" data-scan-error role="alert" hidden></p>
+
+  <section class="scanner__results" data-scan-results hidden aria-labelledby="guesses-title">
+    <h2 class="section-title" id="guesses-title" data-scan-heading>Is it one of these?</h2>
+    <ol class="scan-guesses" data-scan-guesses></ol>
+    <a class="button button--secondary scanner__search" href="{{ url_for('food.search', day=day.isoformat(), meal=meal or none) }}" data-scan-search>{{ m.icon("search") }}<span>None of these? Search</span></a>
+  </section>
+
+  <div class="scanner__about">
+    <p>Your photo stays on your phone. The model runs right here and nothing is uploaded. The first scan downloads the model ({{ ((model.metrics.model_mb or 10) + runtime_mb)|round(1) }} MB), then it's saved for next time.</p>
+    {% if model.metrics.top1 %}
+    <p>On {{ model.metrics.dataset or "its" }} test photos it names the dish right {{ (model.metrics.top1 * 100)|round|int }}% of the time, and the right dish is in its top 5 {{ (model.metrics.top5 * 100)|round|int }}% of the time. It knows {{ model.labels|length }} foods. Portion sizes are up to you: a photo can't weigh food.</p>
+    {% endif %}
+  </div>
+</section>
+<script type="application/json" id="scan-labels">{{ model.labels|tojson }}</script>
+<script type="application/json" id="scan-choices">{{ choices|tojson }}</script>
+<script type="module" src="{{ asset('js/food-scan.js') }}"></script>
+{% endif %}
+{% endblock %}

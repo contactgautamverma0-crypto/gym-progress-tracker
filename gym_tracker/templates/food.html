@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+
+{% block title %}Food | {% endblock %}
+
+{% block content %}
+<div class="page-head food-head">
+  <div>
+    <h1 class="page-title">Food</h1>
+    <p class="page-sub">Calories, macros and micronutrients from what you eat.</p>
+  </div>
+  <nav class="day-nav" aria-label="Choose a day">
+    <a class="icon-button" href="{{ url_for('food.index', day=previous_day.isoformat()) }}">{{ m.icon("chevron-left") }}<span class="sr-only">Previous day</span></a>
+    <span class="day-nav__label">{{ day_name }}</span>
+    {% if next_day %}
+    <a class="icon-button" href="{{ url_for('food.index', day=next_day.isoformat()) }}">{{ m.icon("chevron-right") }}<span class="sr-only">Next day</span></a>
+    {% else %}
+    <span class="icon-button is-disabled" aria-hidden="true">{{ m.icon("chevron-right") }}</span>
+    {% endif %}
+  </nav>
+</div>
+
+{% set kcal = totals.kcal or 0 %}
+<section class="food-summary" aria-label="{{ day_name }}'s totals">
+  {% set share = (kcal / targets.kcal) if targets.kcal else 0 %}
+  <div class="food-ring{% if targets.kcal and kcal > targets.kcal %} is-over{% endif %}" style="--done: {{ [share, 1]|min|round(3) }}">
+    <div class="food-ring__inner">
+      <span class="food-ring__value">{{ "{:,.0f}".format(kcal) }}</span>
+      <span class="food-ring__unit">kcal</span>
+      {% if targets.kcal %}<span class="food-ring__target">of {{ "{:,}".format(targets.kcal) }}</span>{% endif %}
+    </div>
+  </div>
+  <div class="food-summary__side">
+    {% if targets.kcal %}
+    {% set left = targets.kcal - kcal %}
+    <p class="food-summary__left">{% if left >= 0 %}<strong>{{ "{:,.0f}".format(left) }}</strong> kcal left{% else %}<strong>{{ "{:,.0f}".format(-left) }}</strong> kcal over{% endif %}</p>
+    {% endif %}
+    <dl class="food-macros">
+      {% for key in macros %}
+      {% set n = nutrients|selectattr("key", "equalto", key)|first %}
+      {% set value = totals[key] or 0 %}
+      {% set target = targets[key] %}
+      <div class="food-macro food-macro--{{ key }}">
+        <dt class="food-macro__name">{{ n.label }}</dt>
+        <dd class="food-macro__value"><strong>{{ value|round|int }}</strong>{% if target %} / {{ target }}{% endif %} g</dd>
+        <dd class="food-macro__bar" aria-hidden="true"><span style="width: {{ ([value / target, 1]|min * 100)|round(1) if target else 0 }}%"></span></dd>
+      </div>
+      {% endfor %}
+    </dl>
+  </div>
+</section>
+
+<div class="food-actions">
+  {% if scanner %}
+  <a class="button button--primary food-actions__scan" href="{{ url_for('food.scan', day=day.isoformat()) }}">{{ m.icon("camera") }}<span>Scan food</span></a>
+  {% endif %}
+  <form class="food-actions__search" action="{{ url_for('food.search') }}" method="get" role="search">
+    <input type="hidden" name="day" value="{{ day.isoformat() }}">
+    <div class="lib-search">
+      {{ m.icon("search", cls="lib-search__icon") }}
+      <label class="sr-only" for="food-q">Search foods</label>
+      <input class="field__input lib-search__input" id="food-q" name="q" type="search" placeholder="Search foods, like chicken breast" autocomplete="off" enterkeyhint="search">
+    </div>
+  </form>
+</div>
+
+{% for meal, label in meals.items() %}
+<section class="meal" id="meal-{{ meal }}" aria-labelledby="meal-{{ meal }}-title">
+  <header class="meal__head">
+    <h2 class="meal__title" id="meal-{{ meal }}-title">{{ label }}</h2>
+    {% if by_meal[meal] %}<span class="meal__kcal">{{ "{:,.0f}".format(meal_kcal[meal]) }} kcal</span>{% endif %}
+    <a class="button button--secondary button--small meal__add" href="{{ url_for('food.search', meal=meal, day=day.isoformat()) }}">{{ m.icon("plus") }}<span>Add<span class="sr-only"> to {{ label|lower }}</span></span></a>
+  </header>
+  {% if by_meal[meal] %}
+  <ul class="meal__list">
+    {% for entry in by_meal[meal] %}
+    <li class="food-entry">
+      <div class="food-entry__text">
+        <a class="food-entry__name" href="{{ url_for('food.add', food_id=entry.food_id, day=day.isoformat(), meal=meal) }}">{{ entry.name }}</a>
+        <span class="food-entry__portion">{{ entry.portion }}{% if entry.scanned %} · <span class="food-entry__tag">{{ m.icon("scan") }}Scanned</span>{% endif %}</span>
+      </div>
+      <div class="food-entry__nums">
+        <span class="food-entry__kcal"><strong>{{ "{:,.0f}".format(entry.nutrients.kcal or 0) }}</strong> kcal</span>
+        <span class="food-entry__macros">P {{ (entry.nutrients.protein or 0)|round|int }} · C {{ (entry.nutrients.carbs or 0)|round|int }} · F {{ (entry.nutrients.fat or 0)|round|int }}</span>
+      </div>
+      <form class="food-entry__delete" method="post" action="{{ url_for('food.delete', entry_id=entry.id) }}">
+        {{ m.csrf_field() }}
+        <input type="hidden" name="day" value="{{ day.isoformat() }}">
+        <button class="icon-button" type="submit">{{ m.icon("trash-2") }}<span class="sr-only">Remove {{ entry.name }}</span></button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="meal__empty">Nothing logged.</p>
+  {% endif %}
+</section>
+{% endfor %}
+
+<section class="food-section" aria-labelledby="micros-title">
+  <h2 class="section-title" id="micros-title">Nutrients</h2>
+  {% if has_entries %}
+  <p class="section-note">Percentages are of the US FDA daily values for adults.{% if missing_values %} Some foods don't list every nutrient, so a few totals may be a little low.{% endif %}</p>
+  {{ m.nutrient_table(totals, nutrients, format_amount) }}
+  {% else %}
+  <p class="section-note">Log something to see your fibre, vitamins and minerals for the day.</p>
+  {% endif %}
+</section>
+
+<section class="food-section" id="targets" aria-labelledby="targets-title">
+  <h2 class="section-title" id="targets-title">Daily targets</h2>
+  <p class="section-note">Set the calories and macros you're aiming for. Leave any blank to just track it.{% if protein_hint %} {{ protein_hint }}{% endif %}</p>
+  <form class="targets-form" method="post" action="{{ url_for('food.targets') }}">
+    {{ m.csrf_field() }}
+    <input type="hidden" name="day" value="{{ day.isoformat() }}">
+    {% for key, label, unit in [("kcal", "Calories", "kcal"), ("protein", "Protein", "g"), ("carbs", "Carbs", "g"), ("fat", "Fat", "g")] %}
+    <div class="field targets-form__field">
+      <label class="field__label" for="target-{{ key }}">{{ label }} <span class="field__unit">({{ unit }})</span></label>
+      <input class="field__input" id="target-{{ key }}" name="{{ key }}" type="number" inputmode="numeric" min="0" step="1"{% if targets[key] %} value="{{ targets[key] }}"{% endif %}>
+    </div>
+    {% endfor %}
+    <button class="button button--secondary targets-form__save" type="submit">Save targets</button>
+  </form>
+</section>
+
+<p class="credit">Nutrition data from <a href="https://fdc.nal.usda.gov" rel="nofollow">USDA FoodData Central</a> (public domain).</p>
+{% endblock %}
