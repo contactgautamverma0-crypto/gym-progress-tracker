@@ -110,6 +110,7 @@ def app(tmp_path, google):
             "TODAY": TODAY,
             "PASSWORD_HASH_METHOD": FAST_HASH,
             "GOOGLE": SETTINGS,
+            "FOOD_MODEL_DIR": str(tmp_path / "no_food_model"),  # tests add a model when they need one
         }
     )
 
