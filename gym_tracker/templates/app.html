@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+
+{% block title %}Get the app | {% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <h1 class="page-title">Get the app</h1>
+  <p class="page-sub">Add Gym Progress to your home screen. It opens full screen like any other app, with its own icon, and it's free.</p>
+</div>
+
+<section class="get-app" data-install>
+  <div class="get-app__hero">
+    <img class="get-app__icon" src="{{ asset('icons/icon-192.png') }}" alt="" width="96" height="96">
+    <div>
+      <p class="get-app__name">Gym Progress</p>
+      <p class="get-app__status" data-install-status>Works on iPhone, Android and computers.</p>
+    </div>
+    <button class="button button--primary get-app__button" type="button" data-install-button hidden>{{ m.icon("download") }}<span>Install</span></button>
+  </div>
+
+  <div class="get-app__steps">
+    <section class="get-app__card" data-platform="ios">
+      <h2 class="get-app__heading">iPhone and iPad</h2>
+      <ol class="get-app__list">
+        <li>Open this page in <strong>Safari</strong>.</li>
+        <li>Tap the <strong>Share</strong> button {{ m.icon("share") }}. On newer iPhones it's in the <strong>•••</strong> menu.</li>
+        <li>Scroll down and tap <strong>Add to Home Screen</strong>, then <strong>Add</strong>.</li>
+      </ol>
+    </section>
+    <section class="get-app__card" data-platform="android">
+      <h2 class="get-app__heading">Android</h2>
+      <ol class="get-app__list">
+        <li>Open this page in <strong>Chrome</strong>.</li>
+        <li>Tap <strong>Install</strong> above if you see it. Otherwise tap the <strong>⋮</strong> menu.</li>
+        <li>Tap <strong>Add to home screen</strong> or <strong>Install app</strong>.</li>
+      </ol>
+    </section>
+    <section class="get-app__card" data-platform="desktop">
+      <h2 class="get-app__heading">Computer</h2>
+      <ol class="get-app__list">
+        <li>In <strong>Chrome</strong> or <strong>Edge</strong>, click the install icon at the right of the address bar.</li>
+        <li>In <strong>Safari</strong> on a Mac, choose <strong>File</strong>, then <strong>Add to Dock</strong>.</li>
+      </ol>
+    </section>
+  </div>
+
+  <p class="section-note">The app and this website are the same thing, so your workouts, meals and badges are always in sync. When the site updates, the app updates too.</p>
+</section>
+{% endblock %}

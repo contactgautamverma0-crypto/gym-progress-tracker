@@ -1172,6 +1172,135 @@
     setPlaying(playing);
   }
 
+  // ---------- The app: offline caching and installing ----------
+
+  function initServiceWorker() {
+    if (!("serviceWorker" in navigator) || !window.isSecureContext) return;
+    const register = () => navigator.serviceWorker.register("/sw.js").catch(() => {});
+    if (document.readyState === "complete") register();
+    else window.addEventListener("load", register, { once: true });
+  }
+
+  function initInstall() {
+    const box = document.querySelector("[data-install]");
+    if (!box) return;
+    const status = box.querySelector("[data-install-status]");
+    const button = box.querySelector("[data-install-button]");
+    const installed = () => {
+      button.hidden = true;
+      status.textContent = "Installed. Find Gym Progress on your home screen.";
+    };
+    const standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+    if (standalone) {
+      status.textContent = "You're using the app right now.";
+      return;
+    }
+    const ua = navigator.userAgent;
+    const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const platform = ios ? "ios" : /Android/.test(ua) ? "android" : "desktop";
+    const yours = box.querySelector(`[data-platform="${platform}"]`);
+    if (yours) {
+      yours.classList.add("is-yours");
+      yours.parentElement.prepend(yours);
+    }
+    let deferred = null;
+    window.addEventListener("beforeinstallprompt", (event) => {
+      event.preventDefault();
+      deferred = event;
+      button.hidden = false;
+    });
+    button.addEventListener("click", async () => {
+      if (!deferred) return;
+      deferred.prompt();
+      const choice = await deferred.userChoice;
+      deferred = null;
+      if (choice.outcome === "accepted") installed();
+      else button.hidden = true;
+    });
+    window.addEventListener("appinstalled", installed);
+  }
+
+  // ---------- Food log ----------
+
+  function initMealAuto() {
+    const select = document.querySelector("[data-meal-auto]");
+    if (!select) return;
+    const now = new Date();
+    const hour = now.getHours() + now.getMinutes() / 60;
+    select.value = hour < 10.5 ? "breakfast" : hour < 14.5 ? "lunch" : hour < 17 ? "snacks" : hour < 21.5 ? "dinner" : "snacks";
+  }
+
+  function initFoodAdd() {
+    const form = document.querySelector("[data-food-add]");
+    if (!form) return;
+    const per100 = readJson("food-per100", {});
+    const portion = form.querySelector("[data-portion]");
+    const countField = form.querySelector("[data-count-field]");
+    const count = form.querySelector("#count");
+    const gramsField = form.querySelector("[data-grams-field]");
+    const grams = form.querySelector("#grams");
+    const table = document.querySelector("[data-nutrients]");
+    let lastGrams = 0;
+
+    const format = (value, decimals) => {
+      if (value == null) return "\u2013";
+      const places = value && Math.abs(value) < 1 && decimals === 0 ? 1 : decimals;
+      return value.toLocaleString("en-AU", { minimumFractionDigits: places, maximumFractionDigits: places });
+    };
+    const amount = (key) => (per100[key] == null ? null : (per100[key] * lastGrams) / 100);
+    const setText = (selector, text) => {
+      const element = form.querySelector(selector);
+      if (element) element.textContent = text;
+    };
+
+    function currentGrams() {
+      if (portion.value === "grams") return Math.min(Math.max(parseNumber(grams.value) || 0, 0), 5000);
+      const option = portion.selectedOptions[0];
+      return (Number(option.dataset.grams) || 0) * (parseNumber(count.value) || 0);
+    }
+
+    function update() {
+      const custom = portion.value === "grams";
+      gramsField.hidden = !custom;
+      countField.hidden = custom;
+      grams.required = custom;
+      lastGrams = currentGrams();
+      setText("[data-total-kcal]", format(amount("kcal"), 0));
+      setText("[data-total-grams]", format(lastGrams, lastGrams % 1 ? 1 : 0));
+      ["protein", "carbs", "fat"].forEach((key) => setText(`[data-total="${key}"]`, format(amount(key), 1)));
+      if (!table) return;
+      table.querySelectorAll("[data-nutrient]").forEach((row) => {
+        const value = amount(row.dataset.nutrient);
+        row.querySelector("[data-amount]").textContent = format(value, Number(row.dataset.decimals));
+        row.classList.toggle("is-missing", value == null);
+        const daily = Number(row.dataset.dv);
+        if (!daily) return;
+        const share = value == null ? null : (value / daily) * 100;
+        row.querySelector("[data-bar]").style.width = `${Math.min(share || 0, 100).toFixed(1)}%`;
+        row.querySelector("[data-pct]").textContent = share == null ? "\u2013" : `${Math.round(share)}%`;
+      });
+    }
+
+    portion.addEventListener("change", () => {
+      if (portion.value === "grams") grams.value = String(Math.round(lastGrams) || 100);
+      update();
+    });
+    count.addEventListener("input", update);
+    grams.addEventListener("input", update);
+    countField.querySelectorAll("[data-step]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const up = button.dataset.step === "up";
+        const current = parseNumber(count.value) || 1;
+        const step = current < 1 || (current === 1 && !up) ? 0.25 : 0.5;
+        const next = Math.min(50, Math.max(0.25, Math.round((current + (up ? step : -step)) * 4) / 4));
+        count.value = String(next);
+        replay(count, "is-bumped");
+        update();
+      });
+    });
+    update();
+  }
+
   function init() {
     const pictures = initPictures();
     initBarPreviews(pictures.bars);
@@ -1184,6 +1313,10 @@
     initCoach();
     initLibrary();
     initViewer();
+    initServiceWorker();
+    initInstall();
+    initMealAuto();
+    initFoodAdd();
   }
 
   if (document.readyState === "loading") {

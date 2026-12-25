@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#15181b">
+  <title>You're offline | Gym Progress Tracker</title>
+  <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+</head>
+<body class="page page--offline">
+  <main class="offline" id="main">
+    <img class="offline__mark" src="{{ asset('icons/icon-192.png') }}" alt="" width="96" height="96">
+    <h1 class="offline__title">You're offline</h1>
+    <p class="offline__text">Gym Progress needs the internet to load your workouts and meals. Check your connection, then try again.</p>
+    <a class="button button--primary" href="/">Try again</a>
+  </main>
+</body>
+</html>

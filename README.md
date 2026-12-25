@@ -20,6 +20,9 @@ Built with Python, Flask and SQLite, plus plain JavaScript and Chart.js. Run it 
 - **Day streaks.** A flame in the top bar counts how many days in a row you've kept training. Rest days are fine: up to two in a row, so a Monday, Wednesday, Friday routine keeps it going. The dashboard shows this week's workouts and how far you are from the next milestone, warns you on the last day you can train before the streak ends, and a toast cheers each day it grows. The streak page has your best streak, milestones from 3 to 365 days and a calendar of the last 18 weeks.
 - **Badges.** 46 badges to earn, each drawn as a weight plate that gets heavier as the badge gets harder: green, yellow, blue, then red. Earn them for showing up (workouts logged, weekly streaks and day streaks), for records (including breaking a plateau), for plate milestones like a two-plate squat, for lifting a multiple of your bodyweight like a double-bodyweight deadlift, and for total tonnes lifted. A new badge gets a toast and confetti, locked badges show how close you are, and the dashboard shows the next ones to chase. The people you share with see your badges on your profile, apart from bodyweight badges, which only you see.
 - **Exercise library.** 58 of the most common gym exercises, including flat, incline and decline presses and flies, and 20 on machines like the pec deck, hack squat and seated leg curl, each with pictures of a model at the start and finish that play like a short animation, three steps, a tip, and diagrams of the muscles it trains. Cable exercises show the cable column and pulley, machine exercises the machine, and bench exercises the bench. Search, filter by body part or equipment, or tap a muscle to see everything that trains it. Exercises you log link to their guide, and the log form suggests them with the right equipment picked.
+- **Food log.** Log what you eat by searching 13,884 foods from USDA's nutrition database, from a banana to a Big Mac, with everyday gym foods first. Australian words work too, like yoghurt, prawns and capsicum. Pick a portion like "1 medium (118 g)" or type grams, and see calories, protein, carbs, fat, fibre and 21 vitamins and minerals with their % of the daily value, updating as you change the amount. Each day shows your totals against the calorie and macro targets you set, meal by meal, with a protein suggestion from your bodyweight.
+- **Food scanner, with a model you train yourself.** Take a photo of your meal and the app guesses the dish, showing its top 3 with how sure it is. The model is EfficientNet-B0 fine-tuned on Food-101's 101,000 photos, and it runs right on your phone with ONNX Runtime Web, so photos are never uploaded and there's no API to pay for. You confirm the dish and the portion before anything is logged. Train it free on Google Colab in under an hour, and teach it your own foods with your own photos: see [ml/README.md](ml/README.md).
+- **Install it as an app.** Add it to your home screen on iPhone, Android or a computer, and it opens full screen with its own icon and shortcuts to log a set or scan food. It caches its own files so pages open fast, and shows a friendly page if you're offline. **Get the app** in the account menu shows how. The app and the website are the same thing, so they're always in sync.
 - **Advice for your next workout.** After a record, add weight. Fell short? Keep the weight and add a rep. Stuck for three workouts? Lighten the load and build back up.
 - **Progress charts.** Estimated max, heaviest set and volume on a true time axis, with hover details and a line marking your best.
 - **Sample workouts and demo lifters.** One click adds ten weeks of example training to your account, so you can try the charts. One command adds twelve demo lifters, so you can try sharing and averages without making several accounts.
@@ -39,6 +42,10 @@ Built with Python, Flask and SQLite, plus plain JavaScript and Chart.js. Run it 
 | Exercise library | An exercise guide |
 | --- | --- |
 | ![The exercise library: search, body part and equipment filters, a row of muscle diagrams to tap, and exercise cards with pictures](docs/library.png) | ![The lat pulldown guide: a picture of the start position with play, start and finish buttons, three numbered steps and a tip](docs/guide.png) |
+
+The food log, adding a food, and the day's nutrients and targets, on a phone:
+
+![The food log with 1,333 of 2,600 kcal and protein, carbs and fat bars; adding a cooked chicken breast with live totals; and the day's vitamins with daily value bars and the targets form](docs/food.png)
 
 | Your streak |
 | --- |
@@ -292,6 +299,8 @@ There are over 2,400 tests. They cover the maths, form validation, the database 
 - **Badges** are worked out from your logged sets every time the page loads, so workouts from before badges existed count, and deleting a set takes back any badge it earned. The date shown is the day you first reached it.
 - **Strength badges** count barbell lifts recognised by name (squat, bench press, deadlift and overhead press), using the heaviest weight lifted for at least one rep, bar included, never the estimated max. Easier variations don't count: Romanian, stiff-leg and trap bar deadlifts, goblet, hack and split squats, decline bench and push press. Plate badges count 20 kg plates on each side of a 20 kg bar, so one plate is 60 kg, two is 100 kg, three is 140 kg and so on. Bodyweight badges use the bodyweight on your account page.
 - **Day streak badges** (7, 30, 100 and 365 days) need a day streak that long at any point. **Weekly streak badges** need that many Monday-to-Sunday weeks in a row with a workout, at any point. **Plateau breaker** needs a record on a lift that was on a plateau just before it.
+- **Food numbers** are USDA's values per 100 g, scaled to the grams you ate. Each entry keeps its own numbers, so a later database update never changes your history. Day totals add up the foods that list a nutrient, and the page says when some don't. Daily values are the US FDA's for adults. Portions are USDA's household measures, like "1 medium (118 g)", which is where the grams come from.
+- **The food scanner** shows the model's top 3 dishes with their probability. Below 35% for the top dish it says it isn't sure. Each dish maps to one USDA food; where USDA has no exact match, like panna cotta or takoyaki, the app uses the closest and says so.
 - **Comparisons and averages** use each person's best estimated max. Lifts are matched by name, whatever the capitals and spacing, and by equipment, so dumbbell curls are never mixed with barbell curls.
 - **Your weight class** is everyone whose bodyweight is within 5 kg of yours, either way. **Your height class** is a 3-inch band lined up so 5′7″–5′9″ is one of them; the others are 5′4″–5′6″, 5′10″–6′0″ and so on.
 - **Averages leave you out** and only appear once at least 2 other people are in them, so nobody's own numbers can be picked out. Sample workouts never count, and anyone can turn off "Count my lifts in other people's averages" on their account page.
@@ -315,6 +324,13 @@ There are over 2,400 tests. They cover the maths, form validation, the database 
 | `gym_tracker/exercise_library.py` | The exercise guides: names and other names they go by, muscles, steps and pictures, plus search and filters |
 | `gym_tracker/library.py` | The exercise library pages |
 | `gym_tracker/badges.py` | The badge catalogue and when each badge was earned, as plain functions |
+| `gym_tracker/foods.py` | The nutrition database: looking up foods, portions and nutrients, and search with everyday foods first |
+| `gym_tracker/food_data.py` | The nutrients and their daily values, the everyday foods, and what each label the food model predicts means |
+| `gym_tracker/nutrition.py` | The food log pages: each day, search, adding a food, targets, and the scanner page |
+| `gym_tracker/pwa.py` | Makes the site installable: the manifest, service worker and offline page, and serves the scanner's engine and model |
+| `gym_tracker/data/foods.sqlite` | 13,884 foods from USDA's SR28 and FNDDS 2019-2020 databases, built by `tools/build_food_db.py` |
+| `gym_tracker/static/js/food-scan.js` | The food scanner: prepares the photo, runs the model with ONNX Runtime Web and shows the top guesses |
+| `ml/train_food_model.py` | Trains the food model on Food-101 and exports it to ONNX, with a Colab notebook beside it |
 | `gym_tracker/ai_coach.py` | The AI coach: a text summary of your lifts, the request to Claude, and the daily question limit |
 | `gym_tracker/demo_people.py` | The demo lifters |
 | `gym_tracker/web.py` | Creates the app and sets security headers and error pages |
@@ -362,6 +378,10 @@ Design decisions:
 
 ## Credits
 
-The app bundles [Chart.js](https://www.chartjs.org) (MIT licence), the [Archivo](https://github.com/Omnibus-Type/Archivo) font (SIL Open Font License) and icons from [Lucide](https://lucide.dev) (ISC licence). See [`gym_tracker/static/vendor/LICENSES.md`](gym_tracker/static/vendor/LICENSES.md).
+The app bundles [Chart.js](https://www.chartjs.org) (MIT licence), the [Archivo](https://github.com/Omnibus-Type/Archivo) font (SIL Open Font License), icons from [Lucide](https://lucide.dev) (ISC licence) and [ONNX Runtime Web](https://onnxruntime.ai) (MIT licence). See [`gym_tracker/static/vendor/LICENSES.md`](gym_tracker/static/vendor/LICENSES.md).
 
 Exercise data by [RepDB](https://repdb.co): the exercise pictures and muscle diagrams in `gym_tracker/static/exercises` come from RepDB's free tier, which allows them inside an app with a visible credit. The library and every guide link to RepDB. The licence doesn't allow republishing the pictures as a dataset; see [`gym_tracker/static/exercises/CREDITS.md`](gym_tracker/static/exercises/CREDITS.md). The guides' text is the app's own.
+
+Nutrition data from the U.S. Department of Agriculture: [SR28](https://www.ars.usda.gov/northeast-area/beltsville-md-bhnrc/beltsville-human-nutrition-research-center/methods-and-application-of-food-composition-laboratory/mafcl-site-pages/sr11-sr28/) and [FNDDS 2019-2020](https://fdc.nal.usda.gov) via FoodData Central, which are in the public domain. `tools/build_food_db.py` rebuilds `gym_tracker/data/foods.sqlite` from USDA's files.
+
+The food model is trained on [Food-101](https://data.vision.ee.ethz.ch/cvl/datasets_extra/food-101/) (Bossard, Guillaumin and Van Gool, "Food-101: Mining Discriminative Components with Random Forests", ECCV 2014). Its photos belong to their original owners, so check the dataset's terms before using a model trained on it commercially.

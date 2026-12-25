@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+
+{% block title %}{{ food.name }} | {% endblock %}
+
+{% block content %}
+<nav class="crumbs" aria-label="Breadcrumb"><a href="{{ url_for('food.index', day=day.isoformat()) }}">Food</a><span aria-hidden="true">/</span><a href="{{ url_for('food.search', day=day.isoformat(), meal=meal or none) }}">Add food</a><span aria-hidden="true">/</span><span>{{ food.name }}</span></nav>
+
+<div class="page-head">
+  {% if scan %}<p class="kicker">{{ m.icon("scan") }}<span>Scanned: {{ scan.name }}{% if confidence %} · {{ confidence }}% sure{% endif %}</span></p>{% endif %}
+  <h1 class="page-title">{{ scan.name if scan and scan.food_id == food.id else food.name }}</h1>
+  {% if food.usda_name != food.name or scan %}<p class="page-sub">USDA: {{ food.usda_name }}</p>{% endif %}
+</div>
+
+{% if scan and scan.note %}<p class="food-note">{{ m.icon("lightbulb") }}<span>{{ scan.note }}</span></p>{% endif %}
+
+<form class="food-add" method="post" action="{{ url_for('food.save', food_id=food.id) }}" data-food-add>
+  {{ m.csrf_field() }}
+  <input type="hidden" name="day" value="{{ day.isoformat() }}">
+  {% if scan_label %}<input type="hidden" name="scan" value="{{ scan_label }}">{% endif %}
+
+  <div class="food-add__controls">
+    <div class="field">
+      <label class="field__label" for="portion">Portion</label>
+      <select class="field__input" id="portion" name="portion" data-portion>
+        {% for choice in choices %}
+        <option value="{{ loop.index0 }}" data-grams="{{ choice.grams }}"{% if loop.index0 == portion %} selected{% endif %}>{{ choice.text }}</option>
+        {% endfor %}
+        <option value="grams" data-grams="">Enter grams</option>
+      </select>
+    </div>
+    <div data-count-field>
+      {{ m.stepper("count", "How many", count|string, step="0.25", min="0.25", max="50", inputmode="decimal") }}
+    </div>
+    <div class="field" data-grams-field hidden>
+      <label class="field__label" for="grams">Grams <span class="field__unit">(g)</span></label>
+      <input class="field__input" id="grams" name="grams" type="number" inputmode="decimal" min="1" max="5000" step="any" value="{{ grams|round|int }}">
+    </div>
+    <div class="field">
+      <label class="field__label" for="meal">Meal</label>
+      <select class="field__input" id="meal" name="meal"{% if not meal %} data-meal-auto{% endif %}>
+        {% for key, label in meals.items() %}
+        <option value="{{ key }}"{% if key == (meal or "snacks") %} selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+  </div>
+
+  {% set amounts = food.amounts(grams) %}
+  <section class="food-add__summary" aria-live="polite">
+    <p class="food-add__total"><strong data-total-kcal>{{ format_amount("kcal", amounts.kcal) }}</strong> kcal <span class="food-add__grams">in <span data-total-grams>{{ grams|round(1) }}</span> g</span></p>
+    <ul class="food-add__macros">
+      {% for key, label in [("protein", "Protein"), ("carbs", "Carbs"), ("fat", "Fat")] %}
+      <li class="food-add__macro food-add__macro--{{ key }}"><span class="food-add__macro-value"><span data-total="{{ key }}">{{ format_amount(key, amounts[key]) }}</span> g</span><span class="food-add__macro-name">{{ label }}</span></li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <button class="button button--primary button--large food-add__save" type="submit">{{ m.icon("plus") }}<span>Add to food log</span></button>
+</form>
+
+<section class="food-section" aria-labelledby="breakdown-title">
+  <h2 class="section-title" id="breakdown-title">Full breakdown</h2>
+  <p class="section-note">For the amount above. Percentages are of the US FDA daily values for adults. A dash means USDA has no value for it.</p>
+  {{ m.nutrient_table(amounts, nutrients, format_amount, live=true) }}
+</section>
+
+<script type="application/json" id="food-per100">{{ food.per_100g|tojson }}</script>
+<p class="credit">Nutrition data from <a href="https://fdc.nal.usda.gov" rel="nofollow">USDA FoodData Central</a> ({{ food.source }}), public domain.</p>
+{% endblock %}

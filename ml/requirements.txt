@@ -1,0 +1,9 @@
+# For training the food scanner's model (not needed to run the website).
+# Colab already has torch and torchvision.
+torch
+torchvision
+onnx
+onnxscript
+onnxruntime
+numpy
+pillow
