@@ -19,6 +19,23 @@ How it's built:
 
 `metrics.json` records how it did on photos it never trained on: dish top-1 and top-5 accuracy on Food-101's 25,250 test photos (expect around 85% top-1), and food mean average precision and F1 on FoodSeg103's 2,135 test photos, plus the score for every dish and food. The scan page shows the headline numbers.
 
+## Results
+
+The model in this repo was trained with the earlier, dish-only version of the notebook: EfficientNet-B0, 6 epochs on Food-101, on Colab's free GPU.
+
+| | |
+| --- | --- |
+| Top-1 accuracy, Food-101 test set (25,250 photos) | **87.7%** |
+| Top-5 accuracy | **97.7%** |
+| Top-1 re-checked through ONNX Runtime (1,000 test photos) | 88.2% |
+| Model download | 9.0 MB |
+
+Easiest dishes: edamame (99%), frozen yogurt (98%), macarons (98%). Hardest: steak (56%), pork chop (68%), apple pie (70%). Steak is probably hard because it looks so much like filet mignon and prime rib, which are separate dishes in Food-101.
+
+The app's own preprocessing was checked against PyTorch's: the same photos give the same top 3 dishes in the same order, with probabilities within a few points (browsers resize photos slightly differently from Pillow).
+
+Run the current notebook to add FoodSeg103's everyday foods. The scan page then lists the foods it can see too, and `metrics.json` adds their mean average precision.
+
 ## Train it on Google Colab (free)
 
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/contactgautamverma0-crypto/gym-progress-tracker/blob/main/ml/food_model_colab.ipynb)

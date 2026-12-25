@@ -402,6 +402,25 @@ def test_model_files(guest, model_dir):
     assert guest.get("/food-model/..%2Fconfig.py").status_code == 404
 
 
+def test_the_bundled_model():
+    folder = ROOT / "gym_tracker/data/food_model"
+    if not (folder / "model.onnx").exists():
+        pytest.skip("no trained model in this checkout")
+    labels = json.loads((folder / "labels.json").read_text())
+    assert set(FOOD101_LABELS) <= set(labels)
+    metrics = json.loads((folder / "metrics.json").read_text())
+    assert 0.5 < metrics["top1"] <= metrics["top5"] <= 1
+    if (folder / "ingredients.json").exists():
+        assert json.loads((folder / "ingredients.json").read_text()) == list(FOODSEG103_LABELS)
+    ort = pytest.importorskip("onnxruntime")
+    import numpy as np
+
+    session = ort.InferenceSession(str(folder / "model.onnx"), providers=["CPUExecutionProvider"])
+    image = np.zeros((1, 3, 224, 224), dtype=np.float32)
+    outputs = session.run(None, {session.get_inputs()[0].name: image})
+    assert outputs[0].shape == (1, len(labels))
+
+
 def test_scanner_preprocessing_matches_training():
     script = (ROOT / "gym_tracker/static/js/food-scan.js").read_text()
     trainer = (ROOT / "ml/train_food_model.py").read_text()
