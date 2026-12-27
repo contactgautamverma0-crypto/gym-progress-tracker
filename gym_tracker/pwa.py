@@ -88,7 +88,12 @@ def service_worker():
         url_for("static", filename="fonts/archivo-latin-wdth-normal.woff2"),
     ]
     body = render_template(
-        "sw.js", version=__version__, precache=precache, offline=url_for("pwa.offline"), app_start=APP_START
+        "sw.js",
+        version=__version__,
+        precache=precache,
+        offline=url_for("pwa.offline"),
+        exercises=url_for("library.exercises"),
+        app_start=APP_START,
     )
     response = Response(body, mimetype="text/javascript")
     response.headers["Cache-Control"] = "no-cache"  # so phones notice a new version straight away

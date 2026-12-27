@@ -48,17 +48,22 @@
     if (item.name.some(starts)) return 8;
     if (item.tags.includes(word)) return 7;
     if (item.aliases.includes(word)) return 6;
-    if (word.length >= 3 && item.tags.some(starts)) return 5;
-    if (item.aliases.some(starts)) return 4;
-    if (word.length >= 3 && (item.name.some((other) => other.includes(word)) || item.aliases.some((other) => other.includes(word)))) return 3;
+    const long = word.length >= 3;
+    if (item.more.includes(word) || (long && item.tags.some(starts))) return 5;
+    if (item.aliases.some(starts) || (long && item.more.some(starts))) return 4;
+    if (long && (item.name.some((other) => other.includes(word)) || item.aliases.some((other) => other.includes(word)))) return 3;
     if (item.name.some(slip) || item.aliases.some(slip)) return 2;
-    return item.tags.some(slip) ? 1 : 0;
+    return item.tags.some(slip) || item.more.some(slip) ? 1 : 0;
   }
 
-  /** Gets an exercise ready to search: its names with | between them, main one first, and its tags. */
+  /**
+   * Gets an exercise ready to search: its names with | between them, main one first, and its
+   * tags, the words for what it's for and done with, then | and the ones for what else it trains.
+   */
   function prepare(names, tags) {
     const keys = names.split("|").map(key);
-    return { keys, name: split(keys[0]), aliases: split(keys.slice(1).filter(Boolean).join(" ")), tags: split(tags) };
+    const [first, more] = tags.split("|").map(split);
+    return { keys, name: split(keys[0]), aliases: split(keys.slice(1).filter(Boolean).join(" ")), tags: first, more: more || [] };
   }
 
   /** 0 if any word doesn't fit, otherwise higher for a better match. */

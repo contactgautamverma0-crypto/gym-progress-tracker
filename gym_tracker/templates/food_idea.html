@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+
+{% block title %}{{ idea.name }} | {% endblock %}
+
+{% block content %}
+{% set date = day.isoformat() %}
+<nav class="crumbs" aria-label="Breadcrumb"><a href="{{ url_for('food.index', day=date) }}">Food</a><span aria-hidden="true">/</span><a href="{{ url_for('food.ideas', meal=idea.meal, day=date) }}">Meal ideas</a></nav>
+
+<div class="idea-page">
+  <div class="plate plate--idea">
+    <img class="plate__photo" src="{{ asset(idea.photo) }}" alt="" width="1080" height="810" fetchpriority="high">
+    <div class="plate__title">
+      {% if idea.wants %}<p class="idea-tags">{% for want in idea.wants %}<span>{{ wants[want] }}</span>{% endfor %}</p>{% endif %}
+      <h1 class="page-title">{{ idea.name }}</h1>
+    </div>
+  </div>
+
+  <div class="idea-page__text">
+    <p class="idea-page__about">{{ idea.about }}</p>
+    <dl class="idea-nums">
+      <div><dt>Calories</dt><dd>{{ "{:,}".format(idea.kcal) }}</dd></div>
+      <div class="idea-nums--protein"><dt>Protein</dt><dd>{{ idea.protein }} g</dd></div>
+      <div class="idea-nums--carbs"><dt>Carbs</dt><dd>{{ idea.carbs }} g</dd></div>
+      <div class="idea-nums--fat"><dt>Fat</dt><dd>{{ idea.fat }} g</dd></div>
+    </dl>
+
+    <h2 class="section-title">What's in it</h2>
+    <ul class="meal__list">
+      {% for item in idea.items %}
+      <li class="idea-item">
+        <a href="{{ url_for('food.add', food_id=item.food_id, dish=item.dish, day=date, meal=meal) }}">
+          {{ m.food_pic(item.picture) }}
+          <span class="idea-item__text"><span class="idea-item__name">{{ item.name }}</span><span class="idea-item__portion">{{ item.portion }}</span></span>
+          <span class="idea-item__kcal"><strong>{{ "{:,.0f}".format(item.nutrients.kcal or 0) }}</strong> kcal</span>
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+
+    <form class="idea-add" method="post" action="{{ url_for('food.add_idea', slug=idea.slug) }}">
+      {{ m.csrf_field() }}
+      <input type="hidden" name="day" value="{{ date }}">
+      <label class="sr-only" for="idea-meal">Which meal</label>
+      <select class="field__input" id="idea-meal" name="meal">
+        {% for key, name in meals.items() %}<option value="{{ key }}"{% if key == meal %} selected{% endif %}>{{ name }}</option>{% endfor %}
+      </select>
+      <button class="button button--primary" type="submit">{{ m.icon("plus") }}<span>Log this meal</span></button>
+    </form>
+    <p class="section-note">Eating a different amount? Tap a food to log it on its own, with your portion.</p>
+  </div>
+</div>
+
+<section class="food-section" aria-labelledby="alike-title">
+  <h2 class="section-title" id="alike-title">More {{ meals[idea.meal]|lower }} ideas</h2>
+  <ul class="ideas" tabindex="0" aria-label="More {{ meals[idea.meal]|lower }} ideas">
+    {% for other in alike %}{{ m.idea_card(other, day, meal, meals[meal]) }}{% endfor %}
+  </ul>
+</section>
+
+{% if credit %}<p class="credit">Photo: {{ credit.credit }}, <a href="{{ url_for('pwa.credits') }}">{{ credit.licence }}</a></p>{% endif %}
+{% endblock %}

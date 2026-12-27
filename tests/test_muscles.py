@@ -72,6 +72,10 @@ def test_week_volume(lifts):
         ([("Deadlift", 3), ("Lat pulldown", 3), ("Barbell curl", 3)], "Pull day"),
         ([("Deadlift", 3), ("Back squat", 3)], "Leg day"),
         ([("Deadlift", 3), ("Overhead press", 3), ("Dumbbell row", 3)], "Full body"),
+        ([("Sumo deadlift", 3), ("Lat pulldown", 3), ("Barbell curl", 3)], "Pull day"),
+        # Full-body moves fit in with any day.
+        ([("Kettlebell swing", 3), ("Bench press", 3), ("Overhead press", 3)], "Push day"),
+        ([("Kettlebell swing", 4), ("Power clean", 4), ("Plank", 2)], "Full body"),
         # One exercise is its own name, and one the app doesn't know much about is just a workout.
         ([("Zercher carry", 3)], "Zercher carry"),
         ([("Zercher carry", 3), ("Tyre flip", 3), ("Bench press", 1)], "Workout"),

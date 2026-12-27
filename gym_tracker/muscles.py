@@ -130,7 +130,8 @@ def workout_title(done: Sequence[Tuple[str, int]]) -> str:
     """A name for a workout, like "Push day", from its exercises and how many sets of each.
 
     Deadlifts train legs and back, so they count as pulls on a pull day and as
-    legs otherwise. With nothing to go on, it's just "Workout".
+    legs otherwise. Full-body moves, like kettlebell swings, fit in with any day.
+    With nothing to go on, it's just "Workout".
     """
     if len(done) == 1:
         return done[0][0]
@@ -140,12 +141,17 @@ def workout_title(done: Sequence[Tuple[str, int]]) -> str:
     if not known or sum(sets for _, sets in known) < total / 2:
         return "Workout"
     total = sum(sets for _, sets in known)
+    whole = sum(sets for guide, sets in known if guide.group == "full")
+    if whole >= total * _MOSTLY:
+        return "Full body"
+    known = [(guide, sets) for guide, sets in known if guide.group != "full"]
+    total -= whole
 
     counts = {"push": 0, "pull": 0, "legs": 0, "core": 0}
     either = 0
     areas: Dict[str, int] = {}
     for guide, sets in known:
-        if guide.slug == "deadlift":
+        if guide.group == "back" and _split(guide) == "legs":  # deadlifts
             either += sets
         else:
             counts[_split(guide)] += sets

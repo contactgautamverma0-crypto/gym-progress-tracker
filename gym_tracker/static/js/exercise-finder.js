@@ -1,9 +1,10 @@
 /*
   The exercise finder: searches as you type and filters as you tap.
 
-  Every exercise is one row, listed under its body part. When a filter is on, the
-  matching rows move into a single list, best match first, and move back when it's
-  cleared. The address keeps up, so a filtered page can be bookmarked or shared.
+  The page comes with the most common exercises of each body part, and the matches if it was
+  opened with a filter on. This gets the rest once, in the background, and the browser keeps
+  them. Then it does what the server would, without the wait: one list of matches, best first,
+  while a filter is on. The address keeps up, so a filtered page can be bookmarked or shared.
 */
 (() => {
   "use strict";
@@ -27,6 +28,7 @@
   const own = root.querySelector("[data-finder-own]");
   const picks = [...root.querySelectorAll("[data-pick]")];
   const params = new URLSearchParams(window.location.search);
+  const AT_ONCE = 20; // rows to add straight away: more than fit on a screen
 
   const allowed = (names, value) => (value && Object.prototype.hasOwnProperty.call(names, value) ? value : "");
   const state = {
@@ -37,27 +39,50 @@
   };
   form.querySelectorAll("[data-finder-hidden]").forEach((input) => input.remove());
 
-  // Each row, with what it's searched by. Rows are put back in this order.
-  const { order } = data;
-  const rows = new Map();
-  root.querySelectorAll("[data-guide]").forEach((row) => {
-    const facts = data.exercises[row.dataset.guide];
-    if (facts) rows.set(row.dataset.guide, { row, facts, item: window.ExerciseSearch.prepare(facts.names, facts.tags) });
-  });
-  const homes = new Map();
-  Object.keys(data.groups).concat("own").forEach((group) => {
-    const heading = document.getElementById(`ex-${group}`);
-    if (heading) homes.set(group, heading.closest("section").querySelector("[data-finder-section]"));
-  });
+  // ---------- Every exercise ----------
+
+  let exercises = null; // in the order they're listed, with what each is searched by and its row
+  let loading = null;
+
+  function prepare(library) {
+    exercises = library.concat(data.yours.own).map((facts) => ({
+      facts,
+      item: window.ExerciseSearch.prepare(facts.names, facts.tags),
+      row: data.yours.marked[facts.id] || facts.row,
+    }));
+  }
+
+  function load() {
+    loading = loading || fetch(data.library, { credentials: "same-origin" })
+      .then((response) => {
+        if (!response.ok) throw new Error(`The exercises didn't load: ${response.status}`);
+        return response.json();
+      })
+      .then(prepare)
+      .catch((error) => {
+        loading = null; // so the next tap tries again
+        throw error;
+      });
+    return loading;
+  }
+
+  // ---------- Finding ----------
 
   const filtering = () => Boolean(state.q.trim() || state.group || state.muscle || state.equipment.size);
 
-  // How well one exercise fits, or 0. `kinds` can be left out to see what other equipment would find.
-  function fit({ facts, item }, kinds = state.equipment) {
-    if (state.group && facts.group !== state.group) return 0;
-    if (state.muscle && !facts.fits.includes(state.muscle)) return 0;
-    if (kinds.size && !kinds.has(facts.equipment)) return 0;
-    return state.q.trim() ? window.ExerciseSearch.score(item, state.q, skip) : 1;
+  // Everything that fits, best first, whatever equipment it's done with.
+  function fitting() {
+    const typed = state.q.trim();
+    const found = [];
+    exercises.forEach((entry, index) => {
+      const { facts, item } = entry;
+      if (state.group && facts.group !== state.group) return;
+      if (state.muscle && !(state.muscle in facts.fits)) return;
+      const score = typed ? window.ExerciseSearch.score(item, state.q, skip) : 1;
+      if (score) found.push({ entry, score, place: facts.fits[state.muscle] || 0, index });
+    });
+    found.sort((a, b) => b.score - a.score || a.place - b.place || a.index - b.index);
+    return found.map(({ entry }) => entry);
   }
 
   function sentence(found) {
@@ -77,66 +102,98 @@
     return text ? `?${text}` : window.location.pathname;
   }
 
-  function apply() {
-    const on = filtering();
-    const found = [];
-    order.forEach((slug, index) => {
-      const entry = rows.get(slug);
-      if (!entry) return;
-      const score = on ? fit(entry) : 0;
-      if (score) found.push({ entry, score, index });
-    });
-    found.sort((a, b) => b.score - a.score || a.index - b.index);
-    const chosen = new Set(found.map(({ entry }) => entry.row));
+  // ---------- Showing ----------
 
-    // Everything that isn't a match goes home, in order, then the matches go in the list. Moving
-    // rows makes the page lay itself out again, so leave them be when they're already in place.
-    if (matches.childElementCount) {
-      order.forEach((slug) => {
-        const entry = rows.get(slug);
-        if (entry && !chosen.has(entry.row)) homes.get(entry.facts.group).append(entry.row);
-      });
-    }
-    if (found.length || matches.childElementCount) matches.replaceChildren(...found.map(({ entry }) => entry.row));
+  let unfinished = 0;
 
-    root.classList.toggle("is-searching", Boolean(state.q.trim()));
-    root.classList.toggle("has-muscle", picks.some((pick) => pick.dataset.pick === "muscle" && pick.dataset.value === state.muscle));
-    status.hidden = !on;
-    matches.hidden = !on;
-    browse.hidden = on;
-    empty.hidden = !on || found.length > 0;
-    wipe.hidden = !state.q;
-    count.textContent = sentence(found.length);
-    if (!found.length && on) {
-      const typed = state.q.trim();
-      emptyTitle.textContent = typed ? `Nothing matches “${typed}”` : sentence(0).replace(/^0/, "No");
-      const others = state.equipment.size && [...rows.values()].some((entry) => fit(entry, new Set()));
-      emptyText.textContent = others ? "There are some with other equipment." : "Try fewer filters, or log it as your own exercise.";
-      own.href = typed ? `${data.logUrl}?exercise=${encodeURIComponent(typed)}` : data.logUrl;
-      own.querySelector("span").textContent = typed ? `Log “${typed.length > 24 ? `${typed.slice(0, 23)}…` : typed}” anyway` : "Log your own exercise";
-    }
+  // A long list goes in two parts, so the first screen of it never waits for the rest.
+  function list(found) {
+    window.clearTimeout(unfinished);
+    matches.innerHTML = found.slice(0, AT_ONCE).map((entry) => entry.row).join("");
+    if (found.length <= AT_ONCE) return;
+    unfinished = window.setTimeout(() => {
+      matches.insertAdjacentHTML("beforeend", found.slice(AT_ONCE).map((entry) => entry.row).join(""));
+    }, 60);
+  }
 
+  function markPicks() {
     picks.forEach((pick) => {
       const { pick: kind, value } = pick.dataset;
       const active = kind === "muscle" ? state.muscle === value : state.equipment.has(value);
       pick.classList.toggle("is-active", active);
       if (active) pick.setAttribute("aria-current", "true");
       else pick.removeAttribute("aria-current");
-      if (kind === "equipment") {
-        const any = [...rows.values()].some((entry) => fit(entry, new Set([value])));
-        pick.classList.toggle("is-none", !any && !active);
-      }
+    });
+    root.classList.toggle("is-searching", Boolean(state.q.trim()));
+    root.classList.toggle("has-muscle", picks.some((pick) => pick.dataset.pick === "muscle" && pick.dataset.value === state.muscle));
+    wipe.hidden = !state.q;
+  }
+
+  function show() {
+    const on = filtering();
+    const all = on ? fitting() : exercises;
+    const found = on ? all.filter((entry) => !state.equipment.size || state.equipment.has(entry.facts.equipment)) : [];
+    const kinds = new Set(all.map((entry) => entry.facts.equipment));
+    list(found);
+    status.hidden = !on;
+    matches.hidden = !on;
+    browse.hidden = on;
+    empty.hidden = !on || found.length > 0;
+    count.textContent = sentence(found.length);
+    if (!found.length && on) {
+      const typed = state.q.trim();
+      emptyTitle.textContent = typed ? `Nothing matches “${typed}”` : sentence(0).replace(/^0/, "No");
+      emptyText.textContent = all.length ? "There are some with other equipment." : "Try fewer filters, or log it as your own exercise.";
+      own.href = typed ? `${data.logUrl}?exercise=${encodeURIComponent(typed)}` : data.logUrl;
+      own.querySelector("span").textContent = typed ? `Log “${typed.length > 24 ? `${typed.slice(0, 23)}…` : typed}” anyway` : "Log your own exercise";
+    }
+    picks.forEach((pick) => {
+      const { pick: kind, value } = pick.dataset;
+      if (kind === "equipment") pick.classList.toggle("is-none", !kinds.has(value) && !state.equipment.has(value));
     });
     if (window.location.search !== address().replace(window.location.pathname, "")) {
       window.history.replaceState(window.history.state, "", address());
     }
   }
 
+  // What you tapped lights up at once. The matches follow as soon as the exercises are here.
+  function apply() {
+    markPicks();
+    if (exercises) {
+      show();
+      return;
+    }
+    root.classList.add("is-waiting");
+    load().then(show, () => window.location.assign(address())).finally(() => root.classList.remove("is-waiting"));
+  }
+
   // ---------- Tapping and typing ----------
 
+  function openSection(more) {
+    const section = more.closest("section");
+    const rows = section.querySelector(".ex-list");
+    const group = more.dataset.finderMore;
+    const finish = () => {
+      section.classList.add("is-open");
+      more.remove();
+    };
+    if (!group) {
+      finish(); // your own lifts, which are all here already
+      return;
+    }
+    load().then(() => {
+      const here = new Set([...rows.children].map((row) => row.dataset.guide));
+      const rest = exercises.filter(({ facts }) => facts.group === group && !here.has(facts.id));
+      rows.insertAdjacentHTML("beforeend", rest.map((entry) => entry.row).join(""));
+      finish();
+    }, () => window.location.assign(more.href));
+  }
+
   root.addEventListener("click", (event) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey) return;
     const pick = event.target.closest("[data-pick]");
-    if (pick && !event.metaKey && !event.ctrlKey && !event.shiftKey) {
+    const more = event.target.closest("[data-finder-more]");
+    if (pick) {
       event.preventDefault();
       const { pick: kind, value } = pick.dataset;
       if (kind === "muscle") {
@@ -146,9 +203,7 @@
         state.equipment.add(value);
       }
       apply();
-      return;
-    }
-    if (event.target.closest("[data-finder-clear]")) {
+    } else if (event.target.closest("[data-finder-clear]")) {
       event.preventDefault();
       state.q = "";
       search.value = "";
@@ -156,12 +211,9 @@
       state.muscle = "";
       state.equipment.clear();
       apply();
-      return;
-    }
-    const more = event.target.closest("[data-finder-more]");
-    if (more) {
-      more.closest("section").classList.add("is-open");
-      more.remove();
+    } else if (more) {
+      event.preventDefault();
+      openSection(more);
     }
   });
 
@@ -191,5 +243,7 @@
       apply();
     }
   });
-  apply();
+  // Get everything while you're still looking, so the first tap has it.
+  const soon = window.requestIdleCallback || ((job) => window.setTimeout(job, 300));
+  soon(() => load().catch(() => {}));
 })();

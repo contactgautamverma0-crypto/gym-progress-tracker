@@ -9,12 +9,13 @@ from pathlib import Path
 import pytest
 from conftest import TODAY
 
-from gym_tracker import db, foods
+from gym_tracker import db, foods, meals
 from gym_tracker.food_data import COMMON_FOODS, NUTRIENTS
 
 ROOT = Path(__file__).resolve().parent.parent
 MODEL = ROOT / "gym_tracker/data/food_model"
-PICTURES = ROOT / "gym_tracker/static/img/foods"
+STATIC = ROOT / "gym_tracker/static"
+PICTURES = STATIC / "img/foods"
 
 FOOD101 = """apple_pie baby_back_ribs baklava beef_carpaccio beef_tartare beet_salad beignets bibimbap bread_pudding
 breakfast_burrito bruschetta caesar_salad cannoli caprese_salad carrot_cake ceviche cheese_plate cheesecake
@@ -228,9 +229,9 @@ def test_food_pages_need_login(guest, path):
 
 def test_empty_day(browser):
     page = text(browser.get("/food"))
-    assert "Today" in page and page.count("Nothing logged.") == 4
+    assert "Today" in page and page.count("ideas, one tap to log") == 4
     assert 'class="food-ring__value">0<' in page
-    assert "Search foods, like chicken breast" in page
+    assert 'placeholder="Search foods"' in page
     assert "Scan food" not in page  # no model yet
     assert 'href="/food"' in page  # in the menu
     assert "Log something to see your fibre" in page
@@ -297,7 +298,7 @@ def test_saving_a_portion(browser):
     assert "Added Banana to breakfast (236 g, 210 kcal)." in page
     assert "2 medium (236 g)" in page
     assert 'class="food-ring__value">210<' in page
-    assert page.count("Nothing logged.") == 3
+    assert page.count("ideas, one tap to log") == 3
     assert "Percentages are of the US FDA daily values" in page
 
 
@@ -331,8 +332,10 @@ def test_days(browser):
     add(browser, day=yesterday)
     assert "food-entry__name" not in text(browser.get("/food"))
     page = text(browser.get(f"/food?day={yesterday}"))
-    assert "Yesterday" in page and "Banana" in page and "Next day" in page
-    assert "Thu 3 Dec" in text(browser.get("/food?day=2026-12-03"))
+    assert "Yesterday" in page and 'class="food-entry__name"' in page
+    assert re.search(r'food-day is-picked"[^>]*aria-current="date".*?Thursday 10: 105 kcal', page, re.S)
+    page = text(browser.get("/food?day=2026-12-03"))
+    assert "Thu 3 Dec" in page and "The week after" in page and "The week after" not in text(browser.get("/food"))
 
 
 def test_deleting(browser, make_browser):
@@ -340,10 +343,10 @@ def test_deleting(browser, make_browser):
     entry = db.food_entries(db.connect(browser.client.application.config["DATABASE"]), 1, TODAY)[0]
     other = make_browser("other")
     other.post(f"/food/entries/{entry.id}/delete", {"day": TODAY.isoformat()})
-    assert "Banana" in text(browser.get("/food"))  # someone else can't remove it
+    assert "food-entry__name" in text(browser.get("/food"))  # someone else can't remove it
     response = browser.post(f"/food/entries/{entry.id}/delete", {"day": TODAY.isoformat()})
     page = text(browser.get(response.headers["Location"]))
-    assert "Removed from your food log." in page and page.count("Nothing logged.") == 4
+    assert "Removed from your food log." in page and page.count("ideas, one tap to log") == 4
 
 
 def test_scanned_entries_are_marked(browser):
@@ -603,3 +606,52 @@ def test_runtime_is_sent_gzipped(guest):
     assert guest.get("/runtime/ort/ort.wasm.min.mjs").mimetype == "text/javascript"
     assert guest.get("/runtime/ort/LICENSE").status_code == 404
     assert guest.get("/runtime/ort/..%2F..%2Fdb.py").status_code == 404
+
+
+# --- example meals ---
+
+
+@pytest.mark.parametrize("meal", meals.everything().values(), ids=lambda meal: meal.slug)
+def test_every_example_meal_is_complete(meal):
+    assert meal.meal in ("breakfast", "lunch", "dinner", "snacks")
+    assert 100 < meal.kcal < 900 and meal.items
+    assert abs(meal.protein * 4 + meal.carbs * 4 + meal.fat * 9 - meal.kcal) < meal.kcal * 0.2  # the macros add up
+    assert (STATIC / meal.card).is_file() and (STATIC / meal.photo).is_file()
+    assert meal.picture in foods.photo_credits()
+    assert 20 < len(meal.about) <= 110
+
+
+def test_there_are_ideas_for_every_meal_and_want():
+    for meal in ("breakfast", "lunch", "dinner", "snacks"):
+        assert len(meals.ideas(meal)) == 6
+    assert all(meal.protein >= 15 for meal in meals.ideas(want="protein"))
+    assert all(meal.kcal < 400 for meal in meals.ideas(want="light"))
+    meaty = re.compile("chicken|beef|fish|meat|satay|bolognese|pho", re.I)
+    assert not any(meaty.search(item.name) for meal in meals.ideas(want="veggie") for item in meal.items)
+
+
+def test_an_example_meal_logs_everything_in_it(browser):
+    idea = meals.everything()["butter-chicken-and-rice"]
+    page = text(browser.get("/food"))
+    assert 'action="/food/ideas/butter-chicken-and-rice/add"' in page
+    response = browser.post("/food/ideas/butter-chicken-and-rice/add", {"day": TODAY.isoformat(), "meal": "lunch"})
+    assert response.headers["Location"].endswith(f"/food?day={TODAY.isoformat()}#meal-lunch")
+    page = text(browser.get(response.headers["Location"]))
+    assert f"Added Butter chicken and rice to lunch ({idea.kcal} kcal)." in page
+    assert page.count('class="food-entry__name"') == 2 and f'class="food-ring__value">{idea.kcal}<' in page
+    assert "img/meals/butter_chicken-wide.webp" in page  # what you ate is behind the numbers
+
+
+def test_meal_idea_pages(browser):
+    page = text(browser.get("/food/ideas?meal=dinner&want=veggie"))
+    assert "Chickpea curry and rice" in page and "Satay" not in page and "Rainbow bowl" not in page
+    page = text(browser.get("/food/ideas?meal=tea&want=gold"))
+    assert page.count('class="idea__link"') == len(meals.everything())
+    page = text(browser.get("/food/ideas/satay-and-rice"))
+    assert "High protein" in page and "6 skewers with sauce (270 g)" in page and "CC BY 2.0" in page
+    assert browser.get("/food/ideas/soup-of-the-day").status_code == 404
+    assert browser.post("/food/ideas/soup-of-the-day/add", {}).status_code == 404
+
+
+def test_meal_ideas_need_an_account(guest):
+    assert guest.get("/food/ideas").status_code in (302, 303)

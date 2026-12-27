@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+
+{% block title %}Meal ideas | {% endblock %}
+
+{% block content %}
+{% set date = day.isoformat() %}
+<nav class="crumbs" aria-label="Breadcrumb"><a href="{{ url_for('food.index', day=date) }}">Food</a><span aria-hidden="true">/</span><span>Meal ideas</span></nav>
+<div class="page-head page-head--tight">
+  <h1 class="page-title">Meal ideas</h1>
+</div>
+
+<nav class="idea-filters" aria-label="Meal">
+  <a class="chip{% if not meal %} is-active{% endif %}" href="{{ url_for('food.ideas', want=want or none, day=date) }}"{% if not meal %} aria-current="true"{% endif %}>All</a>
+  {% for key, name in meals.items() %}
+  <a class="chip{% if meal == key %} is-active{% endif %}" href="{{ url_for('food.ideas', meal=key, want=want or none, day=date) }}"{% if meal == key %} aria-current="true"{% endif %}>{{ name }}</a>
+  {% endfor %}
+</nav>
+<nav class="idea-filters" aria-label="What you're after">
+  {% for key, name in wants.items() %}
+  <a class="chip{% if want == key %} is-active{% endif %}" href="{{ url_for('food.ideas', meal=meal or none, want=none if want == key else key, day=date) }}"{% if want == key %} aria-current="true"{% endif %}>{{ name }}</a>
+  {% endfor %}
+</nav>
+
+{% if found %}
+<ul class="ideas ideas--grid">
+  {% for idea in found %}{{ m.idea_card(idea, day, meal or idea.meal, meals[meal or idea.meal]) }}{% endfor %}
+</ul>
+{% else %}
+<p class="food-empty">No ideas like that yet. Try another filter.</p>
+{% endif %}
+
+<p class="credit"><a href="{{ url_for('pwa.credits') }}">Photo credits</a></p>
+{% endblock %}

@@ -81,9 +81,12 @@ FAMILIES = {"squat": "squat", "bench": "bench press", "deadlift": "deadlift", "p
 SHORT_NAMES = {"squat": "squat", "bench": "bench", "deadlift": "deadlift", "press": "press"}  # for badge names
 BIG_THREE = ("squat", "bench", "deadlift")
 
-_NOT_DEADLIFT = {"romanian", "rdl", "rdls", "stiff", "sldl", "single", "trap", "hex"}
-_NOT_SQUAT = {"goblet", "split", "bulgarian", "pistol", "hack", "smith", "jump", "sissy", "belt", "cossack"}
-_NOT_BENCH = {"decline", "smith", "machine", "dumbbell", "dumbbells", "db"}
+_NOT_DEADLIFT = {"romanian", "rdl", "rdls", "stiff", "straight", "sldl", "single", "trap", "hex", "rack", "block"}
+_NOT_SQUAT = {
+    "goblet", "split", "bulgarian", "pistol", "hack", "smith", "jump", "sissy", "belt", "cossack", "box", "half",
+    "quarter", "partial",
+}  # fmt: skip
+_NOT_BENCH = {"decline", "smith", "machine", "dumbbell", "dumbbells", "db", "floor"}
 _NOT_PRESS = {"push", "leg", "landmine", "machine", "smith", "dumbbell", "dumbbells", "db", "arnold", "bench"}
 _PRESS_NAMES = ("overhead press", "ohp", "military press", "shoulder press", "strict press")
 

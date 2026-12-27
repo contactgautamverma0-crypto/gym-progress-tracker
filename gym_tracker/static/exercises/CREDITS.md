@@ -10,4 +10,5 @@ copy this folder into another dataset, dataset repository or API. Full
 terms: https://github.com/sergei-argutin/exercise-dataset/blob/main/LICENSE-DATA.md
 
 The files were renamed to match the app's exercise names and are otherwise
-unchanged.
+unchanged, apart from the smaller copies in `small/`, which are for lists.
+`gym_tracker/data/exercises.txt` says which RepDB exercise each one shows.

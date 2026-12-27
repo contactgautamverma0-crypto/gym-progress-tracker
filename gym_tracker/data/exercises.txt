@@ -1,0 +1,2868 @@
+# The exercise library, one block per exercise. gym_tracker/exercise_library.py reads it.
+#
+#   slug | Name | body part | equipment
+#   main:      the muscles it mainly trains
+#   helps:     the ones that only help
+#   about:     what it is, in a sentence or two
+#   1: 2: 3:   how to do it
+#   tip:       one thing worth remembering
+#   also:      other names people call it, so logged exercises and searches find it
+#   log:       what to log it as, if not its own equipment. "Barbell" means a 20 kg bar in the log,
+#              so moves done with an EZ bar, a trap bar or one end of a bar say "other"
+#   pictures:  where its pictures came from: the exercise's id in RepDB. "a + b" takes the first from
+#              one and the second from another. "picture:" means there's just the one
+#
+# Within a body part, the most common come first. The app lists them in this order.
+# After adding one, run tools/copy_exercise_pictures.py for its pictures.
+
+# ---------- Chest ----------
+
+bench-press | Bench press | chest | barbell
+main: chest
+helps: triceps, front_delts
+about: The classic chest builder. Lie on a flat bench and press the bar from your chest to straight arms.
+1: Lie with your eyes under the bar, feet flat and shoulder blades squeezed together.
+2: Lower the bar to your lower chest, elbows about 45 degrees from your sides.
+3: Press it back up until your arms are straight over your shoulders.
+tip: Keep your shoulder blades pinned to the bench the whole time.
+also: Barbell bench press; Flat bench press; Flat bench; Bench; Flat barbell bench press
+pictures: bench-press
+
+incline-dumbbell-press | Incline dumbbell press | chest | dumbbell
+main: chest
+helps: front_delts, triceps
+about: Works the upper chest. Press dumbbells up from a bench set to about 30 degrees.
+1: Set the bench to about 30 degrees and sit back with a dumbbell at each shoulder.
+2: Press the dumbbells up and slightly together until your arms are straight.
+3: Lower them slowly to the sides of your upper chest.
+tip: A low incline works the chest; a steep one turns it into a shoulder press.
+also: Incline DB press; Incline dumbbell bench press; Dumbbell incline press
+pictures: incline-db-press
+
+machine-chest-press | Machine chest press | chest | machine
+main: chest
+helps: triceps, front_delts
+about: An easy way to press heavy for your chest. Sit in the machine and push the handles forward.
+1: Set the seat so the handles line up with the middle of your chest, and sit with your back on the pad.
+2: Push the handles forward until your arms are straight.
+3: Let them come back slowly until you feel a stretch across your chest.
+tip: Keep your shoulder blades back against the pad and don't slam your elbows straight.
+also: Chest press; Chest press machine; Seated chest press
+pictures: chest-press-machine
+
+push-up | Push-up | chest | bodyweight
+main: chest
+helps: triceps, front_delts, abs
+about: Needs no equipment. Lower your chest to the floor and push back up, keeping your body straight.
+1: Hands just wider than your shoulders, body in a straight line from head to heels.
+2: Lower your chest towards the floor, elbows angled back.
+3: Push the floor away until your arms are straight.
+tip: Squeeze your glutes and stomach so your hips don't sag.
+also: Pushup; Push-ups; Press-up
+pictures: push-up
+
+incline-bench-press | Incline bench press | chest | barbell
+main: chest
+helps: front_delts, triceps
+about: Works the upper chest. Press a barbell from your upper chest on a bench set to about 30 degrees.
+1: Set the bench to about 30 degrees and lie with your eyes under the bar.
+2: Lower the bar to your upper chest, just below your collarbones.
+3: Press it back up until your arms are straight over your shoulders.
+tip: Keep your shoulder blades squeezed together and your feet flat on the floor.
+also: Incline barbell bench press; Incline bench; Incline barbell press; Incline press
+pictures: incline-bench-press
+
+dumbbell-bench-press | Dumbbell bench press | chest | dumbbell
+main: chest
+helps: triceps, front_delts
+about: Like the bench press, but each arm works on its own, with a deeper stretch. Press dumbbells on a flat bench.
+1: Lie on a flat bench with a dumbbell in each hand above your chest.
+2: Lower them to the sides of your chest, elbows about 45 degrees from your sides.
+3: Press them back up and slightly together until your arms are straight.
+tip: Kick the dumbbells up off your knees as you lie back, rather than lifting them from the floor.
+also: DB bench press; Flat dumbbell press; Flat dumbbell bench press; Dumbbell chest press; DB press; Dumbbell press
+pictures: db-bench-press
+
+cable-fly | Cable fly | chest | cable
+main: chest
+helps: front_delts
+about: Keeps tension on the chest the whole way. Bring two cable handles together in front of you.
+1: Set both pulleys high, take a handle in each hand and step forward.
+2: With a slight bend in your elbows, sweep your hands down and together.
+3: Squeeze your chest, then let your arms open slowly.
+tip: Keep the same elbow bend from start to finish, like hugging a tree.
+also: Cable crossover; Cable flyes; Cable chest fly; Crossover; Cable flys
+pictures: cable-fly
+
+pec-deck | Pec deck | chest | machine
+main: chest
+helps: front_delts
+about: Squeezes your chest with a fixed path. Bring the handles together in front of you.
+1: Set the seat so the handles are at chest height and sit with your back on the pad.
+2: With a slight bend in your elbows, bring the handles together in front of your chest.
+3: Squeeze, then let your arms open slowly until you feel a stretch.
+tip: Keep the same elbow bend the whole time, and don't let the weights touch between reps.
+also: Pec deck fly; Pec fly; Machine fly; Machine chest fly; Butterfly machine
+pictures: pec-deck
+
+dips | Dips | chest | bodyweight
+main: chest, triceps
+helps: front_delts
+about: Builds the lower chest and triceps. Lower yourself between parallel bars and press back up.
+1: Hold the bars with straight arms and your feet off the floor.
+2: Lean forward a little and lower until your upper arms are about level with the floor.
+3: Press back up to straight arms.
+tip: Lean forward for more chest, stay upright for more triceps.
+also: Dip; Chest dips; Parallel bar dips; Bar dips; Tricep dips
+pictures: dips
+
+decline-bench-press | Decline bench press | chest | barbell
+main: chest
+helps: triceps, front_delts
+about: Works the lower chest. Press a barbell on a bench tilted head-down.
+1: Hook your legs under the pads and lie back on the decline bench.
+2: Lower the bar to your lower chest, elbows about 45 degrees from your sides.
+3: Press it back up until your arms are straight.
+tip: Have a spotter hand you the bar, and sit up slowly when you're done.
+also: Decline barbell bench press; Decline bench; Decline barbell press; Decline press
+pictures: decline-bench-press-barbell
+
+dumbbell-fly | Dumbbell fly | chest | dumbbell
+main: chest
+helps: front_delts
+about: Stretches and works your chest. Lie on a flat bench and open your arms out wide.
+1: Lie on a flat bench with the dumbbells above your chest, palms facing each other.
+2: With a slight bend in your elbows, lower them out to the sides until you feel a stretch.
+3: Bring them back up over your chest, like hugging a tree.
+tip: Go lighter than you think. Keep the same elbow bend and stop at a comfortable stretch.
+also: Dumbbell flyes; Dumbbell flys; DB fly; Flat dumbbell fly; Chest fly
+pictures: db-fly
+
+smith-machine-bench-press | Smith machine bench press | chest | machine
+main: chest
+helps: triceps, front_delts
+about: A bench press on a fixed track. It's steadier than a free bar, so you can push hard without a spotter.
+1: Put a flat bench under the bar so it comes down to your lower chest.
+2: Twist the bar to unhook it, then lower it to your chest.
+3: Press it up until your arms are straight, and hook it when you're done.
+tip: Set the safety stops just below your chest height.
+also: Smith bench press; Smith bench; Smith machine press; Smith machine chest press
+pictures: smith-machine-bench-press
+
+decline-dumbbell-press | Decline dumbbell press | chest | dumbbell
+main: chest
+helps: triceps, front_delts
+about: Works the lower chest with dumbbells. Press them up on a bench tilted head-down.
+1: Hook your legs under the pads and lie back with a dumbbell at each side of your chest.
+2: Press the dumbbells up and slightly together until your arms are straight.
+3: Lower them slowly to the sides of your lower chest.
+tip: Bring the dumbbells to your chest before you sit up at the end of a set.
+also: Decline DB press; Decline dumbbell bench press
+pictures: decline-bench-press
+
+incline-dumbbell-fly | Incline dumbbell fly | chest | dumbbell
+main: chest
+helps: front_delts
+about: Works the upper chest with a big stretch. Do flies on a bench set to about 30 degrees.
+1: Set the bench to about 30 degrees and hold the dumbbells above your chest.
+2: With a slight bend in your elbows, lower them out to the sides.
+3: Bring them back together over your upper chest.
+tip: Keep the incline low, or your shoulders take over.
+also: Incline dumbbell flyes; Incline DB fly; Incline fly; Incline flyes
+pictures: incline-dumbbell-fly
+
+decline-dumbbell-fly | Decline dumbbell fly | chest | dumbbell
+main: chest
+helps: front_delts
+about: Works the lower chest. Do flies on a bench tilted head-down.
+1: Hook your legs under the pads and lie back with the dumbbells above your chest.
+2: With a slight bend in your elbows, lower them out to the sides.
+3: Bring them back together over your lower chest.
+tip: Keep the weights light and the movement slow.
+also: Decline dumbbell flyes; Decline DB fly; Decline fly; Decline flyes
+pictures: decline-db-fly
+
+cable-chest-press | Cable chest press | chest | cable
+main: chest
+helps: triceps, front_delts, deep_core
+about: A standing press with a cable in each hand. The pull stays constant and your core keeps you steady.
+1: Set both pulleys at chest height, hold a handle in each hand and step forward.
+2: Press your hands forward and together until your arms are straight.
+3: Let them come back slowly until your hands are beside your chest.
+tip: Stand with one foot in front and lean forward slightly so the weights don't pull you back.
+also: Standing cable chest press; Standing cable press; Cable press
+pictures: cable-chest-press
+
+paused-bench-press | Paused bench press | chest | barbell
+main: chest
+helps: triceps, front_delts
+about: A bench press with a stop on your chest, so you can't bounce the bar. It builds strength off the bottom.
+1: Lie with your eyes under the bar, feet flat and shoulder blades squeezed together.
+2: Lower the bar to your chest and hold it still for one to two seconds, staying tight.
+3: Press it up until your arms are straight.
+tip: Use about 10% less than your usual bench. Hold the bar on your chest without sinking or relaxing.
+also: Pause bench press; Paused bench; Pause bench
+pictures: paused-bench-press
+
+wide-grip-bench-press | Wide-grip bench press | chest | barbell
+main: chest
+helps: front_delts, triceps
+about: A bench press with a wider grip. The bar moves less and your chest does more than your triceps.
+1: Lie on a flat bench and grip the bar a hand's width wider than usual on each side.
+2: Lower it under control to the middle of your chest.
+3: Press it back up until your arms are straight.
+tip: If your shoulders ache, bring your hands in. Go lighter than your usual bench.
+also: Wide grip bench
+pictures: wide-grip-bench-press
+
+floor-press | Floor press | chest | barbell
+main: chest, triceps
+helps: front_delts
+about: A bench press done lying on the floor. The shorter range is easier on your shoulders and works the lockout.
+1: Lie on the floor under a low bar with your knees bent and feet flat.
+2: Lower the bar until the backs of your arms touch the floor, and pause.
+3: Press it back up until your arms are straight.
+tip: Let your arms touch the floor softly. Never drop your elbows onto it.
+also: Barbell floor press; Floor bench press
+pictures: floor-press
+
+smith-machine-decline-press | Smith machine decline press | chest | machine
+main: chest
+helps: triceps, front_delts
+about: Works the lower chest on a fixed track, with the bench tilted head-down.
+1: Put a decline bench under the bar so it comes down to your lower chest, and hook your legs in.
+2: Unhook the bar and lower it to your lower chest.
+3: Press it up until your arms are straight.
+tip: Check the bar's path with no weight on before you load it.
+also: Smith machine decline bench press; Decline smith press; Smith decline press
+pictures: smith-machine-decline-bench-press
+
+one-arm-dumbbell-bench-press | One-arm dumbbell bench press | chest | dumbbell
+main: chest
+helps: triceps, front_delts, obliques
+about: Press one dumbbell at a time on a flat bench. Your core has to work to stop you tipping over.
+1: Lie on a flat bench with one dumbbell above your chest and your feet planted wide.
+2: Lower it to the side of your chest, keeping your hips and shoulders level.
+3: Press it back up until your arm is straight. Do all your reps, then swap sides.
+tip: Start with your weaker side and match its reps on the other.
+also: Single arm dumbbell bench press; Single-arm dumbbell press; One arm dumbbell press; One arm bench press
+pictures: single-arm-dumbbell-bench-press
+
+dumbbell-floor-press | Dumbbell floor press | chest | dumbbell
+main: chest, triceps
+helps: front_delts
+about: Press dumbbells lying on the floor. Good at home without a bench, and gentle on your shoulders.
+1: Lie on the floor with your knees bent and a dumbbell in each hand above your chest.
+2: Lower them until the backs of your arms touch the floor, and pause.
+3: Press them back up until your arms are straight.
+tip: Keep your elbows about 45 degrees from your sides.
+also: DB floor press; Floor dumbbell press
+pictures: dumbbell-floor-press
+
+kettlebell-floor-press | Kettlebell floor press | chest | kettlebell
+main: chest, triceps
+helps: front_delts
+about: Press a pair of kettlebells lying on the floor. It works your chest with no bench needed.
+1: Lie on the floor with your knees bent and a kettlebell resting on each forearm above your chest.
+2: Lower them until the backs of your arms touch the floor.
+3: Press them back up until your arms are straight.
+tip: Keep your wrists straight. Roll each kettlebell into place from your side, not over your face.
+also: KB floor press; Double kettlebell floor press
+pictures: kettlebell-floor-press
+
+incline-push-up | Incline push-up | chest | bodyweight
+main: chest
+helps: triceps, front_delts, abs
+about: A push-up with your hands on a bench. It's easier than the floor, so it's a good place to start.
+1: Put your hands on a bench, a little wider than your shoulders, and walk your feet back.
+2: Lower your chest to the edge, keeping your body in one straight line.
+3: Push back up until your arms are straight.
+tip: The higher your hands, the easier it is. Move to something lower as you get stronger.
+also: Incline push-ups; Incline pushup; Elevated push-up; Bench push-up
+pictures: incline-push-ups
+
+decline-push-up | Decline push-up | chest | bodyweight
+main: chest
+helps: front_delts, triceps, abs
+about: A push-up with your feet on a bench. It's harder, and works your upper chest and shoulders more.
+1: Put your feet on a bench and your hands on the floor, a little wider than your shoulders.
+2: Lower your chest towards the floor, keeping your hips in line with your body.
+3: Push back up until your arms are straight.
+tip: Squeeze your glutes and abs so your lower back doesn't sag.
+also: Decline push-ups; Decline pushup; Feet elevated push-up
+pictures: decline-push-up
+
+diamond-push-up | Diamond push-up | chest | bodyweight
+main: triceps, chest
+helps: front_delts, abs
+about: A push-up with your hands together under your chest. It's one of the best triceps exercises with no weights.
+1: Put your hands together under your chest, thumbs and first fingers touching.
+2: Lower your chest to your hands, keeping your elbows close to your sides.
+3: Push back up until your arms are straight.
+tip: If it bothers your wrists, move your hands a little further apart.
+also: Diamond push-ups; Diamond pushup; Triangle push-up; Close grip push-up; Triceps push-up
+pictures: diamond-push-ups
+
+wide-push-up | Wide push-up | chest | bodyweight
+main: chest
+helps: front_delts, triceps, abs
+about: A push-up with your hands set wide, to put more of the work on your chest.
+1: Start in a push-up with your hands well outside your shoulders.
+2: Lower your chest almost to the floor, keeping your body straight.
+3: Push back up until your arms are straight.
+tip: Don't go so wide that your shoulders hurt at the bottom.
+also: Wide push-ups; Wide grip push-up; Wide pushup
+pictures: wide-grip-push-ups
+
+knee-push-up | Knee push-up | chest | bodyweight
+main: chest
+helps: triceps, front_delts
+about: A push-up from your knees, for building up to full push-ups.
+1: Start in a push-up with your knees on the floor and a straight line from knees to head.
+2: Lower your chest almost to the floor.
+3: Push back up until your arms are straight.
+tip: Bend at your knees, not your hips. Keep your bum in line with your back.
+also: Knee push-ups; Kneeling push-up; Modified push-up
+pictures: knee-push-ups
+
+clap-push-up | Clap push-up | chest | bodyweight
+main: chest
+helps: triceps, front_delts, abs
+about: An explosive push-up: push off hard enough to clap before you land. It trains power.
+1: Start in a push-up and lower your chest to just above the floor.
+2: Push up as fast as you can so your hands leave the floor, and clap.
+3: Land with soft elbows and go straight into the next one.
+tip: Get 20 solid push-ups first, and stop when you can't clear the floor any more.
+also: Clap push-ups; Plyo push-up; Plyometric push-up; Clapping push-up
+pictures: clap-push-ups
+
+archer-push-up | Archer push-up | chest | bodyweight
+main: chest
+helps: triceps, front_delts, abs
+about: Lower to one side at a time while the other arm stays straight. A step towards the one-arm push-up.
+1: Start in a push-up with your hands very wide apart, fingers turned out a little.
+2: Lower your chest towards one hand while the other arm straightens out to the side.
+3: Push back to the middle, then do the other side.
+tip: Keep your hips level. The straight arm helps you balance, so let it take only a little weight.
+also: Archer push-ups; Archer pushup
+pictures: archer-push-ups
+
+weighted-dips | Weighted dips | chest | bodyweight
+main: chest, triceps
+helps: front_delts
+about: Dips with a plate on a belt, for when bodyweight dips get easy.
+1: Hang the weight from a dip belt and hold yourself up on the bars with straight arms.
+2: Lower yourself until your upper arms are about level with the floor.
+3: Push back up until your arms are straight.
+tip: Wait until you can do 10 clean dips. Log your bodyweight plus the weight you add.
+also: Weighted dip; Weighted chest dips; Belt dips
+pictures: weighted-dips
+
+assisted-dips | Assisted dips | chest | machine
+main: triceps, chest
+helps: front_delts
+about: A machine that pushes up on your knees to make dips easier. More weight on the stack means more help.
+1: Choose how much help you want, hold the handles and kneel on the pad.
+2: Lower yourself until your upper arms are about level with the floor.
+3: Push back up until your arms are straight.
+tip: Use a little less help every week or two until you can do full dips.
+also: Assisted dip; Assisted dip machine; Machine assisted dips
+pictures: assisted-dips
+
+# ---------- Back ----------
+
+deadlift | Deadlift | back | barbell
+main: glutes, hamstrings, lower_back
+helps: quads, traps, forearms
+about: Lift the bar from the floor to standing. Trains almost the whole back of your body.
+1: Bar over the middle of your feet. Hinge down and grip it just outside your legs.
+2: Brace, then push the floor away, keeping the bar against your legs.
+3: Stand tall with your hips through, then lower it the same way.
+tip: Keep your back flat. Bend at your hips, not your spine.
+also: Conventional deadlift; Barbell deadlift; Deadlifts
+pictures: deadlift
+
+lat-pulldown | Lat pulldown | back | cable
+main: lats
+helps: biceps, upper_back, rear_delts
+about: Builds a wider back. Sit under the pulley and pull the bar down to your upper chest.
+1: Sit with your thighs under the pads and take a wide grip on the bar.
+2: Lean back slightly and pull the bar to your upper chest, elbows driving down.
+3: Let the bar rise slowly until your arms are straight.
+tip: Pull with your elbows, not your hands, and keep your shoulders down.
+also: Lat pull down; Pulldown; Lat pulldowns; Wide grip lat pulldown; Cable pulldown
+pictures: lat-pulldown
+
+pull-up | Pull-up | back | bodyweight
+main: lats
+helps: biceps, upper_back, rear_delts
+about: The best bodyweight back exercise. Hang from a bar and pull your chin over it.
+1: Hang from the bar with your hands just wider than your shoulders, palms facing away.
+2: Pull your elbows down towards your ribs.
+3: Get your chin over the bar, then lower all the way down.
+tip: Can't do one yet? Use a band, or lower yourself slowly from the top.
+also: Pullup; Pull-ups
+pictures: pull-up
+
+barbell-row | Barbell row | back | barbell
+main: lats, upper_back
+helps: biceps, rear_delts, lower_back
+about: A heavy back builder. Bend over and row the bar to your lower chest.
+1: Hinge forward with a flat back, knees soft, bar hanging at arm's length.
+2: Pull the bar to your lower chest, elbows going back past your body.
+3: Lower it under control and keep your back still.
+tip: Hold your torso at the same angle for every rep.
+also: Bent over row; Bent-over barbell row; Barbell bent over row; BB row
+pictures: barbell-row
+
+seated-cable-row | Seated cable row | back | cable
+main: lats, upper_back
+helps: biceps, rear_delts, lower_back
+about: Thickens the middle of your back. Sit at a low pulley and row the handle to your stomach.
+1: Sit with your feet on the plates, knees soft, and hold the handle with straight arms.
+2: Pull the handle to your stomach, squeezing your shoulder blades together.
+3: Let your arms straighten slowly without rounding your back.
+tip: Keep your chest up and don't rock your body to move the weight.
+also: Cable row; Seated row; Low row; Seated cable rows
+pictures: seated-cable-row
+
+one-arm-dumbbell-row | One-arm dumbbell row | back | dumbbell
+main: lats, upper_back
+helps: biceps, rear_delts
+about: Trains each side of your back on its own. Support yourself on a bench and row a dumbbell.
+1: Put one knee and hand on the bench and let the dumbbell hang under your shoulder.
+2: Row it up to your hip, keeping your elbow close to your side.
+3: Lower it slowly until your arm is straight.
+tip: Pull towards your hip, not your chest, and keep your back flat.
+also: Dumbbell row; Single arm dumbbell row; One arm row; DB row; Single-arm row
+pictures: single-arm-db-row
+
+machine-row | Machine row | back | machine
+main: lats, upper_back
+helps: biceps, rear_delts
+about: Builds your back without straining your lower back. Sit at the machine and row the handles to your body.
+1: Set the seat so the handles are level with your lower chest and sit tall.
+2: Pull the handles back, driving your elbows past your body and squeezing your shoulder blades.
+3: Let your arms straighten slowly without leaning forward.
+tip: Pull with your elbows, not your hands, and keep your chest up.
+also: Seated machine row; Machine seated row; Chest supported row; Row machine; Plate loaded row
+pictures: chest-supported-machine-row
+
+chin-up | Chin-up | back | bodyweight
+main: lats, biceps
+helps: upper_back, forearms
+about: A pull-up with your palms facing you. Your biceps help more, so most people find it easier.
+1: Hang from the bar with your palms facing you, hands shoulder width apart.
+2: Pull your elbows down to your sides until your chin is over the bar.
+3: Lower yourself slowly until your arms are straight.
+tip: Lift your chest towards the bar instead of poking your chin over it.
+also: Chinup; Chin-ups; Underhand pull-up; Supinated pull-up
+pictures: chin-ups
+
+t-bar-row | T-bar row | back | barbell
+main: lats, upper_back
+helps: biceps, rear_delts, lower_back
+about: Row a bar that's fixed at one end. You can go heavy with less strain than a bent-over row.
+1: Stand over the bar, hinge forward and grip the handle with your back flat.
+2: Pull the bar up to your chest, driving your elbows back.
+3: Lower it slowly until your arms are straight.
+tip: Smaller plates let the bar come up higher. Log the plates you put on the end.
+also: T-bar rows; Landmine row
+log: other
+pictures: t-bar-row
+
+face-pull | Face pull | back | cable
+main: rear_delts, upper_back
+helps: traps
+about: Great for shoulder health and posture. Pull a rope towards your face with your elbows high.
+1: Set the pulley at head height, hold the rope ends and step back.
+2: Pull the rope towards your face, hands moving apart.
+3: Finish with your elbows high and out, then return slowly.
+tip: Go light and pause at your face for a second on every rep.
+also: Face pulls; Cable face pull; Rope face pull
+pictures: face-pull
+
+barbell-shrug | Barbell shrug | back | barbell
+main: traps
+helps: forearms
+about: Lift your shoulders towards your ears with a heavy bar. The simplest way to build your traps.
+1: Stand tall and hold the bar in front of your thighs, hands just outside your legs.
+2: Lift your shoulders straight up towards your ears.
+3: Hold for a second, then lower them slowly.
+tip: Go straight up and down. Rolling your shoulders does nothing extra.
+also: Shrug; Shrugs; Barbell shrugs; BB shrug
+pictures: shrug
+
+dumbbell-shrug | Dumbbell shrug | back | dumbbell
+main: traps
+helps: forearms
+about: A shrug with a dumbbell in each hand, which lets your arms hang naturally at your sides.
+1: Stand tall with a dumbbell in each hand at your sides.
+2: Lift your shoulders straight up towards your ears.
+3: Hold for a second, then lower them slowly.
+tip: Use straps if your grip gives out before your traps do.
+also: DB shrug; Dumbbell shrugs; DB shrugs
+pictures: db-shrug
+
+assisted-pull-up | Assisted pull-up | back | machine
+main: lats
+helps: biceps, upper_back
+about: A pull-up with a pad that takes some of your weight. Great for working up to your first real one.
+1: Kneel on the pad and grab the handles, hands just wider than your shoulders.
+2: Pull your elbows down towards your ribs until your chin is over the bar.
+3: Lower yourself slowly until your arms are straight.
+tip: More weight on the stack means more help. Use less as you get stronger.
+also: Assisted pull-ups; Assisted pullup; Machine assisted pull-up; Assisted pull-up machine
+pictures: assisted-pull-ups
+
+back-extension | Back extension | back | machine
+main: lower_back
+helps: glutes, hamstrings
+about: Strengthens your lower back in a controlled way. Lean forward against the pad and straighten back up.
+1: Sit in the machine with your upper back against the pad and your feet on the platform.
+2: Push back against the pad until your body is upright.
+3: Lean forward slowly to return to the start.
+tip: Move smoothly and keep it light. Your lower back isn't a muscle to max out.
+also: Back extensions; Machine back extension; Lower back extension; Back extension machine
+pictures: machine-back-extension
+
+hyperextension | Hyperextension | back | bodyweight
+main: lower_back
+helps: glutes, hamstrings
+about: Bend over a slanted bench with your feet hooked in, then straighten up. Builds a strong lower back.
+1: Set the pad just below your hips, hook your feet in and cross your arms.
+2: Bend forward from your hips with a flat back until you feel a stretch.
+3: Lift yourself until your body is straight, and stop there.
+tip: Don't lean back past straight. Hold a plate on your chest once 15 reps feels easy.
+also: Hyperextensions; Hyper extension; 45 degree back extension; Roman chair back extension; Bench back extension; Back raise
+pictures: back-extension
+
+close-grip-lat-pulldown | Close-grip lat pulldown | back | cable
+main: lats
+helps: biceps, upper_back, brachialis
+about: A pulldown with a V-shaped handle and your palms facing each other, for a long stretch and squeeze.
+1: Hook up the V-bar, sit with your thighs under the pads and reach up to grip it.
+2: Lean back slightly and pull the handle down to your upper chest.
+3: Let it up slowly until your arms are straight.
+tip: Think about driving your elbows down to your hips.
+also: V-bar lat pulldown; V bar pulldown; Close grip pulldown; Neutral grip lat pulldown
+pictures: v-bar-lat-pulldown
+
+reverse-grip-lat-pulldown | Reverse-grip lat pulldown | back | cable
+main: lats, biceps
+helps: upper_back
+about: A pulldown with your palms facing you. It brings in your biceps and works the lower part of your lats.
+1: Grip the bar with your palms facing you, hands about shoulder width apart.
+2: Pull it down to your upper chest, keeping your elbows close to your sides.
+3: Let it up slowly until your arms are straight.
+tip: Don't lean further back to move more weight.
+also: Reverse grip pulldown; Underhand lat pulldown; Supinated lat pulldown
+pictures: reverse-grip-lat-pulldown
+
+one-arm-lat-pulldown | One-arm lat pulldown | back | cable
+main: lats
+helps: biceps, upper_back
+about: Work one side of your back at a time, with a longer range than the bar gives you.
+1: Attach a single handle, sit down and grip it with one hand.
+2: Pull your elbow down to your side.
+3: Let it up slowly until your arm is straight and you feel a stretch. Then swap sides.
+tip: Keep your body still and square to the machine.
+also: Single arm lat pulldown; Single-arm pulldown; Unilateral lat pulldown
+pictures: one-arm-lat-pulldown
+
+straight-arm-pulldown | Straight-arm pulldown | back | cable
+main: lats
+helps: triceps, rear_delts, abs
+about: Pull a cable down with straight arms. It trains your lats without your biceps tiring first.
+1: Stand facing a high pulley, hold the bar with straight arms and lean forward a little.
+2: Sweep the bar down to your thighs without bending your elbows.
+3: Let it back up slowly until your hands are about level with your head.
+tip: Keep a soft bend in your elbows and lock it there.
+also: Straight arm lat pulldown; Cable pullover; Standing lat pulldown; Lat prayer
+pictures: straight-arm-pulldown
+
+wide-grip-cable-row | Wide-grip cable row | back | cable
+main: upper_back, lats
+helps: rear_delts, biceps
+about: A seated row with a wide bar. Your elbows go out to the sides, which works your upper back more.
+1: Attach a long bar, sit with your knees slightly bent and grip it wider than your shoulders.
+2: Pull the bar to the bottom of your ribs, squeezing your shoulder blades together.
+3: Let it out slowly until your arms are straight.
+tip: Sit tall. If you have to rock back, drop the weight.
+also: Wide grip seated cable row; Wide grip seated row; Wide cable row
+pictures: wide-grip-seated-cable-row
+
+one-arm-cable-row | One-arm cable row | back | cable
+main: lats, upper_back
+helps: biceps, rear_delts
+about: A seated row with one hand at a time, good for evening out your two sides.
+1: Attach a single handle and sit with your knees slightly bent and your chest up.
+2: Pull your elbow back past your side.
+3: Let it out slowly until your arm is straight. Do all your reps, then swap.
+tip: Keep your shoulders square. Don't twist to finish the rep.
+also: Single arm cable row; One arm seated cable row; Single-arm seated row
+pictures: one-arm-seated-cable-row
+
+pendlay-row | Pendlay row | back | barbell
+main: upper_back, lats
+helps: biceps, traps, rear_delts, lower_back
+about: A strict, explosive row where the bar starts from the floor every rep.
+1: Bend over until your back is about level with the floor, and grip the bar just outside your knees.
+2: Pull the bar fast to your lower chest, without lifting your back.
+3: Lower it all the way to the floor, and stop before the next rep.
+tip: If your chest rises to meet the bar, it's too heavy.
+also: Pendlay rows; Dead stop row
+pictures: pendlay-row
+
+underhand-barbell-row | Underhand barbell row | back | barbell
+main: lats, upper_back
+helps: biceps, rear_delts, lower_back
+about: A bent-over row with your palms facing forward. Your elbows stay close, so your lats and biceps work harder.
+1: Hold the bar with your palms facing forward and bend over until your back is at about 45 degrees.
+2: Pull the bar to your belly button, keeping your elbows close to your sides.
+3: Lower it slowly until your arms are straight.
+tip: Go a little lighter than your normal row, to look after your biceps.
+also: Reverse grip barbell row; Yates row; Underhand row; Reverse grip bent-over row; Supinated barbell row
+pictures: reverse-grip-bent-over-row
+
+seal-row | Seal row | back | barbell
+main: upper_back, lats
+helps: biceps, rear_delts
+about: Row a bar while lying face down on a high bench. You can't cheat, and your lower back gets a rest.
+1: Lie face down on a high bench with the bar underneath, and grip it just outside the bench.
+2: Pull the bar up towards the bench, squeezing your shoulder blades together.
+3: Lower it slowly until your arms are straight.
+tip: Raise the bench on blocks so the plates don't touch the floor.
+also: Bench pull; Barbell bench pull; Prone row; Seal rows
+pictures: bench-pull
+
+chest-supported-dumbbell-row | Chest-supported dumbbell row | back | dumbbell
+main: upper_back, lats
+helps: biceps, rear_delts
+about: Row dumbbells lying face down on an incline bench, so your lower back can relax.
+1: Set a bench to about 30 to 45 degrees and lie on it face down, a dumbbell in each hand.
+2: Pull the dumbbells up to your sides, squeezing your shoulder blades together.
+3: Lower them slowly until your arms are straight.
+tip: Keep your chest on the pad. If it lifts, use less weight.
+also: Chest supported DB row; Incline dumbbell row; Prone dumbbell row; Incline bench row
+pictures: chest-supported-db-row
+
+bent-over-dumbbell-row | Bent-over dumbbell row | back | dumbbell
+main: lats, upper_back
+helps: biceps, rear_delts, lower_back
+about: Row two dumbbells at once, bent over. Each arm does its own share of the work.
+1: Hold a dumbbell in each hand and hinge forward with a flat back and soft knees.
+2: Pull both dumbbells up to your sides, squeezing your shoulder blades together.
+3: Lower them slowly until your arms are straight.
+tip: Set your back angle first and hold it for the whole set.
+also: Bent over DB row; Two arm dumbbell row; Double dumbbell row; Bent over dumbbell rows
+pictures: bent-over-db-row
+
+renegade-row | Renegade row | back | dumbbell
+main: lats, upper_back
+helps: abs, deep_core, biceps, triceps
+about: Row from a push-up position. It trains your back and your core at the same time.
+1: Hold a push-up position with a dumbbell in each hand and your feet wide.
+2: Pull one dumbbell up to your side while you push the other into the floor.
+3: Lower it and do the other side, without letting your hips twist.
+tip: Use dumbbells with flat sides so they don't roll.
+also: Renegade rows; Plank row; Commando row
+pictures: renegade-row
+
+smith-machine-row | Smith machine row | back | machine
+main: lats, upper_back
+helps: biceps, rear_delts, lower_back
+about: A bent-over row on a fixed track, so you can think about your back and not the balance.
+1: Stand close to the bar, hinge forward with a flat back and grip it just outside your legs.
+2: Pull the bar to the bottom of your ribs, driving your elbows back.
+3: Lower it slowly until your arms are straight.
+tip: Find where to stand with an empty bar first. The track won't move for you.
+also: Smith machine bent-over row; Smith row; Smith machine rows
+pictures: smith-machine-bent-over-row
+
+kettlebell-row | Kettlebell row | back | kettlebell
+main: lats, upper_back
+helps: biceps, rear_delts
+about: Row a kettlebell with one hand while the other rests on a bench.
+1: Put one knee and hand on a bench, and hold the kettlebell in your other hand.
+2: Pull your elbow up past your side, keeping your back flat.
+3: Lower it slowly until your arm is straight. Do all your reps, then swap.
+tip: Pull towards your hip, not your armpit.
+also: KB row; One arm kettlebell row; Single arm kettlebell row; Kettlebell rows
+pictures: one-arm-kettlebell-row
+
+inverted-row | Inverted row | back | bodyweight
+main: upper_back, lats
+helps: biceps, traps, rear_delts, abs
+about: Hang under a low bar and pull your chest up to it. Like a push-up in reverse, and great before pull-ups.
+1: Lie under a bar set at about waist height and grip it a little wider than your shoulders.
+2: Pull your chest up to the bar, keeping your body in a straight line.
+3: Lower yourself slowly until your arms are straight.
+tip: Walk your feet forward to make it harder, or back to make it easier.
+also: Inverted rows; Bodyweight row; Australian pull-up; Body row
+pictures: inverted-row
+
+trx-row | TRX row | back | bodyweight
+main: upper_back, lats
+helps: biceps, rear_delts, abs
+about: Lean back holding suspension straps and pull yourself up. Change the angle to make it easier or harder.
+1: Hold the handles and lean back with straight arms and a straight body.
+2: Pull your chest up to your hands, squeezing your shoulder blades together.
+3: Lower yourself slowly until your arms are straight.
+tip: The more upright you stand, the easier it is.
+also: Suspension row; TRX rows; Suspension trainer row
+pictures: trx-row
+
+neutral-grip-pull-up | Neutral-grip pull-up | back | bodyweight
+main: lats
+helps: biceps, brachialis, upper_back
+about: A pull-up with your palms facing each other. It's often the most comfortable grip for shoulders and elbows.
+1: Hang from the parallel handles with your palms facing each other.
+2: Pull yourself up until your chin is level with your hands.
+3: Lower yourself slowly until your arms are straight.
+tip: Good to swap to if normal pull-ups bother your elbows.
+also: Neutral grip pull-ups; Hammer grip pull-up; Parallel grip pull-up
+pictures: neutral-grip-pull-ups
+
+wide-grip-pull-up | Wide-grip pull-up | back | bodyweight
+main: lats
+helps: upper_back, biceps, rear_delts
+about: A pull-up with your hands set wide. It's harder, and leaves more of the work to your back.
+1: Hang from the bar with your palms facing away, hands well outside your shoulders.
+2: Pull your elbows down and back until your chin is over the bar.
+3: Lower yourself slowly until your arms are straight.
+tip: Start each rep by pulling your shoulder blades down, before you bend your arms.
+also: Wide grip pull-ups; Wide pull-up
+pictures: wide-grip-pull-ups
+
+close-grip-pull-up | Close-grip pull-up | back | bodyweight
+main: lats
+helps: biceps, forearms, upper_back
+about: A pull-up with your hands close together, for a longer pull and more help from your arms.
+1: Hang from the bar with your hands a few centimetres apart.
+2: Pull your elbows down in front of you until your chin is over the bar.
+3: Lower yourself slowly until your arms are straight.
+tip: Keep your legs still. Swinging takes the work off your back.
+also: Close grip pull-ups; Narrow grip pull-up
+pictures: close-grip-pull-ups
+
+weighted-pull-up | Weighted pull-up | back | bodyweight
+main: lats
+helps: biceps, upper_back, forearms
+about: Pull-ups with a plate on a belt, for when bodyweight gets easy.
+1: Hang the weight from a dip belt and grip the bar with your palms facing away.
+2: Pull yourself up until your chin is over the bar.
+3: Lower yourself slowly until your arms are straight.
+tip: Start with 2.5 kg once you can do 8 clean pull-ups. Log your bodyweight plus the weight you add.
+also: Weighted pull-ups; Weighted chin-up; Weighted chin-ups
+pictures: weighted-pull-up
+
+band-assisted-pull-up | Band-assisted pull-up | back | bodyweight
+main: lats
+helps: biceps, upper_back
+about: A pull-up with a stretchy band under your feet to take some of your weight.
+1: Loop a strong band over the bar and put your feet or knees in it.
+2: Pull yourself up until your chin is over the bar.
+3: Lower yourself slowly until your arms are straight.
+tip: A thicker band helps more. Move to a thinner one as you get stronger.
+also: Band assisted pull-ups; Banded pull-up; Assisted pull-up with band
+pictures: band-assisted-pull-ups
+
+negative-pull-up | Negative pull-up | back | bodyweight
+main: lats
+helps: biceps, upper_back, forearms
+about: Only the way down. It's the quickest way to build the strength for your first pull-up.
+1: Step or jump up so you start with your chin over the bar.
+2: Lower yourself as slowly as you can, aiming for 3 to 5 seconds.
+3: When your arms are straight, step back up and go again.
+tip: Stop the set when you can't control the way down any more.
+also: Negative pull-ups; Eccentric pull-up; Pull-up negatives
+pictures: negative-pull-ups
+
+muscle-up | Muscle-up | back | bodyweight
+main: lats, triceps
+helps: chest, biceps, upper_back, front_delts
+about: A powerful pull-up that carries on into a dip above the bar. An advanced move.
+1: Hang from the bar and swing your legs slightly forward.
+2: Pull hard and fast towards your hips, then roll your chest over the bar.
+3: Push up until your arms are straight, then lower yourself under control.
+tip: Get 10 strict pull-ups and 10 dips first.
+also: Muscle-ups; Bar muscle-up
+pictures: muscle-ups
+
+dead-hang | Dead hang | back | bodyweight
+main: forearms, lats
+helps: upper_back
+about: Hang from a bar and hold on. It builds your grip and gives your shoulders and back a good stretch.
+1: Grip the bar with your palms facing away, hands shoulder width apart.
+2: Take your feet off the floor and let your arms go straight.
+3: Hold on, breathing steadily, for as long as you can.
+tip: Step down before your grip slips. To log it, put the seconds in as reps.
+also: Dead hangs; Bar hang; Passive hang
+picture: dead-hang
+
+sumo-deadlift | Sumo deadlift | back | barbell
+main: glutes, quads
+helps: adductors, hamstrings, lower_back, traps, forearms
+about: A deadlift with a wide stance and your hands inside your legs. You stay more upright, so your legs do more.
+1: Stand wide with your toes turned out and the bar over the middle of your feet.
+2: Drop your hips, push your knees out over your toes and grip the bar inside your legs.
+3: Drive your feet into the floor and stand up tall, then lower the bar the same way.
+tip: Pull the slack out of the bar before you drive, and keep it close to your legs.
+also: Sumo deadlifts; Barbell sumo deadlift; Sumo
+pictures: sumo-deadlift
+
+trap-bar-deadlift | Trap bar deadlift | back | barbell
+main: quads, glutes
+helps: hamstrings, lower_back, traps, forearms
+about: Stand inside a six-sided bar and lift. The weight is in line with your body, so it's easier on your back.
+1: Stand in the middle of the bar with your feet hip width apart, and grip the handles.
+2: Drop your hips, lift your chest and take the slack out of the bar.
+3: Push the floor away until you're standing tall, then lower it under control.
+tip: The high handles make it easier. Flip the bar over for a longer pull.
+also: Hex bar deadlift; Trap bar deadlifts; Hex bar; Trap bar
+log: other
+pictures: hex-bar-deadlift
+
+deficit-deadlift | Deficit deadlift | back | barbell
+main: glutes, hamstrings, lower_back
+helps: quads, traps, forearms
+about: A deadlift standing on a low plate, so you pull further. It builds strength off the floor.
+1: Stand on a plate or a low block, 2 to 5 cm high, with the bar over the middle of your feet.
+2: Hinge down, bend your knees and grip the bar with a flat back.
+3: Push the floor away and stand up tall, then lower it under control.
+tip: Start with a low block and less weight than usual. Stop if you can't keep your back flat.
+also: Deficit deadlifts; Barbell deficit deadlift
+pictures: deficit-deadlift
+
+rack-pull | Rack pull | back | barbell
+main: lower_back, glutes
+helps: traps, hamstrings, upper_back, forearms
+about: The top half of a deadlift, pulled from pins at knee height. You can go heavier to train your back and grip.
+1: Set the pins so the bar sits at or just below your knees.
+2: Grip the bar with your chest up, back flat and the bar against your legs.
+3: Push your hips forward until you're standing tall, then lower it back to the pins.
+tip: Finish by squeezing your glutes, not by leaning back.
+also: Rack pulls; Barbell rack pull; Block pull
+pictures: rack-pull
+
+dumbbell-deadlift | Dumbbell deadlift | back | dumbbell
+main: glutes, hamstrings, lower_back
+helps: quads, traps, forearms
+about: A deadlift with a dumbbell in each hand. A good way to learn the movement or train at home.
+1: Stand with your feet hip width apart and a dumbbell in each hand in front of your thighs.
+2: Push your hips back and bend your knees, lowering the dumbbells down your shins.
+3: Push the floor away and stand up tall.
+tip: Keep the dumbbells close to your legs and your back flat the whole way.
+also: DB deadlift; Dumbbell deadlifts
+pictures: dumbbell-deadlift
+
+dumbbell-pullover | Dumbbell pullover | back | dumbbell
+main: lats, chest
+helps: triceps
+about: Lie on a bench and lower one dumbbell behind your head. It stretches and works your lats and chest.
+1: Lie on a bench and hold one dumbbell above your chest with both hands.
+2: With your elbows slightly bent, lower it behind your head until you feel a stretch.
+3: Pull it back over your chest the same way.
+tip: Only go as far back as your shoulders allow. The pictures show a plate; a dumbbell moves the same way.
+also: DB pullover; Dumbbell pullovers; Pullover
+pictures: plate-pullover
+
+smith-machine-shrug | Smith machine shrug | back | machine
+main: traps
+helps: forearms
+about: A shrug on a fixed track, so you can go heavy without steadying the bar.
+1: Set the bar at mid-thigh height and grip it just outside your legs.
+2: Unhook it and lift your shoulders straight up towards your ears.
+3: Hold for a second, then lower them slowly.
+tip: Pause at the top of each rep instead of bouncing.
+also: Smith shrug; Smith machine shrugs
+pictures: smith-machine-shrug
+
+superman | Superman | back | bodyweight
+main: lower_back
+helps: glutes, hamstrings, upper_back
+about: Lie on your front and lift your arms and legs. It strengthens your lower back with no equipment.
+1: Lie face down with your arms stretched out in front of you.
+2: Lift your arms, chest and legs off the floor together.
+3: Hold for a second or two, then lower slowly.
+tip: Look at the floor so your neck stays long.
+also: Supermans; Superman hold; Superman exercise
+pictures: superman
+
+# ---------- Shoulders ----------
+
+overhead-press | Overhead press | shoulders | barbell
+main: front_delts
+helps: side_delts, triceps, traps
+about: The main shoulder strength lift. Press a bar from your collarbones to straight arms overhead.
+1: Hold the bar at your collarbones with your hands just wider than your shoulders.
+2: Press it straight up, moving your head back slightly to let it pass.
+3: Lock your arms out overhead, then lower it to your collarbones.
+tip: Brace your stomach and squeeze your glutes so you don't lean back.
+also: Military press; Shoulder press; Barbell shoulder press; OHP; Barbell overhead press; Standing overhead press
+pictures: ohp
+
+dumbbell-shoulder-press | Dumbbell shoulder press | shoulders | dumbbell
+main: front_delts, side_delts
+helps: triceps, traps
+about: Builds round shoulders and lets each arm work on its own. Press dumbbells overhead.
+1: Hold the dumbbells at shoulder height, palms facing forward.
+2: Press them up until your arms are straight above your head.
+3: Lower them slowly back to your shoulders.
+tip: Don't arch your back. Sit on an upright bench if you find you do.
+also: DB shoulder press
+pictures: dumbbell-shoulder-press
+
+lateral-raise | Lateral raise | shoulders | dumbbell
+main: side_delts
+helps: front_delts, traps
+about: Gives your shoulders width. Raise light dumbbells out to the side, up to shoulder height.
+1: Stand tall with a dumbbell in each hand at your sides.
+2: Lift them out to the side with a slight bend in your elbows.
+3: Stop at shoulder height, then lower slowly.
+tip: Lead with your elbows and keep the weights light.
+also: Lateral raises; Side raise; Side lateral raise; Dumbbell lateral raise; Side raises
+pictures: lateral-raise
+
+machine-shoulder-press | Machine shoulder press | shoulders | machine
+main: front_delts, side_delts
+helps: triceps
+about: Lets you press heavy for your shoulders without balancing a bar. Push the handles up overhead.
+1: Set the seat so the handles are at shoulder height and sit with your back on the pad.
+2: Press the handles up until your arms are almost straight.
+3: Lower them slowly back to shoulder height.
+tip: Keep your back on the pad. If you arch to finish a rep, it's too heavy.
+also: Shoulder press machine; Seated machine shoulder press; Machine overhead press
+pictures: machine-shoulder-press
+
+seated-dumbbell-press | Seated dumbbell press | shoulders | dumbbell
+main: front_delts, side_delts
+helps: triceps, traps
+about: Press dumbbells overhead with your back against an upright bench. It's steadier, so you can go heavier.
+1: Sit back on an upright bench with the dumbbells at shoulder height.
+2: Press them up until your arms are straight above your head.
+3: Lower them slowly back to your shoulders.
+tip: Kick the dumbbells up off your knees one at a time to get them into place.
+also: Seated dumbbell shoulder press; Seated DB press; Seated DB shoulder press; Seated shoulder press
+pictures: seated-db-press
+
+arnold-press | Arnold press | shoulders | dumbbell
+main: front_delts, side_delts
+helps: triceps, traps
+about: A dumbbell press with a twist. You start with your palms facing you and finish with them facing away.
+1: Sit upright holding the dumbbells in front of your shoulders, palms facing you.
+2: Press up while you turn your palms, so they face forward at the top.
+3: Lower them slowly, turning your palms back towards you.
+tip: Start lighter than your normal press. The twist makes it harder.
+also: Arnold presses; Dumbbell Arnold press; Arnold dumbbell press; Seated Arnold press
+pictures: arnold-press
+
+cable-lateral-raise | Cable lateral raise | shoulders | cable
+main: side_delts
+helps: front_delts, traps
+about: A lateral raise with a cable, so your side shoulder works from the very bottom of each rep.
+1: Stand side-on to a low pulley and hold the handle in your far hand.
+2: Lift your arm out to the side until it's at shoulder height.
+3: Lower it slowly. Do all your reps, then turn round and swap arms.
+tip: Hold the machine with your other hand if you need to steady yourself.
+also: Cable lateral raises; Cable side raise; Single arm cable lateral raise
+pictures: cable-lateral-raise
+
+reverse-pec-deck | Reverse pec deck | shoulders | machine
+main: rear_delts
+helps: upper_back
+about: Works the backs of your shoulders. Face the machine and sweep the handles out and back.
+1: Sit facing the pad with the handles at shoulder height in front of you.
+2: With a slight bend in your elbows, sweep your arms out and back.
+3: Pause, then bring them forward slowly.
+tip: Go light and think about pushing your hands out wide, not squeezing your shoulder blades.
+also: Machine reverse fly; Reverse fly machine; Rear delt fly; Rear delt machine
+pictures: machine-reverse-fly
+
+dumbbell-reverse-fly | Dumbbell reverse fly | shoulders | dumbbell
+main: rear_delts
+helps: upper_back, traps
+about: Works the backs of your shoulders. Bend over and raise light dumbbells out to the sides.
+1: Hinge forward with a flat back, a dumbbell in each hand hanging under your chest.
+2: Lift them out to the sides with a slight bend in your elbows.
+3: Stop when your arms are level with your back, then lower slowly.
+tip: Go light. If you have to swing, it turns into a row.
+also: Reverse fly; Reverse flyes; Bent over reverse fly; Rear delt raise; Dumbbell rear delt fly; Bent over lateral raise; Rear lateral raise
+pictures: dumbbell-reverse-fly
+
+front-raise | Front raise | shoulders | dumbbell
+main: front_delts
+helps: side_delts, chest
+about: Works the front of your shoulders. Raise dumbbells in front of you up to shoulder height.
+1: Stand tall with a dumbbell in each hand in front of your thighs.
+2: Lift them straight out in front of you to shoulder height.
+3: Lower them slowly to your thighs.
+tip: If you do a lot of pressing, your front shoulders already get plenty of work.
+also: Front raises; Dumbbell front raise; DB front raise; Dumbbell front raises
+pictures: dumbbell-front-raise
+
+upright-row | Upright row | shoulders | barbell
+main: side_delts, traps
+helps: front_delts, biceps, forearms
+about: Pull a bar up the front of your body, leading with your elbows. It works your side shoulders and traps.
+1: Stand tall holding the bar in front of your thighs, hands shoulder width apart.
+2: Pull it up close to your body, with your elbows leading.
+3: Stop when your elbows reach shoulder height, then lower slowly.
+tip: Use a wider grip and stop lower if your shoulders pinch.
+also: Barbell upright row; Upright rows; Upright barbell row
+pictures: upright-row
+
+seated-overhead-press | Seated overhead press | shoulders | barbell
+main: front_delts
+helps: side_delts, triceps, traps
+about: The barbell press sitting down with your back supported, so your legs and lower back can't help.
+1: Set the bench almost upright and sit back with the bar at your collarbones.
+2: Press it straight up until your arms are locked out overhead.
+3: Lower it slowly back to your collarbones.
+tip: Set the rack so you can unhook the bar without reaching up and behind you.
+also: Seated barbell press; Seated barbell overhead press; Seated barbell shoulder press; Seated military press
+pictures: seated-barbell-overhead-press
+
+push-press | Push press | shoulders | barbell
+main: front_delts
+helps: side_delts, triceps, quads, glutes, traps
+about: An overhead press started with a small dip of your knees. Your legs help you lift more overhead.
+1: Hold the bar at your collarbones with your feet hip width apart.
+2: Dip your knees a few centimetres, then drive up hard through your legs.
+3: Use that speed to press the bar overhead, then lower it to your collarbones.
+tip: Dip straight down. If you lean forward, the bar goes forward too.
+also: Barbell push press; Push presses
+pictures: push-press
+
+smith-machine-shoulder-press | Smith machine shoulder press | shoulders | machine
+main: front_delts
+helps: side_delts, triceps
+about: A seated overhead press with the bar on rails, so you can push hard without balancing it.
+1: Put an upright bench under the bar so it comes down just in front of your face.
+2: Unhook the bar and lower it to about chin height.
+3: Press it up until your arms are straight.
+tip: Set the safety stops before you start, just below your lowest point.
+also: Smith shoulder press; Smith machine overhead press; Seated Smith machine shoulder press; Smith overhead press
+pictures: seated-smith-machine-shoulder-press
+
+landmine-press | Landmine press | shoulders | barbell
+main: front_delts
+helps: chest, triceps, abs
+about: Press the end of a bar that's fixed to the floor. The angle is gentle on sore or stiff shoulders.
+1: Fix one end of the bar in a corner or landmine and hold the other end at your chest.
+2: Press it up and away until your arms are straight, leaning in a little.
+3: Lower it slowly to your chest.
+tip: Do it one arm at a time to even out your sides. Log the plates you put on the end.
+also: Landmine presses; Landmine shoulder press; One arm landmine press; Single arm landmine press
+log: other
+pictures: landmine-press
+
+one-arm-dumbbell-shoulder-press | One-arm dumbbell shoulder press | shoulders | dumbbell
+main: front_delts, side_delts
+helps: triceps, obliques
+about: Press one dumbbell overhead at a time. Your core works to keep you from leaning.
+1: Stand tall with one dumbbell at your shoulder.
+2: Press it up until your arm is straight, without leaning to the side.
+3: Lower it slowly to your shoulder. Do all your reps, then swap sides.
+tip: Squeeze your glutes and your free hand to stay steady.
+also: Single arm dumbbell shoulder press; One arm dumbbell overhead press; Single-arm overhead press
+pictures: one-arm-dumbbell-shoulder-press
+
+kettlebell-press | Kettlebell press | shoulders | kettlebell
+main: front_delts, side_delts
+helps: triceps, obliques
+about: Press a kettlebell overhead with one arm. It hangs behind your wrist, so it takes more control.
+1: Stand tall with the kettlebell resting on your forearm at your shoulder.
+2: Press it up until your arm is straight, keeping your wrist straight.
+3: Lower it slowly to your shoulder. Do all your reps, then swap sides.
+tip: Brace your stomach so you don't lean away from the weight.
+also: Kettlebell shoulder press; One arm kettlebell press; Kettlebell overhead press; KB press; One-arm kettlebell shoulder press
+pictures: one-arm-kettlebell-shoulder-press
+
+seated-lateral-raise | Seated lateral raise | shoulders | dumbbell
+main: side_delts
+helps: front_delts, traps
+about: Lateral raises sitting down, so you can't swing the weights up with your body.
+1: Sit on the end of a bench with a dumbbell in each hand at your sides.
+2: Lift them out to the side with a slight bend in your elbows.
+3: Stop at shoulder height, then lower slowly.
+tip: You'll need less weight than standing up. That's the point.
+also: Seated dumbbell lateral raise; Seated side raise; Seated lateral raises
+pictures: seated-dumbbell-lateral-raise
+
+machine-lateral-raise | Machine lateral raise | shoulders | machine
+main: side_delts
+helps: front_delts, traps
+about: A lateral raise on a machine. The path is set for you, so it's easy to push close to your limit.
+1: Sit with your back on the pad and the arm pads against the outside of your arms.
+2: Push your arms out to the side until they're at shoulder height.
+3: Lower them slowly without letting the weight rest.
+tip: Push with your elbows, not your hands.
+also: Lateral raise machine; Side raise machine; Seated lateral raise machine; Plate loaded lateral raise
+pictures: plate-loaded-lateral-raise
+
+barbell-front-raise | Barbell front raise | shoulders | barbell
+main: front_delts
+helps: side_delts, chest
+about: A front raise with a bar, so both arms move together.
+1: Stand tall holding a light bar in front of your thighs, palms facing you.
+2: Lift it straight out in front of you to shoulder height.
+3: Lower it slowly to your thighs.
+tip: A full 20 kg bar is heavy for this one. Use a lighter fixed bar if your gym has them.
+also: Barbell front raises; BB front raise
+pictures: barbell-front-raise
+
+cable-front-raise | Cable front raise | shoulders | cable
+main: front_delts
+helps: side_delts, chest
+about: A front raise with a cable, one arm at a time, with a steady pull the whole way up.
+1: Stand facing away from a low pulley with the handle in one hand by your side.
+2: Lift your arm in front of you to shoulder height.
+3: Lower it slowly. Do all your reps, then swap arms.
+tip: Stand with one foot in front so the cable can't pull you back.
+also: Cable front raises; Single arm cable front raise
+pictures: cable-front-raise
+
+dumbbell-upright-row | Dumbbell upright row | shoulders | dumbbell
+main: side_delts, traps
+helps: front_delts, biceps, forearms
+about: An upright row with dumbbells. Your hands can move freely, which is often kinder to your wrists.
+1: Stand tall with a dumbbell in each hand in front of your thighs.
+2: Pull them up close to your body, with your elbows leading.
+3: Stop when your elbows reach shoulder height, then lower slowly.
+tip: Let the dumbbells drift apart on the way up instead of keeping them together.
+also: DB upright row; Dumbbell upright rows
+pictures: dumbbell-upright-row
+
+cable-upright-row | Cable upright row | shoulders | cable
+main: side_delts, traps
+helps: front_delts, biceps, forearms
+about: An upright row from a low pulley, with a steady pull from bottom to top.
+1: Stand close to a low pulley and hold the bar in front of your thighs.
+2: Pull it up close to your body, with your elbows leading.
+3: Stop when your elbows reach shoulder height, then lower slowly.
+tip: Keep the bar close. If it drifts forward, your front shoulders take over.
+also: Cable upright rows; Upright cable row
+pictures: cable-upright-row
+
+cable-reverse-fly | Cable reverse fly | shoulders | cable
+main: rear_delts
+helps: upper_back, traps
+about: Cross two cables and pull them apart. It keeps the backs of your shoulders working the whole way.
+1: Set both pulleys at about head height and hold the left cable in your right hand and the right in your left.
+2: Pull your hands apart and back until your arms are out to your sides.
+3: Bring them back in front of you slowly.
+tip: Hold the ends of the cables without handles if the handles get in the way.
+also: Cable rear delt fly; Rear delt cable fly; Reverse cable crossover; Cable reverse flyes
+pictures: cable-reverse-fly
+
+rear-delt-row | Rear delt row | shoulders | barbell
+main: rear_delts, upper_back
+helps: biceps, traps, lower_back
+about: A bent-over row pulled high with your elbows out wide, to work your rear shoulders instead of your lats.
+1: Bend over with a flat back and grip the bar wider than your shoulders.
+2: Pull it to your chest with your elbows pointing out to the sides.
+3: Lower it slowly until your arms are straight.
+tip: Use much less weight than your normal row.
+also: Barbell rear delt row; Rear delt rows; High row; Wide grip barbell row
+pictures: barbell-rear-delt-row
+
+band-pull-apart | Band pull-apart | shoulders | bodyweight
+main: rear_delts, upper_back
+helps: traps
+about: Pull a stretchy band apart in front of your chest. A great warm-up for pressing, and good for posture.
+1: Hold a light band in front of you at chest height with straight arms.
+2: Pull it apart until it touches your chest, squeezing your shoulder blades together.
+3: Let your hands come back together slowly.
+tip: Keep your shoulders down, away from your ears.
+also: Band pull-aparts; Resistance band pull apart
+pictures: band-pull-apart
+
+pike-push-up | Pike push-up | shoulders | bodyweight
+main: front_delts
+helps: triceps, side_delts, chest
+about: A push-up with your hips high, so it works your shoulders like an overhead press. No weights needed.
+1: Start in a push-up, then walk your feet in and lift your hips into an upside-down V.
+2: Bend your elbows and lower the top of your head towards the floor.
+3: Push back up until your arms are straight.
+tip: Put your feet on a bench to make it harder.
+also: Pike push-ups; Pike pushup; Pike press
+pictures: pike-push-ups
+
+handstand-push-up | Handstand push-up | shoulders | bodyweight
+main: front_delts
+helps: triceps, side_delts, traps
+about: Press your whole body upside down. An advanced shoulder move, usually learned against a wall.
+1: Kick up into a handstand with your hands shoulder width apart, heels on a wall if you need it.
+2: Bend your elbows and lower your head gently towards the floor.
+3: Press back up until your arms are straight.
+tip: Put a mat or cushion under your head, and get strong at pike push-ups first.
+also: Handstand push-ups; HSPU; Handstand pushup; Wall handstand push-up
+pictures: handstand-push-ups
+
+kettlebell-halo | Kettlebell halo | shoulders | kettlebell
+main: front_delts, side_delts
+helps: rear_delts, traps, triceps
+about: Circle a light kettlebell around your head. It loosens and warms up your shoulders before you lift.
+1: Hold a light kettlebell upside down by its handle, in front of your chest.
+2: Circle it slowly around your head, keeping it close.
+3: Bring it back to your chest, then go the other way.
+tip: Only your arms move. Keep your ribs down and your body still.
+also: Kettlebell halos; KB halo; Halo
+pictures: kettlebell-halo
+
+# ---------- Arms ----------
+
+barbell-curl | Barbell curl | arms | barbell
+main: biceps
+helps: brachialis, forearms
+about: The go-to biceps builder. Curl a barbell from your thighs to your shoulders.
+1: Stand tall holding the bar at arm's length, palms facing forward.
+2: Curl it up towards your shoulders, keeping your elbows at your sides.
+3: Lower it slowly until your arms are straight.
+tip: If you have to swing your body, the bar is too heavy.
+also: Bicep curl; Biceps curl; Barbell bicep curl; Curl
+pictures: barbell-curl
+
+dumbbell-curl | Dumbbell curl | arms | dumbbell
+main: biceps
+helps: brachialis, forearms
+about: The simplest biceps exercise. Curl a dumbbell in each hand from your sides to your shoulders.
+1: Stand tall with a dumbbell in each hand, palms facing forward.
+2: Curl them up towards your shoulders, keeping your elbows at your sides.
+3: Lower them slowly until your arms are straight.
+tip: Lower for longer than you lift. That's where a lot of the growth comes from.
+also: Dumbbell curls; DB curl; DB curls; Dumbbell bicep curl; Dumbbell biceps curl; Standing dumbbell curl; Alternating dumbbell curl
+pictures: bicep-curl
+
+triceps-pushdown | Triceps pushdown | arms | cable
+main: triceps
+about: A simple way to grow the back of your arms. Push a bar or rope down from a high pulley.
+1: Face the high pulley and tuck your elbows in at your sides.
+2: Push down until your arms are straight, keeping your elbows still.
+3: Let your hands rise slowly to about chest height.
+tip: Only your forearms should move. If your elbows drift, go lighter.
+also: Tricep pushdown; Triceps push down; Rope pushdown; Cable pushdown; Tricep rope pushdown; Triceps rope pushdown; Pushdown
+pictures: tricep-pushdown
+
+skull-crusher | Skull crusher | arms | barbell
+main: triceps
+about: A classic triceps exercise. Lie on a bench and lower a bar to your forehead.
+1: Lie on a flat bench holding the bar over your chest with straight arms.
+2: Bend your elbows to lower the bar towards your forehead.
+3: Straighten your arms to press it back up.
+tip: Keep your elbows pointing at the ceiling, not out to the sides.
+also: Skull crushers; Lying tricep extension; Lying triceps extension; EZ bar skull crusher
+log: other
+pictures: skull-crusher
+
+hammer-curl | Hammer curl | arms | dumbbell
+main: brachialis, forearms
+helps: biceps
+about: Builds thicker arms and forearms. Curl dumbbells with your palms facing each other.
+1: Hold the dumbbells at your sides, palms facing your legs.
+2: Curl them up, keeping your palms facing in.
+3: Lower them slowly to your sides.
+tip: Keep your elbows pinned to your sides.
+also: Hammer curls; Dumbbell hammer curl; Neutral grip curl
+pictures: hammer-curl
+
+overhead-triceps-extension | Overhead triceps extension | arms | cable
+main: triceps
+about: Stretches and works the long part of your triceps. Extend a rope overhead, facing away from the pulley.
+1: Face away from the pulley with the rope behind your head, elbows pointing forward.
+2: Straighten your arms forward and up.
+3: Bend your elbows to bring the rope back behind your head.
+tip: Keep your elbows close to your head.
+also: Overhead tricep extension; Cable overhead tricep extension; Cable overhead triceps extension; Overhead extension; Rope overhead extension
+pictures: cable-overhead-tricep-extension
+
+close-grip-bench-press | Close-grip bench press | arms | barbell
+main: triceps
+helps: chest, front_delts
+about: A bench press with your hands closer together, so your triceps do more of the work.
+1: Lie on a flat bench and grip the bar about shoulder width apart.
+2: Lower it to your lower chest, keeping your elbows close to your sides.
+3: Press it back up until your arms are straight.
+tip: Shoulder width is close enough. Any narrower only strains your wrists.
+also: Close grip bench; CGBP; Narrow grip bench press
+pictures: close-grip-bench-press
+
+preacher-curl | Preacher curl | arms | barbell
+main: biceps
+helps: brachialis
+about: A curl with your arms resting on a sloped pad, so you can't swing. Usually done with an EZ bar.
+1: Sit with your armpits at the top of the pad and your upper arms flat against it.
+2: Curl the bar up until your forearms are almost upright.
+3: Lower it slowly until your arms are nearly straight.
+tip: Don't drop into the bottom. Your biceps are stretched and weakest there.
+also: Preacher curls; EZ bar preacher curl; Barbell preacher curl; Scott curl
+log: other
+pictures: preacher-curl
+
+cable-curl | Cable curl | arms | cable
+main: biceps
+helps: brachialis, forearms
+about: Keeps tension on your biceps the whole way. Curl a bar from a low pulley.
+1: Face the low pulley and hold the bar with your palms up.
+2: Curl it towards your shoulders, elbows still.
+3: Lower it slowly until your arms are straight.
+tip: Squeeze hard at the top. The cable keeps working where a dumbbell gets easy.
+also: Cable curls; Cable bicep curl; Cable biceps curl
+pictures: cable-curl
+
+ez-bar-curl | EZ-bar curl | arms | barbell
+main: biceps
+helps: brachialis, forearms
+about: A curl with a bent bar. The angled grip is easier on your wrists and elbows than a straight bar.
+1: Stand tall holding the bar on its angled part, palms facing up and slightly in.
+2: Curl it up towards your shoulders, keeping your elbows at your sides.
+3: Lower it slowly until your arms are straight.
+tip: Most EZ bars weigh around 10 kg. Check yours, and log the bar plus the plates.
+also: EZ curl; EZ bar curls; EZ bar bicep curl; Easy bar curl
+log: other
+pictures: ez-bar-curl
+
+incline-dumbbell-curl | Incline dumbbell curl | arms | dumbbell
+main: biceps
+helps: brachialis
+about: Stretches your biceps more than a standing curl. Sit back on an incline bench and curl, arms hanging.
+1: Set the bench to about 45 degrees and sit back with a dumbbell hanging in each hand.
+2: Curl the dumbbells up, keeping your upper arms pointing at the floor.
+3: Lower them slowly until your arms are straight.
+tip: Keep your shoulders back against the bench the whole time.
+also: Incline curl; Incline curls; Incline DB curl; Incline bicep curl
+pictures: incline-db-curl
+
+machine-preacher-curl | Machine preacher curl | arms | machine
+main: biceps
+helps: brachialis
+about: Isolates your biceps with your arms on a pad, so you can't swing. Curl the handle up to your shoulders.
+1: Set the seat so your armpits sit at the top of the pad, then grab the handle with palms up.
+2: Curl the handle up towards your shoulders.
+3: Lower it slowly until your arms are almost straight.
+tip: Don't let your elbows lift off the pad.
+also: Preacher curl machine; Machine curl; Bicep curl machine; Biceps curl machine; Machine bicep curl; Machine biceps curl
+pictures: machine-preacher-curl
+
+seated-dip-machine | Seated dip machine | arms | machine
+main: triceps
+helps: chest, front_delts
+about: Works your triceps like a dip, without holding up your whole body. Push the handles down.
+1: Sit with your back on the pad and hold the handles by your sides.
+2: Push the handles down until your arms are straight.
+3: Let them rise slowly until your elbows are bent to about 90 degrees.
+tip: Keep your elbows tucked in and your shoulders down.
+also: Dip machine; Machine dip; Machine dips; Seated dip; Triceps dip machine
+pictures: seated-dip-machine
+
+concentration-curl | Concentration curl | arms | dumbbell
+main: biceps
+helps: brachialis
+about: One arm at a time with your elbow braced on your thigh. Your biceps have to do all the work.
+1: Sit on a bench with your legs apart and rest the back of your upper arm on your inner thigh.
+2: Curl the dumbbell up towards your shoulder.
+3: Lower it slowly until your arm is straight. Do all your reps, then swap arms.
+tip: Squeeze for a second at the top of every rep.
+also: Concentration curls; Dumbbell concentration curl; Seated concentration curl
+pictures: concentration-curl
+
+bench-dips | Bench dips | arms | bodyweight
+main: triceps
+helps: chest, front_delts
+about: Dips with your hands on a bench behind you. Easy to do anywhere, and good for your triceps.
+1: Sit on the edge of a bench, hands beside your hips, then slide your hips off the front.
+2: Bend your elbows and lower yourself until they're at about 90 degrees.
+3: Push back up until your arms are straight.
+tip: Keep your hips close to the bench. Bend your knees to make it easier.
+also: Bench dip; Chair dips; Tricep bench dips; Triceps bench dips
+pictures: bench-dips
+
+triceps-kickback | Triceps kickback | arms | dumbbell
+main: triceps
+about: Bend over and straighten your arms behind you. It's hardest at the end, so light weights are plenty.
+1: Hinge forward with a flat back, elbows bent and tucked in at your sides.
+2: Straighten your arms behind you without moving your upper arms.
+3: Bend your elbows slowly back to the start.
+tip: Hold the straight-arm position for a second. If you have to swing, go lighter.
+also: Tricep kickback; Tricep kickbacks; Dumbbell kickback; Triceps kickbacks; Dumbbell tricep kickback
+pictures: tricep-kickback
+
+dumbbell-overhead-extension | Dumbbell overhead extension | arms | dumbbell
+main: triceps
+about: Hold one dumbbell overhead with both hands and lower it behind your head. It gives your triceps a big stretch.
+1: Hold a dumbbell above your head with both hands under the top plate.
+2: Bend your elbows to lower it behind your head.
+3: Straighten your arms to press it back up.
+tip: Sit on an upright bench if your back arches.
+also: Dumbbell overhead triceps extension; Dumbbell overhead tricep extension; French press; Two arm dumbbell extension; Dumbbell triceps extension; Dumbbell tricep extension; Seated dumbbell tricep extension
+pictures: overhead-tricep-extension
+
+seated-dumbbell-curl | Seated dumbbell curl | arms | dumbbell
+main: biceps
+helps: brachialis, forearms
+about: Dumbbell curls sitting down, so your legs and back can't help you cheat.
+1: Sit upright on a bench with a dumbbell in each hand at your sides.
+2: Curl them up towards your shoulders, turning your palms up as you go.
+3: Lower them slowly until your arms are straight.
+tip: Sit tall. If you lean back to finish, the weight's too heavy.
+also: Seated curl; Seated dumbbell curls; Seated bicep curl; Seated DB curl
+pictures: seated-dumbbell-curl
+
+dumbbell-preacher-curl | Dumbbell preacher curl | arms | dumbbell
+main: biceps
+helps: brachialis
+about: A preacher curl with dumbbells, so your stronger arm can't take over.
+1: Sit with your armpits at the top of the pad and your upper arms flat against it.
+2: Curl the dumbbells up until your forearms are almost upright.
+3: Lower them slowly until your arms are nearly straight.
+tip: No preacher bench? Use the back of an incline bench, one arm at a time.
+also: DB preacher curl; One arm preacher curl; Single arm preacher curl; Dumbbell preacher curls
+pictures: db-preacher-curl
+
+spider-curl | Spider curl | arms | dumbbell
+main: biceps
+helps: brachialis
+about: Curl lying face down on an incline bench. Your arms hang free, so it's hardest at the top.
+1: Lie with your chest on an incline bench and your arms hanging straight down.
+2: Curl the dumbbells up, keeping your upper arms pointing at the floor.
+3: Lower them slowly until your arms are straight.
+tip: Use lighter weights and squeeze hard at the top.
+also: Spider curls; Dumbbell spider curl; Prone incline curl; Incline bench spider curl
+pictures: spider-curl
+
+drag-curl | Drag curl | arms | barbell
+main: biceps
+helps: brachialis, forearms, rear_delts
+about: Drag the bar up your body while your elbows move back. It takes your front shoulders out of the curl.
+1: Stand tall holding the bar against your thighs, palms facing forward.
+2: Drag the bar up your stomach by pulling your elbows back behind you.
+3: Stop at the bottom of your chest, then lower it slowly the same way.
+tip: Go lighter than a normal curl, and keep the bar touching you.
+also: Drag curls; Barbell drag curl
+pictures: drag-curl
+
+cross-body-hammer-curl | Cross-body hammer curl | arms | dumbbell
+main: brachialis, forearms
+helps: biceps
+about: A hammer curl across your body, one arm at a time, towards the opposite shoulder.
+1: Stand tall with a dumbbell in each hand, palms facing your legs.
+2: Curl one dumbbell across your body towards your other shoulder.
+3: Lower it slowly, then do the other arm.
+tip: Keep your elbow still by your side. Only your forearm crosses over.
+also: Cross body curl; Cross body hammer curls; Pinwheel curl
+pictures: cross-body-hammer-curl
+
+incline-hammer-curl | Incline hammer curl | arms | dumbbell
+main: brachialis, forearms
+helps: biceps
+about: Hammer curls sitting back on an incline bench. No swinging, and a longer stretch at the bottom.
+1: Sit back on an incline bench with a dumbbell hanging in each hand, palms facing in.
+2: Curl them up, keeping your palms facing in and your upper arms still.
+3: Lower them slowly until your arms are straight.
+tip: Keep your shoulders back on the bench.
+also: Incline hammer curls; Incline dumbbell hammer curl
+pictures: incline-hammer-curl
+
+rope-hammer-curl | Rope hammer curl | arms | cable
+main: brachialis, forearms
+helps: biceps
+about: A hammer curl with a rope from a low pulley, for steady tension on your forearms and arms.
+1: Face the low pulley and hold the ends of the rope, palms facing each other.
+2: Curl it up towards your shoulders, elbows still.
+3: Lower it slowly until your arms are straight.
+tip: Pull the ends of the rope apart a little at the top.
+also: Cable hammer curl; Cable rope hammer curl; Rope curl; Rope hammer curls
+pictures: cable-hammer-curl
+
+reverse-curl | Reverse curl | arms | barbell
+main: forearms, brachialis
+helps: biceps
+about: A curl with your palms facing down. It builds the tops of your forearms and the muscle under your biceps.
+1: Stand tall holding the bar at your thighs, palms facing you.
+2: Curl it up towards your shoulders, keeping your wrists straight.
+3: Lower it slowly until your arms are straight.
+tip: Your grip is weaker this way round, so start with about half your normal curl.
+also: Reverse curls; Barbell reverse curl; Reverse barbell curl; EZ bar reverse curl; Reverse grip curl
+pictures: reverse-curl
+
+barbell-wrist-curl | Barbell wrist curl | arms | barbell
+main: forearms
+about: Builds the undersides of your forearms and your grip. Only your wrists move.
+1: Sit with your forearms on your thighs or a bench, palms up and wrists over the edge.
+2: Let the bar lower your hands, then curl your wrists up as far as they go.
+3: Lower it slowly and go again.
+tip: Start light and do 15 or more reps. Your wrists need time to get used to it.
+also: Wrist curl; Wrist curls; Forearm curl; Barbell wrist curls; Forearm curls
+pictures: barbell-wrist-curl
+
+dumbbell-wrist-curl | Dumbbell wrist curl | arms | dumbbell
+main: forearms
+about: Wrist curls with a dumbbell in each hand, so both forearms get the same work.
+1: Sit with your forearms on a bench, palms up and wrists over the edge.
+2: Let the dumbbells lower your hands, then curl your wrists up as far as they go.
+3: Lower them slowly and go again.
+tip: Keep your forearms flat. If they lift, the weight's too heavy.
+also: DB wrist curl; Dumbbell wrist curls; Dumbbell forearm curl
+pictures: dumbbell-wrist-curl
+
+reverse-wrist-curl | Reverse wrist curl | arms | dumbbell
+main: forearms
+about: Wrist curls with your palms down, for the tops of your forearms. Good for balance if you grip a lot.
+1: Sit with your forearms on a bench, palms down and wrists over the edge.
+2: Lift the backs of your hands up as far as they go.
+3: Lower them slowly and go again.
+tip: These muscles are small. Use about half what you use for wrist curls.
+also: Reverse wrist curls; Dumbbell reverse wrist curl; Wrist extension; Reverse dumbbell wrist curl
+pictures: db-reverse-wrist-curl
+
+v-bar-pushdown | V-bar pushdown | arms | cable
+main: triceps
+about: A pushdown with a V-shaped bar. The angled grip is comfortable and lets you go a bit heavier than a rope.
+1: Face the high pulley, grip the V-bar and tuck your elbows in at your sides.
+2: Push down until your arms are straight, keeping your elbows still.
+3: Let your hands rise slowly to about chest height.
+tip: Stand tall. Leaning over it turns it into a chest press.
+also: V bar tricep pushdown; V-bar triceps pushdown; V bar pushdowns
+pictures: v-bar-tricep-pushdown
+
+one-arm-pushdown | One-arm pushdown | arms | cable
+main: triceps
+about: A pushdown one arm at a time, so you can feel each side work and even them out.
+1: Face the high pulley with a single handle in one hand and your elbow at your side.
+2: Push down until your arm is straight, keeping your elbow still.
+3: Let your hand rise slowly. Do all your reps, then swap arms.
+tip: Squeeze for a second at the bottom of each rep.
+also: Single arm tricep pushdown; Single-arm pushdown; One arm tricep pushdown; One arm triceps pushdown
+pictures: single-arm-tricep-pushdown
+
+cable-triceps-kickback | Cable triceps kickback | arms | cable
+main: triceps
+about: A kickback with a cable. Unlike a dumbbell, it pulls on your triceps from start to finish.
+1: Face a low pulley, lean forward and hold the cable with your elbow bent at your side.
+2: Straighten your arm behind you without moving your upper arm.
+3: Bend your elbow slowly. Do all your reps, then swap arms.
+tip: Keep your upper arm level with your back the whole set.
+also: Cable tricep kickback; Cable tricep kickbacks; Tricep cable kickback
+pictures: cable-tricep-kickback
+
+machine-triceps-extension | Machine triceps extension | arms | machine
+main: triceps
+about: Straighten your arms against a machine with your elbows on a pad. Nothing to balance, so just push.
+1: Set the seat so your upper arms rest flat on the pad, and hold the handles.
+2: Push the handles down until your arms are straight.
+3: Let them come back slowly until your elbows are fully bent.
+tip: Line your elbows up with the machine's pivot.
+also: Triceps extension machine; Tricep extension machine; Machine tricep extension; Triceps extension; Tricep extension
+pictures: machine-triceps-extension
+
+dumbbell-skull-crusher | Dumbbell skull crusher | arms | dumbbell
+main: triceps
+about: Skull crushers with dumbbells. Your hands can turn freely, which often feels better on your elbows.
+1: Lie on a flat bench with a dumbbell in each hand above your chest, palms facing each other.
+2: Bend your elbows to lower them beside your head.
+3: Straighten your arms to press them back up.
+tip: Keep your upper arms still. Only your forearms move.
+also: DB skull crusher; Dumbbell skull crushers; Dumbbell lying tricep extension; Lying dumbbell triceps extension
+pictures: db-skull-crusher
+
+close-grip-dumbbell-press | Close-grip dumbbell press | arms | dumbbell
+main: triceps
+helps: chest, front_delts
+about: A dumbbell bench press with your palms facing each other and elbows tucked, to work your triceps more.
+1: Lie on a flat bench with the dumbbells close together above your chest, palms facing in.
+2: Lower them to your chest, keeping your elbows close to your sides.
+3: Press them back up until your arms are straight.
+tip: Push the dumbbells together lightly to bring your chest in more.
+also: Close grip dumbbell bench press; Close grip DB press; Neutral grip dumbbell press; Neutral grip dumbbell bench press
+pictures: close-grip-db-bench-press
+
+one-arm-overhead-extension | One-arm overhead extension | arms | dumbbell
+main: triceps
+about: An overhead extension one arm at a time. You only need a light dumbbell.
+1: Hold a dumbbell above your head with one hand.
+2: Bend your elbow to lower it behind your head, keeping your upper arm still.
+3: Straighten your arm. Do all your reps, then swap arms.
+tip: Use your free hand to hold your elbow steady.
+also: Single arm overhead tricep extension; One arm dumbbell extension; Single arm dumbbell tricep extension; One arm overhead tricep extension
+pictures: single-arm-dumbbell-overhead-tricep-extension
+
+ez-bar-overhead-extension | EZ-bar overhead extension | arms | barbell
+main: triceps
+about: Sit upright and lower an EZ bar behind your head. A strong stretch for the long part of your triceps.
+1: Sit on an upright bench holding the bar above your head with straight arms.
+2: Bend your elbows to lower it behind your head.
+3: Straighten your arms to press it back up.
+tip: Keep your elbows pointing up and forward, not out to the sides.
+also: EZ bar overhead triceps extension; EZ bar French press; Seated EZ bar extension; EZ bar overhead tricep extension
+log: other
+pictures: ez-bar-overhead-extension
+
+# ---------- Legs ----------
+
+back-squat | Back squat | legs | barbell
+main: quads, glutes
+helps: hamstrings, lower_back, adductors
+about: The king of leg exercises. With the bar on your upper back, squat down and stand back up.
+1: Bar on your upper back, feet shoulder width, stomach braced.
+2: Sit your hips back and down until your thighs are level with the floor.
+3: Drive up through your whole foot to standing.
+tip: Let your knees travel over your toes and keep your chest up.
+also: Squat; Barbell squat; Squats; Barbell back squat; High bar squat; Low bar squat
+pictures: squat
+
+leg-press | Leg press | legs | machine
+main: quads, glutes
+helps: hamstrings, adductors
+about: Heavy leg training with your back supported. Lower the sled towards your chest and press it away.
+1: Sit back with your feet shoulder width on the plate and release the safeties.
+2: Lower the sled until your knees are bent to about 90 degrees.
+3: Press it back up without locking your knees hard.
+tip: Stop lowering before your lower back lifts off the seat.
+also: Leg press machine; 45 degree leg press; Sled leg press; Leg presses
+pictures: leg-press
+
+romanian-deadlift | Romanian deadlift | legs | barbell
+main: hamstrings, glutes
+helps: lower_back
+about: Builds your hamstrings and glutes. Hinge forward with the bar close to your legs, then stand back up.
+1: Stand tall holding the bar at your thighs, knees soft.
+2: Push your hips back and slide the bar down your legs until you feel a stretch.
+3: Squeeze your glutes to stand back up.
+tip: Your hips move back, not down. It's a hinge, not a squat.
+also: RDL; Romanian deadlifts; Barbell Romanian deadlift
+pictures: romanian-deadlift
+
+walking-lunge | Walking lunge | legs | bodyweight
+main: quads, glutes
+helps: hamstrings, side_glutes
+about: Trains each leg and your balance. Step forward into a lunge, then bring your back foot through.
+1: Stand tall, hands on your hips or holding dumbbells at your sides.
+2: Take a long step and lower until both knees are bent to about 90 degrees.
+3: Push through your front foot and step through into the next lunge.
+tip: Keep your front knee in line with your toes.
+also: Walking lunges; Dumbbell walking lunge
+pictures: walking-lunge
+
+leg-extension | Leg extension | legs | machine
+main: quads
+about: Isolates the front of your thighs. Sit in the machine and straighten your legs against the pad.
+1: Sit back with the pad on your lower shins and your knees in line with the pivot.
+2: Straighten your legs and squeeze at the top.
+3: Lower slowly back to the start.
+tip: Hold the handles so your hips stay down on the seat.
+also: Leg extensions; Knee extension; Quad extension
+pictures: leg-extension
+
+lying-leg-curl | Lying leg curl | legs | machine
+main: hamstrings
+helps: calves
+about: Isolates the back of your thighs. Lie face down and curl the pad towards your glutes.
+1: Lie face down with the pad just above your heels and knees just off the bench.
+2: Curl your heels towards your glutes.
+3: Lower slowly until your legs are almost straight.
+tip: Keep your hips pressed into the bench.
+also: Leg curl; Hamstring curl; Leg curls; Lying hamstring curl
+pictures: leg-curl
+
+seated-leg-curl | Seated leg curl | legs | machine
+main: hamstrings
+helps: calves
+about: Isolates the back of your thighs while seated. Curl the pad down and back under the seat.
+1: Sit with the pad just above your heels and the thigh pad snug on your legs.
+2: Curl your heels down and back under the seat.
+3: Let your legs straighten slowly.
+tip: Lean forward a little to stretch your hamstrings more.
+also: Seated leg curls; Seated hamstring curl; Seated hamstring curls
+pictures: seated-leg-curl
+
+hip-thrust | Hip thrust | legs | barbell
+main: glutes
+helps: hamstrings, side_glutes
+about: The best glute builder. With your upper back on a bench, drive the bar up with your hips.
+1: Sit with your upper back against a bench and the bar over your hips.
+2: Drive your hips up until your body is level from shoulders to knees.
+3: Squeeze your glutes at the top, then lower.
+tip: Tuck your chin and keep your shins upright at the top.
+also: Hip thrusts; Barbell hip thrust
+pictures: hip-thrust
+
+bulgarian-split-squat | Bulgarian split squat | legs | dumbbell
+main: quads, glutes
+helps: hamstrings, adductors
+about: A tough single-leg squat. Rest your back foot on a bench and lower on your front leg.
+1: Stand a long step in front of a bench with the top of your back foot on it.
+2: Lower straight down until your front thigh is level with the floor.
+3: Drive up through your front foot.
+tip: Lean forward a little for more glutes, stay upright for more quads.
+also: Bulgarian split squats; Rear foot elevated split squat; BSS
+pictures: bulgarian-split-squat
+
+goblet-squat | Goblet squat | legs | kettlebell
+main: quads, glutes
+helps: hamstrings, abs
+about: The easiest squat to learn. Hold a kettlebell or dumbbell at your chest and squat deep.
+1: Hold the weight against your chest, feet a little wider than your shoulders.
+2: Squat down between your knees, keeping your chest up.
+3: Stand back up, pushing through your whole foot.
+tip: Let your elbows brush the inside of your knees at the bottom.
+also: Goblet squats; Kettlebell goblet squat; Dumbbell goblet squat
+pictures: goblet-squat
+
+hack-squat | Hack squat | legs | machine
+main: quads
+helps: glutes, adductors
+about: A squat on a sled, with your back supported. Great for building your quads.
+1: Stand on the platform with your back and shoulders against the pads, feet shoulder width.
+2: Release the safeties and squat down until your thighs are level with the platform.
+3: Push through your whole foot to stand back up.
+tip: Feet lower on the platform work more quads; higher works more glutes.
+also: Hack squats; Machine hack squat; Hack squat machine
+pictures: hack-squat
+
+smith-machine-squat | Smith machine squat | legs | machine
+main: quads, glutes
+helps: hamstrings, adductors
+about: A squat with the bar on fixed rails, so you can focus on your legs instead of balance.
+1: Set the bar at shoulder height, step under it and rest it on your upper back.
+2: Unhook it and squat down until your thighs are level with the floor.
+3: Drive up through your whole foot to standing.
+tip: Set the safety stops just below your lowest point before you start.
+also: Smith squat; Smith squats; Smith machine squats
+pictures: smith-machine-squat
+
+standing-calf-raise | Standing calf raise | legs | machine
+main: calves
+helps: soleus
+about: Builds your calves. Rise up onto your toes, then lower your heels for a stretch.
+1: Stand with the balls of your feet on the platform and the pads on your shoulders.
+2: Rise up as high as you can onto your toes.
+3: Lower your heels below the platform for a full stretch.
+tip: Pause at the top and bottom. Don't bounce.
+also: Calf raise; Calf raises; Standing calf raises; Machine calf raise
+pictures: standing-calf-raise
+
+seated-calf-raise | Seated calf raise | legs | machine
+main: soleus
+helps: calves
+about: Works the deep calf muscle, the soleus. Sit with the pad on your knees and raise your heels.
+1: Sit with the balls of your feet on the platform and the pad on top of your knees.
+2: Push up onto your toes as high as you can.
+3: Lower your heels slowly for a full stretch.
+tip: With your knees bent, the soleus does the work. Standing calf raises hit the rest.
+also: Seated calf raises; Seated calf machine; Seated calf raise machine
+pictures: seated-calf-raise
+
+hip-abduction | Hip abduction | legs | machine
+main: side_glutes
+helps: glutes
+about: Works the sides of your glutes. Sit in the machine and push your knees apart.
+1: Sit with the pads on the outside of your knees and your back on the pad.
+2: Push your knees out as wide as you can.
+3: Let them come back together slowly.
+tip: Lean forward slightly to work your glutes even more.
+also: Hip abductor; Hip abductions; Abductor machine; Hip abduction machine; Outer thigh machine
+pictures: hip-abduction
+
+hip-adduction | Hip adduction | legs | machine
+main: adductors
+about: Works your inner thighs. Sit in the machine and squeeze your knees together.
+1: Sit with the pads on the inside of your knees, legs spread.
+2: Squeeze your knees together.
+3: Let them open slowly back to the start.
+tip: Control the way back out; that's where the work is.
+also: Hip adductor; Hip adductions; Adductor machine; Hip adduction machine; Inner thigh machine
+pictures: hip-adduction
+
+front-squat | Front squat | legs | barbell
+main: quads, glutes
+helps: adductors, upper_back, abs
+about: A squat with the bar on the front of your shoulders. You stay more upright, so your quads and core work harder.
+1: Rest the bar on the front of your shoulders with your elbows high and pointing forward.
+2: Squat down between your knees until your thighs are level with the floor or lower.
+3: Drive up through your whole foot, keeping your elbows up.
+tip: Stiff wrists? Cross your arms over the bar instead of gripping it underneath.
+also: Front squats; Barbell front squat
+pictures: front-squat
+
+pause-squat | Pause squat | legs | barbell
+main: quads, glutes
+helps: hamstrings, lower_back, adductors
+about: A back squat with a stop at the bottom. It takes away the bounce and builds strength out of the hole.
+1: Bar on your upper back, feet shoulder width, stomach braced.
+2: Squat down and hold still at the bottom for two to three seconds.
+3: Drive up through your whole foot to standing.
+tip: Stay tight while you hold. Use about 20% less than your normal squat.
+also: Paused squat; Pause squats; Pause back squat
+pictures: pause-squat
+
+box-squat | Box squat | legs | barbell
+main: quads, glutes
+helps: hamstrings, lower_back, adductors
+about: Squat back onto a box or bench, then stand up. It teaches you to sit back and hit the same depth every time.
+1: Stand just in front of a box at about knee height, with the bar on your upper back.
+2: Push your hips back and sit down onto the box under control.
+3: Stay tight, then drive up through your whole foot to standing.
+tip: Touch the box, don't drop onto it. Your lower back takes the hit if you do.
+also: Box squats; Barbell box squat; Squat to box
+pictures: barbell-box-squat
+
+overhead-squat | Overhead squat | legs | barbell
+main: quads, glutes
+helps: front_delts, upper_back, deep_core, adductors
+about: Squat with the bar held over your head. It tests your balance, shoulders and flexibility all at once.
+1: Hold the bar overhead with a wide grip and straight arms.
+2: Squat down, keeping the bar over the middle of your feet.
+3: Drive up through your whole foot to standing.
+tip: Learn it with a broomstick first, then an empty bar.
+also: Overhead squats; Barbell overhead squat; OHS
+pictures: overhead-squat
+
+zercher-squat | Zercher squat | legs | barbell
+main: quads, glutes
+helps: upper_back, abs, biceps, adductors
+about: A squat with the bar in the crooks of your elbows. It keeps you upright and works your core and upper back.
+1: Hold the bar in the bend of your elbows, close to your body.
+2: Squat down between your knees, keeping your chest up.
+3: Drive up through your whole foot to standing.
+tip: Wrap the bar in a pad or a towel to save your elbows.
+also: Zercher squats; Barbell Zercher squat
+pictures: zercher-squat
+
+dumbbell-squat | Dumbbell squat | legs | dumbbell
+main: quads, glutes
+helps: hamstrings, adductors
+about: A squat with a dumbbell in each hand at your sides. Good for training at home.
+1: Stand with your feet shoulder width apart and a dumbbell in each hand at your sides.
+2: Squat down until your thighs are level with the floor, keeping your chest up.
+3: Drive up through your whole foot to standing.
+tip: When your grip gives out before your legs, swap to a goblet squat.
+also: Dumbbell squats; DB squat; DB squats
+pictures: db-squat
+
+sumo-squat | Sumo squat | legs | dumbbell
+main: quads, glutes, adductors
+helps: hamstrings
+about: A squat with a wide stance and your toes turned out, to bring in your inner thighs.
+1: Stand wide with your toes turned out, holding one dumbbell between your legs.
+2: Squat straight down, pushing your knees out over your toes.
+3: Drive up through your whole foot to standing.
+tip: Keep your back upright, like you're sliding down a wall.
+also: Sumo squats; Dumbbell sumo squat; Plie squat; Wide stance squat; DB sumo squat
+pictures: db-sumo-squat
+
+bodyweight-squat | Bodyweight squat | legs | bodyweight
+main: quads, glutes
+helps: hamstrings, adductors
+about: The squat with no weight at all. Learn it here first, or use it to warm up.
+1: Stand with your feet shoulder width apart and your arms out in front of you.
+2: Sit your hips back and down until your thighs are level with the floor.
+3: Drive up through your whole foot to standing.
+tip: Can't get low? Put your heels on a thin plate.
+also: Bodyweight squats; Air squat; Air squats
+pictures: bodyweight-squat
+
+jump-squat | Jump squat | legs | bodyweight
+main: quads, glutes
+helps: calves, hamstrings
+about: A squat you jump out of. It builds power and gets your heart rate up.
+1: Squat down until your thighs are about level with the floor.
+2: Jump up as high as you can.
+3: Land softly with bent knees and go straight into the next one.
+tip: Quiet landings are good landings.
+also: Jump squats; Squat jump; Squat jumps
+pictures: jump-squat
+
+box-jump | Box jump | legs | bodyweight
+main: quads, glutes
+helps: calves, hamstrings
+about: Jump onto a box and step back down. It trains your legs to be fast and strong.
+1: Stand about a foot length away from a sturdy box.
+2: Swing your arms, dip and jump, landing softly with both feet flat on top.
+3: Stand up tall, then step back down.
+tip: Step down, don't jump down. It's much kinder to your ankles.
+also: Box jumps; Plyo box jump
+pictures: box-jump
+
+pistol-squat | Pistol squat | legs | bodyweight
+main: quads, glutes
+helps: hamstrings, side_glutes, abs, hip_flexors
+about: A full squat on one leg with the other held out in front. It takes strength, balance and loose ankles.
+1: Stand on one leg with your other leg and your arms out in front of you.
+2: Squat all the way down on that leg.
+3: Drive up through your whole foot to standing, without touching down.
+tip: Build up to it by squatting onto a bench, or holding a pole.
+also: Pistol squats; Single leg squat; One leg squat; One-legged squat
+pictures: pistol-squat
+
+cossack-squat | Cossack squat | legs | bodyweight
+main: adductors, quads, glutes
+helps: hamstrings, side_glutes
+about: A deep side-to-side squat. It stretches and strengthens your inner thighs at the same time.
+1: Stand with your feet very wide and your toes turned out a little.
+2: Sit down over one foot as low as you can, keeping your other leg straight.
+3: Push back up to the middle, then do the other side.
+tip: Let the toes of your straight leg point up as you go down.
+also: Cossack squats; Side to side squat
+pictures: cossack-squat
+
+sissy-squat | Sissy squat | legs | bodyweight
+main: quads
+helps: hip_flexors, abs
+about: Lean back and bend your knees, keeping your hips straight. Very hard on your quads, with no weights.
+1: Stand tall and hold something steady with one hand.
+2: Rise onto your toes, bend your knees and lean back, keeping a straight line from knees to shoulders.
+3: Squeeze your quads to pull yourself back up.
+tip: Skip it if your knees hurt, and only go as low as you can control.
+also: Sissy squats
+pictures: sissy-squat
+
+wall-sit | Wall sit | legs | bodyweight
+main: quads
+helps: glutes
+about: Sit against a wall with no chair and hold it. Your quads will feel it fast.
+1: Lean your back flat against a wall and walk your feet out in front of you.
+2: Slide down until your thighs are level with the floor.
+3: Hold it, breathing steadily, then push back up.
+tip: Keep your hands off your legs. To log it, put the seconds in as reps.
+also: Wall sits; Wall squat hold
+picture: wall-sit
+
+smith-machine-front-squat | Smith machine front squat | legs | machine
+main: quads
+helps: glutes, adductors, abs
+about: A front squat on rails. The bar can't roll away, so you can put everything into your quads.
+1: Set the bar at shoulder height and rest it on the front of your shoulders, arms crossed over it.
+2: Unhook it and squat down until your thighs are level with the floor.
+3: Drive up through your whole foot to standing.
+tip: Keep your elbows high so the bar stays on your shoulders.
+also: Smith front squat; Smith machine front squats
+pictures: smith-machine-front-squat
+
+single-leg-press | Single-leg press | legs | machine
+main: quads, glutes
+helps: hamstrings, adductors, side_glutes
+about: A leg press with one leg at a time, to even out your two sides without loading your back.
+1: Put one foot in the middle of the plate and keep the other on the floor.
+2: Lower the sled until your knee is bent to about 90 degrees.
+3: Press it back up without locking your knee hard. Do all your reps, then swap.
+tip: Start with less than half of what you press with both legs.
+also: Single leg leg press; One leg press; One-leg leg press; Unilateral leg press
+pictures: single-leg-press
+
+wide-stance-leg-press | Wide-stance leg press | legs | machine
+main: quads, glutes, adductors
+helps: hamstrings
+about: A leg press with your feet wide and toes turned out, to bring in your inner thighs.
+1: Put your feet wide on the plate with your toes turned out a little.
+2: Lower the sled, letting your knees go out in line with your toes.
+3: Press it back up without locking your knees hard.
+tip: Don't let your knees fall in as you push.
+also: Wide leg press; Sumo leg press
+pictures: wide-stance-leg-press
+
+high-foot-leg-press | High-foot leg press | legs | machine
+main: quads, glutes
+helps: hamstrings, adductors
+about: A leg press with your feet near the top of the plate. More of the work moves to your glutes and hamstrings.
+1: Put your feet shoulder width apart near the top of the plate.
+2: Lower the sled until your thighs come close to your stomach.
+3: Press through your heels until your legs are almost straight.
+tip: Stop lowering before your lower back lifts off the seat.
+also: High foot placement leg press; Feet high leg press
+pictures: high-foot-leg-press
+
+horizontal-leg-press | Horizontal leg press | legs | machine
+main: quads, glutes
+helps: hamstrings, adductors
+about: A leg press where you push straight ahead, not up. It's easy to get in and out of, so it's good for beginners.
+1: Sit back with your feet shoulder width on the plate and your knees bent to about 90 degrees.
+2: Push until your legs are almost straight.
+3: Bend your knees slowly to come back.
+tip: Keep your whole foot on the plate, heels included.
+also: Seated leg press; Seated leg press machine; Horizontal leg press machine
+pictures: horizontal-leg-press
+
+lunge | Lunge | legs | bodyweight
+main: quads, glutes
+helps: hamstrings, side_glutes
+about: Step forward, drop down and push back up. Simple, needs nothing, and trains one leg at a time.
+1: Stand tall with your feet hip width apart.
+2: Take a long step forward and lower until both knees are bent to about 90 degrees.
+3: Push off your front foot to come back to standing, then swap legs.
+tip: Step wide enough to stay balanced, not onto a tightrope.
+also: Lunges; Forward lunge; Forward lunges; Bodyweight lunge; Bodyweight lunges
+pictures: lunge
+
+dumbbell-lunge | Dumbbell lunge | legs | dumbbell
+main: quads, glutes
+helps: hamstrings, side_glutes
+about: A forward lunge with a dumbbell in each hand, for when bodyweight lunges get easy.
+1: Stand tall with a dumbbell in each hand at your sides.
+2: Take a long step forward and lower until both knees are bent to about 90 degrees.
+3: Push off your front foot to come back to standing, then swap legs.
+tip: Keep your chest up. The dumbbells should hang straight down.
+also: Dumbbell lunges; DB lunge; DB lunges; Dumbbell forward lunge; Weighted lunge; Weighted lunges
+pictures: db-lunge
+
+barbell-lunge | Barbell lunge | legs | barbell
+main: quads, glutes
+helps: hamstrings, side_glutes, adductors
+about: A lunge with a bar on your back, for when dumbbells get too heavy to hold.
+1: Stand tall with the bar on your upper back and your feet hip width apart.
+2: Take a long step forward and lower until both knees are bent to about 90 degrees.
+3: Push off your front foot to come back to standing, then swap legs.
+tip: Do them inside a rack with the safety bars set.
+also: Barbell lunges; Barbell forward lunge; BB lunge
+pictures: barbell-lunge
+
+reverse-lunge | Reverse lunge | legs | dumbbell
+main: quads, glutes
+helps: hamstrings, side_glutes
+about: Step back into the lunge instead of forward. It's easier on your knees and easier to balance.
+1: Stand tall with a dumbbell in each hand at your sides.
+2: Step one foot back and lower until both knees are bent to about 90 degrees.
+3: Push through your front foot to come back to standing, then swap legs.
+tip: Keep most of your weight on your front foot.
+also: Reverse lunges; Dumbbell reverse lunge; Dumbbell reverse lunges; Back lunge; Backward lunge; Step back lunge
+pictures: reverse-lunge
+
+side-lunge | Side lunge | legs | bodyweight
+main: quads, glutes, adductors
+helps: hamstrings, side_glutes
+about: Step out to the side and sit into one hip. It works your inner thighs, which normal lunges miss.
+1: Stand tall with your feet together.
+2: Take a wide step to the side and sit back into that hip, keeping your other leg straight.
+3: Push off that foot to come back to standing, then do the other side.
+tip: Keep both feet flat on the floor.
+also: Side lunges; Lateral lunge; Lateral lunges
+pictures: side-lunge
+
+split-squat | Split squat | legs | dumbbell
+main: quads, glutes
+helps: hamstrings, adductors
+about: A lunge that stays in one place. Good practice before Bulgarian split squats.
+1: Stand with one foot a long step in front of the other, a dumbbell in each hand.
+2: Lower straight down until your back knee is just above the floor.
+3: Drive up through your front foot. Do all your reps, then swap legs.
+tip: Keep your feet hip width apart so you don't wobble.
+also: Split squats; Dumbbell split squat; Dumbbell split squats; DB split squat; Static lunge
+pictures: dumbbell-split-squat
+
+barbell-bulgarian-split-squat | Barbell Bulgarian split squat | legs | barbell
+main: quads, glutes
+helps: hamstrings, adductors
+about: A Bulgarian split squat with a bar on your back, so your grip doesn't hold you back.
+1: With the bar on your upper back, put the top of your back foot on a bench behind you.
+2: Lower straight down until your front thigh is level with the floor.
+3: Drive up through your front foot. Do all your reps, then swap legs.
+tip: Do it in a rack with the safety bars set, and start with an empty bar.
+also: Barbell split squat; Barbell Bulgarian split squats; Barbell Bulgarian squat
+pictures: barbell-bulgarian-split-squat
+
+smith-machine-bulgarian-split-squat | Smith machine Bulgarian split squat | legs | machine
+main: quads, glutes
+helps: hamstrings, adductors
+about: A Bulgarian split squat on rails. You don't have to balance the weight, so your legs give out first.
+1: Rest the bar on your upper back and put the top of your back foot on a bench behind you.
+2: Unhook the bar and lower straight down until your front thigh is level with the floor.
+3: Drive up through your front foot. Do all your reps, then swap legs.
+tip: Step your front foot forward a little for more glutes.
+also: Smith Bulgarian split squat; Smith machine split squat; Smith split squat; Smith machine BSS
+pictures: smith-machine-bulgarian-split
+
+smith-machine-reverse-lunge | Smith machine reverse lunge | legs | machine
+main: quads, glutes
+helps: hamstrings, side_glutes
+about: Step back into a lunge with the bar on rails. Steady, and easy on your knees.
+1: Stand with the bar on your upper back and your feet hip width apart, and unhook it.
+2: Step one foot back and lower until both knees are bent to about 90 degrees.
+3: Push through your front foot to come back up. Do all your reps, then swap legs.
+tip: Lean forward a little to work your glutes more.
+also: Smith reverse lunge; Smith machine lunge; Smith lunge; Smith machine lunges
+pictures: smith-machine-reverse-lunge
+
+step-up | Step-up | legs | bodyweight
+main: quads, glutes
+helps: hamstrings, side_glutes
+about: Step onto a box and stand tall. It's like climbing a big stair, one leg at a time.
+1: Put one whole foot on a sturdy box or bench.
+2: Push through that foot until you're standing tall on top.
+3: Lower yourself slowly with the same leg. Do all your reps, then swap.
+tip: Let your top leg do the work. Don't push off the floor with the other one.
+also: Step ups; Box step up; Box step ups; Bodyweight step up
+pictures: step-ups
+
+dumbbell-step-up | Dumbbell step-up | legs | dumbbell
+main: quads, glutes
+helps: hamstrings, side_glutes
+about: Step-ups with a dumbbell in each hand, finishing on one leg to train your balance too.
+1: Hold a dumbbell in each hand and put one whole foot on a sturdy box or step.
+2: Push through that foot until you're standing tall, and lift your other knee.
+3: Step back down slowly. Do all your reps, then swap.
+tip: A higher box works your glutes more.
+also: Dumbbell step ups; DB step up; Weighted step up; Weighted step ups
+pictures: db-step-up-to-balance
+
+dumbbell-romanian-deadlift | Dumbbell Romanian deadlift | legs | dumbbell
+main: hamstrings, glutes
+helps: lower_back, forearms
+about: A Romanian deadlift with dumbbells. It's the easiest way to learn to hinge at your hips.
+1: Stand tall with a dumbbell in each hand in front of your thighs, knees soft.
+2: Push your hips back and slide the dumbbells down your legs until you feel a stretch.
+3: Squeeze your glutes to stand back up.
+tip: Stop when your hips stop moving back. Any lower comes from your back.
+also: Dumbbell RDL; DB RDL; DB Romanian deadlift; Dumbbell RDLs; Dumbbell stiff leg deadlift
+pictures: dumbbell-romanian-deadlift
+
+stiff-leg-deadlift | Stiff-leg deadlift | legs | barbell
+main: hamstrings, glutes
+helps: lower_back, forearms
+about: Like a Romanian deadlift, but with straighter legs and the bar lowered further, for more hamstring stretch.
+1: Stand with your feet hip width apart, knees almost straight, holding the bar.
+2: Bend at your hips and lower the bar towards the floor with a flat back.
+3: Squeeze your glutes and hamstrings to stand back up.
+tip: Only go as low as you can without your back rounding.
+also: Stiff legged deadlift; Straight leg deadlift; SLDL; Barbell stiff leg deadlift
+pictures: stiff-leg-deadlift
+
+single-leg-romanian-deadlift | Single-leg Romanian deadlift | legs | dumbbell
+main: hamstrings, glutes
+helps: side_glutes, lower_back, forearms
+about: Hinge forward on one leg while the other goes out behind you. It trains your hamstrings and balance.
+1: Stand on one leg with that knee soft and a dumbbell in each hand.
+2: Hinge forward and let your other leg rise behind you, keeping your hips level.
+3: Squeeze your glutes to stand back up. Do all your reps, then swap legs.
+tip: Hold something with one hand until your balance gets better.
+also: Single leg RDL; One leg Romanian deadlift; Single leg deadlift; One-leg RDL; Single leg dumbbell deadlift
+pictures: single-leg-romanian-deadlift
+
+smith-machine-romanian-deadlift | Smith machine Romanian deadlift | legs | machine
+main: hamstrings, glutes
+helps: lower_back, forearms
+about: A Romanian deadlift on rails, so you can think about the stretch and not about balance.
+1: Stand close to the bar, grip it just outside your legs and unhook it, knees soft.
+2: Push your hips back and lower the bar down your legs until you feel a stretch.
+3: Squeeze your glutes to stand back up.
+tip: Stand on a low plate if the bar hits its bottom stop too soon.
+also: Smith machine RDL; Smith RDL; Smith Romanian deadlift
+pictures: smith-machine-rdl
+
+good-morning | Good morning | legs | barbell
+main: hamstrings, lower_back
+helps: glutes
+about: With the bar on your back, bow forward from your hips and come back up. Strong work for your whole back side.
+1: Put a light bar on your upper back with your feet hip width apart and knees soft.
+2: Push your hips back and lean forward with a flat back until you feel a stretch.
+3: Drive your hips forward to stand back up.
+tip: Start with just the bar. This isn't one to go heavy on early.
+also: Good mornings; Barbell good morning
+pictures: good-morning
+
+kettlebell-deadlift | Kettlebell deadlift | legs | kettlebell
+main: glutes, hamstrings
+helps: quads, lower_back, forearms
+about: Lift a kettlebell from between your feet. The friendliest way to learn how to deadlift.
+1: Stand with the kettlebell between your feet, in line with your ankles.
+2: Push your hips back, bend your knees and grip the handle with a flat back.
+3: Push the floor away and stand up tall, then lower it the same way.
+tip: If it's easy, get a heavier one before you do more reps.
+also: KB deadlift; Kettlebell deadlifts
+pictures: kettlebell-deadlift
+
+cable-pull-through | Cable pull-through | legs | cable
+main: glutes, hamstrings
+helps: lower_back
+about: Face away from a low pulley and pull the rope through your legs by standing up. A gentle way to train the hinge.
+1: Face away from a low pulley and reach through your legs to hold the rope.
+2: Push your hips back until you feel a stretch, keeping your arms and back straight.
+3: Drive your hips forward to stand up tall.
+tip: Your arms are just hooks. Your hips move the weight.
+also: Cable pull throughs; Pull through; Rope pull through
+pictures: cable-pull-through
+
+glute-bridge | Glute bridge | legs | bodyweight
+main: glutes
+helps: hamstrings
+about: Lie on your back and push your hips up. The easiest place to start with glute training.
+1: Lie on your back with your knees bent and your feet flat, close to your hips.
+2: Push through your heels and lift your hips until your body is straight from shoulders to knees.
+3: Squeeze your glutes at the top, then lower slowly.
+tip: If your hamstrings cramp, move your feet closer.
+also: Glute bridges; Hip bridge; Hip raise; Bodyweight glute bridge; Hip raises
+pictures: glute-bridge
+
+barbell-glute-bridge | Barbell glute bridge | legs | barbell
+main: glutes
+helps: hamstrings
+about: A hip thrust from the floor. It's a shorter move, so you can use more weight.
+1: Lie on your back with your knees bent, feet flat and the padded bar over your hips.
+2: Drive your hips up until your body is straight from shoulders to knees.
+3: Squeeze your glutes at the top, then lower slowly.
+tip: Use a thick pad on the bar. Your hips will thank you.
+also: Barbell glute bridges; Barbell hip bridge
+pictures: barbell-glute-bridge
+
+dumbbell-hip-thrust | Dumbbell hip thrust | legs | dumbbell
+main: glutes
+helps: hamstrings, side_glutes
+about: A hip thrust with a dumbbell on your hips. Good at home, or before you move up to a bar.
+1: Sit with your upper back against a bench and hold a dumbbell across your hips.
+2: Drive your hips up until your body is level from shoulders to knees.
+3: Squeeze your glutes at the top, then lower slowly.
+tip: Too easy? Hold the top of each rep for three seconds.
+also: Dumbbell hip thrusts; DB hip thrust; Dumbbell glute bridge
+pictures: dumbbell-hip-thrust
+
+smith-machine-hip-thrust | Smith machine hip thrust | legs | machine
+main: glutes
+helps: hamstrings, side_glutes
+about: A hip thrust with the bar on rails. It's quicker to set up, and the bar can't roll.
+1: Sit with your upper back against a bench and the padded bar over your hips, then unhook it.
+2: Drive your hips up until your body is level from shoulders to knees.
+3: Squeeze your glutes at the top, then lower slowly.
+tip: Put the bench so your shins are upright at the top.
+also: Smith hip thrust; Smith machine hip thrusts; Smith machine glute bridge
+pictures: smith-machine-hip-thrust
+
+machine-hip-thrust | Machine hip thrust | legs | machine
+main: glutes
+helps: hamstrings, side_glutes
+about: A hip thrust on its own machine, with a belt or pad over your hips. No bar to set up.
+1: Sit back with your shoulders on the pad, feet flat and the belt or pad across your hips.
+2: Drive your hips up until your body is level from shoulders to knees.
+3: Squeeze your glutes at the top, then lower slowly.
+tip: Push through your heels and keep your chin tucked.
+also: Hip thrust machine; Glute drive; Glute bridge machine; Glute drive machine
+pictures: plate-loaded-glute-drive
+
+single-leg-glute-bridge | Single-leg glute bridge | legs | bodyweight
+main: glutes
+helps: hamstrings, side_glutes
+about: A glute bridge on one leg, for when the normal one gets easy.
+1: Lie on your back with one foot flat on the floor and the other leg held up straight.
+2: Push through your heel and lift your hips, keeping them level.
+3: Squeeze your glutes at the top, then lower slowly. Do all your reps, then swap.
+tip: If one hip drops, do fewer reps and keep them clean.
+also: Single leg glute bridges; One leg glute bridge; Single leg hip bridge
+pictures: single-leg-glute-bridge
+
+single-leg-hip-thrust | Single-leg hip thrust | legs | bodyweight
+main: glutes
+helps: hamstrings, side_glutes
+about: A hip thrust on one leg with your back on a bench. Your bodyweight is plenty.
+1: Sit with your upper back against a bench, one foot flat and the other lifted.
+2: Drive your hips up until your body is level from shoulders to knees.
+3: Squeeze your glutes at the top, then lower slowly. Do all your reps, then swap.
+tip: Hold a dumbbell on your hip once 15 reps feels easy.
+also: Single leg hip thrusts; One leg hip thrust
+pictures: single-leg-hip-thrust
+
+cable-glute-kickback | Cable glute kickback | legs | cable
+main: glutes
+helps: hamstrings, side_glutes
+about: Kick your leg back against a low cable. It works one glute at a time without tiring your legs.
+1: Strap a cuff from a low pulley round your ankle and hold the machine, leaning forward a little.
+2: Kick that leg straight back until you feel your glute squeeze.
+3: Bring it forward slowly. Do all your reps, then swap legs.
+tip: Don't arch your back to kick higher.
+also: Cable kickback; Cable kickbacks; Cable glute kickbacks
+pictures: cable-kickback
+
+donkey-kick | Donkey kick | legs | bodyweight
+main: glutes
+helps: hamstrings, deep_core
+about: On your hands and knees, push one foot up towards the ceiling. Good for warming up your glutes.
+1: Get on your hands and knees with your hands under your shoulders.
+2: Keep your knee bent and push one foot up towards the ceiling.
+3: Lower it slowly. Do all your reps, then swap legs.
+tip: Stop before your lower back arches.
+also: Donkey kicks; Glute kickback; Glute kickbacks; Quadruped hip extension
+pictures: glute-kickback
+
+clamshell | Clamshell | legs | bodyweight
+main: side_glutes
+helps: glutes
+about: Lie on your side and open your knees like a clam. It wakes up the sides of your hips before you squat.
+1: Lie on your side with your knees bent and your feet together.
+2: Keep your feet touching and lift your top knee as high as you can.
+3: Lower it slowly. Do all your reps, then swap sides.
+tip: Don't roll your hips back. Put a band round your knees to make it harder.
+also: Clamshells; Clam shell; Banded clamshell; Banded clamshells
+pictures: clamshells
+
+fire-hydrant | Fire hydrant | legs | bodyweight
+main: side_glutes
+helps: glutes, deep_core
+about: On your hands and knees, lift one knee out to the side. It works the sides of your hips.
+1: Get on your hands and knees with your hands under your shoulders.
+2: Keep your knee bent and lift one leg out to the side.
+3: Lower it slowly. Do all your reps, then swap legs.
+tip: Keep your weight even on both hands, so you don't lean away.
+also: Fire hydrants; Quadruped hip abduction
+pictures: fire-hydrant
+
+banded-side-walk | Banded side walk | legs | bodyweight
+main: side_glutes
+helps: glutes, quads
+about: Step sideways with a band round your legs. A quick warm-up for your hips and glutes.
+1: Put a loop band round your ankles or just above your knees, and bend your knees a little.
+2: Step to the side until the band is tight.
+3: Bring your other foot in slowly, keeping some tension on the band.
+tip: Stay low and keep your toes pointing forward.
+also: Banded lateral walk; Lateral band walk; Banded side steps; Banded side walks
+pictures: banded-lateral-walk
+
+single-leg-extension | Single-leg extension | legs | machine
+main: quads
+about: Leg extensions one leg at a time, so your stronger leg can't do more than its share.
+1: Sit back with one shin behind the pad and your knee in line with the pivot.
+2: Straighten your leg and squeeze at the top.
+3: Lower slowly back to the start. Do all your reps, then swap legs.
+tip: Do your weaker leg first and match it with the other.
+also: Single leg leg extension; One leg leg extension; One leg extension
+pictures: single-leg-extension
+
+reverse-nordic-curl | Reverse Nordic curl | legs | bodyweight
+main: quads
+helps: hip_flexors, abs
+about: Kneel and lean back as far as you can control. It works and stretches the front of your thighs, with no weights.
+1: Kneel on something soft with your knees hip width apart and your body upright.
+2: Lean back slowly, keeping a straight line from your knees to your shoulders.
+3: Squeeze your quads to pull yourself back up.
+tip: Only go as far as you can come back from. A little further each week is plenty.
+also: Reverse Nordic; Reverse Nordic curls; Reverse Nordics
+pictures: reverse-nordic-curl
+
+single-leg-lying-curl | Single-leg lying curl | legs | machine
+main: hamstrings
+helps: calves
+about: Lying leg curls one leg at a time, to find and fix a weaker side.
+1: Lie face down with the pad just above one heel and your knees just off the bench.
+2: Curl your heel towards your glutes.
+3: Lower slowly until your leg is almost straight. Do all your reps, then swap legs.
+tip: Keep your hips pressed into the bench.
+also: Single leg lying leg curl; Single leg curl; Single leg hamstring curl; One leg curl; One leg lying curl
+pictures: single-leg-lying-leg-curl
+
+nordic-curl | Nordic curl | legs | bodyweight
+main: hamstrings
+helps: calves, glutes
+about: Kneel with your feet held down and lower yourself slowly. It makes hamstrings strong and harder to injure.
+1: Kneel on something soft with your heels held down by a pad, a bar or a partner.
+2: Lean forward as slowly as you can, keeping a straight line from knees to head.
+3: Catch yourself with your hands, push off the floor and pull back up.
+tip: At first, just do the way down, and make it last.
+also: Nordic hamstring curl; Nordic curls; Nordics; Nordic hamstring curls; Nordic ham curl
+pictures: nordic-hamstring-curl
+
+bodyweight-calf-raise | Bodyweight calf raise | legs | bodyweight
+main: calves
+helps: soleus
+about: Calf raises with no weight. Do lots of them, slowly, or use them to warm up.
+1: Stand tall with your feet hip width apart.
+2: Rise up as high as you can onto your toes and hold for a second.
+3: Lower your heels slowly to the floor.
+tip: Too easy? Do them on one leg.
+also: Bodyweight calf raises; Heel raise; Heel raises
+pictures: bodyweight-calf-raise
+
+single-leg-calf-raise | Single-leg calf raise | legs | bodyweight
+main: calves
+helps: soleus
+about: All your weight on one calf. Hold a wall or a rail for balance.
+1: Stand on one foot, holding something steady with one hand.
+2: Rise up as high as you can onto your toes.
+3: Lower your heel slowly. Do all your reps, then swap legs.
+tip: Hold a dumbbell in your free hand once 20 reps feels easy.
+also: Single leg calf raises; One leg calf raise; One-leg calf raises
+pictures: single-leg-calf-raise
+
+dumbbell-calf-raise | Dumbbell calf raise | legs | dumbbell
+main: calves
+helps: soleus
+about: Calf raises with a dumbbell in each hand. Easy to do anywhere.
+1: Stand tall with a dumbbell in each hand at your sides.
+2: Rise up as high as you can onto your toes.
+3: Lower your heels slowly to the floor.
+tip: Stand on the edge of a step to get a full stretch.
+also: Dumbbell calf raises; DB calf raise; Dumbbell standing calf raise
+pictures: dumbbell-calf-raise
+
+barbell-calf-raise | Barbell calf raise | legs | barbell
+main: calves
+helps: soleus
+about: Calf raises with a bar on your back, for gyms with no calf machine.
+1: Stand tall with the bar on your upper back and your feet hip width apart.
+2: Rise up as high as you can onto your toes.
+3: Lower your heels slowly to the floor.
+tip: Stand with your toes on a plate for more stretch, and do it in a rack.
+also: Barbell calf raises; Barbell standing calf raise
+pictures: barbell-calf-raise
+
+smith-machine-calf-raise | Smith machine calf raise | legs | machine
+main: calves
+helps: soleus
+about: Calf raises with the bar held steady for you. Stand on a plate to get a proper stretch.
+1: Rest the bar on your upper back or hold it at your thighs, balls of your feet on a plate.
+2: Rise up as high as you can onto your toes.
+3: Lower your heels slowly until you feel a stretch.
+tip: Pause at the top and bottom. Don't bounce.
+also: Smith calf raise; Smith machine calf raises; Smith machine standing calf raise
+pictures: smith-machine-calf-raise
+
+donkey-calf-raise | Donkey calf raise | legs | machine
+main: calves
+helps: soleus
+about: Calf raises bent forward at the hips, with the weight on your lower back. It gives your calves a deep stretch.
+1: Put the balls of your feet on the platform, rest your forearms on the pad and your hips under the weight.
+2: Rise up as high as you can onto your toes.
+3: Lower your heels slowly below the platform for a full stretch.
+tip: Keep your knees straight but not locked.
+also: Donkey calf raises; Donkey calf raise machine
+pictures: plate-loaded-donkey-calf-raise
+
+# ---------- Core ----------
+
+plank | Plank | core | bodyweight
+main: abs, deep_core
+helps: lower_back
+about: Builds a strong, steady core. Hold your body in a straight line on your forearms.
+1: Rest on your forearms with your elbows under your shoulders.
+2: Lift your hips so your body is straight from head to heels.
+3: Hold it, breathing steadily, and keep your hips level.
+tip: Squeeze your glutes and pull your belly button in. To log it, put the seconds in as reps.
+also: Planks; Forearm plank; Front plank
+picture: plank
+
+crunch | Crunch | core | bodyweight
+main: abs
+helps: obliques
+about: The basic abs exercise. Lie on your back and curl your shoulders off the floor.
+1: Lie on your back with your knees bent, feet flat and hands by your head.
+2: Curl your head and shoulders off the floor towards your knees.
+3: Lower them slowly.
+tip: Lift with your abs. Don't pull on your neck.
+also: Crunches; Ab crunch; Abdominal crunch; Floor crunch
+pictures: crunches
+
+hanging-leg-raise | Hanging leg raise | core | bodyweight
+main: abs, hip_flexors
+helps: obliques
+about: A hard abs exercise. Hang from a bar and lift your straight legs up in front of you.
+1: Hang from a pull-up bar with straight arms.
+2: Lift your legs, as straight as you can, until they're level with your hips.
+3: Lower them slowly without swinging.
+tip: Can't keep your legs straight? Do hanging knee raises until you can.
+also: Hanging leg raises
+pictures: hanging-leg-raise + hanging-l-sit
+
+cable-crunch | Cable crunch | core | cable
+main: abs
+helps: obliques
+about: Lets you add weight to your abs training. Kneel under a high pulley and crunch down.
+1: Kneel facing the pulley, holding the rope beside your head.
+2: Crunch down, bringing your elbows towards your knees.
+3: Rise back up slowly, keeping the tension on your abs.
+tip: Round your spine to crunch. Don't just bend at the hips.
+also: Cable crunches; Kneeling cable crunch; Rope crunch
+pictures: cable-crunch
+
+machine-crunch | Machine crunch | core | machine
+main: abs
+helps: obliques
+about: Adds weight to your crunches. Sit in the machine and curl your chest towards your knees.
+1: Sit with your feet hooked in and hold the handles by your shoulders.
+2: Crunch forward, curling your chest down towards your knees.
+3: Come back up slowly, keeping your abs tight.
+tip: Round your spine to crunch. Pulling with your arms doesn't count.
+also: Ab crunch machine; Ab machine; Crunch machine; Machine seated crunch; Seated crunch machine
+pictures: machine-seated-crunch
+
+russian-twist | Russian twist | core | bodyweight
+main: obliques
+helps: abs, hip_flexors
+about: Sit leaning back and turn from side to side. It works the sides of your stomach.
+1: Sit with your knees bent and lean back until you feel your abs working.
+2: Turn your chest and hands to one side.
+3: Come back through the middle and turn to the other side.
+tip: Hold a plate or a dumbbell to make it harder, and turn slowly.
+also: Russian twists; Seated twist; Weighted Russian twist; Kettlebell Russian twist
+pictures: russian-twist
+
+sit-up | Sit-up | core | bodyweight
+main: abs, hip_flexors
+helps: obliques
+about: Like a crunch, but you come all the way up. Your hip muscles help in the top half.
+1: Lie on your back with your knees bent and your arms crossed on your chest.
+2: Curl up until your chest is close to your thighs.
+3: Lower yourself slowly, one part of your back at a time.
+tip: If your lower back complains, do crunches instead.
+also: Situp; Sit-ups; Situps
+pictures: sit-ups
+
+lying-leg-raise | Lying leg raise | core | bodyweight
+main: abs, hip_flexors
+helps: obliques
+about: Lie on your back and lift your legs. It works your lower stomach and your hips.
+1: Lie flat on your back with your legs straight and your hands by your hips.
+2: Lift your legs until they point at the ceiling.
+3: Lower them slowly, stopping just above the floor.
+tip: Keep your lower back on the floor. Bend your knees if it lifts.
+also: Leg raise; Leg raises; Lying leg raises; Floor leg raise
+pictures: lying-leg-raise
+
+hanging-knee-raise | Hanging knee raise | core | bodyweight
+main: abs, hip_flexors
+helps: obliques
+about: Hang from a bar and bring your knees up. Learn this one before straight-leg raises.
+1: Hang from a pull-up bar with straight arms.
+2: Bring your knees up towards your chest without swinging.
+3: Lower your legs slowly.
+tip: Curl your hips up at the top. Just lifting your knees only works your hips.
+also: Hanging knee raises; Knee raise; Knee raises; Hanging knee tuck
+pictures: hanging-knee-raise
+
+bicycle-crunch | Bicycle crunch | core | bodyweight
+main: abs, obliques
+helps: hip_flexors
+about: Twist one elbow to the opposite knee as you pedal your legs. It works your abs and sides together.
+1: Lie on your back with your hands by your head and your shoulders off the floor.
+2: Bring one knee in and twist to meet it with your opposite elbow, straightening your other leg.
+3: Swap sides slowly, like you're riding a bike.
+tip: Slow beats fast. Turn your whole chest, not just your elbow.
+also: Bicycle crunches; Bicycle kicks
+pictures: bicycle-crunch
+
+side-plank | Side plank | core | bodyweight
+main: obliques
+helps: side_glutes, deep_core, abs
+about: Hold your body in a straight line on one arm. It works the sides of your core.
+1: Lie on your side and prop yourself up on your forearm, elbow under your shoulder.
+2: Lift your hips until your body is straight from head to feet.
+3: Hold it, breathing steadily, then swap sides.
+tip: Bend your knees to make it easier. To log it, put the seconds in as reps.
+also: Side planks; Side plank hold
+picture: side-plank
+
+ab-wheel-rollout | Ab wheel rollout | core | bodyweight
+main: abs, deep_core
+helps: lats, obliques
+about: Kneel and roll a wheel out in front of you, then pull it back. One of the toughest abs moves.
+1: Kneel with the wheel under your shoulders and your back slightly rounded.
+2: Roll it forward as far as you can without your hips sagging.
+3: Pull it back with your abs until it's under your shoulders again.
+tip: Roll towards a wall at first, so it stops you going too far.
+also: Ab wheel; Ab roller; Ab rollout; Ab wheel rollouts; Ab wheel roll out; Ab roll out
+pictures: ab-wheel-rollout
+
+mountain-climber | Mountain climber | core | bodyweight
+main: abs, hip_flexors
+helps: obliques, front_delts, quads
+about: Run your knees to your chest from a push-up position. It works your core and gets you out of breath.
+1: Start in a push-up with your hands under your shoulders.
+2: Bring one knee towards your chest.
+3: Swap legs quickly, as if you're running on the spot.
+tip: Keep your hips low and your shoulders over your hands.
+also: Mountain climbers
+pictures: mountain-climbers
+
+dead-bug | Dead bug | core | bodyweight
+main: deep_core, abs
+helps: hip_flexors
+about: Lie on your back and lower one arm and the opposite leg. It teaches your core to keep your back still.
+1: Lie on your back with your arms up and your knees over your hips, bent to 90 degrees.
+2: Lower one arm behind your head and the opposite leg towards the floor.
+3: Bring them back slowly, then do the other side.
+tip: Keep your lower back pressed into the floor. If it lifts, don't go as low.
+also: Dead bugs; Deadbug; Deadbugs
+pictures: dead-bug
+
+reverse-crunch | Reverse crunch | core | bodyweight
+main: abs
+helps: hip_flexors, obliques
+about: Curl your hips off the floor instead of your shoulders. It's easier on your neck than a crunch.
+1: Lie on your back with your knees bent over your hips and your hands by your sides.
+2: Curl your hips off the floor, bringing your knees towards your chest.
+3: Lower your hips slowly back to the floor.
+tip: Curl, don't swing. It's a small move.
+also: Reverse crunches
+pictures: reverse-crunches
+
+decline-crunch | Decline crunch | core | bodyweight
+main: abs
+helps: obliques, hip_flexors
+about: Crunches on a sloped bench with your feet hooked in. You lift more of your body, so it's harder.
+1: Hook your feet under the pads, lie back and cross your arms on your chest.
+2: Curl your chest up towards your knees.
+3: Lower yourself slowly.
+tip: Hold a plate on your chest once 15 reps feels easy.
+also: Decline crunches; Decline sit-up; Decline sit-ups; Decline bench crunch
+pictures: decline-crunch
+
+captains-chair-knee-raise | Captain's chair knee raise | core | bodyweight
+main: abs, hip_flexors
+helps: obliques
+about: Knee raises with your forearms on pads and your back supported, so your grip doesn't give out first.
+1: Rest your forearms on the pads and your back on the backrest, with your legs hanging.
+2: Bring your knees up towards your chest.
+3: Lower them slowly.
+tip: Straighten your legs to make it harder.
+also: Captains chair; Captain's chair; Captains chair leg raise; Captain's chair leg raise; Vertical knee raise; Roman chair leg raise
+pictures: captains-chair-knee-raise
+
+pallof-press | Pallof press | core | cable
+main: obliques, deep_core
+helps: abs
+about: Press a cable away from your chest while it tries to twist you. It trains your core to stay still.
+1: Stand side-on to a pulley at chest height and hold the handle at your chest with both hands.
+2: Press it straight out in front of you without letting your body turn.
+3: Bring it back to your chest slowly. Do all your reps, then turn round.
+tip: Step further from the machine to make it harder.
+also: Pallof presses; Cable Pallof press; Banded Pallof press; Anti-rotation press
+pictures: cable-pallof-press
+
+dumbbell-side-bend | Dumbbell side bend | core | dumbbell
+main: obliques
+helps: deep_core, lower_back
+about: Hold a weight at your side, lean over and come back up. Direct work for the sides of your waist.
+1: Stand tall with a dumbbell in one hand at your side.
+2: Lean slowly towards the dumbbell as far as is comfortable.
+3: Pull yourself back up straight. Do all your reps, then swap sides.
+tip: Hold just one dumbbell. With one in each hand they balance each other out.
+also: Side bend; Side bends; Dumbbell side bends; Oblique side bend
+pictures: dumbbell-side-bend
+
+v-up | V-up | core | bodyweight
+main: abs, hip_flexors
+helps: obliques
+about: Fold in half so your hands meet your feet. A tough one, for when crunches get easy.
+1: Lie flat on your back with your arms stretched out behind your head.
+2: Lift your legs and chest together and reach for your toes.
+3: Lower both slowly until you're flat again.
+tip: Bend your knees to make it easier.
+also: V ups; Vups; Jackknife; Jackknife sit-up
+pictures: v-ups
+
+flutter-kick | Flutter kick | core | bodyweight
+main: abs, hip_flexors
+helps: deep_core
+about: Lie on your back and make small, quick kicks with straight legs. It burns your lower stomach.
+1: Lie on your back with your legs straight and your hands under your hips.
+2: Lift both feet off the floor.
+3: Kick them up and down in small, quick moves.
+tip: Press your lower back into the floor. Lift your legs higher if you can't.
+also: Flutter kicks; Scissor kicks; Scissor kick
+pictures: flutter-kicks
+
+heel-tap | Heel tap | core | bodyweight
+main: obliques
+helps: abs
+about: Lean from side to side to tap your heels. Simple work for the sides of your stomach.
+1: Lie on your back with your knees bent and your shoulders just off the floor.
+2: Reach one hand down to tap the heel on that side.
+3: Come back to the middle and do the other side.
+tip: Keep your shoulders off the floor for the whole set.
+also: Heel taps; Heel touches; Heel touch; Alternating heel touches
+pictures: heel-touches
+
+bird-dog | Bird dog | core | bodyweight
+main: deep_core, lower_back
+helps: glutes, abs
+about: On your hands and knees, reach one arm and the opposite leg out. Gentle, steady work for your back and core.
+1: Get on your hands and knees with your hands under your shoulders.
+2: Reach one arm forward and the opposite leg back until both are level with your body.
+3: Hold for a second, lower slowly, then do the other side.
+tip: Keep your hips level, as if there's a drink on your back.
+also: Bird dogs
+pictures: bird-dog
+
+hollow-hold | Hollow hold | core | bodyweight
+main: abs, deep_core
+helps: hip_flexors
+about: Lie on your back with your arms, shoulders and legs just off the floor, and hold. It's harder than it looks.
+1: Lie on your back and press your lower back into the floor.
+2: Lift your shoulders and legs, with your arms stretched out behind your head.
+3: Hold it, breathing steadily.
+tip: Bend your knees if your back lifts. To log it, put the seconds in as reps.
+also: Hollow body hold; Hollow holds; Hollow body; Hollow rock hold
+picture: hollow-body-hold
+
+copenhagen-plank | Copenhagen plank | core | bodyweight
+main: adductors, obliques
+helps: deep_core
+about: A side plank with your top leg on a bench. Strong work for your inner thighs, and popular with footballers.
+1: Lie on your side with your top foot or knee on a bench and your forearm on the floor.
+2: Lift your hips until your body is straight.
+3: Hold it, breathing steadily, then swap sides.
+tip: Start with your knee on the bench. To log it, put the seconds in as reps.
+also: Copenhagen planks; Copenhagen side plank; Copenhagen adduction
+picture: copenhagen-plank
+
+toes-to-bar | Toes to bar | core | bodyweight
+main: abs, hip_flexors
+helps: lats, forearms, obliques
+about: Hang from a bar and lift your feet all the way up to it. An advanced abs move.
+1: Hang from a pull-up bar with straight arms.
+2: Lift your legs, as straight as you can, until your toes touch the bar.
+3: Lower them slowly without swinging.
+tip: Get 10 clean hanging leg raises first.
+also: Toe to bar; T2B; TTB
+pictures: hanging-pike
+
+dragon-flag | Dragon flag | core | bodyweight
+main: abs
+helps: obliques, deep_core, lats, hip_flexors
+about: Lie on a bench and lower your whole body, straight as a board. Bruce Lee made it famous, and it's very hard.
+1: Lie on a bench and hold on to it firmly behind your head.
+2: Lift your whole body up until only your shoulders are on the bench.
+3: Lower it slowly in one straight line, without bending at your hips.
+tip: Start with bent knees and only do the way down.
+also: Dragon flags
+pictures: dragon-flag
+
+# ---------- Full body ----------
+
+kettlebell-swing | Kettlebell swing | full | kettlebell
+main: glutes, hamstrings
+helps: lower_back, abs, quads, forearms
+about: Snap your hips to swing a kettlebell up to your chest. It trains power and fitness at the same time.
+1: Stand with the kettlebell a little in front of you, hinge down and hike it back between your legs.
+2: Snap your hips forward so it floats up to chest height.
+3: Let it fall back between your legs and go straight into the next one.
+tip: Your hips throw it. Your arms just hold on.
+also: Kettlebell swings; KB swing; KB swings; Russian kettlebell swing
+pictures: kettlebell-swing
+
+power-clean | Power clean | full | barbell
+main: glutes, hamstrings, quads, traps
+helps: lower_back, upper_back, front_delts, forearms
+about: Pull a bar from the floor to your shoulders in one fast move. It trains your whole body to be explosive.
+1: Set up like a deadlift, with the bar over the middle of your feet and your back flat.
+2: Stand up fast, shrugging hard as the bar passes your hips.
+3: Drop under it a little and catch it on the front of your shoulders, elbows high.
+tip: Get a coach to check your form. Speed matters more than weight here.
+also: Clean; Cleans; Power cleans; Barbell clean; Barbell power clean
+pictures: clean
+
+burpee | Burpee | full | bodyweight
+main: quads, glutes
+helps: chest, triceps, front_delts, abs, calves
+about: Drop to the floor, do a push-up, then jump up. Nobody likes them, but they work.
+1: From standing, put your hands on the floor and jump your feet back.
+2: Lower your chest to the floor and push back up.
+3: Jump your feet in, then jump up tall.
+tip: Find a pace you can keep. Step your feet back instead of jumping to make it easier.
+also: Burpees
+pictures: burpees + jump-squat
+
+farmers-walk | Farmer's walk | full | dumbbell
+main: forearms, traps
+helps: deep_core, obliques, glutes, quads, calves
+about: Pick up something heavy in each hand and walk. It builds your grip, traps and core.
+1: Stand between two heavy dumbbells and pick them up with a flat back.
+2: Stand tall with your shoulders back and walk with short, quick steps.
+3: Put them down under control when your grip starts to go.
+tip: Go heavy. To log it, put your steps in as reps.
+also: Farmers walk; Farmer walk; Farmer's carry; Farmers carry; Farmer carry; Farmers walks; Loaded carry
+pictures: dumbbell-deadlift + dumbbell-farmers-walk
+
+thruster | Thruster | full | barbell
+main: quads, glutes, front_delts
+helps: triceps, side_delts, abs
+about: A front squat that goes straight into an overhead press. It works nearly everything and gets you out of breath.
+1: Hold the bar on the front of your shoulders and squat down.
+2: Drive up fast through your whole foot.
+3: Use that speed to press the bar overhead, then bring it down into the next squat.
+tip: Go much lighter than your front squat. The press is the hard part.
+also: Thrusters; Barbell thruster; Squat to press; Squat press
+pictures: thruster
+
+hang-clean | Hang clean | full | barbell
+main: glutes, hamstrings, traps
+helps: quads, upper_back, front_delts, lower_back, forearms
+about: A clean that starts with the bar above your knees. It's easier to learn than starting from the floor.
+1: Stand tall with the bar at your thighs, then hinge until it's just above your knees.
+2: Jump your hips forward and shrug hard to send the bar up.
+3: Catch it on the front of your shoulders with your elbows high.
+tip: Keep the bar close enough to brush your shirt.
+also: Hang power clean; Hang cleans; Hang power cleans; Barbell hang clean
+pictures: hang-power-clean
+
+clean-and-jerk | Clean and jerk | full | barbell
+main: quads, glutes, front_delts
+helps: hamstrings, traps, triceps, lower_back, side_delts
+about: Lift a bar from the floor to your shoulders, then overhead. One of the two Olympic lifts.
+1: Pull the bar from the floor and catch it on the front of your shoulders.
+2: Stand up, get your breath, then dip your knees a little.
+3: Drive the bar overhead as you drop under it, and stand up with straight arms.
+tip: Learn the clean and the jerk separately first.
+also: Clean & jerk; Clean and jerks; C&J
+pictures: clean-and-jerk
+
+snatch | Snatch | full | barbell
+main: glutes, hamstrings, quads
+helps: traps, upper_back, front_delts, lower_back
+about: Lift a bar from the floor to overhead in one move. The other Olympic lift, and the most technical one.
+1: Grip the bar very wide and set up with your back flat.
+2: Stand up fast and pull the bar up close to your body.
+3: Drop under it, catch it overhead with straight arms, and stand up.
+tip: Practise with an empty bar, and learn the overhead squat first.
+also: Barbell snatch; Snatches; Power snatch; Full snatch
+pictures: snatch
+
+push-jerk | Push jerk | full | barbell
+main: front_delts, quads
+helps: triceps, glutes, side_delts, calves
+about: Drive a bar overhead with your legs, then drop under it. It gets more weight overhead than any press.
+1: Hold the bar on the front of your shoulders with your feet hip width apart.
+2: Dip your knees a little, then drive up hard.
+3: Drop under the bar as you punch your arms straight, then stand up tall.
+tip: Your arms should be straight before your legs are.
+also: Push jerks; Jerk; Barbell jerk; Power jerk
+pictures: push-jerk
+
+dumbbell-snatch | Dumbbell snatch | full | dumbbell
+main: glutes, hamstrings, quads
+helps: traps, front_delts, side_delts, lower_back
+about: Take one dumbbell from the floor to overhead in one move. Much easier to learn than the barbell one.
+1: Stand over the dumbbell, hinge down and grip it with one hand, back flat.
+2: Stand up fast and pull it up close to your body.
+3: Turn your hand over and catch it overhead with a straight arm.
+tip: Use your legs and hips. If your arm does the lifting, it's too slow.
+also: DB snatch; One arm dumbbell snatch; Dumbbell snatches
+pictures: dumbbell-snatch
+
+dumbbell-clean-and-press | Dumbbell clean and press | full | dumbbell
+main: glutes, front_delts, quads
+helps: hamstrings, traps, triceps, side_delts
+about: Bring dumbbells to your shoulders, then press them overhead. A whole workout in one move.
+1: Hold the dumbbells at your sides and hinge forward a little.
+2: Stand up fast and swing them up to your shoulders.
+3: Press them overhead until your arms are straight, then lower them the same way.
+tip: Pick a weight you can press for all your reps.
+also: DB clean and press; Dumbbell clean & press; Clean and press
+pictures: dumbbell-clean-and-press
+
+kettlebell-clean-and-press | Kettlebell clean and press | full | kettlebell
+main: glutes, front_delts, quads
+helps: hamstrings, traps, triceps, side_delts, forearms
+about: Swing kettlebells to your shoulders, then press them overhead. Do it with one or with two.
+1: Hinge down and grip the kettlebells between your feet with a flat back.
+2: Stand up fast and guide them up to rest on your forearms at your shoulders.
+3: Press them overhead until your arms are straight, then lower them the same way.
+tip: Keep them close to your body, so they don't bang your wrists.
+also: KB clean and press; Double kettlebell clean and press; Kettlebell clean & press
+pictures: double-kettlebell-clean-and-press
+
+turkish-get-up | Turkish get-up | full | kettlebell
+main: front_delts, abs, obliques
+helps: glutes, quads, triceps, deep_core
+about: Stand up from lying on your back while you hold a weight overhead. Slow, and works you head to toe.
+1: Lie on your back holding a kettlebell straight up over your shoulder, that knee bent.
+2: Roll up onto your elbow, then your hand, then sweep your other leg through to a kneel.
+3: Stand up, then go back down the same way, one step at a time.
+tip: Learn it holding nothing, then a shoe, then a light kettlebell. Keep your eyes on it.
+also: Turkish getup; Turkish get-ups; TGU; Get-up
+pictures: kettlebell-turkish-get-ups

@@ -478,7 +478,18 @@
 
     const known = readJson("known-exercises", []);
     const byKey = new Map(known.map((item) => [item.key, item]));
-    const libraryEquipment = readJson("library-equipment", {});
+    // What an exercise in the library is done with, whichever of its names you type. There are a lot, so
+    // they're unpacked when needed. Same rule for names as name_key() in gym_tracker/exercise_library.py.
+    let libraryEquipment = null;
+    const libraryKind = (name) => {
+      if (!libraryEquipment) {
+        libraryEquipment = new Map();
+        Object.entries(readJson("library-equipment", {})).forEach(([kind, names]) => {
+          names.split("|").forEach((name) => libraryEquipment.set(name, kind));
+        });
+      }
+      return libraryEquipment.get((name.toLowerCase().match(/[a-z0-9]+/g) || []).join(" "));
+    };
     const barFigure = form.querySelector("[data-barbell]");
     const bar = barFigure ? pictures.bars.get(barFigure) : null;
     const bellsFigure = form.querySelector("[data-dumbbells]");
@@ -617,7 +628,7 @@
         setEquipment(match.equipment);
         if (touched) touched.value = "0";
       } else if (!touched || touched.value !== "1") {
-        const guess = libraryEquipment[key] || guessEquipment(fields.exercise.value);
+        const guess = libraryKind(fields.exercise.value) || guessEquipment(fields.exercise.value);
         if (guess) setEquipment(guess);
       }
       applyEquipment();
