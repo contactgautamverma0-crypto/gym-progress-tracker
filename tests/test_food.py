@@ -314,7 +314,7 @@ def test_targets(browser):
     page = text(browser.get("/food"))
     assert "Daily targets saved." in page
     assert "of 2,500" in page and "2,500</strong> kcal left" in page
-    assert "<strong>0</strong> / 160 g" in page
+    assert '<strong>0</strong><span class="food-macro__of"> / 160 g</span>' in page
     assert 'value="160"' in page
     error = browser.post("/food/targets", {"kcal": "90000"})
     assert "Calories target should be between 500 and 10,000." in text(browser.get(error.headers["Location"]))

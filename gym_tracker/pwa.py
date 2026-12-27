@@ -45,8 +45,8 @@ def manifest():
         "scope": "/",
         "display": "standalone",
         "orientation": "portrait",
-        "background_color": "#15181b",
-        "theme_color": "#15181b",
+        "background_color": "#0b0f14",
+        "theme_color": "#0b0f14",
         "categories": ["health", "fitness", "sports"],
         "icons": [
             {"src": asset_url("icons/icon-192.png"), "sizes": "192x192", "type": "image/png"},

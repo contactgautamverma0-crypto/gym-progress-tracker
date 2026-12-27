@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+
+{% block title %}Progress | {% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <h1 class="page-title">Progress</h1>
+  <p class="page-sub">How each lift is going, your best on every one, and the badges you're closest to.</p>
+</div>
+
+{% if not lifts %}
+<div class="quiet">
+  <p>Your progress shows up here once you <a href="{{ url_for('main.log_set') }}">log a set</a>.</p>
+</div>
+{% else %}
+{% set best = stats.best_session %}
+
+<nav class="lift-picker" aria-label="Choose a lift">
+  <ul class="lift-picker__list">
+    {% for lift in lifts %}
+    {% set on = lift.exercise.id == chosen.exercise.id %}
+    <li><a class="lift-picker__chip{% if on %} is-current{% endif %}" href="{{ url_for('main.progress', lift=lift.exercise.id) }}"{% if on %} aria-current="true"{% endif %}>{{ lift.exercise.name }}</a></li>
+    {% endfor %}
+  </ul>
+</nav>
+
+<section class="progress-summary" aria-labelledby="progress-lift">
+  <div class="progress-summary__text">
+    <h2 class="progress-summary__lift" id="progress-lift">{{ chosen.exercise.name }}</h2>
+    <p class="progress-summary__label">Best estimated max</p>
+    <p class="progress-summary__figure">
+      <span class="progress-summary__number">{{ stats.best_e1rm|estimate }}</span><span class="progress-summary__unit">kg</span>
+      {% if gain >= 0.05 %}
+      <span class="progress-summary__gain">{{ m.icon("trending-up") }}+{{ gain|estimate }} kg {% if started %}since {{ started|date_short(today) }}{% else %}in 3 months{% endif %}</span>
+      {% elif not started %}
+      <span class="progress-summary__gain is-flat">No change in 3 months</span>
+      {% endif %}
+    </p>
+    <p class="progress-summary__from">From {{ best.best_set.weight|weight }} kg &times;&nbsp;{{ best.best_set.reps }}, {{ relative_day(best.day, today, sentence=true) }}.</p>
+  </div>
+  <a class="button button--secondary progress-summary__open" href="{{ url_for('main.exercise', exercise_id=chosen.exercise.id) }}"><span>Every workout</span>{{ m.icon("chevron-right") }}</a>
+</section>
+
+{% with history_below=false %}{% include "_progress_chart.html" %}{% endwith %}
+
+<div class="progress-grid">
+  <section class="progress-records" aria-labelledby="records-title">
+    <h2 class="section-title" id="records-title">Personal records</h2>
+    <p class="section-note">Your best estimated max on each lift, newest first.</p>
+    <ul class="pr-list">
+      {% for lift in records %}
+      {% set top = lift.stats.best_session %}
+      <li class="pr-row{% if loop.first %} is-newest{% endif %}">
+        <span class="pr-row__icon">{{ m.icon("trophy") }}</span>
+        <span class="pr-row__text">
+          <a class="pr-row__name" href="{{ url_for('main.exercise', exercise_id=lift.exercise.id) }}">{{ lift.exercise.name }}</a>
+          <span class="pr-row__when">{{ top.day|date_short(today) }}</span>
+        </span>
+        <span class="pr-row__set">{{ top.best_set.weight|weight }} kg &times;&nbsp;{{ top.best_set.reps }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% if more_records %}
+    <p class="section-note">And {{ more_records }} more under <a href="{{ url_for('main.dashboard') }}#board-title">Your lifts</a> on the home page.</p>
+    {% endif %}
+  </section>
+
+  <section class="progress-badges" aria-labelledby="next-badges-title">
+    <div class="award-strip__head">
+      <h2 class="section-title" id="next-badges-title">Closest badges</h2>
+      <a class="award-strip__all" href="{{ url_for('main.badges') }}"><span>{{ awards.count }} of {{ awards.total }} earned</span>{{ m.icon("chevron-right") }}</a>
+    </div>
+    {% set closest = awards.next_up(3) %}
+    {% if closest %}
+    <ul class="award-strip__list progress-badges__list">
+      {% for status in closest %}{{ m.award_card(status, today, compact=true) }}{% endfor %}
+    </ul>
+    {% else %}
+    <p class="section-note">You've earned every badge there is.</p>
+    {% endif %}
+  </section>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if lifts %}
+<script src="{{ asset('vendor/chart.umd.min.js') }}" defer></script>
+<script src="{{ asset('js/progress-chart.js') }}" defer></script>
+{% endif %}
+{% endblock %}
