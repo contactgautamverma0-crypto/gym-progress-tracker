@@ -31,7 +31,7 @@ from . import badges, db, nutrition, pwa, streaks
 from . import exercise_library as library
 from .accounts import require_login
 from .analytics import Advice, ExerciseStats, SetRecord, estimated_1rm, summarize, weekly_streak
-from .context import get_db, site_name, today
+from .context import get_db, today
 from .delivery import only_once
 from .formatting import date_long, estimate, relative_day, weight
 from .forms import (
@@ -80,7 +80,7 @@ class Workout:
     day: date
     exercises: Tuple[db.Exercise, ...]  # in the order they were done
     set_count: int
-    volume: float
+    heaviest: float  # the heaviest weight lifted that day
     records: int
     title: str  # like "Push day"
 
@@ -254,30 +254,30 @@ def photo_data(conn: sqlite3.Connection, lifts: List[Lift], days: List[date], da
     """One day's workout, as static/js/photo-styles.js draws it on a photo."""
     entries = workout_lifts(lifts, day)
 
-    def best(session_) -> str:
-        top = session_.best_set
-        return f"{weight(top.weight)} kg \u00d7 {top.reps}"
+    def lifted(set_) -> str:
+        return f"{weight(set_.weight)} kg \u00d7 {set_.reps}"
 
     names = [entry.exercise.name for entry in entries]
     main, helped = areas_worked(names)
     # The biggest record goes first: it's the one that gets the big letters.
     records = sorted((entry for entry in entries if entry.is_record), key=lambda entry: -entry.session.best_e1rm)
+    # The heaviest set says how strong you were. Weight times reps would turn 120 kg for 4 into 480 kg.
+    heaviest = max(entries, key=lambda entry: (entry.session.top_set.weight, entry.session.top_set.reps))
     return {
         "day": day.isoformat(),
         "date": date_long(day),
         "title": workout_title([(entry.exercise.name, len(entry.session.sets)) for entry in entries]),
         "exercises": [
-            {"name": entry.exercise.name, "sets": len(entry.session.sets), "best": best(entry.session)}
+            {"name": entry.exercise.name, "sets": len(entry.session.sets), "best": lifted(entry.session.best_set)}
             for entry in entries
         ],
         "sets": sum(len(entry.session.sets) for entry in entries),
-        "volume": round(sum(entry.session.volume for entry in entries), 2),
-        "records": [{"name": entry.exercise.name, "best": best(entry.session)} for entry in records],
+        "top": {"name": heaviest.exercise.name, "best": lifted(heaviest.session.top_set)},
+        "records": [{"name": entry.exercise.name, "best": lifted(entry.session.best_set)} for entry in records],
         "streak": photo_streak(days, day),
         "minutes": workout_minutes(db.set_times(conn, g.user.id, day)),
         "areas": {"main": main, "helped": helped},
         "name": g.user.username,
-        "site": site_name(),
     }
 
 
@@ -290,7 +290,7 @@ def recent_workouts(lifts: List[Lift], limit: int = RECENT_WORKOUTS) -> List[Wor
                 day=day,
                 exercises=tuple(entry.exercise for entry in entries),
                 set_count=sum(len(entry.session.sets) for entry in entries),
-                volume=sum(entry.session.volume for entry in entries),
+                heaviest=max(entry.session.top_set.weight for entry in entries),
                 records=sum(entry.is_record for entry in entries),
                 title=workout_title([(entry.exercise.name, len(entry.session.sets)) for entry in entries]),
             )

@@ -63,7 +63,6 @@
       records: shows("records"),
       exercises: shows("exercises"),
       streak: shows("streak"),
-      site: shows("site"),
       quick: moving,
       view,
     };
@@ -104,12 +103,16 @@
   function writeCaption() {
     if (caption.value !== written) return; // you've changed it, so leave it alone
     const options = settings();
-    const kg = new Intl.NumberFormat("en-AU", { maximumFractionDigits: 0 }).format(data.volume);
-    const parts = [`${options.title} done.`, `${kg} kg over ${data.sets} ${data.sets === 1 ? "set" : "sets"}${options.minutes ? ` in ${options.minutes} minutes` : ""}.`];
-    if (options.records && data.records.length) parts.push(`New PR: ${data.records.map((record) => `${record.name.toLowerCase()} ${record.best}`).join(", ")}.`);
+    const many = (number, word) => `${number} ${word}${number === 1 ? "" : "s"}`;
+    const { top } = data;
+    const records = options.records ? data.records : [];
+    const parts = [`${options.title} done.`, `${many(data.sets, "set")}${options.minutes ? ` in ${many(options.minutes, "minute")}` : ""}.`];
+    // The heaviest set, unless it's one of the records or the title already names the lift.
+    if (!records.some((record) => record.name === top.name)) parts.push(`Top set: ${options.title === top.name ? "" : `${top.name.toLowerCase()} `}${top.best}.`);
+    if (records.length) parts.push(`New PR: ${records.map((record) => `${record.name.toLowerCase()} ${record.best}`).join(", ")}.`);
     if (options.streak && data.streak) parts.push(`Day ${data.streak} of my streak.`);
     if (options.spotter) parts.push(`Spotted by ${options.spotter}.`);
-    parts.push(data.site ? `Logged with Spot Me Bro: ${data.site}` : "Logged with Spot Me Bro.");
+    parts.push("Logged with Spot Me Bro.");
     written = parts.join(" ");
     caption.value = written;
   }

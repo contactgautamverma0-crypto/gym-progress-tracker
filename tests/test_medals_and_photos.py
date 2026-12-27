@@ -116,7 +116,7 @@ def test_photo_page_shows_the_latest_workout(browser):
     assert data["areas"]["main"] == ["chest", "quads", "glutes"]
     assert "hamstrings" in data["areas"]["helped"] and "chest" not in data["areas"]["helped"]
     assert data["sets"] == 4
-    assert data["volume"] == 105 * 5 * 3 + 80 * 5
+    assert data["top"] == {"name": "Back squat", "best": "105 kg \u00d7 5"}
     assert data["records"] == [{"name": "Back squat", "best": "105 kg \u00d7 5"}]
     assert data["exercises"][1] == {"name": "Bench press", "sets": 1, "best": "80 kg \u00d7 5"}
     assert data["streak"] == 3  # 8 Dec to 10 Dec
@@ -232,21 +232,35 @@ def test_the_biggest_record_goes_first_on_the_photo(browser):
     assert [record["name"] for record in records] == ["Deadlift", "Dumbbell curl"]
 
 
-@pytest.mark.parametrize(
-    "public_url, address",
-    [
-        ("https://gautamverma.pythonanywhere.com", "gautamverma.pythonanywhere.com"),
-        ("https://www.example.com", "example.com"),
-        (None, ""),  # localhost is no use to anyone else
-        ("https://192.168.1.20", ""),
-    ],
-)
-def test_photos_carry_the_sites_address(app, browser, public_url, address):
-    app.config["GOOGLE"] = google_auth.Settings("id", "secret", public_url)
+def test_photos_show_the_weight_you_lifted_not_weight_times_reps(browser):
+    browser.log(exercise="Deadlift", session_date=ago(1), weight="120", reps="4")
+    page = text(browser.get("/photo"))
+    assert photo_data(page)["top"] == {"name": "Deadlift", "best": "120 kg \u00d7 4"}
+    assert "heaviest deadlift 120 kg \u00d7 4" in page and "480" not in page
+    home = text(browser.get("/"))
+    assert "1 set, 120 kg" in home and "480 kg" not in home
+
+
+def test_the_top_set_is_the_heaviest_of_the_day(browser):
+    # Eight reps with 100 kg is a bigger estimated max than one with 110 kg, but 110 kg is what you'd say you lifted.
+    browser.log(exercise="Bench press", session_date=ago(4), weight="90", reps="5")
+    browser.log(exercise="Bench press", session_date=ago(1), weight="100", reps="8")
+    browser.log(exercise="Bench press", session_date=ago(1), weight="110", reps="1")
+    browser.log(exercise="Overhead press", session_date=ago(1), weight="60", reps="5")
+    data = photo_data(text(browser.get("/photo")))
+    assert data["top"] == {"name": "Bench press", "best": "110 kg \u00d7 1"}
+    assert data["records"][0]["best"] == "100 kg \u00d7 8"
+    assert "3 sets, up to 110 kg" in text(browser.get("/"))
+
+
+def test_photos_have_the_name_and_no_web_address(app, browser):
+    app.config["GOOGLE"] = google_auth.Settings("id", "secret", "https://gautamverma.pythonanywhere.com")
     browser.log(session_date=ago(1))
     page = text(browser.get("/photo"))
-    assert photo_data(page)["site"] == address
-    assert ('data-photo-show="site"' in page) == bool(address)
+    assert "site" not in photo_data(page) and "Web address" not in page
+    for name in ("photo-styles", "workout-photo"):
+        script = text(browser.get(f"/static/js/{name}.js"))
+        assert "data.site" not in script and "f.site" not in script
 
 
 def test_photo_page_needs_login(guest):

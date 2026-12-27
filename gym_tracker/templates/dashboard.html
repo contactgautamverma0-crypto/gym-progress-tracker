@@ -203,7 +203,7 @@
         <span class="recent-row__text">
           <span class="recent-row__title">{{ workout.title }}<time class="sr-only" datetime="{{ workout.day.isoformat() }}">, {{ workout.day|date_long }}</time></span>
           <span class="recent-row__lifts">{% for exercise in workout.exercises %}<a href="{{ url_for('main.exercise', exercise_id=exercise.id) }}">{{ exercise.name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</span>
-          <span class="recent-row__totals">{{ workout.set_count }} {{ "set" if workout.set_count == 1 else "sets" }}, {{ workout.volume|weight }} kg{% if workout.records %}<span class="recent-row__record">{{ m.icon("trophy") }}{{ workout.records }} {{ "record" if workout.records == 1 else "records" }}</span>{% endif %}</span>
+          <span class="recent-row__totals">{{ workout.set_count }} {{ "set, " if workout.set_count == 1 else "sets, up to " }}{{ workout.heaviest|weight }} kg{% if workout.records %}<span class="recent-row__record">{{ m.icon("trophy") }}{{ workout.records }} {{ "record" if workout.records == 1 else "records" }}</span>{% endif %}</span>
         </span>
         <a class="recent-row__photo" href="{{ url_for('main.workout_photo', day=workout.day.isoformat()) }}" aria-label="Make a photo of {{ workout.day|date_long }}" title="Make a photo">{{ m.icon("camera") }}</a>
       </li>

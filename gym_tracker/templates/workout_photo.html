@@ -18,7 +18,7 @@
 {% else %}
 <div class="studio" data-studio>
   <div class="studio__stage">
-    <canvas class="studio__canvas" width="1080" height="1350" tabindex="0" data-photo-canvas role="img" aria-label="Your workout photo: {{ photo.title }} on {{ photo.date }}, {{ photo.sets }} {{ 'set' if photo.sets == 1 else 'sets' }}, {{ photo.volume|weight }} kg lifted{% if photo.records %}, {{ photo.records|length }} {{ 'record' if photo.records|length == 1 else 'records' }}{% endif %}."></canvas>
+    <canvas class="studio__canvas" width="1080" height="1350" tabindex="0" data-photo-canvas role="img" aria-label="Your workout photo: {{ photo.title }} on {{ photo.date }}, {{ photo.sets }} {{ 'set' if photo.sets == 1 else 'sets' }}, heaviest {{ photo.top.name|lower }} {{ photo.top.best }}{% if photo.records %}, {{ photo.records|length }} {{ 'record' if photo.records|length == 1 else 'records' }}{% endif %}."></canvas>
     <p class="studio__hint" data-photo-hint hidden>{{ m.icon("move") }}<span>Drag to move, pinch to zoom</span></p>
   </div>
 
@@ -111,7 +111,6 @@
         <label class="photo-check"><input class="check__box" type="checkbox"{% if photo.records %} checked{% else %} disabled{% endif %} data-photo-show="records"><span>Records{% if not photo.records %} <span class="photo-check__none">(none this time)</span>{% endif %}</span></label>
         <label class="photo-check"><input class="check__box" type="checkbox" checked data-photo-show="exercises"><span>Exercises</span></label>
         <label class="photo-check"><input class="check__box" type="checkbox"{% if photo.streak %} checked{% else %} disabled{% endif %} data-photo-show="streak"><span>Streak{% if not photo.streak %} <span class="photo-check__none">(not on one)</span>{% endif %}</span></label>
-        {% if photo.site %}<label class="photo-check"><input class="check__box" type="checkbox" checked data-photo-show="site"><span>Web address</span></label>{% endif %}
       </div>
       <div class="caption">
         <label class="field__label" for="photo-caption">Caption to go with it</label>
