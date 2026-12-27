@@ -338,13 +338,13 @@
     spaced(2);
     ctx.fillStyle = LIME;
     ctx.fillText(`${total.unit === "t" ? "TONNES" : "KG"} LIFTED`, PAD, y);
-    y -= 58;
+    y -= 72;
     font(850, 250, "condensed");
     spaced(-4);
     for (let size = 250; size > 120 && ctx.measureText(total.value).width > width; size -= 10) font(850, size, "condensed");
     ctx.fillStyle = "#ffffff";
     ctx.fillText(total.value, PAD - 6, y);
-    y -= 210;
+    y -= 205;
     font(800, 50, "semi-condensed");
     const lines = wrap(title(options), width, 2);
     lines.reverse().forEach((line) => {
