@@ -6,26 +6,26 @@
 {% block content %}
 <div class="page-head">
   <h1 class="page-title">Badges</h1>
-  <p class="page-sub">Earn a plate for showing up, beating your best and hitting strength milestones. Harder badges get heavier plates: green, yellow, blue, then red.</p>
-  <p class="page-sub">The people you share with see your badges on <a href="{{ url_for('social.person', username=current_user.username) }}">your profile</a>, apart from bodyweight badges, which only you see.</p>
+  <p class="page-sub">Earn a medal for showing up, beating your best and hitting strength milestones. The harder the badge, the better the metal: bronze, silver, gold, then elite.</p>
+  <p class="page-note">The people you share with see your badges on <a href="{{ url_for('social.person', username=current_user.username) }}">your profile</a>, apart from bodyweight badges, which only you see.</p>
 </div>
 
 <section class="award-summary" aria-label="Your badges">
   <div class="award-summary__count">
     <p class="award-summary__figure"><span class="award-summary__number" data-countup="{{ collection.count }}">{{ collection.count }}</span><span class="award-summary__of">of {{ collection.total }} earned</span></p>
     <span class="award-meter" aria-hidden="true"><span style="width: {{ (collection.count / collection.total * 100)|round(1) }}%"></span></span>
-    <ol class="award-tiers" aria-label="Badges by plate colour">
-      {% for plate, label in [("10", "Green"), ("15", "Yellow"), ("20", "Blue"), ("25", "Red")] %}
-      {% set tier_total = collection.statuses|selectattr("badge.plate", "equalto", plate)|list|length %}
-      {% set tier_earned = collection.earned|selectattr("badge.plate", "equalto", plate)|list|length %}
-      <li class="award-tiers__item" style="--ring: var(--plate-{{ plate }})"><span class="award-tiers__dot" aria-hidden="true"></span><span>{{ label }} {{ tier_earned }}/{{ tier_total }}</span></li>
+    <ol class="award-tiers" aria-label="Badges by medal">
+      {% for tier, label in tier_names.items() %}
+      {% set tier_total = collection.statuses|selectattr("badge.tier", "equalto", tier)|list|length %}
+      {% set tier_earned = collection.earned|selectattr("badge.tier", "equalto", tier)|list|length %}
+      <li class="award-tiers__item award-tiers__item--{{ tier }}"><span class="award-tiers__dot" aria-hidden="true"></span><span>{{ label }} {{ tier_earned }}/{{ tier_total }}</span></li>
       {% endfor %}
     </ol>
   </div>
   {% set latest = collection.latest %}
   {% if latest %}
   <div class="award-latest">
-    {{ m.award_plate(latest, size="large") }}
+    {{ m.medal(latest, size="large") }}
     <div>
       <p class="award-latest__kicker">Latest badge</p>
       <p class="award-latest__name">{{ latest.badge.name }}</p>

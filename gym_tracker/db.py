@@ -830,6 +830,16 @@ def workout_days(conn: sqlite3.Connection, user_id: int, *, include_sample: bool
     return [date.fromisoformat(row[0]) for row in rows]
 
 
+def set_times(conn: sqlite3.Connection, user_id: int, day: date) -> List[str]:
+    """When each of an account's sets for one workout day was logged, as UTC timestamps, earliest first."""
+    rows = conn.execute(
+        "SELECT s.created_at FROM sets s JOIN exercises e ON e.id = s.exercise_id"
+        " WHERE e.user_id = ? AND s.session_date = ? ORDER BY s.created_at",
+        (user_id, day.isoformat()),
+    ).fetchall()
+    return [row[0] for row in rows]
+
+
 def delete_set(conn: sqlite3.Connection, user_id: int, set_id: int) -> Optional[Tuple[Exercise, bool]]:
     """Delete one of your sets. Returns (its exercise, whether that exercise still has sets).
 

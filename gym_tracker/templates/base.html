@@ -22,6 +22,7 @@
 </head>
 <body class="page page--{{ page|default('error') }}">
   <a class="skip-link" href="#main">Skip to content</a>
+  {% if current_user %}{% include "_medal_defs.html" %}{% endif %}
 
   <header class="topbar">
     <div class="topbar__inner">
@@ -123,7 +124,8 @@
     {% for category, message in get_flashed_messages(with_categories=true) %}
     {% set kind = category if category in ("record", "error", "badge", "streak") else "success" %}
     <div class="toast toast--{{ kind }}" data-toast="{{ kind }}">
-      {% if kind == "streak" %}{{ m.flame(cls="toast__icon") }}{% else %}{{ m.icon({"record": "trophy", "error": "circle-alert", "badge": "award"}.get(kind, "check"), cls="toast__icon") }}{% endif %}
+      {% set medal_status = new_badge() if kind == "badge" else none %}
+      {% if kind == "streak" %}{{ m.flame(cls="toast__icon") }}{% elif medal_status %}{{ m.medal(medal_status, size="small") }}{% else %}{{ m.icon({"record": "trophy", "error": "circle-alert", "badge": "award"}.get(kind, "check"), cls="toast__icon") }}{% endif %}
       <p class="toast__message">{{ message }}</p>
       <button class="toast__close" type="button" data-toast-close aria-label="Dismiss message">{{ m.icon("x") }}</button>
     </div>

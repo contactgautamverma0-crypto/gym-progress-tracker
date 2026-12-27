@@ -10,7 +10,7 @@ import io
 import re
 import sqlite3
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from statistics import median
 from typing import Dict, List, Optional, Tuple
 
@@ -174,6 +174,54 @@ def food_today(conn: sqlite3.Connection, user_id: int, day: date) -> dict:
     }
 
 
+@dataclass(frozen=True)
+class DayLift:
+    """One exercise of one workout, for the workout photo."""
+
+    exercise: db.Exercise
+    session: object  # analytics.Session
+    is_record: bool
+
+
+def workout_lifts(lifts: List[Lift], day: date) -> List[DayLift]:
+    """The exercises done on one day, in the order you did them."""
+    found = []
+    for lift in lifts:
+        for session_, is_record in zip(lift.stats.sessions, lift.stats.records):
+            if session_.day == day:
+                found.append((min(s.id for s in session_.sets), DayLift(lift.exercise, session_, is_record)))
+    return [item for _, item in sorted(found, key=lambda pair: pair[0])]
+
+
+def workout_minutes(times: List[str]) -> Optional[int]:
+    """How long a workout took, from when its first and last sets were logged.
+
+    Only if you logged as you went: under 10 minutes between them means the
+    sets were typed in afterwards, and over 4 hours isn't one workout. The last
+    set takes a few minutes too, so 5 are added.
+    """
+    if len(times) < 2:
+        return None
+    try:
+        first, last = (datetime.fromisoformat(times[0]), datetime.fromisoformat(times[-1]))
+    except ValueError:
+        return None
+    span = (last - first).total_seconds() / 60
+    if span < 10 or span > 240:
+        return None
+    return round(span) + 5
+
+
+def photo_streak(days: List[date], day: date) -> int:
+    """Your day streak as it stood at the end of ``day``, or 0 if you weren't on one.
+
+    One workout on its own doesn't count: "1-day streak" on a photo says nothing.
+    """
+    run = streaks.streak([d for d in days if d <= day], day)
+    length = run.days if run.current and run.current.end == day else 0
+    return length if length >= 2 else 0
+
+
 def recent_workouts(lifts: List[Lift], limit: int = RECENT_WORKOUTS) -> List[Workout]:
     by_day: Dict[date, list] = {}
     for lift in lifts:
@@ -293,6 +341,49 @@ def celebrate_badges(before: frozenset, after: badges.Collection) -> None:
         session["new_badges"] = [status.badge.id for status in fresh]
 
 
+@bp.get("/photo")
+def workout_photo():
+    """Put a workout's stats on a photo, like Strava. The photo itself never leaves the browser."""
+    conn = get_db()
+    days = db.workout_days(conn, g.user.id)
+    if not days:
+        return render_template("workout_photo.html", page="photo", day=None, days=[])
+    try:
+        day = date.fromisoformat(request.args.get("day", ""))
+    except ValueError:
+        day = days[-1]
+    if day not in days:
+        day = days[-1]
+    entries = workout_lifts(load_lifts(conn, g.user.id), day)
+    minutes = workout_minutes(db.set_times(conn, g.user.id, day))
+
+    def best(session_) -> str:
+        top = session_.best_set
+        return f"{weight(top.weight)} kg \u00d7 {top.reps}"
+
+    photo = {
+        "date": date_long(day),
+        "title": ", ".join(entry.exercise.name for entry in entries),
+        "exercises": [
+            {"name": entry.exercise.name, "sets": len(entry.session.sets), "best": best(entry.session)}
+            for entry in entries
+        ],
+        "sets": sum(len(entry.session.sets) for entry in entries),
+        "volume": round(sum(entry.session.volume for entry in entries), 2),
+        "records": [{"name": entry.exercise.name, "best": best(entry.session)} for entry in entries if entry.is_record],
+        "streak": photo_streak(days, day),
+        "minutes": minutes,
+    }
+    return render_template(
+        "workout_photo.html",
+        page="photo",
+        day=day,
+        days=list(reversed(days))[:60],
+        photo=photo,
+        minutes=minutes,
+    )
+
+
 @bp.get("/badges", endpoint="badges")
 def show_badges():
     collection = badge_collection(get_db())
@@ -302,6 +393,7 @@ def show_badges():
         page="badges",
         collection=collection,
         groups=badges.GROUPS,
+        tier_names=badges.TIER_NAMES,
         next_up=collection.next_up(),
         fresh=set(fresh) if isinstance(fresh, list) else set(),
         has_bodyweight=g.user.bodyweight is not None,

@@ -6,8 +6,10 @@ stored. They're worked out from the logged sets every time, so workouts
 logged before badges existed count straight away, and deleting a mistaken
 set takes back any badge it earned.
 
-Each badge is drawn as a weight plate. Harder badges get heavier plates:
-green 10 kg, yellow 15 kg, blue 20 kg, then red 25 kg.
+Each badge is drawn as a medal. Its shape and emblem say what kind of badge it
+is, its colour which group it's in, and its metal how hard it is: bronze, silver,
+gold, then elite, in lime, for the hardest. Plate club badges are coloured like the plate
+of their tier: green 10 kg, yellow 15 kg, blue 20 kg, then red 25 kg.
 
 Strength badges only count barbell lifts, using the heaviest weight lifted
 for at least one rep (not the estimated max), with the 20 kg bar included.
@@ -31,7 +33,29 @@ from .formatting import weight as kg
 from .lifts import Lift
 
 _EPSILON = 1e-9
-TIER_PLATES = {1: "10", 2: "15", 3: "20", 4: "25"}  # the plate each tier is drawn on
+TIER_PLATES = {1: "10", 2: "15", 3: "20", 4: "25"}  # the plate colour of each tier
+TIER_NAMES = {1: "Bronze", 2: "Silver", 3: "Gold", 4: "Elite"}  # the medal of each tier; elite is lime
+# The medal's shape and the emblem on it, for each kind of badge.
+SHAPES = {
+    "workouts": "coin",
+    "streak": "octagon",
+    "day_streak": "hexagon",
+    "records": "burst",
+    "hat_trick": "burst",
+    "plateau": "burst",
+    "lift": "plate",
+    "total": "plate",
+    "bodyweight": "shield",
+    "volume": "tile",
+}
+EMBLEMS = {
+    "workouts": "dumbbell",
+    "streak": "calendar",
+    "day_streak": "flame",
+    "records": "trophy",
+    "hat_trick": "trophy",
+    "bodyweight": "user",
+}
 
 # (key, title, what the group is about), in the order the badges page shows them.
 GROUPS = (
@@ -100,6 +124,19 @@ class Badge:
     @property
     def plate(self) -> str:
         return TIER_PLATES[self.tier]
+
+    @property
+    def metal(self) -> str:
+        return TIER_NAMES[self.tier]
+
+    @property
+    def shape(self) -> str:
+        return SHAPES[self.kind]
+
+    @property
+    def emblem(self) -> str:
+        """The icon on the medal, if any. A badge with its own icon uses that."""
+        return self.icon or EMBLEMS.get(self.kind, "")
 
     @property
     def ladder(self) -> Tuple[str, str]:

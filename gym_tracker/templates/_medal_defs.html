@@ -1,0 +1,68 @@
+{# Shared paint and shapes for the badge medals, drawn once per page. Each medal is a small SVG that
+   uses these: a metal rim for how hard the badge is, an enamel face for its group, and a shape for
+   its kind. See medal() in _macros.html. #}
+<svg class="medal-defs" width="0" height="0" aria-hidden="true" focusable="false">
+  <defs>
+    {# Metals: bronze, silver, gold and lime for the hardest, plus dark steel for locked badges. #}
+    {% for id, stops in [
+      ("1", ["#f6c79a", "#c27a3e", "#7a4219", "#e8a86e", "#9c5a28"]),
+      ("2", ["#ffffff", "#cfd6de", "#7e8894", "#eef2f6", "#9aa4af"]),
+      ("3", ["#fff4bf", "#f5c451", "#a8740f", "#ffe28a", "#c08a1e"]),
+      ("4", ["#f6ffd9", "#c8f53d", "#5e7a0e", "#e6ff9e", "#8db51c"]),
+      ("locked", ["#4a5566", "#323c4b", "#1c232d", "#3a4452", "#252d38"]),
+    ] %}
+    <linearGradient id="medal-metal-{{ id }}" x1="0" y1="0" x2="1" y2="1">
+      {% for color in stops %}<stop offset="{{ [0, 0.35, 0.6, 0.85, 1][loop.index0] }}" stop-color="{{ color }}"></stop>{% endfor %}
+    </linearGradient>
+    {% endfor %}
+    {# Enamels: one colour for each group; plate club badges take the colour of their plate. #}
+    {% for id, top, bottom in [
+      ("showing-up", "#5b95ff", "#1d3d99"),
+      ("records", "#ff6066", "#8e1a22"),
+      ("plates-1", "#33c271", "#126336"),
+      ("plates-2", "#f2b632", "#8f5f00"),
+      ("plates-3", "#4683fb", "#173e9c"),
+      ("plates-4", "#f2545a", "#861a20"),
+      ("bodyweight", "#a185ff", "#46268f"),
+      ("work", "#ffa24d", "#9c400a"),
+    ] %}
+    <linearGradient id="medal-enamel-{{ id }}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="{{ top }}"></stop>
+      <stop offset="1" stop-color="{{ bottom }}"></stop>
+    </linearGradient>
+    {% endfor %}
+    <linearGradient id="medal-gloss" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.38"></stop>
+      <stop offset="0.48" stop-color="#ffffff" stop-opacity="0.06"></stop>
+      <stop offset="0.5" stop-color="#ffffff" stop-opacity="0"></stop>
+    </linearGradient>
+
+    {# Rims #}
+    <circle id="medal-rim-coin" cx="50" cy="50" r="46"></circle>
+    <polygon id="medal-rim-octagon" points="31,4 69,4 96,31 96,69 69,96 31,96 4,69 4,31"></polygon>
+    <polygon id="medal-rim-hexagon" points="50,3 91,26.5 91,73.5 50,97 9,73.5 9,26.5"></polygon>
+    <polygon id="medal-rim-burst" points="50.0,3.0 60.2,11.8 73.5,9.3 77.9,22.1 90.7,26.5 88.2,39.8 97.0,50.0 88.2,60.2 90.7,73.5 77.9,77.9 73.5,90.7 60.2,88.2 50.0,97.0 39.8,88.2 26.5,90.7 22.1,77.9 9.3,73.5 11.8,60.2 3.0,50.0 11.8,39.8 9.3,26.5 22.1,22.1 26.5,9.3 39.8,11.8"></polygon>
+    <circle id="medal-rim-plate" cx="50" cy="50" r="46"></circle>
+    <path id="medal-rim-shield" d="M50 3 L91 14.5 V47 C91 71 74 87.5 50 97 C26 87.5 9 71 9 47 V14.5 Z"></path>
+    <rect id="medal-rim-tile" x="5" y="5" width="90" height="90" rx="25"></rect>
+
+    {# Faces, and the same shapes as clip paths for the progress fill on locked badges #}
+    {% set faces = {
+      "coin": '<circle cx="50" cy="50" r="38"></circle>',
+      "octagon": '<polygon points="34.4,13 65.6,13 87,34.4 87,65.6 65.6,87 34.4,87 13,65.6 13,34.4"></polygon>',
+      "hexagon": '<polygon points="50,12.5 83.3,31.6 83.3,68.4 50,87.5 16.7,68.4 16.7,31.6"></polygon>',
+      "burst": '<circle cx="50" cy="50" r="33"></circle>',
+      "plate": '<circle cx="50" cy="50" r="39"></circle>',
+      "shield": '<path d="M50 12.5 L83 21.8 V47.6 C83 66.8 69.2 80 50 87.6 C30.8 80 17 66.8 17 47.6 V21.8 Z"></path>',
+      "tile": '<rect x="13" y="13" width="74" height="74" rx="19"></rect>',
+    } %}
+    {% for shape, svg in faces.items() %}
+    <g id="medal-face-{{ shape }}">{{ svg|safe }}</g>
+    <clipPath id="medal-clip-{{ shape }}">{{ svg|safe }}</clipPath>
+    {% endfor %}
+
+    {# Details: the milled edge of a coin, and the raised lip of a bumper plate #}
+    <circle id="medal-ridges" cx="50" cy="50" r="42" fill="none" stroke="#000" stroke-opacity="0.22" stroke-width="5" stroke-dasharray="1.6 1.8"></circle>
+    <circle id="medal-lip" cx="50" cy="50" r="30" fill="none" stroke="#000" stroke-opacity="0.2" stroke-width="2"></circle>
+  </defs>
+</svg>

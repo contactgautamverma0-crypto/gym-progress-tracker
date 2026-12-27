@@ -183,20 +183,57 @@
 </div>
 {%- endmacro %}
 
-{# A badge drawn as a weight plate. Earned plates are in their tier's plate colour; the rim of a
-   locked plate fills up as you get closer. #}
-{% macro award_plate(status, size="medium") -%}
+{# A badge drawn as a medal: the shape and emblem show its kind, the face its group, and the rim's metal
+   how hard it is. A locked medal is dark steel, with its face filling up as you get closer.
+   Uses the shared paint and shapes in _medal_defs.html. #}
+{% macro medal(status, size="medium") -%}
 {%- set badge = status.badge -%}
-<span class="award-plate award-plate--{{ size }}{% if status.earned %} is-earned{% endif %}" style="--ring: var(--plate-{{ badge.plate }}); --p: {{ status.percent }}%" aria-hidden="true">
-  {%- if badge.icon %}{{ icon(badge.icon, cls="award-plate__icon") }}
-  {%- else %}<span class="award-plate__num">{{ badge.label }}</span>{% if badge.unit %}<span class="award-plate__unit">{{ badge.unit }}</span>{% endif %}{% endif -%}
-</span>
+{%- set shape = badge.shape -%}
+{%- set face = "plates-" ~ badge.tier if badge.group == "plates" else badge.group -%}
+{%- set small = size == "small" -%}
+{%- set emblem = badge.emblem if not (small and badge.label) else "" -%}
+{%- set unit = badge.unit if not small else "" -%}
+{%- set lift = -3 if shape == "shield" else 0 -%}
+<svg class="medal medal--{{ size }} medal--{{ shape }} medal--tier-{{ badge.tier }}{% if status.earned %} is-earned{% else %} is-locked{% endif %}" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+  {%- if status.earned %}
+  <use href="#medal-rim-{{ shape }}" fill="url(#medal-metal-{{ badge.tier }})" stroke="url(#medal-metal-{{ badge.tier }})" class="medal__rim"></use>
+  {%- if shape == "coin" %}<use href="#medal-ridges"></use>{% endif %}
+  <use href="#medal-face-{{ shape }}" fill="url(#medal-enamel-{{ face }})"></use>
+  <use href="#medal-face-{{ shape }}" fill="url(#medal-gloss)"></use>
+  {%- else %}
+  <use href="#medal-rim-{{ shape }}" fill="url(#medal-metal-locked)" stroke="url(#medal-metal-locked)" class="medal__rim"></use>
+  <use href="#medal-face-{{ shape }}" class="medal__empty"></use>
+  {%- if status.percent > 0 %}
+  <rect x="0" y="{{ (100 - status.percent)|round(1) }}" width="100" height="{{ status.percent }}" fill="url(#medal-enamel-{{ face }})" clip-path="url(#medal-clip-{{ shape }})" class="medal__fill"></rect>
+  {%- endif %}
+  {%- endif %}
+  {%- if shape == "plate" %}<use href="#medal-lip"></use>{% endif %}
+  <g class="medal__marks"{% if lift %} transform="translate(0 {{ lift }})"{% endif %}>
+  {%- if emblem and badge.label %}
+    <use href="{{ asset('icons.svg') }}#i-{{ emblem }}" x="39" y="{{ 16 if unit else 20 }}" width="22" height="22" class="medal__emblem"></use>
+    <text x="50" y="{{ 63 if unit else 68 }}" text-anchor="middle" class="medal__num medal__num--{{ badge.label|length }}">{{ badge.label }}</text>
+  {%- elif emblem %}
+    <use href="{{ asset('icons.svg') }}#i-{{ emblem }}" x="30" y="30" width="40" height="40" class="medal__emblem medal__emblem--big"></use>
+  {%- else %}
+    <text x="50" y="{{ 57 if unit else 61 }}" text-anchor="middle" class="medal__num medal__num--solo medal__num--{{ badge.label|length }}">{{ badge.label }}</text>
+  {%- endif %}
+  {%- if unit and badge.label %}
+    <text x="50" y="{{ 76 if emblem else 73 }}" text-anchor="middle" class="medal__unit">{{ unit }}</text>
+  {%- endif %}
+  </g>
+  {%- if not status.earned and not small %}
+  <g class="medal__lock">
+    <circle cx="81" cy="81" r="13"></circle>
+    <use href="{{ asset('icons.svg') }}#i-lock" x="73.5" y="73.5" width="15" height="15"></use>
+  </g>
+  {%- endif %}
+</svg>
 {%- endmacro %}
 
 {% macro award_card(status, today, fresh=(), compact=false) -%}
 {%- set badge = status.badge -%}
 <li class="award{% if status.earned %} is-earned{% else %} is-locked{% endif %}{% if badge.id in fresh %} is-fresh{% endif %}{% if compact %} award--compact{% endif %}">
-  {{ award_plate(status, size="small" if compact else "medium") }}
+  {{ medal(status, size="small" if compact else "medium") }}
   <div class="award__text">
     <h3 class="award__name">{{ badge.name }}{% if badge.id in fresh %} <span class="award__new">New</span>{% endif %}</h3>
     {% if not compact %}<p class="award__req">{{ badge.requirement }}</p>{% endif %}
@@ -215,7 +252,7 @@
 <ul class="award-shelf">
   {% for status in statuses %}
   <li class="award-shelf__item">
-    {{ award_plate(status) }}
+    {{ medal(status) }}
     <span class="award-shelf__name">{{ status.badge.name }}</span>
     <span class="award-shelf__date">{{ status.earned_on|date_short(today) }}</span>
   </li>

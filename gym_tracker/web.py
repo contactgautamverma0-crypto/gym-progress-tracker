@@ -11,10 +11,10 @@ from datetime import date, timedelta
 from pathlib import Path
 from typing import Any, Mapping, Optional
 
-from flask import Flask, abort, current_app, g, render_template, request
+from flask import Flask, abort, current_app, g, render_template, request, session
 from werkzeug.exceptions import HTTPException
 
-from . import accounts, ai_coach, context, db, google_auth, library, nutrition, pwa, social, streaks, views
+from . import accounts, ai_coach, badges, context, db, google_auth, library, nutrition, pwa, social, streaks, views
 from .auth import HASH_METHOD
 from .compare import MIN_PEOPLE
 from .csrf import init_csrf
@@ -128,6 +128,7 @@ def create_app(config: Optional[Mapping[str, Any]] = None, instance_path: Option
             "current_user": g.get("user"),
             "has_sample_workouts": _has_sample_workouts,
             "header_streak": _header_streak,
+            "new_badge": _new_badge,
         }
 
     # Also used for unexpected crashes, which Flask turns into a 500 error
@@ -169,6 +170,15 @@ def _header_streak() -> Optional[streaks.Streak]:
         except sqlite3.Error:  # an error page shouldn't fail because of the streak
             g.header_streak = None
     return g.header_streak
+
+
+def _new_badge() -> Optional[badges.Status]:
+    """The hardest badge just earned, so its toast can show the medal. None once the badges page has shown it."""
+    ids = set(session.get("new_badges") or [])
+    fresh = [badge for badge in badges.CATALOGUE if badge.id in ids]
+    if not fresh:
+        return None
+    return badges.Status(max(fresh, key=lambda badge: badge.tier), earned_on=context.today())
 
 
 def _has_sample_workouts() -> bool:
