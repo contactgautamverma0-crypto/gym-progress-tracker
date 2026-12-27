@@ -71,14 +71,16 @@
   <header class="meal__head">
     <h2 class="meal__title" id="meal-{{ meal }}-title">{{ label }}</h2>
     {% if by_meal[meal] %}<span class="meal__kcal">{{ "{:,.0f}".format(meal_kcal[meal]) }} kcal</span>{% endif %}
+    {% if by_meal[meal] %}<a class="icon-button meal__photo" href="{{ url_for('food.photo', day=day.isoformat(), meal=meal) }}" title="Share a photo of {{ label|lower }}">{{ m.icon("camera") }}<span class="sr-only">Make a photo of {{ label|lower }}</span></a>{% endif %}
     <a class="button button--secondary button--small meal__add" href="{{ url_for('food.search', meal=meal, day=day.isoformat()) }}">{{ m.icon("plus") }}<span>Add<span class="sr-only"> to {{ label|lower }}</span></span></a>
   </header>
   {% if by_meal[meal] %}
   <ul class="meal__list">
     {% for entry in by_meal[meal] %}
     <li class="food-entry">
+      {{ m.food_pic(pictures[(entry.food_id, entry.name)]) }}
       <div class="food-entry__text">
-        <a class="food-entry__name" href="{{ url_for('food.add', food_id=entry.food_id, day=day.isoformat(), meal=meal) }}">{{ entry.name }}</a>
+        <a class="food-entry__name" href="{{ url_for('food.add', food_id=entry.food_id, dish=dish_labels.get((entry.food_id, entry.name)), day=day.isoformat(), meal=meal) }}">{{ entry.name }}</a>
         <span class="food-entry__portion">{{ entry.portion }}{% if entry.scanned %} · <span class="food-entry__tag">{{ m.icon("scan") }}Scanned</span>{% endif %}</span>
       </div>
       <div class="food-entry__nums">
@@ -125,5 +127,5 @@
   </form>
 </section>
 
-<p class="credit">Nutrition data from <a href="https://fdc.nal.usda.gov" rel="nofollow">USDA FoodData Central</a> (public domain).</p>
+{{ m.food_credit() }}
 {% endblock %}

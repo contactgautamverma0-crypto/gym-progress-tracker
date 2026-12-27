@@ -12,6 +12,10 @@ This app bundles a few open-source files so it works offline, with no CDN. Their
 | `static/fonts/photo-hand.woff2` | [Covered By Your Grace](https://fonts.google.com/specimen/Covered+By+Your+Grace), via Fontsource, for workout photos | SIL Open Font License 1.1 |
 | `static/body.svg` | The body map, from [react-native-body-highlighter](https://github.com/HichamELBSI/react-native-body-highlighter) 3.2.0 | MIT |
 | `static/icons.svg` | Icons from [Lucide](https://lucide.dev) 1.89.0 | ISC (some icons MIT, from Feather) |
+| `static/img/foods/*.webp` | Food photos, cropped to squares. [`data/food_photos.csv`](../../data/food_photos.csv) and the app's Credits page list each one's author, licence and source. | CC0, public domain, CC BY, CC BY-SA, Unsplash License, or MIT ([Grocery Store Dataset](https://github.com/marcusklasson/GroceryStoreDataset)) |
+| `static/img/foods/i/*.webp` | [Ingredient Icons](https://github.com/EBf-Studio/ingredient-icons) 0.9.0 | CC0 |
+| `static/img/foods/e/*.webp` | [Fluent emoji](https://github.com/microsoft/fluentui-emoji), the 3D set | MIT |
+| `data/food_model/vision.onnx` | The photo half of [TinyCLIP](https://github.com/wkcn/TinyCLIP) ViT-40M/32, shrunk to 4-bit weights by `ml/shrink_vision.py` | MIT |
 | `runtime/ort/*` | [ONNX Runtime Web](https://onnxruntime.ai) 1.31.1, the WebAssembly build. The `.wasm` file is stored gzipped. | MIT |
 
 ## Chart.js (MIT)
@@ -27,6 +31,20 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
+```
+
+## TinyCLIP, Fluent emoji and the Grocery Store Dataset (MIT)
+
+```
+TinyCLIP: Copyright (c) Microsoft Corporation.
+Fluent emoji: Copyright (c) Microsoft Corporation.
+Grocery Store Dataset: Copyright (c) 2019 Marcus Klasson
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
 ## Fonts (SIL Open Font License 1.1)

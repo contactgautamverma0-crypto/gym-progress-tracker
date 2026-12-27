@@ -17,6 +17,7 @@ from . import db, foods, pwa
 from .accounts import require_login, safe_next
 from .context import get_db, today
 from .food_data import MACROS, NUTRIENTS
+from .formatting import date_long
 
 bp = Blueprint("food", __name__, url_prefix="/food")
 bp.before_request(require_login)
@@ -87,6 +88,8 @@ def index():
         targets=db.food_targets(conn, g.user.id),
         nutrients=NUTRIENTS,
         macros=MACROS,
+        pictures=foods.pictures((entry.food_id, entry.name) for entry in entries),
+        dish_labels={(dish.food_id, dish.name): dish.label for dish in foods.dishes().values()},
         has_entries=bool(entries),
         missing_values=any(value is None for entry in entries for value in entry.nutrients.values()),
         protein_hint=suggested_protein(getattr(g.user, "bodyweight", None)),
@@ -112,36 +115,109 @@ def search():
     )
 
 
+def meal_photo(entries: List[db.FoodEntry], day: date, title: str) -> dict:
+    """What was eaten, as static/js/photo-styles.js draws it on a photo."""
+    added = totals(entries)
+    return {
+        "kind": "meal",
+        "day": day.isoformat(),
+        "date": date_long(day),
+        "title": title,
+        "foods": [
+            # "Chicken breast, cooked" is just "Chicken breast" when you're showing it off
+            {"name": entry.name.split(",")[0], "kcal": f"{entry.nutrients.get('kcal') or 0:,.0f}"}
+            for entry in sorted(entries, key=lambda entry: -(entry.nutrients.get("kcal") or 0))
+        ],
+        "kcal": f"{added['kcal'] or 0:,.0f}",
+        **{key: round(added[key] or 0) for key in ("protein", "carbs", "fat")},
+        "name": g.user.username,
+    }
+
+
+@bp.get("/photo")
+def photo():
+    """Put a meal's calories and macros on a photo, ready to share."""
+    conn = get_db()
+    days: Dict[date, List[str]] = {}
+    for eaten_on, name in db.food_meals(conn, g.user.id):
+        days.setdefault(eaten_on, []).append(name)
+    if not days:
+        return render_template("meal_photo.html", page="photo", photo=None, scanner=pwa.food_model() is not None)
+    # "2026-12-27:lunch" from the list, or a day and a meal from a link. A day without a meal is all of it.
+    day_asked, _, meal_asked = (request.args.get("of") or "").partition(":")
+    day = _day(day_asked or request.args.get("day"))
+    meal = _meal(meal_asked or request.args.get("meal"))
+    if day not in days:
+        day = max(days)
+        meal = days[day][0]
+    elif meal not in days[day]:
+        meal = "" if len(days[day]) > 1 and (day_asked or "day" in request.args) else days[day][0]
+    entries = [entry for entry in db.food_entries(conn, g.user.id, day) if not meal or entry.meal == meal]
+    choices = []
+    for each, meals in days.items():
+        parts = [(name, MEAL_NAMES[name].lower()) for name in meals]
+        if len(meals) > 1:
+            parts.append(("", "everything"))
+        choices += [
+            {"value": f"{each.isoformat()}:{name}", "label": f"{day_label(each)}, {words}"} for name, words in parts
+        ]
+    return render_template(
+        "meal_photo.html",
+        page="photo",
+        photo=meal_photo(entries, day, MEAL_NAMES[meal] if meal else "Day of eating"),
+        choices=choices,
+        chosen=f"{day.isoformat()}:{meal}",
+    )
+
+
+def _dish(food: foods.Food, values) -> tuple:
+    """The dish this food was found as, by name in search or by the scanner, and whether it was scanned."""
+    scanned = foods.scanned_dish(values.get("scan"))
+    dish = scanned or foods.scanned_dish(values.get("dish"))
+    if dish is None or dish.food_id != food.id:
+        return None, False
+    return dish, scanned is not None
+
+
 @bp.get("/add/<food_id>")
 def add(food_id: str):
     food = foods.get(food_id)
     if food is None:
         abort(404)
     choices = food.portion_choices
+    dish, scanned = _dish(food, request.args)
+    start, start_count = choices.index(food.starting_portion), 1.0
+    if dish:  # its own starting portion, like 6 pieces of sushi
+        choice = foods.scan_choices()[dish.label]
+        start, start_count = choice["portion"], choice["count"]
     try:
-        portion = int(request.args.get("portion", food.default_portion))
+        portion = int(request.args.get("portion", start))
     except ValueError:
-        portion = food.default_portion
+        portion = start
     if not 0 <= portion < len(choices):
-        portion = choices.index(food.starting_portion)
-    count = _number(request.args.get("count"), 1, 0.25, 50)
-    scan_label = (request.args.get("scan") or "")[:60]
-    scan = foods.scan_class(scan_label) if scan_label else None
+        portion = start
+    count = _number(request.args.get("count"), start_count, 0.25, 50)
+    name = dish.name if dish else food.name
+    picture = dish.picture if dish else food.picture
+    back = _back_to_scanner(request.args.get("next"))
     return render_template(
         "food_add.html",
         page="food",
         food=food,
+        name=name,
+        picture=picture,
+        credit=foods.photo_credits().get(picture),
         choices=choices,
         portion=portion,
-        count=count,
+        count=f"{count:g}",
         grams=round(choices[portion].grams * count, 1),
         day=_day(request.args.get("day")),
         meal=_meal(request.args.get("meal")),
         meals=MEAL_NAMES,
-        scan_label=scan_label if scan else "",
-        scan=scan,
-        back=_back_to_scanner(request.args.get("next")),
-        back_cancel=_without_added(_back_to_scanner(request.args.get("next"))),
+        dish=dish,
+        scanned=scanned,
+        back=back,
+        back_cancel=_without_added(back),
         confidence=request.args.get("confidence", "")[:3],
         nutrients=NUTRIENTS,
         format_amount=foods.format_amount,
@@ -178,12 +254,12 @@ def save(food_id: str):
             portion = food.starting_portion
         count = _number(form.get("count"), 1, 0.25, 50)
         grams = round(portion.grams * count, 1)
-        portion_text = (f"{count:g} × " if count != 1 else "") + portion.text
+        portion_text = foods.serving(portion.label, portion.grams, count)
     if not 0 < grams <= foods.MAX_GRAMS:
         flash(f"Enter an amount between 1 and {foods.MAX_GRAMS:,} grams.", "error")
         return redirect(url_for("food.add", food_id=food.id, day=day.isoformat(), meal=meal), code=303)
-    scan = foods.scan_class(form.get("scan") or "")
-    name = scan.name if scan and scan.food_id == food.id else food.name  # "Pizza", not USDA's long name
+    dish, scanned = _dish(food, form)
+    name = dish.name if dish else food.name  # "Pizza", not USDA's long name
     db.add_food_entry(
         get_db(),
         g.user.id,
@@ -194,7 +270,7 @@ def save(food_id: str):
         grams=grams,
         portion=portion_text,
         nutrients=food.amounts(grams),
-        scanned=scan is not None,
+        scanned=scanned,
     )
     kcal = food.per_100g.get("kcal")
     calories = f", {kcal * grams / 100:,.0f} kcal" if kcal is not None else ""
@@ -263,8 +339,6 @@ def scan():
         "food_scan.html",
         page="food",
         model=model,
-        choices=foods.scan_choices(model["labels"]) if model else {},
-        ingredient_choices=foods.scan_choices(model["ingredients"], ingredients=True) if model else {},
         day=day,
         meal=meal,
     )

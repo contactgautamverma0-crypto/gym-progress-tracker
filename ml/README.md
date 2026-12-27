@@ -1,78 +1,87 @@
-# The food scanner's model
+# The food scanner
 
-The Food page's **Scan food** button uses a model you train yourself, for free. It runs right on the phone with [ONNX Runtime Web](https://onnxruntime.ai), so photos never leave the device and no server or API key is needed.
+**Scan food** recognises 700 foods from a photo. It runs on the phone with [ONNX Runtime Web](https://onnxruntime.ai), so photos never leave the device, and it costs nothing to run.
 
-## What it is
+## How it works
 
-One model gives two answers about a photo:
+Two models look at the photo:
 
-- **The dish**, one of Food-101's 101 dishes, like pad thai, pizza or steak, with how sure it is.
-- **The foods it can see**, any of FoodSeg103's 103 everyday foods, like rice, chicken, broccoli, egg, banana, salmon or bread. Several can be on one plate, so a gym meal of chicken, rice and broccoli comes back as three foods to log.
+1. **TinyCLIP** (27 MB) turns the photo into 512 numbers. It learned from photos and their captions, so a photo of laksa lands close to the words "spicy orange coconut noodle soup". Each food in [`dishes.csv`](../gym_tracker/data/dishes.csv) has a description or two of how it looks, turned into 512 numbers the same way, and the closest foods are the likeliest. That's how it knows 700 foods without a labelled photo of each.
+2. **This app's own model** (9 MB) is an EfficientNet-B0 fine-tuned on Food-101. It only knows 101 dishes, but it knows those better, so it has a say on them.
 
-How it's built:
+The two are added up, and the scan page shows the five likeliest foods. If something that isn't food matches as well as any food does, the page says it can't see any food.
 
-- **Model:** EfficientNet-B0, pretrained on ImageNet and fine-tuned on all its layers, with two heads on the same features: a softmax over the dishes and a sigmoid for each food. MobileNetV3-Large is also available with `--arch mobilenet_v3_large`, which is faster on old phones but a little less accurate.
-- **Data:** [Food-101](https://data.vision.ee.ethz.ch/cvl/datasets_extra/food-101/) (101,000 photos, 750 training and 250 test per dish) for the dish, and [FoodSeg103](https://xiongweiwu.github.io/foodseg103.html) (7,118 photos with every food on them labelled, Apache 2.0) for the foods, downloaded from [Hugging Face](https://huggingface.co/datasets/EduardoPacheco/FoodSeg103). Each photo only teaches the answer it has labels for. FoodSeg103's photos are shrunk to 512 pixels once and repeated 6 times an epoch, so the model sees both datasets about equally.
-- **Training:** 6 epochs of AdamW with a short warm-up and a cosine learning rate, cross-entropy with label smoothing for the dish and binary cross-entropy for the foods, TrivialAugment, random crops and flips, and mixed precision on the GPU. The best epoch by dish accuracy plus food mean average precision is kept.
-- **Export:** ONNX (opset 18) with two outputs, `dish_logits` and `ingredient_logits`. The weights are stored as float16 to halve the download, while the maths still runs in float32. The script checks the exported model with ONNX Runtime and falls back to full float32 if the compact model loses accuracy.
-- **In the app:** the scanner resizes the photo exactly like the training code's test photos (shorter side to 256, centre 224 × 224, ImageNet normalisation), runs the model, and lists the foods it's at least 30% sure of and its top 3 dishes, putting whichever it's surer of first. Garnishes like garlic and spring onion are left out. Each dish and food maps to a USDA food in `gym_tracker/food_data.py`, and you confirm the food and portion before anything is logged. After adding one, you come back to the results for the next.
+For a plate with several foods, tapping one looks at just that part of the photo. When you add a food, the phone also remembers the 512 numbers for that photo, so the same meal is recognised more easily next time. The photo itself isn't kept.
 
-`metrics.json` records how it did on photos it never trained on: dish top-1 and top-5 accuracy on Food-101's 25,250 test photos (expect around 85% top-1), and food mean average precision and F1 on FoodSeg103's 2,135 test photos, plus the score for every dish and food. The scan page shows the headline numbers.
+## How good it is
 
-## Results
+On 7,001 photos that weren't used to build it:
 
-The model in this repo was trained with the earlier, dish-only version of the notebook: EfficientNet-B0, 6 epochs on Food-101, on Colab's free GPU.
+| Photos | Count | First guess right | In the first five |
+| --- | ---: | ---: | ---: |
+| Food-101, ten dishes from its official test set | 592 | 75% | 88% |
+| Indian, three sets | 4,610 | 58% | 85% |
+| Malaysian and Southeast Asian, three sets | 779 | 66% | 86% |
+| Mexican | 448 | 57% | 88% |
+| Bangladeshi | 455 | 46% | 76% |
+| Home cooking, from recipe sites | 117 | 42% | 69% |
+| **All of them** | **7,001** | **59%** | **85%** |
 
-| | |
-| --- | --- |
-| Top-1 accuracy, Food-101 test set (25,250 photos) | **87.7%** |
-| Top-5 accuracy | **97.7%** |
-| Top-1 re-checked through ONNX Runtime (1,000 test photos) | 88.2% |
-| Model download | 9.0 MB |
+Picking one of 700 is hard: many misses are close, like fish curry for prawn curry. The descriptions and the balance between the two models were chosen on a different half of these photo sets, and the numbers above are from the half that was left out. It says "I can't see any food" for 96% of pictures of other things, and for 1 food photo in 500.
 
-Easiest dishes: edamame (99%), frozen yogurt (98%), macarons (98%). Hardest: steak (56%), pork chop (68%), apple pie (70%). Steak is probably hard because it looks so much like filet mignon and prime rib, which are separate dishes in Food-101.
+This app's own model gets 87.7% of Food-101's 25,250 test photos right when it only has to choose between its 101 dishes (97.7% in its first five).
 
-The app's own preprocessing was checked against PyTorch's: the same photos give the same top 3 dishes in the same order, with probabilities within a few points (browsers resize photos slightly differently from Pillow).
+## What it learned from
 
-Run the current notebook to add FoodSeg103's everyday foods. The scan page then lists the foods it can see too, and `metrics.json` adds their mean average precision.
+Nothing here is copied from the photos: the app ships two models and a list of numbers.
 
-## Train it on Google Colab (free)
+- **TinyCLIP** is Microsoft's, released under the MIT License with its weights. It was trained on captioned photos from the web.
+- **The descriptions** are written for this app.
+- **159 photos** of 26 Southeast Asian dishes nudge those foods' numbers. They're from Wikimedia Commons, by way of the [Malaysian Food Dataset](https://github.com/codeazura666/malaysian-food-dataset), and only ones that are CC0, public domain or CC BY. [`scanner_photos.csv`](scanner_photos.csv) lists each one's author, licence and link. Another 87 of them were only used to shrink TinyCLIP.
+- **Food-101** taught this app's own model. Its photos belong to the people who took them, and its licence allows scientific fair use. That suits a portfolio, but before making money from the app, retrain that model on photos you have the rights to, or leave it out.
 
-[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/contactgautamverma0-crypto/gym-progress-tracker/blob/main/ml/food_model_colab.ipynb)
+The other photo sets in the table don't clearly say who owns their photos, so they were only used for measuring.
 
-1. Open [`food_model_colab.ipynb`](food_model_colab.ipynb) in Colab with the button above. You need to be signed in to a Google account.
-2. Turn on the GPU: **Runtime → Change runtime type → T4 GPU**.
-3. Run the cells in order. It takes about 1 to 1½ hours and downloads `food_model.zip` at the end.
-4. Put `model.onnx`, `labels.json`, `ingredients.json` and `metrics.json` in [`gym_tracker/data/food_model/`](../gym_tracker/data/food_model/), commit, and update the website (`git pull` and **Reload** on PythonAnywhere).
+## Build it again
 
-## Or train it on your own computer
-
-You need an NVIDIA GPU, or patience. On a Mac it runs on the CPU and takes many hours.
+You need Python with the packages in [`requirements.txt`](requirements.txt), and two free downloads:
 
 ```bash
 cd ml
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-python train_food_model.py --epochs 6 --out-dir food_model
+git clone https://github.com/wkcn/TinyCLIP
+git clone https://github.com/codeazura666/malaysian-food-dataset
+# and TinyCLIP-ViT-40M-32-Text-19M-LAION400M.pt, linked from TinyCLIP's README
 ```
+
+Each step takes a few minutes on a laptop:
+
+| Script | What it does |
+| --- | --- |
+| `shrink_vision.py` | Shrinks TinyCLIP's photo half from 158 MB to 27 MB, with 4-bit weights (GPTQ), as `vision.onnx` |
+| `build_scanner.py` | Turns the descriptions into numbers and nudges them with the licensed photos: `foods.bin` and `foods.json` |
+| `test_scanner.py` | Measures it on a list of labelled photos of your own, and saves the scores the scan page shows |
+| `train_food_model.py` | Trains this app's own model: `model.onnx` and `labels.json` |
+
+The top of each script has the exact command.
+
+### Add a food
+
+1. Add a line to [`dishes.csv`](../gym_tracker/data/dishes.csv): a label, its name, the food to log, the usual portion, a picture and a description of how it looks.
+2. Run `build_scanner.py`.
+
+No photos or GPU needed.
+
+### Train the app's own model on Google Colab (free)
+
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/contactgautamverma0-crypto/gym-progress-tracker/blob/main/ml/food_model_colab.ipynb)
+
+1. Open [`food_model_colab.ipynb`](food_model_colab.ipynb) with the button above, signed in to a Google account.
+2. Turn on the GPU: **Runtime → Change runtime type → T4 GPU**.
+3. Run the cells in order. It takes about an hour and downloads `food_model.zip` at the end.
+4. Put `model.onnx`, `labels.json` and `metrics.json` in [`gym_tracker/data/food_model/`](../gym_tracker/data/food_model/), commit, and update the website.
+
+It fine-tunes an ImageNet-trained EfficientNet-B0 for 6 epochs with AdamW, a cosine learning rate, label smoothing, TrivialAugment and mixed precision, then stores the weights as float16. Its easiest dishes are edamame (99%), frozen yoghurt (98%) and macarons (98%), and its hardest are steak (56%), pork chop (68%) and apple pie (70%).
 
 Check everything works first with a one-minute run on random images: `python train_food_model.py --dry-run`.
-
-## Teach it your own foods
-
-FoodSeg103 already covers most plain foods. For anything it doesn't know, like porridge, Greek yoghurt or a protein shake, add a folder of photos for each one and pass `--extra-dir`. They're added as dishes:
-
-```
-food_photos/
-  chicken_breast/   at least 50 photos, 100+ is better
-  white_rice/
-  banana/
-```
-
-Name the folders like the labels at the end of `SCAN_CLASSES` in `gym_tracker/food_data.py` (`chicken_breast`, `white_rice`, `brown_rice`, `boiled_eggs`, `scrambled_eggs`, `porridge`, `banana`, `apple`, `broccoli`, `sweet_potato`, `greek_yoghurt`, `protein_shake`, `avocado`, `salmon`, `toast`) and the app knows their nutrition. Any other name still works: the scanner offers to search for it. 20% of each folder is held back to test on, and small folders are repeated so they're seen as often as Food-101's dishes.
-
-## Limits
-
-- A photo can't weigh food, so portions are always yours to set.
-- It recognises what's there, not how it was cooked: chicken is logged as skinless breast and egg as boiled, and the add page says so. Search when it matters.
-- Some dishes only have a close match in USDA's database, like panna cotta or takoyaki. The app says so when it happens.

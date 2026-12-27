@@ -1,5 +1,5 @@
 /*
-  The workout photo page: pick a picture, a style and a shape, then share it.
+  The workout and meal photo pages: pick a picture, a style and a shape, then share it.
 
   photo-styles.js does the drawing. Everything happens here in the browser: the
   finished picture is handed to your phone to share or save, and nothing is uploaded.
@@ -52,14 +52,14 @@
       const box = root.querySelector(`[data-photo-show="${name}"]`);
       return Boolean(box && box.checked && !box.disabled);
     };
-    const minutes = Number.parseInt(minutesField.value, 10);
+    const minutes = minutesField ? Number.parseInt(minutesField.value, 10) : 0;
     return {
       style: chosen("style") || "clean",
       shape: chosen("shape") || "portrait",
       look: chosen("look") || undefined,
       title: titleField.value.trim() || data.title,
       minutes: Number.isInteger(minutes) && minutes > 0 && minutes <= 600 ? minutes : null,
-      spotter: spotterField.value.trim(),
+      spotter: spotterField ? spotterField.value.trim() : "",
       records: shows("records"),
       exercises: shows("exercises"),
       streak: shows("streak"),
@@ -103,6 +103,13 @@
   function writeCaption() {
     if (caption.value !== written) return; // you've changed it, so leave it alone
     const options = settings();
+    if (data.kind === "meal") {
+      const foods = options.exercises ? data.foods.map((food) => food.name.toLowerCase()) : [];
+      const listed = foods.length > 1 ? `${foods.slice(0, -1).join(", ")} and ${foods[foods.length - 1]}` : foods.join("");
+      written = `${options.title}${listed ? `: ${listed}` : ""}. ${data.kcal} calories, ${data.protein} g protein. Logged with Spot Me Bro.`;
+      caption.value = written;
+      return;
+    }
     const many = (number, word) => `${number} ${word}${number === 1 ? "" : "s"}`;
     const { top } = data;
     const records = options.records ? data.records : [];
@@ -300,7 +307,7 @@
       writeCaption();
     }
   });
-  [titleField, minutesField, spotterField].forEach((field) => {
+  [titleField, minutesField, spotterField].filter(Boolean).forEach((field) => {
     field.addEventListener("input", () => {
       redraw();
       writeCaption();
@@ -380,12 +387,27 @@
 
   // ---------- Start ----------
 
+  // The photo you just scanned, if it was for this meal's day.
+  async function scannedPhoto() {
+    try {
+      const scan = data.kind === "meal" && JSON.parse(sessionStorage.getItem("food-scan-results") || "null");
+      if (!scan || scan.day !== data.day || !scan.added.length) return false;
+      const image = new Image();
+      image.src = scan.photo;
+      await image.decode();
+      use(shrink(image), true);
+      return true;
+    } catch (error) {
+      return false; // private windows can refuse storage
+    }
+  }
+
   // A record gets the style made for one.
-  const first = all("style").find((input) => input.value === (data.records.length ? "big" : "clean"));
+  const first = all("style").find((input) => input.value === (data.records && data.records.length ? "big" : "clean"));
   if (first && !all("style").some((input) => input.checked && !input.defaultChecked)) first.checked = true;
   writeCaption();
   const backdrop = all("backdrop")[0];
-  Promise.all([load({ brand: script.dataset.brand, body: script.dataset.body }), useBackdrop(backdrop.dataset.photoBackdrop).catch(() => use(shrink(canvas), false))]).then(() => {
+  Promise.all([load({ brand: script.dataset.brand, body: script.dataset.body }), scannedPhoto().then((found) => found || useBackdrop(backdrop.dataset.photoBackdrop)).catch(() => use(shrink(canvas), false))]).then(() => {
     ready = true;
     redraw();
   });

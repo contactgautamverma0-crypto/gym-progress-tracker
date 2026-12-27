@@ -306,12 +306,14 @@ def delete_food_entry(conn: sqlite3.Connection, user_id: int, entry_id: int) -> 
         return conn.execute("DELETE FROM food_entries WHERE id = ? AND user_id = ?", (entry_id, user_id)).rowcount == 1
 
 
-def food_days(conn: sqlite3.Connection, user_id: int, limit: int = 60) -> List[date]:
-    """Days with food logged, newest first."""
+def food_meals(conn: sqlite3.Connection, user_id: int, limit: int = 40) -> List[Tuple[date, str]]:
+    """The meals with food logged, newest first: the latest day, and the last meal of each day."""
     rows = conn.execute(
-        "SELECT DISTINCT eaten_on FROM food_entries WHERE user_id = ? ORDER BY eaten_on DESC LIMIT ?", (user_id, limit)
+        "SELECT eaten_on, meal FROM food_entries WHERE user_id = ? "
+        "GROUP BY eaten_on, meal ORDER BY eaten_on DESC, MAX(id) DESC LIMIT ?",
+        (user_id, limit),
     ).fetchall()
-    return [date.fromisoformat(row[0]) for row in rows]
+    return [(date.fromisoformat(row["eaten_on"]), row["meal"]) for row in rows]
 
 
 def food_targets(conn: sqlite3.Connection, user_id: int) -> Dict[str, Optional[int]]:

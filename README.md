@@ -2,9 +2,9 @@
 
 [![Tests](https://github.com/contactgautamverma0-crypto/gym-progress-tracker/actions/workflows/tests.yml/badge.svg)](https://github.com/contactgautamverma0-crypto/gym-progress-tracker/actions/workflows/tests.yml)
 
-A gym log that shows you what to lift next, charts whether you're getting stronger, and turns every workout into a photo worth posting. Sign in with Google, log your sets on your phone, and share your progress with the people you train with.
+A gym log that shows you what to lift next, charts whether you're getting stronger, scans your food, and turns workouts and meals into photos worth posting. Sign in with Google, log your sets on your phone, and share your progress with the people you train with.
 
-![On a phone: Home with the next lift, a share card and the muscles trained this week; a workout photo in six styles; then finding back exercises by tapping the muscle, and "triceps cable" by typing](docs/demo.webp)
+![On a phone: Home with the next lift, a share card and the muscles trained this week; a workout photo in six styles; a photo of spaghetti carbonara scanned; then finding back exercises by tapping the muscle, and "triceps cable" by typing](docs/demo.webp)
 
 Built with Python, Flask and SQLite, plus plain JavaScript and Chart.js. Run it on your own computer, or [put it online for free](#put-it-online-for-your-friends) so your friends can use it from their phones.
 
@@ -12,7 +12,7 @@ Built with Python, Flask and SQLite, plus plain JavaScript and Chart.js. Run it 
 
 **On the gym floor**
 
-- **Workout photos.** The app puts your workout on your own photo: the date, what you trained, how long, total lifted, your streak and any new records. Pick from seven styles: Clean, Big lift (one record, huge), Movie (a film poster with your lifts as the credits), Receipt (your workout, itemised), Muscles (what you trained, lit up on a body), Cover (a magazine front page) and Snapshot (an instant photo with a handwritten note). Then choose a shape for posts, stories or squares, and send it to Instagram, WhatsApp or anywhere else from your phone's share menu. The app's name and web address are on it, so friends can find it. Your photo never leaves your phone: the picture is made in the browser.
+- **Workout photos.** The app puts your workout on your own photo: the date, what you trained, your heaviest set, how long you trained, your streak and any new records. Pick from seven styles: Clean, Big lift (one record, huge), Movie (a film poster with your lifts as the credits), Receipt (your workout, itemised), Muscles (what you trained, lit up on a body), Cover (a magazine front page) and Snapshot (an instant photo with a handwritten note). Then choose a shape for posts, stories or squares, and send it to Instagram, WhatsApp or anywhere else from your phone's share menu. Your photo never leaves your phone: the picture is made in the browser.
 - **What to do next.** Home picks the lift that's due, going by how often you train it, suggests the weight and reps from last time, says which plates to load, and logs it in one tap.
 - **Find an exercise in seconds.** Tap a muscle, tap your equipment, or type something like "triceps cable" or "db curl". Typos are fine. There are 58 guides with pictures of the start and finish, three steps, a tip and the muscles each one trains, and a button on every one to log it.
 - **Quick logging.** Log several identical sets at once, pick from your recent lifts, and nudge numbers with buttons big enough for gym hands. You see your last time, your best, the plates to load and your estimated max as you type, and whether it'd be a new record before you save it.
@@ -28,8 +28,9 @@ Built with Python, Flask and SQLite, plus plain JavaScript and Chart.js. Run it 
 
 **Food**
 
-- **Food log.** Search 13,884 foods from USDA's nutrition database, with everyday gym foods first and Australian words like yoghurt, prawns and capsicum. Pick a portion or type grams and see calories, macros and 21 vitamins and minerals, against the targets you set.
-- **Food scanner, with a model you train yourself.** Take a photo of your meal and the app names the foods it can see and the dish it looks like, with how sure it is. The model is EfficientNet-B0 with two heads, fine-tuned on Food-101's 101 dishes and FoodSeg103's 103 everyday foods, and it runs on your phone with ONNX Runtime Web, so photos are never uploaded and there's no API to pay for. The model in this repo names the dish right 87.7% of the time on Food-101's 25,250 test photos, and has it in its top 5 97.7% of the time. Train your own free on Google Colab: see [ml/README.md](ml/README.md).
+- **Food log.** Search 14,047 foods, each with a picture: everything in USDA's nutrition databases, plus 163 dishes they don't have, like butter chicken, laksa and meat pies, worked out from typical recipes. Everyday gym foods come first, and Australian words like yoghurt, prawns and capsicum work. Pick a portion or type grams and see calories, macros and 21 vitamins and minerals, against the targets you set.
+- **Food scanner.** Take a photo and the app names the food, from 700 it knows. It runs on your phone, so photos are never uploaded and there's no API to pay for. Two models work together: TinyCLIP matches your photo against a written description of each food, and an EfficientNet-B0 trained for this app on Food-101 has a say on the 101 dishes it knows. On 7,001 test photos the right food was the first guess 59% of the time and in the first five 85% of the time. Tap one part of the photo to scan just that food, and it gets better at the meals you log. How it's built, tested and extended: [ml/README.md](ml/README.md).
+- **Meal photos.** Any meal you've logged can go on a photo too, with its calories, protein, carbs and fat, in six of the same styles. If you scanned it, your photo's already there.
 
 **With other people**
 
@@ -64,9 +65,9 @@ A workout in all seven photo styles, and the sign on the login page. The gym is 
 | --- | --- |
 | ![Deadlift page with totals, advice to add weight, and a chart of estimated max over ten weeks](docs/exercise.webp) | ![The badges page: 20 of 46 earned, a gold 100 tonnes medal, and three shield medals for bodyweight lifts with how many kilograms are left](docs/badges.webp) |
 
-The food log, adding a food, and the day's nutrients:
+Food: the day's log, scanning a photo, and the photo to share:
 
-![The food log with calories left and protein, carbs and fat; adding a cooked chicken breast with live totals; and vitamins and minerals with daily value bars](docs/food.webp)
+![The food log with a picture beside each food; a scanned photo of spaghetti carbonara with the five likeliest foods and their calories; and the same photo with the meal's calories on it, ready to share](docs/food.webp)
 
 | Comparing with a training partner | Averages for your weight and height class |
 | --- | --- |
@@ -286,7 +287,8 @@ There are over 2,700 tests. They cover the maths, form validation, the database 
 - **The body map** counts sets from the last 7 days towards the muscles each exercise mainly trains. Muscles that only help show faintly. It gets brighter at 5 and 10 sets. Exercises that aren't in the library can't be counted, and Home says so.
 - **How long you trained** is the time between logging your first and last set, plus 5 minutes for the last one. If they're under 10 minutes or over 4 hours apart it's left off, as the sets were probably typed in afterwards. You can change it.
 - **Food numbers** are USDA's values per 100 g, scaled to the grams you ate. Each entry keeps its own numbers, so a later database update never changes your history. Day totals add up the foods that list a nutrient, and the page says when some don't. Daily values are the US FDA's for adults. Portions are USDA's household measures, like "1 medium (118 g)", which is where the grams come from.
-- **The food scanner** lists every food it's at least 30% sure is on the plate, and its top 3 dishes with their probability, putting whichever it's surer of first. Below 35% for the top dish it says it isn't sure. Garnishes like garlic and spring onion are never listed. Each dish maps to one USDA food; where USDA has no exact match, like panna cotta or takoyaki, the app uses the closest and says so.
+- **Dishes from recipes** add up USDA's values for each ingredient of a typical recipe, then divide by the weight of the finished dish, which is how USDA works out mixed dishes too. The recipes are in `tools/recipes.txt`. Yours will differ, so the app says where the numbers are from.
+- **The food scanner** scores all 700 foods. TinyCLIP turns the photo into 512 numbers, and each food has 512 of its own, worked out from a description or two of how it looks: the closer, the likelier. The app's own model adds its probabilities for the 101 dishes it was trained on. The percentages come from the two together. When something that isn't food matches about as well as any food, it says it can't see any. Adding a food also saves the photo's 512 numbers on your phone, and later photos that are close to them are lifted. In a test, one earlier photo of a dish took the first guess from 64% right to 72%.
 - **Comparisons and averages** use each person's best estimated max. Lifts are matched by name, whatever the capitals and spacing, and by equipment, so dumbbell curls are never mixed with barbell curls.
 - **Your weight class** is everyone whose bodyweight is within 5 kg of yours, either way. **Your height class** is a 3-inch band lined up so 5′7″–5′9″ is one of them; the others are 5′4″–5′6″, 5′10″–6′0″ and so on.
 - **Averages leave you out** and only appear once at least 2 other people are in them, so nobody's own numbers can be picked out. Sample workouts never count, and anyone can turn off "Count my lifts in other people's averages" on their account page.
@@ -312,13 +314,16 @@ There are over 2,700 tests. They cover the maths, form validation, the database 
 | `gym_tracker/muscles.py` | The body map's areas, what the last week trained, and naming a workout, as plain functions |
 | `gym_tracker/delivery.py` | Speed: compression, long-lived caching, and pages loaded ahead of time |
 | `gym_tracker/badges.py` | The badge catalogue, each badge's medal, and when each badge was earned, as plain functions |
-| `gym_tracker/foods.py` | The nutrition database: looking up foods, portions and nutrients, and search with everyday foods first |
-| `gym_tracker/food_data.py` | The nutrients and their daily values, the everyday foods, and what each label the food model predicts means |
-| `gym_tracker/nutrition.py` | The food log pages: each day, search, adding a food, targets, and the scanner page |
-| `gym_tracker/pwa.py` | Makes the site installable: the manifest, service worker and offline page, and serves the scanner's engine and model |
-| `gym_tracker/data/foods.sqlite` | 13,884 foods from USDA's SR28 and FNDDS 2019-2020 databases, built by `tools/build_food_db.py` |
-| `gym_tracker/static/js/food-scan.js` | The food scanner: prepares the photo, runs the model with ONNX Runtime Web and shows the top guesses |
-| `ml/train_food_model.py` | Trains the two-headed food model on Food-101 and FoodSeg103 and exports it to ONNX, with a Colab notebook beside it |
+| `gym_tracker/foods.py` | The nutrition database: looking up foods, portions, nutrients and pictures, search with everyday foods first, and what the scanner shows for each food |
+| `gym_tracker/food_data.py` | The nutrients and their daily values, and the everyday foods |
+| `gym_tracker/nutrition.py` | The food log pages: each day, search, adding a food, targets, the scanner page and meal photos |
+| `gym_tracker/pwa.py` | Makes the site installable: the manifest, service worker and offline page. Also serves the scanner's engine and models, and the credits page |
+| `gym_tracker/data/foods.sqlite` | 13,884 foods from USDA's SR28 and FNDDS 2019-2020 databases (`tools/build_food_db.py`), 163 dishes worked out from recipes (`tools/build_recipes.py`), and a picture for each (`tools/build_food_pictures.py`) |
+| `gym_tracker/data/dishes.csv` | The 700 foods the scanner knows: what to log for each, and how it looks |
+| `gym_tracker/data/food_photos.csv` | Who took each food photo, its licence and where it's from |
+| `gym_tracker/static/js/food-model.js` | Names the food in a photo with ONNX Runtime Web |
+| `gym_tracker/static/js/food-scan.js` | The scan page: your photo, the guesses, scanning one part of it, and learning from what you add |
+| `ml/` | Builds the scanner: shrinks TinyCLIP to 4-bit weights, turns descriptions into numbers, trains the app's own model (with a Colab notebook), and measures it all |
 | `gym_tracker/demo_people.py` | The demo lifters |
 | `gym_tracker/web.py` | Creates the app and sets security headers and error pages |
 | `gym_tracker/csrf.py` | Protects every form against cross-site request forgery |
@@ -329,8 +334,8 @@ There are over 2,700 tests. They cover the maths, form validation, the database 
 | `gym_tracker/static/js/exercise-finder.js` | The exercise finder: filters as you tap and searches as you type, with `exercise-search.js` |
 | `gym_tracker/static/js/progress-chart.js` | Chart.js charts with tabs, tooltips and the draw-in animation |
 | `gym_tracker/static/js/race-chart.js` | The side-by-side chart on the comparison page |
-| `gym_tracker/static/js/photo-styles.js` | Draws workout photos on a canvas: the seven styles, the colour looks and the three shapes |
-| `gym_tracker/static/js/workout-photo.js` | The photo page: picking, moving and zooming your photo, then sharing or saving it |
+| `gym_tracker/static/js/photo-styles.js` | Draws workout and meal photos on a canvas: the seven styles, the colour looks and the three shapes |
+| `gym_tracker/static/js/workout-photo.js` | The photo pages: picking, moving and zooming your photo, then sharing or saving it |
 | `gym_tracker/static/body.svg` | The front and back body map, built by `tools/build_body_map.py` |
 | `gym_tracker/static/css/app.css` | All the styles |
 | `tests/` | The pytest suite |
@@ -378,4 +383,6 @@ Exercise data by [RepDB](https://repdb.co): the exercise pictures in `gym_tracke
 
 Nutrition data from the U.S. Department of Agriculture: [SR28](https://www.ars.usda.gov/northeast-area/beltsville-md-bhnrc/beltsville-human-nutrition-research-center/methods-and-application-of-food-composition-laboratory/mafcl-site-pages/sr11-sr28/) and [FNDDS 2019-2020](https://fdc.nal.usda.gov) via FoodData Central, which are in the public domain. `tools/build_food_db.py` rebuilds `gym_tracker/data/foods.sqlite` from USDA's files.
 
-The food model is trained on [Food-101](https://data.vision.ee.ethz.ch/cvl/datasets_extra/food-101/) (Bossard, Guillaumin and Van Gool, "Food-101: Mining Discriminative Components with Random Forests", ECCV 2014) and [FoodSeg103](https://xiongweiwu.github.io/foodseg103.html) (Wu, Fu, Liu, Lim, Hoi and Sun, "A Large-Scale Benchmark for Food Image Segmentation", ACM Multimedia 2021), which is released under the Apache 2.0 licence. Food-101's photos belong to their original owners, so check its terms before using a model trained on it commercially.
+The food photos are by photographers on Wikimedia Commons, Unsplash and other free sources. The app's **Credits** page and [`gym_tracker/data/food_photos.csv`](gym_tracker/data/food_photos.csv) list who took each one, its licence and a link. They're cropped to squares, and the ones under CC BY-SA stay under that licence. The food icons are [Ingredient Icons](https://github.com/EBf-Studio/ingredient-icons) (CC0) and Microsoft's [Fluent emoji](https://github.com/microsoft/fluentui-emoji) (MIT licence).
+
+The food scanner uses [TinyCLIP](https://github.com/wkcn/TinyCLIP) (MIT licence; Wu and others, "TinyCLIP: CLIP Distillation via Affinity Mimicking and Weight Inheritance", ICCV 2023), shrunk for phones. Its numbers for some Southeast Asian dishes also learned from 159 openly licensed photos, listed in [`ml/scanner_photos.csv`](ml/scanner_photos.csv). The app's own model is trained on [Food-101](https://data.vision.ee.ethz.ch/cvl/datasets_extra/food-101/) (Bossard, Guillaumin and Van Gool, "Food-101: Mining Discriminative Components with Random Forests", ECCV 2014). Food-101's photos belong to the people who took them and its licence allows scientific fair use, so replace that model before using the app commercially.

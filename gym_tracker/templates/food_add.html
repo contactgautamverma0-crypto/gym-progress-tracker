@@ -1,23 +1,28 @@
 {% extends "base.html" %}
 {% import "_macros.html" as m %}
 
-{% block title %}{{ food.name }} | {% endblock %}
+{% block title %}{{ name }} | {% endblock %}
 
 {% block content %}
-<nav class="crumbs" aria-label="Breadcrumb"><a href="{{ url_for('food.index', day=day.isoformat()) }}">Food</a><span aria-hidden="true">/</span><a href="{{ url_for('food.search', day=day.isoformat(), meal=meal or none) }}">Add food</a><span aria-hidden="true">/</span><span>{{ food.name }}</span></nav>
+<nav class="crumbs" aria-label="Breadcrumb"><a href="{{ url_for('food.index', day=day.isoformat()) }}">Food</a><span aria-hidden="true">/</span><a href="{{ url_for('food.search', day=day.isoformat(), meal=meal or none) }}">Add food</a><span aria-hidden="true">/</span><span>{{ name }}</span></nav>
 
-<div class="page-head">
-  {% if scan %}<p class="kicker">{{ m.icon("scan") }}<span>Scanned: {{ scan.name }}{% if confidence %} · {{ confidence }}% sure{% endif %}</span></p>{% endif %}
-  <h1 class="page-title">{{ scan.name if scan and scan.food_id == food.id else food.name }}</h1>
-  {% if food.usda_name != food.name or scan %}<p class="page-sub">USDA: {{ food.usda_name }}</p>{% endif %}
+<div class="page-head food-add-head">
+  {{ m.food_pic(picture, cls="food-pic--large") }}
+  <div class="food-add-head__text">
+    {% if scanned %}<p class="kicker">{{ m.icon("scan") }}<span>Scanned{% if confidence %} · {{ confidence }}% sure{% endif %}</span></p>{% endif %}
+    <h1 class="page-title">{{ name }}</h1>
+    {% if credit %}<p class="food-add-head__credit">Photo: <a href="{{ credit.link }}" rel="nofollow">{{ credit.credit }}</a>, {{ credit.licence }}</p>{% endif %}
+  </div>
 </div>
+{% if food.from_recipe %}<p class="page-sub food-add-sub">Worked out from a typical recipe, so yours will differ a bit.</p>
+{% elif food.usda_name != name %}<p class="page-sub food-add-sub">USDA: {{ food.usda_name }}</p>{% endif %}
 
-{% if scan and scan.note %}<p class="food-note">{{ m.icon("lightbulb") }}<span>{{ scan.note }}</span></p>{% endif %}
+{% if dish and dish.note %}<p class="food-note">{{ m.icon("lightbulb") }}<span>{{ dish.note }}</span></p>{% endif %}
 
 <form class="food-add" method="post" action="{{ url_for('food.save', food_id=food.id) }}" data-food-add>
   {{ m.csrf_field() }}
   <input type="hidden" name="day" value="{{ day.isoformat() }}">
-  {% if scan_label %}<input type="hidden" name="scan" value="{{ scan_label }}">{% endif %}
+  {% if dish %}<input type="hidden" name="{{ 'scan' if scanned else 'dish' }}" value="{{ dish.label }}">{% endif %}
   {% if back %}<input type="hidden" name="next" value="{{ back }}">{% endif %}
 
   <div class="food-add__controls">
@@ -70,5 +75,5 @@
 </section>
 
 <script type="application/json" id="food-per100">{{ food.per_100g|tojson }}</script>
-<p class="credit">Nutrition data from <a href="https://fdc.nal.usda.gov" rel="nofollow">USDA FoodData Central</a> ({{ food.source }}), public domain.</p>
+<p class="credit">{% if food.from_recipe %}Worked out from <a href="https://fdc.nal.usda.gov" rel="nofollow">USDA</a> values for {{ food.usda_name }}.{% else %}Nutrition data from <a href="https://fdc.nal.usda.gov" rel="nofollow">USDA FoodData Central</a> ({{ food.source }}), public domain.{% endif %}</p>
 {% endblock %}

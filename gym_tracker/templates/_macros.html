@@ -390,12 +390,22 @@
 {%- endmacro %}
 
 {# A food in search results, linking to its add page. #}
+{% macro food_credit() -%}
+<p class="credit">Nutrition data from <a href="https://fdc.nal.usda.gov" rel="nofollow">USDA FoodData Central</a> (public domain). <a href="{{ url_for('pwa.credits') }}#food-photos">Food photo credits</a></p>
+{%- endmacro %}
+
+{# A food's picture: a real photo where there's a free one, otherwise a 3D icon on a dark tile. #}
+{% macro food_pic(picture, cls="") -%}
+<span class="food-pic{% if '/' in picture %} food-pic--icon{% endif %}{% if cls %} {{ cls }}{% endif %}"><img src="{{ asset('img/foods/' ~ picture ~ '.webp') }}" alt="" width="240" height="240" loading="lazy" decoding="async"></span>
+{%- endmacro %}
+
 {% macro food_hit(hit, day, meal) -%}
 <li class="food-hit">
-  <a class="food-hit__link" href="{{ url_for('food.add', food_id=hit.id, day=day.isoformat(), meal=meal or none) }}">
+  <a class="food-hit__link" href="{{ url_for('food.add', food_id=hit.id, dish=hit.dish or none, day=day.isoformat(), meal=meal or none) }}">
+    {{ food_pic(hit.picture) }}
     <span class="food-hit__text">
       <span class="food-hit__name">{{ hit.name }}</span>
-      <span class="food-hit__portion">{% if hit.portion %}{{ hit.portion.text }}{% else %}100 g{% endif %}</span>
+      <span class="food-hit__portion">{{ hit.portion_text }}</span>
     </span>
     <span class="food-hit__kcal">{% if hit.portion_kcal is not none %}<strong>{{ "{:,.0f}".format(hit.portion_kcal) }}</strong> kcal{% endif %}</span>
     {{ icon("chevron-right", cls="food-hit__chevron") }}

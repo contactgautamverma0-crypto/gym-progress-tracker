@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% import "_studio.html" as studio %}
+
+{% block title %}Meal photo | {% endblock %}
+
+{% block head %}{% if photo %}<link rel="preload" href="{{ asset('img/gym-rack.webp') }}" as="image">{% endif %}{% endblock %}
+
+{% block content %}
+{{ studio.head("meal") }}
+
+{% if not photo %}
+<div class="quiet quiet--photo">
+  <p class="quiet__title">Your first meal photo starts with a meal</p>
+  <p>Once you've <a href="{{ url_for('food.scan' if scanner else 'food.search') }}">logged some food</a>, you can put its calories and protein on a photo here and share it.</p>
+</div>
+{% else %}
+<div class="studio" data-studio>
+  {% set label %}Your meal photo: {{ photo.title }} on {{ photo.date }}, {{ photo.kcal }} calories and {{ photo.protein }} grams of protein.{% endset %}
+  {{ studio.stage(label) }}
+
+  {{ studio.sources() }}
+
+  <div class="studio__side">
+    <p class="studio__error" role="alert" data-photo-error hidden></p>
+
+    {{ studio.styles([("clean", "Clean"), ("big", "Big number"), ("movie", "Movie"), ("receipt", "Receipt"), ("cover", "Cover"), ("snapshot", "Snapshot")]) }}
+
+    {{ studio.shape_and_colours() }}
+
+    {{ studio.save() }}
+
+    <section class="studio__details" aria-labelledby="studio-words">
+      <h2 class="card-title" id="studio-words">What it says</h2>
+      <form class="photo-day" method="get" action="{{ url_for('food.photo') }}" data-photo-day>
+        <label class="field__label" for="photo-day">Meal</label>
+        <div class="photo-day__row">
+          <select class="field__input photo-day__select" id="photo-day" name="of">
+            {% for item in choices %}
+            <option value="{{ item.value }}"{% if item.value == chosen %} selected{% endif %}>{{ item.label }}</option>
+            {% endfor %}
+          </select>
+          <button class="button button--secondary photo-day__go" type="submit">Show</button>
+        </div>
+      </form>
+      <div class="field">
+        <label class="field__label" for="photo-title">Name</label>
+        <input class="field__input" id="photo-title" type="text" value="{{ photo.title }}" maxlength="40" autocomplete="off" data-photo-title>
+      </div>
+      <div class="photo-checks" role="group" aria-label="Show on the photo">
+        <label class="photo-check"><input class="check__box" type="checkbox" checked data-photo-show="exercises"><span>Foods</span></label>
+      </div>
+      {{ studio.caption() }}
+    </section>
+  </div>
+</div>
+<script type="application/json" id="photo-data">{{ photo|tojson }}</script>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if photo %}
+<script src="{{ asset('js/photo-styles.js') }}" defer></script>
+<script src="{{ asset('js/workout-photo.js') }}" defer data-brand="{{ asset('brand.svg') }}"></script>
+{% endif %}
+{% endblock %}

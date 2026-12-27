@@ -1,10 +1,7 @@
-# The food scanner's model goes here
+# The food scanner's files
 
-Put the files from training in this folder:
+- `vision.onnx`: TinyCLIP's photo half, shrunk to 4-bit weights. It turns a photo into 512 numbers.
+- `foods.bin` and `foods.json`: 512 numbers for each food, their names, and how accurate the scanner is.
+- `model.onnx` and `labels.json`: this app's own model for 101 dishes. `metrics.json` is how it did on its own.
 
-- `model.onnx`
-- `labels.json`
-- `ingredients.json` (the foods it can see)
-- `metrics.json`
-
-The Scan food button appears once `model.onnx` and `labels.json` are here. See `ml/README.md` for how to train them for free.
+The Scan food button appears when they're all here. See [`ml/README.md`](../../../ml/README.md) for how they're made, for free.

@@ -1,0 +1,164 @@
+# number | name | also called | grams it makes | portions | ingredients, in grams
+1001 | Butter chicken | murgh makhani indian curry | 1300 | 1 cup=240, 1 bowl=350 | 700 chicken thigh, 45 butter, 150 cream, 400 tomato puree, 120 onion, 100 yoghurt, 15 oil, 15 garlic, 15 ginger, 10 sugar, 8 curry powder, 8 salt
+1002 | Chicken tikka masala | indian curry | 1350 | 1 cup=240, 1 bowl=350 | 700 chicken breast, 150 yoghurt, 120 cream, 400 crushed tomatoes, 40 tomato paste, 200 onion, 45 oil, 15 garlic, 15 ginger, 12 curry powder, 8 sugar, 8 salt
+1003 | Tandoori chicken or chicken tikka | indian grilled kebab | 680 | 1 serve=150, 1 piece=35 | 800 chicken breast, 120 yoghurt, 12 oil, 10 curry powder, 10 garlic, 8 salt
+1004 | Chicken korma | indian curry | 1250 | 1 cup=240, 1 bowl=350 | 700 chicken breast, 150 yoghurt, 100 cream, 50 almonds, 250 onion, 40 oil, 15 garlic, 15 ginger, 10 curry powder, 5 sugar, 8 salt
+1005 | Lamb rogan josh | indian curry mutton gosht | 1250 | 1 cup=240, 1 bowl=350 | 450 lamb, braised, 200 onion, 300 crushed tomatoes, 120 yoghurt, 45 oil, 15 garlic, 15 ginger, 15 curry powder, 8 salt
+1006 | Keema (mince curry) | qeema kheema matar indian | 1000 | 1 cup=230 | 500 beef mince, cooked, 150 peas, cooked, 150 onion, 200 crushed tomatoes, 30 oil, 15 garlic, 15 ginger, 15 curry powder, 8 salt
+1007 | Egg curry | anda indian | 1100 | 1 cup=240 | 400 egg, 200 onion, 350 crushed tomatoes, 40 oil, 15 garlic, 15 ginger, 12 curry powder, 8 salt
+1008 | Dal makhani | black lentil indian daal | 1150 | 1 cup=240 | 500 black lentils, 100 kidney beans, 50 butter, 80 cream, 200 tomato puree, 80 onion, 15 garlic, 15 ginger, 8 curry powder, 8 salt
+1009 | Chana masala | chole chickpea curry indian | 1000 | 1 cup=240 | 480 chickpeas, 180 onion, 300 crushed tomatoes, 40 oil, 15 garlic, 15 ginger, 12 curry powder, 8 salt
+1010 | Rajma | kidney bean curry indian | 1100 | 1 cup=240 | 500 kidney beans, 180 onion, 250 crushed tomatoes, 35 oil, 15 garlic, 15 ginger, 12 curry powder, 8 salt
+1011 | Matar paneer | mutter pea indian curry | 1050 | 1 cup=240 | 250 paneer, 250 peas, cooked, 150 onion, 350 crushed tomatoes, 30 oil, 30 cream, 15 garlic, 15 ginger, 10 curry powder, 3 salt
+1012 | Paneer butter masala | shahi paneer makhani indian curry | 1050 | 1 cup=240 | 300 paneer, 40 butter, 100 cream, 400 tomato puree, 120 onion, 30 cashews, 10 oil, 8 sugar, 15 garlic, 15 ginger, 8 curry powder, 2 salt
+1013 | Kadai paneer | karahi indian curry | 1000 | 1 cup=230 | 300 paneer, 200 capsicum, 200 onion, 300 crushed tomatoes, 35 oil, 15 garlic, 15 ginger, 12 curry powder, 2 salt
+1014 | Paneer tikka | grilled indian | 680 | 1 serve=150, 1 piece=30 | 400 paneer, 100 yoghurt, 120 capsicum, 100 onion, 20 oil, 10 chickpea flour, 10 curry powder
+1015 | Aloo gobi | potato cauliflower curry indian gobhi | 950 | 1 cup=180 | 400 potato, boiled, 400 cauliflower, cooked, 120 onion, 150 tomato, 40 oil, 15 garlic, 15 ginger, 10 curry powder, 8 salt
+1016 | Bhindi masala | okra lady finger curry indian | 620 | 1 cup=160 | 500 okra, 200 onion, 100 tomato, 40 oil, 10 curry powder, 6 salt
+1017 | Baingan bharta | mashed eggplant curry indian | 820 | 1 cup=220 | 800 eggplant, 150 onion, 200 tomato, 35 oil, 15 garlic, 15 ginger, 8 curry powder, 7 salt
+1018 | Pav bhaji | indian vegetable mash rolls | 1350 | 1 plate (2 rolls)=300 | 400 potato, boiled, 150 cauliflower, cooked, 100 peas, cooked, 80 capsicum, 300 tomato, 120 onion, 90 butter, 320 bread roll, 12 curry powder, 15 garlic, 15 ginger, 9 salt
+1019 | Vada pav | indian potato burger | 140 | 1 vada pav=140 | 60 potato, boiled, 15 chickpea flour, 6 oil, 50 bread roll, 5 peanuts, 2 garlic, 1 curry powder, 1 salt
+1020 | Pani puri | golgappa puchka indian | 235 | 6 pieces=235, 1 piece=39 | 18 semolina, 6 oil, 40 potato, boiled, 20 chickpeas, 8 tamarind, 5 herbs, 2 salt
+1021 | Bhel puri | chaat indian snack | 170 | 1 plate=170 | 30 puffed rice, 10 chickpea flour, 4 oil, 40 potato, boiled, 25 onion, 25 tomato, 10 tamarind, 8 sugar, 10 peanuts, 1 salt
+1022 | Chole bhature | chickpea curry fried bread indian | 330 | 1 plate (2 breads)=330 | 100 chickpeas, 40 onion, 60 crushed tomatoes, 24 oil, 80 flour, 15 yoghurt, 3 curry powder, 4 garlic, 4 ginger, 3 salt
+1023 | Aloo tikki | potato patty cutlet indian | 350 | 1 patty=60 | 300 potato, boiled, 20 breadcrumbs, 30 peas, cooked, 25 oil, 4 curry powder, 4 salt
+1024 | Onion bhaji or pakora | bhajia fritter indian vegetable | 400 | 1 piece=40 | 120 chickpea flour, 250 onion, 55 oil, 5 curry powder, 5 salt
+1025 | Poha | flattened rice indian breakfast | 650 | 1 cup=160 | 150 raw rice, 100 onion, 100 potato, boiled, 50 peas, cooked, 25 peanuts, 25 oil, 6 salt
+1026 | Dhokla | steamed chickpea cake gujarati indian | 620 | 1 piece=40 | 200 chickpea flour, 150 yoghurt, 15 sugar, 25 oil, 20 semolina, 6 salt
+1027 | Raita | yoghurt cucumber indian dip | 550 | ½ cup=120 | 400 yoghurt, 150 cucumber, 2 cumin, 3 salt
+1028 | Mango lassi | yoghurt drink indian | 520 | 1 glass=300 | 250 yoghurt, 150 mango, 100 milk, 20 sugar
+1029 | Lassi | sweet yoghurt drink indian | 420 | 1 glass=300 | 280 yoghurt, 25 sugar
+1030 | Masala chai | indian milk tea spiced | 250 | 1 cup=250 | 120 milk, 8 sugar
+1031 | Gulab jamun | indian sweet milk balls syrup | 480 | 1 piece=45 | 100 milk powder, 30 flour, 10 ghee, 25 oil, 150 sugar
+1032 | Jalebi | indian sweet syrup | 300 | 1 piece=30 | 100 flour, 30 oil, 120 sugar
+1033 | Rasgulla | rosogolla indian sweet cheese balls syrup | 600 | 1 piece=50 | 250 soft paneer, 190 sugar
+1034 | Ras malai | indian sweet cheese milk | 720 | 1 piece=75 | 250 soft paneer, 500 milk, 110 sugar, 15 almonds
+1035 | Gajar halwa | carrot halva indian sweet | 720 | ½ cup=120 | 500 carrot, 500 milk, 100 sugar, 50 ghee, 25 almonds
+1036 | Suji halwa | semolina halva sheera indian sweet | 480 | ½ cup=100 | 100 semolina, 70 ghee, 90 sugar, 15 almonds
+1037 | Kulfi | indian ice cream | 560 | 1 stick=80 | 150 condensed milk, 150 cream, 200 milk, 20 almonds
+1038 | Chicken kathi roll | frankie indian wrap paratha | 215 | 1 roll=215 | 80 paratha, 100 chicken breast, 25 egg, 30 onion, 15 capsicum, 6 oil, 8 mayonnaise, 1 curry powder, 2 salt
+1039 | Kofta curry | malai kofta indian | 1000 | 1 cup=240 | 200 paneer, 250 potato, boiled, 20 cornflour, 45 oil, 60 cream, 300 tomato puree, 150 onion, 25 cashews, 15 garlic, 15 ginger, 8 curry powder, 4 salt
+1040 | Aloo paratha | potato stuffed flatbread indian punjabi | 150 | 1 paratha=150 | 60 wholemeal flour, 75 potato, boiled, 6 ghee, 5 onion, 2 salt
+1041 | Kachori | lentil stuffed fried pastry indian | 60 | 1 kachori=60 | 28 flour, 6 ghee, 12 raw mung beans, 8 oil, 1 curry powder, 1 salt
+1042 | Hara bhara kabab | spinach pea potato patty indian vegetarian | 400 | 1 piece=40 | 250 potato, boiled, 100 spinach, 80 peas, cooked, 25 chickpea flour, 20 breadcrumbs, 25 oil, 5 curry powder, 5 salt
+1043 | Seekh kebab | minced meat skewer kabab indian pakistani | 440 | 1 kebab=75 | 200 lamb mince, cooked, 200 beef mince, cooked, 60 onion, 10 herbs, 10 ginger, 10 garlic, 8 curry powder, 5 salt
+1044 | Papdi chaat | crisp crackers yoghurt chutney sev indian street snack | 300 | 1 plate=300 | 42 flour, 14 oil, 60 potato, boiled, 40 chickpeas, 90 yoghurt, 10 tamarind, 10 sugar, 15 onion, 15 tomato, 2 salt
+1045 | Sev puri | crisp puri potato chutney indian street snack | 180 | 6 pieces=180, 1 piece=30 | 30 flour, 12 chickpea flour, 13 oil, 60 potato, boiled, 25 onion, 20 tomato, 10 tamarind, 8 sugar, 2 salt
+1046 | Misal pav | sprout curry farsan bread rolls maharashtrian indian | 400 | 1 plate (2 rolls)=400 | 80 bread roll, 110 mung beans, cooked, 60 onion, 60 crushed tomatoes, 16 oil, 8 dried coconut, 15 chickpea flour, 5 curry powder, 3 salt
+1047 | Dabeli | spicy potato peanut pomegranate bun indian gujarati | 150 | 1 dabeli=150 | 50 bread roll, 70 potato, boiled, 10 peanuts, 5 butter, 8 pomegranate, 5 tamarind, 4 sugar, 5 chickpea flour, 1 oil, 1 curry powder, 1 salt
+1048 | Rajma chawal | kidney bean curry with rice indian | 450 | 1 plate=450 | 220 white rice, 110 kidney beans, 40 onion, 55 crushed tomatoes, 8 oil, 3 garlic, 3 ginger, 3 curry powder, 2 salt
+1049 | Pongal | ven pongal rice lentil ghee south indian breakfast | 900 | 1 cup=220 | 150 raw rice, 75 raw mung beans, 40 ghee, 15 cashews, 5 ginger, 3 cumin, 6 salt
+1050 | Sabudana khichdi | tapioca sago peanut potato indian | 550 | 1 cup=160 | 150 tapioca pearls, 60 peanuts, 150 potato, boiled, 30 ghee, 5 cumin, 5 chilli, 4 salt
+1051 | Sabudana vada | tapioca sago fritter indian | 420 | 1 piece=45 | 120 tapioca pearls, 200 potato, boiled, 50 peanuts, 45 oil, 5 cumin, 5 chilli, 5 salt
+1052 | Idiyappam | string hoppers steamed rice noodles kerala sri lankan putu mayam | 330 | 1 piece=40 | 150 rice flour, 3 oil, 2 salt
+1053 | Paniyaram | appe paddu savoury rice lentil balls south indian | 330 | 1 piece=22 | 100 raw rice, 90 black lentils, 40 onion, 20 oil, 4 salt
+1054 | Shrikhand | sweet strained yoghurt saffron indian | 400 | ½ cup=120 | 250 full-fat greek yoghurt, 150 sugar
+1055 | Mishti doi | sweet baked yoghurt bengali | 590 | 1 small bowl=150 | 700 milk, 90 brown sugar
+1056 | Rabri | basundi thickened sweet milk indian | 450 | ½ cup=120 | 1000 milk, 70 sugar, 15 almonds
+1057 | Soan papdi | flaky sweet patisa indian | 480 | 1 piece=25 | 100 chickpea flour, 75 flour, 110 ghee, 190 sugar, 10 almonds
+1058 | Kaju katli | cashew burfi sweet indian | 370 | 1 piece=15 | 200 cashews, 140 sugar, 8 ghee
+1059 | Mysore pak | chickpea flour ghee sweet south indian | 440 | 1 piece=30 | 100 chickpea flour, 150 ghee, 180 sugar
+1060 | Modak | steamed rice flour coconut jaggery dumpling indian sweet | 500 | 1 piece=40 | 120 rice flour, 120 fresh coconut, 100 brown sugar, 10 ghee
+1061 | Moong dal halwa | mung lentil sweet indian | 520 | ½ cup=110 | 100 raw mung beans, 90 ghee, 130 sugar, 250 milk, 15 almonds
+1062 | Gujiya | sweet fried dumpling karanji holi indian | 600 | 1 piece=45 | 200 flour, 40 ghee, 120 milk powder, 100 sugar, 25 dried coconut, 15 almonds, 45 oil
+1063 | Falooda | rose milk vermicelli basil seeds ice cream drink dessert | 400 | 1 glass=400 | 220 milk, 60 ice cream, 40 glass noodles, 30 rose syrup, 10 chia seeds
+1064 | Chaas | spiced salted buttermilk drink indian mattha | 250 | 1 glass=250 | 100 yoghurt, 1 cumin, 1 salt
+1065 | Khakhra | thin crisp flatbread gujarati | 125 | 1 khakhra=25 | 120 wholemeal flour, 10 oil, 1 cumin, 2 salt
+1066 | Thukpa | tibetan nepali noodle soup | 550 | 1 bowl=550 | 180 egg noodles, 70 poached chicken, 50 cabbage, 40 carrot, 30 onion, 8 oil, 8 soy sauce, 5 ginger, 5 garlic, 2 salt
+1067 | Haleem | slow cooked meat wheat lentil stew hyderabadi pakistani | 1400 | 1 cup=250 | 400 lamb, braised, 100 bulgur, 60 raw mung beans, 200 onion, 50 ghee, 20 ginger, 20 garlic, 15 curry powder, 12 salt
+1068 | Nihari | slow cooked beef shank stew pakistani nehari | 1300 | 1 cup=250 | 500 beef, braised, 40 flour, 50 ghee, 100 onion, 15 ginger, 15 garlic, 15 curry powder, 10 salt
+1069 | Prawn curry | shrimp malai curry coconut goan indian | 1000 | 1 cup=240 | 450 prawns, cooked, 200 coconut milk, 150 onion, 150 crushed tomatoes, 30 oil, 12 garlic, 12 ginger, 10 curry powder, 8 salt
+1070 | Vegetable korma | navratan korma creamy cashew curry indian | 1100 | 1 cup=240 | 300 mixed vegetables, 100 paneer, 40 cashews, 100 cream, 100 yoghurt, 120 onion, 35 oil, 10 garlic, 10 ginger, 10 curry powder, 8 salt
+1101 | Thai green curry | gaeng keow wan chicken coconut | 1250 | 1 cup=240, 1 bowl=350 | 500 chicken breast, 400 coconut milk, 60 chilli, 150 green beans, 150 eggplant, 20 fish sauce, 10 sugar, 15 oil
+1102 | Thai red curry | gaeng daeng chicken coconut | 1250 | 1 cup=240, 1 bowl=350 | 500 chicken breast, 400 coconut milk, 60 chilli, 150 capsicum, 100 green beans, 20 fish sauce, 10 sugar, 15 oil
+1103 | Massaman curry | thai beef potato peanut coconut | 1250 | 1 cup=240, 1 bowl=350 | 350 beef, braised, 400 coconut milk, 300 potato, boiled, 40 peanuts, 120 onion, 15 sugar, 20 fish sauce, 15 oil
+1104 | Tom yum soup | thai hot sour prawn | 900 | 1 bowl=350 | 150 prawns, cooked, 100 mushrooms, 100 tomato, 25 fish sauce, 5 sugar, 8 oil, 10 chilli
+1105 | Tom kha gai | thai coconut chicken soup | 1100 | 1 bowl=300 | 200 chicken breast, 400 coconut milk, 150 mushrooms, 25 fish sauce, 10 sugar
+1106 | Pad see ew | thai fried rice noodles soy | 520 | 1 plate=400 | 300 rice noodles, 100 chicken breast, 50 egg, 80 broccoli, 15 soy sauce, 15 oyster sauce, 20 oil, 5 sugar
+1107 | Thai basil chicken | pad kra pao krapow mince stir fry | 380 | 1 cup=200 | 300 chicken breast, 20 oil, 15 garlic, 10 chilli, 60 green beans, 15 oyster sauce, 10 fish sauce, 10 soy sauce, 5 sugar
+1108 | Green papaya salad | som tam thai | 480 | 1 cup=150 | 300 papaya, 60 tomato, 40 green beans, 20 peanuts, 3 dried anchovies, 15 sugar, 20 fish sauce
+1109 | Chicken satay with peanut sauce | sate skewers malaysian indonesian thai | 430 | 1 skewer with sauce=45 | 400 chicken thigh, 10 oil, 10 sugar, 120 peanut sauce, 3 curry powder
+1110 | Mango sticky rice | thai dessert coconut | 390 | 1 plate=250 | 200 sticky rice, 100 coconut milk, 30 sugar, 120 mango
+1111 | Larb | laab thai lao mince salad | 340 | 1 cup=170 | 300 chicken breast, 15 raw rice, 40 onion, 20 herbs, 20 fish sauce, 5 sugar
+1112 | Banh mi | vietnamese pork roll sandwich | 220 | 1 roll=220 | 90 baguette, 60 pork, roasted, 10 pate, 10 mayonnaise, 30 carrot, 15 cucumber, 5 herbs, 3 soy sauce
+1113 | Vietnamese noodle bowl | bun cha thit nuong vermicelli salad pork | 470 | 1 bowl=470 | 200 rice noodles, 90 pork, roasted, 50 lettuce, 40 cucumber, 30 carrot, 10 herbs, 20 fish sauce, 8 sugar, 8 peanuts
+1114 | Laksa | malaysian coconut curry noodle soup | 650 | 1 bowl=600 | 200 rice noodles, 110 coconut milk, 60 poached chicken, 40 prawns, cooked, 30 fried tofu, 40 bean sprouts, 12 oil, 10 chilli, 15 onion, 8 fish sauce, 3 salt
+1115 | Nasi lemak | malaysian coconut rice | 350 | 1 plate=350 | 170 white rice, 40 coconut milk, 10 dried anchovies, 15 peanuts, 50 egg, 30 cucumber, 30 onion, 8 oil, 5 sugar, 2 salt
+1116 | Beef rendang | indonesian malaysian dry curry | 950 | 1 cup=230 | 500 beef, braised, 400 coconut milk, 150 onion, 20 oil, 25 dried coconut, 10 sugar, 20 ginger, 20 chilli, 8 salt
+1117 | Hainanese chicken rice | singapore malaysian | 410 | 1 plate=410 | 120 poached chicken, 220 white rice, 8 oil, 40 cucumber, 8 soy sauce, 5 ginger, 5 chilli, 2 salt
+1118 | Char siu (barbecue pork) | cha siu chinese roast bbq | 470 | 1 serve=100 | 400 pork, roasted, 40 hoisin sauce, 40 honey, 15 soy sauce
+1119 | Mapo tofu | chinese sichuan mince | 680 | 1 cup=230 | 400 tofu, 100 pork mince, cooked, 25 oil, 15 soy sauce, 10 chilli, 10 garlic, 8 cornflour, 2 salt
+1120 | Katsu curry | japanese chicken cutlet rice | 600 | 1 plate=600 | 150 chicken schnitzel, 250 white rice, 200 curry sauce
+1121 | Okonomiyaki | japanese savoury pancake | 390 | 1 pancake=300 | 150 cabbage, 60 flour, 50 egg, 40 pork belly, cooked, 25 barbecue sauce, 15 mayonnaise, 8 oil
+1122 | Onigiri | japanese rice ball | 116 | 1 rice ball=110 | 100 white rice, 12 canned tuna, 3 mayonnaise, 1 salt
+1123 | Poke bowl | hawaiian salmon rice | 455 | 1 bowl=450 | 200 white rice, 100 salmon, raw, 30 edamame, 40 cucumber, 40 avocado, 20 carrot, 10 soy sauce, 5 sesame oil, 10 mayonnaise
+1124 | Udon noodle soup | japanese | 600 | 1 bowl=600 | 250 buckwheat noodles, 25 soy sauce, 5 sugar, 40 egg, 10 onion
+1125 | Ramen | japanese noodle soup tonkotsu shoyu miso pork | 620 | 1 bowl=620 | 200 egg noodles, 10 oil, 50 pork, roasted, 25 egg, 20 onion, 10 bean sprouts, 20 soy sauce, 2 salt
+1126 | Bulgogi | korean barbecue beef | 520 | 1 serve=150 | 400 beef steak, cooked, 30 soy sauce, 25 sugar, 15 sesame oil, 80 onion, 10 garlic
+1127 | Korean fried chicken | spicy sweet yangnyeom | 490 | 1 piece=50 | 400 fried chicken, 40 honey, 20 tomato paste, 15 chilli, 15 soy sauce
+1128 | Japchae | korean glass noodles | 590 | 1 cup=170 | 300 glass noodles, 80 beef steak, cooked, 50 carrot, 60 spinach, 60 mushrooms, 50 onion, 22 sesame oil, 25 soy sauce, 12 sugar
+1129 | Singapore noodles | curry rice vermicelli chinese | 570 | 1 plate=400 | 300 rice noodles, 60 prawns, cooked, 40 pork, roasted, 50 egg, 50 capsicum, 40 onion, 30 bean sprouts, 22 oil, 5 curry powder, 15 soy sauce
+1130 | Mee goreng | mi goreng fried noodles malaysian indonesian | 600 | 1 plate=400 | 300 egg noodles, 50 firm tofu, 50 egg, 40 prawns, cooked, 40 tomato, 40 potato, boiled, 25 oil, 40 bean sprouts, 15 soy sauce, 15 tomato paste, 8 sugar
+1131 | Char kway teow | malaysian fried flat rice noodles | 480 | 1 plate=385 | 300 rice noodles, 30 chorizo, 40 prawns, cooked, 50 egg, 28 oil, 50 bean sprouts, 20 soy sauce, 5 sugar
+1132 | Gado gado | indonesian vegetable salad peanut sauce | 460 | 1 plate=350 | 100 cabbage, 60 green beans, 40 bean sprouts, 60 firm tofu, 50 egg, 80 potato, boiled, 70 peanut sauce
+1133 | Spring onion pancake | scallion chinese congyoubing | 210 | 1 pancake=110 | 100 flour, 25 oil, 30 onion, 2 salt
+1134 | Matcha latte | green tea milk japanese | 300 | 1 cup=300 | 240 milk, 10 sugar
+1135 | Takoyaki | japanese octopus balls | 250 | 6 balls=125, 1 ball=21 | 50 flour, 30 egg, 40 octopus, cooked, 12 oil, 15 barbecue sauce, 10 mayonnaise, 10 onion
+1136 | Nasi goreng | indonesian malaysian fried rice egg | 470 | 1 plate=420 | 280 white rice, 50 poached chicken, 30 prawns, cooked, 55 egg, 18 oil, 30 onion, 15 soy sauce, 8 brown sugar, 5 chilli, 20 cucumber
+1137 | Roti canai | roti prata paratha malaysian singapore flaky flatbread | 95 | 1 roti=95 | 58 flour, 5 ghee, 5 oil, 2 condensed milk, 1 salt
+1138 | Curry puff | karipap malaysian fried pastry potato chicken | 70 | 1 curry puff=70, 1 small=40 | 26 flour, 6 butter, 34 potato, boiled, 8 poached chicken, 5 oil, 1 curry powder, 1 salt
+1139 | Wonton noodles | wantan mee wonton mee char siu egg noodles | 450 | 1 plate=450 | 220 egg noodles, 60 pork, roasted, 75 wontons, steamed, 40 bok choy, 8 oil, 12 soy sauce, 8 oyster sauce
+1140 | Soto ayam | indonesian turmeric chicken noodle soup | 500 | 1 bowl=500 | 80 poached chicken, 60 rice noodles, 30 bean sprouts, 25 egg, 30 potato, boiled, 8 oil, 5 garlic, 3 salt
+1141 | Rice noodle rolls | chee cheong fun cheung fun steamed | 250 | 1 serve=250 | 200 rice noodles, 20 hoisin sauce, 8 sesame oil, 3 sesame seeds, 8 soy sauce
+1142 | Popiah | fresh spring roll malaysian singapore | 175 | 1 roll=175 | 25 flour, 50 carrot, 40 bean sprouts, 30 cabbage, 12 egg, 10 prawns, cooked, 5 peanuts, 8 hoisin sauce, 2 oil
+1143 | Kaya toast | coconut jam butter singapore malaysian breakfast | 85 | 1 serve (2 slices)=85 | 52 toast, 10 butter, 10 sugar, 8 coconut milk, 6 egg
+1144 | Cendol | chendol shaved ice coconut milk palm sugar green jelly dessert | 350 | 1 bowl=350 | 80 coconut milk, 35 brown sugar, 15 rice flour, 30 kidney beans
+1145 | Claypot chicken rice | chinese malaysian sausage | 430 | 1 serve=430 | 250 white rice, 110 chicken thigh, 20 chorizo, 8 oil, 12 soy sauce, 8 oyster sauce, 25 bok choy
+1146 | Murtabak | stuffed pan fried bread mutton egg martabak | 310 | 1 murtabak=310 | 80 flour, 70 lamb mince, cooked, 55 egg, 50 onion, 18 oil, 2 curry powder, 2 salt
+1147 | Prawn noodle soup | prawn mee hae mee hokkien malaysian | 580 | 1 bowl=580 | 160 egg noodles, 70 prawns, cooked, 30 pork, roasted, 40 bean sprouts, 8 oil, 4 salt
+1148 | Teh tarik | pulled milk tea malaysian condensed milk | 250 | 1 cup=250 | 40 condensed milk, 6 sugar
+1149 | Banana fritter | pisang goreng fried banana malaysian indonesian | 70 | 1 piece=70 | 45 banana, 16 flour, 9 oil
+1150 | Bak kut teh | pork rib herbal soup malaysian singapore | 500 | 1 bowl=500 | 130 pork, roasted, 60 mushrooms, 30 fried tofu, 10 soy sauce, 10 garlic, 3 salt
+1201 | Grilled chicken skewers | shish kebab souvlaki kabob tawook greek lebanese turkish | 460 | 1 skewer=90 | 500 chicken thigh, 15 olive oil, 30 yoghurt, 50 capsicum, 50 onion, 5 salt
+1202 | Kofta | kefta lamb beef kebab lebanese turkish | 440 | 1 kofta=50 | 200 lamb mince, cooked, 200 beef mince, cooked, 60 onion, 10 herbs, 5 cumin, 5 salt
+1203 | Halal snack pack | hsp kebab chips loaded fries | 590 | 1 small box=450, 1 large box=700 | 300 chips, 170 kebab meat, 15 garlic sauce, 30 barbecue sauce, 15 chilli, 30 cheddar
+1204 | Shakshuka | eggs in tomato sauce menemen | 760 | 1 serve (2 eggs)=380 | 200 egg, 400 crushed tomatoes, 100 capsicum, 100 onion, 30 olive oil, 5 cumin, 5 salt
+1205 | Moussaka | greek eggplant lamb bake | 1350 | 1 slice=250 | 500 eggplant, 300 lamb mince, cooked, 200 crushed tomatoes, 100 onion, 40 olive oil, 300 milk, 25 flour, 25 butter, 40 parmesan, 6 salt
+1206 | Halloumi, grilled | haloumi cheese cyprus | 94 | 1 slice=30 | 100 mozzarella, 2 salt
+1207 | Fattoush | lebanese salad pita | 300 | 1 plate=200 | 60 lettuce, 100 tomato, 80 cucumber, 25 pita, 18 olive oil, 10 herbs, 2 salt
+1208 | Turkish pide | pizza boat lahmacun mince | 190 | 1 pide=190 | 100 pita, 50 lamb mince, cooked, 25 tomato, 15 onion, 10 mozzarella, 1 salt
+1209 | Gozleme | turkish flatbread spinach feta | 260 | 1 gozleme=260 | 90 flour, 50 feta, 60 spinach, 10 olive oil, 1 salt
+1210 | Arancini | italian fried rice balls | 480 | 1 ball=80 | 300 white rice, 30 parmesan, 15 butter, 40 mozzarella, 35 breadcrumbs, 30 oil, 20 egg, 2 salt
+1211 | Garlic prawns | shrimp gambas butter | 350 | 1 serve=150 | 300 prawns, cooked, 20 butter, 18 olive oil, 20 garlic, 3 salt
+1212 | Pesto pasta | basil spaghetti penne | 480 | 1 plate=300 | 400 pasta, 75 pesto, 10 parmesan
+1213 | Spanish omelette | tortilla espanola potato egg | 800 | 1 slice=130 | 300 egg, 400 potato, boiled, 100 onion, 45 olive oil, 6 salt
+1214 | Meatballs in tomato sauce | italian | 850 | 4 meatballs with sauce=200 | 400 beef mince, cooked, 40 breadcrumbs, 40 egg, 350 crushed tomatoes, 15 olive oil, 7 salt
+1301 | Meat pie | aussie beef pie | 175 | 1 pie=175 | 55 pie pastry, baked, 45 beef mince, cooked, 60 gravy, 6 onion, 3 flour
+1302 | Sausage roll | aussie pastry | 130 | 1 sausage roll=130, 1 party size=35 | 40 puff pastry, baked, 40 sausage, cooked, 10 breadcrumbs, 20 onion, 3 carrot
+1303 | Lamington | australian sponge coconut chocolate | 85 | 1 lamington=75 | 45 sponge cake, 22 icing sugar, 3 cocoa, 5 milk, 2 butter, 8 dried coconut
+1304 | Pavlova | australian meringue cream fruit dessert | 880 | 1 slice=110 | 120 egg white, 220 sugar, 300 cream, 150 strawberries, 100 kiwi, 50 passionfruit
+1305 | Bangers and mash | sausages mashed potato gravy | 460 | 1 plate=460 | 150 sausage, cooked, 250 mashed potato, 60 gravy
+1306 | Big breakfast | full english breakfast fry up eggs bacon sausage | 510 | 1 plate=510 | 110 fried egg, 40 bacon, cooked, 75 sausage, cooked, 60 toast, 55 hash brown, 50 mushrooms, 60 tomato, 60 baked beans
+1307 | Baked beans on toast | breakfast | 265 | 1 serve (2 slices)=265 | 60 toast, 200 baked beans, 5 butter
+1308 | Vegemite toast | marmite yeast spread | 39 | 1 slice=39 | 30 toast, 5 butter, 4 yeast spread
+1309 | Avocado toast | smashed avo feta | 125 | 1 slice=125 | 45 baguette, 65 avocado, 10 feta, 5 tomato, 1 salt
+1310 | Eggs on toast | poached fried breakfast | 165 | 1 serve (2 eggs)=165 | 60 toast, 5 butter, 100 egg
+1311 | Anzac biscuit | australian oat coconut cookie | 550 | 1 biscuit=20 | 90 oats, 125 flour, 150 sugar, 60 dried coconut, 115 butter, 40 golden syrup
+1312 | Fairy bread | australian party sprinkles | 40 | 1 slice=40 | 28 white bread, 5 butter, 7 sprinkles
+1313 | Crumpet | breakfast | 220 | 1 crumpet=45 | 100 flour, 60 milk, 2 salt
+1314 | Sticky date pudding | toffee butterscotch dessert | 1150 | 1 serve=150 | 180 dates, 100 butter, 250 sugar, 100 egg, 160 flour, 150 cream
+1315 | Vanilla slice | custard square mille feuille | 200 | 1 slice=180 | 45 puff pastry, baked, 135 custard, 20 icing sugar
+1316 | Roast dinner | sunday roast meat potatoes vegetables gravy | 510 | 1 plate=510 | 120 roast lamb, 150 roast potato, 180 mixed vegetables, 60 gravy
+1317 | Acai bowl | smoothie bowl berry | 455 | 1 bowl=450 | 250 berry smoothie, 60 banana, 40 granola, 50 strawberries, 35 blueberries, 10 honey, 5 dried coconut
+1318 | Yoghurt bowl with granola and fruit | breakfast parfait greek yogurt | 278 | 1 bowl=280 | 170 greek yoghurt, 40 granola, 30 blueberries, 30 strawberries, 8 honey
+1319 | Overnight oats | breakfast chia bircher muesli | 313 | 1 jar=310 | 50 oats, 150 milk, 60 yoghurt, 40 blueberries, 8 honey, 5 chia seeds
+1320 | Cereal with milk | breakfast corn flakes | 185 | 1 bowl=185 | 35 corn flakes, 150 milk
+1321 | Peanut butter toast | breakfast | 46 | 1 slice=46 | 30 toast, 16 peanut butter
+1322 | Jam toast | breakfast butter | 49 | 1 slice=49 | 30 toast, 5 butter, 14 jam
+1323 | Smoked salmon bagel | lox cream cheese | 190 | 1 bagel=190 | 105 bagel, 30 cream cheese, 45 smoked salmon, 10 onion
+1324 | Bagel with cream cheese | breakfast | 140 | 1 bagel=140 | 105 bagel, 35 cream cheese
+1325 | Grain bowl | buddha bowl quinoa chickpea avocado salad | 380 | 1 bowl=380 | 120 quinoa, 60 chickpeas, 40 avocado, 80 mixed vegetables, 50 lettuce, 10 olive oil, 20 feta
+1326 | Chicken, rice and vegetables | meal prep chicken rice broccoli | 390 | 1 box=390 | 130 cooked chicken breast, 180 white rice, 80 broccoli
+1327 | Steak and chips | steak frites | 380 | 1 plate=380 | 200 beef steak, cooked, 150 chips, 30 lettuce
+1328 | Chicken and salad | grilled chicken salad | 330 | 1 plate=330 | 130 cooked chicken breast, 80 lettuce, 60 tomato, 40 cucumber, 10 olive oil, 10 onion
+1401 | Mexican street corn | elote esquites corn cob mayonnaise cheese chilli | 137 | 1 ear=137 | 110 corn, 14 mayonnaise, 12 feta, 1 chilli

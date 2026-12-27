@@ -1,9 +1,9 @@
 /*
-  The looks and layouts for workout photos.
+  The looks and layouts for workout and meal photos.
 
   SpotPhoto.render() draws one finished picture on a canvas: the photo, a colour
-  look, then the workout's stats in one of the styles. The photo page uses it at
-  full size and for the little style previews; Home uses it for the share card.
+  look, then the workout's or the meal's stats in one of the styles. The photo pages
+  use it at full size and for the little style previews; Home uses it for the share card.
 
   Safari can't narrow a font or blur on a canvas, so the narrow lettering is its
   own font file, letter spacing is done by hand, and looks use blend modes only.
@@ -390,9 +390,10 @@ window.SpotPhoto = (() => {
     return light;
   }
 
-  // ---------- The workout, ready to write ----------
+  // ---------- The workout or meal, ready to write ----------
 
   function facts(data, options) {
+    if (data.kind === "meal") return mealFacts(data, options);
     const minutes = options.minutes || null;
     const hours = minutes ? Math.floor(minutes / 60) : 0;
     const rest = minutes ? minutes % 60 : 0;
@@ -415,11 +416,39 @@ window.SpotPhoto = (() => {
     };
   }
 
+  // A meal has the same parts as a workout, so most styles draw it the same way: the foods stand in for
+  // the exercises, and calories and protein for the top set.
+  function mealFacts(data, options) {
+    const foods = options.exercises ? data.foods : [];
+    return {
+      meal: true,
+      title: (options.title || data.title).trim(),
+      date: data.date,
+      day: new Date(`${data.day}T12:00:00`),
+      minutes: null,
+      time: "",
+      kcal: data.kcal,
+      protein: data.protein,
+      carbs: data.carbs,
+      fat: data.fat,
+      // Protein is the one to show off. For a snack without much of it, calories are.
+      star: data.protein >= 15 ? [String(data.protein), "G", "Protein"] : [data.kcal, "KCAL", options.title || data.title],
+      foods: data.foods.length,
+      records: [],
+      exercises: foods,
+      names: foods.map((food) => food.name).join(", "),
+      streak: 0,
+      spotter: "",
+      name: data.name || "",
+    };
+  }
+
   const count = (number, word) => `${whole.format(number)} ${word}${number === 1 ? "" : "s"}`;
   // "120 kg × 4" as ["120", "4"].
   const split = (best) => best.replace(/\s*kg/, "").split(/\s*×\s*/);
 
   function numbers(f) {
+    if (f.meal) return [[f.kcal, "Calories"], [`${f.protein} g`, "Protein"], [`${f.carbs} g`, "Carbs"], [`${f.fat} g`, "Fat"]];
     const list = [];
     if (f.time) list.push([f.time, "Time"]);
     list.push([f.top.best, "Top set"]);
@@ -511,12 +540,14 @@ window.SpotPhoto = (() => {
     fade(0, h * 0.2, 0, 0, 0.45, w, h);
     const width = w - s.l - s.r;
     const record = f.records[0];
-    const lift = record || f.top;
-    const [number, reps] = split(lift.best);
+    const lift = f.meal ? null : record || f.top;
+    const [number, reps] = f.meal ? f.star : split(lift.best);
     let y = h - s.b;
 
     type("sans", 30, 600);
-    const small = [f.date, f.time, count(f.sets, "set"), f.streak ? `${f.streak}-day streak` : ""].filter(Boolean);
+    const small = f.meal
+      ? [f.date, f.star[1] === "G" ? `${f.kcal} kcal` : `${f.protein} g protein`, `${f.carbs} g carbs`, `${f.fat} g fat`]
+      : [f.date, f.time, count(f.sets, "set"), f.streak ? `${f.streak}-day streak` : ""].filter(Boolean);
     const lines = wrap(small.join("  ·  "), width, 2);
     for (const line of lines.reverse()) {
       say(line, s.l, y, { color: "rgba(255, 255, 255, 0.84)" });
@@ -529,7 +560,7 @@ window.SpotPhoto = (() => {
       y -= 42;
     }
     y -= 14;
-    const line = `${lift.name} × ${reps}`.toUpperCase();
+    const line = (f.meal ? f.star[2] : `${lift.name} × ${reps}`).toUpperCase();
     const lineSize = fit(line, "tall", 800, 118, width, 0);
     type("tall", lineSize, 800);
     say(line, s.l, y);
@@ -539,11 +570,12 @@ window.SpotPhoto = (() => {
     type("tall", numberSize, 900);
     const wideNumber = say(number, s.l - numberSize * 0.03, y, { track: -0.025, color: LIME });
     type("tall", numberSize * 0.24, 850);
-    say("KG", s.l + wideNumber + numberSize * 0.03, y - numberSize * 0.54, { color: LIME });
+    say(f.meal ? f.star[1] : "KG", s.l + wideNumber + numberSize * 0.03, y - numberSize * 0.54, { color: LIME });
     y -= numberSize * 0.72 + 44;
     if (record) trophy(s.l, y - 33, 38, "#fff", 2.4);
     type("sans", 36, 700);
-    say(record ? "New personal record" : f.title === lift.name ? "Top set" : f.title, s.l + (record ? 54 : 0), y);
+    if (f.meal) say(clip(f.star[2] === f.title ? f.names || f.title : [f.title, f.names].filter(Boolean).join(": "), width), s.l, y);
+    else say(record ? "New personal record" : f.title === lift.name ? "Top set" : f.title, s.l + (record ? 54 : 0), y);
     logo(s.l, s.t, 58);
   }
 
@@ -580,7 +612,7 @@ window.SpotPhoto = (() => {
     // Tagline and awards at the top.
     let y = s.t + 34;
     let ceiling = y + 40; // where the title has to stop
-    const bits = [count(f.sets, "set")];
+    const bits = f.meal ? [count(f.foods, "food"), `${f.kcal} calories`, `${f.protein} g protein`] : [count(f.sets, "set")];
     if (f.minutes) bits.push(count(f.minutes, "minute"));
     if (f.records.length) bits.push(count(f.records.length, "record"));
     else if (f.streak) bits.push(`Day ${f.streak}`);
@@ -623,9 +655,15 @@ window.SpotPhoto = (() => {
     logo(mid, y, 48, { align: "center" });
     y -= 34;
 
-    const credits = [["", "SPOT ME BRO"], ["presents a", `${(f.name || "bro").toUpperCase()}`], ["workout", f.title.toUpperCase()]];
-    for (const exercise of f.exercises.slice(0, h > 1200 ? 7 : f.records.length ? 2 : 4)) credits.push([count(exercise.sets, "set"), `${exercise.name.toUpperCase()} ${exercise.best.toUpperCase()}`]);
-    if (!f.exercises.length) credits.push(["top set", `${f.top.name.toUpperCase()} ${f.top.best.toUpperCase()}`]);
+    const credits = [["", "SPOT ME BRO"], ["presents a", `${(f.name || "bro").toUpperCase()}`], [f.meal ? "production" : "workout", f.title.toUpperCase()]];
+    const cast = f.exercises.slice(0, h > 1200 ? 7 : f.records.length ? 2 : 4);
+    if (f.meal) {
+      cast.forEach((food, index) => credits.push([index ? "with" : "starring", food.name.toUpperCase()]));
+      credits.push(["protein", `${f.protein} G`], ["carbs", `${f.carbs} G`], ["fat", `${f.fat} G`]);
+    } else {
+      for (const exercise of cast) credits.push([count(exercise.sets, "set"), `${exercise.name.toUpperCase()} ${exercise.best.toUpperCase()}`]);
+      if (!f.exercises.length) credits.push(["top set", `${f.top.name.toUpperCase()} ${f.top.best.toUpperCase()}`]);
+    }
     if (f.time) credits.push(["running time", f.time.toUpperCase()]);
     if (f.streak) credits.push(["on day", `${f.streak} OF THE STREAK`]);
     if (f.spotter) credits.push(["spotted by", f.spotter.toUpperCase()]);
@@ -680,7 +718,7 @@ window.SpotPhoto = (() => {
     return rows.length * step;
   }
 
-  /* Receipt: the workout, itemised. */
+  /* Receipt: the workout or the meal, itemised. */
   function receipt(f, w, h, s) {
     onPhoto = false;
     fade(0, h * 0.2, 0, h, 0.35, w, h);
@@ -729,14 +767,22 @@ window.SpotPhoto = (() => {
     pair(f.date.toUpperCase(), f.time ? f.time.toUpperCase() : "");
     pair(`${f.title.toUpperCase()}${f.name ? `, ${f.name.toUpperCase()}` : ""}`, "");
     dash();
-    for (const item of items) pair(`${item.sets}x ${item.name.toUpperCase()}`, `${best.has(item.name) ? "PR " : ""}${item.best.replace(/\s*kg\s*×\s*/, "x")}`, { mark: best.has(item.name), height: 46 });
+    if (f.meal) for (const item of items) pair(item.name.toUpperCase(), item.kcal, { height: 46 });
+    else for (const item of items) pair(`${item.sets}x ${item.name.toUpperCase()}`, `${best.has(item.name) ? "PR " : ""}${item.best.replace(/\s*kg\s*×\s*/, "x")}`, { mark: best.has(item.name), height: 46 });
     if (!items.length) for (const record of f.records.slice(0, 4)) pair(`NEW PR ${record.name.toUpperCase()}`, record.best.replace(/\s*kg\s*×\s*/, "x"), { mark: true, height: 46 });
     if (more > 0) pair(`+ ${more} MORE`, "");
     if (items.length || f.records.length) dash();
-    pair("SETS", String(f.sets));
-    if (f.streak) pair("DAY STREAK", String(f.streak));
-    if (f.spotter) pair("SPOTTED BY", f.spotter.toUpperCase().slice(0, 18));
-    pair("TOP SET", f.top.best.toUpperCase().replace(/\s*KG\s*×\s*/, "KG x"), { size: 36, height: 58, weight: 500 });
+    if (f.meal) {
+      pair("PROTEIN", `${f.protein} G`);
+      pair("CARBS", `${f.carbs} G`);
+      pair("FAT", `${f.fat} G`);
+      pair("TOTAL", `${f.kcal} KCAL`, { size: 36, height: 58, weight: 500 });
+    } else {
+      pair("SETS", String(f.sets));
+      if (f.streak) pair("DAY STREAK", String(f.streak));
+      if (f.spotter) pair("SPOTTED BY", f.spotter.toUpperCase().slice(0, 18));
+      pair("TOP SET", f.top.best.toUpperCase().replace(/\s*KG\s*×\s*/, "KG x"), { size: 36, height: 58, weight: 500 });
+    }
     dash();
     add(92, (y) => {
       // A barcode made from the date.
@@ -878,6 +924,12 @@ window.SpotPhoto = (() => {
       say(big_, s.l - 3, y, { track: -0.02, color });
       y -= bigSize * 0.74 + 34;
     };
+    if (f.meal) {
+      line(`${f.kcal} kcal`, `${f.carbs} g of carbs and ${f.fat} g of fat`, 104);
+      line(`${f.protein} g protein`, "", 104, LIME);
+      line(`The ${f.title.toLowerCase()} issue`, f.names, 150);
+      return;
+    }
     const sets = count(f.sets, "set");
     const rest = [f.time ? `in ${f.time}` : "", f.spotter ? `spotted by ${f.spotter}` : ""].filter(Boolean).join(", ");
     if (f.records.length) line(sets, rest, 104);
@@ -937,12 +989,14 @@ window.SpotPhoto = (() => {
     const ink = "#23262e";
     const inside = frame - edge * 2 - 10;
     const record = f.records[0];
-    const top = record ? `${record.name} ${record.best} PR!` : `${f.top.name} ${f.top.best}`;
+    const proud = f.meal && f.star[1] === "G"; // enough protein to show off
+    const top = f.meal ? `${f.title}, ${proud ? `${f.protein} g protein` : `${f.kcal} kcal`}` : record ? `${record.name} ${record.best} PR!` : `${f.top.name} ${f.top.best}`;
     const size = fit(top, "hand", 400, note * 0.44, inside);
     const mid = edge + tall + note * 0.46;
     type("hand", size, 400);
     say(top, frame / 2, mid, { align: "center", color: ink });
-    const rest = [f.title === (record || f.top).name ? "" : f.title, f.time, count(f.sets, "set"), f.streak ? `day ${f.streak}` : "", f.spotter ? `thanks ${f.spotter}` : ""].filter(Boolean).join("  ·  ");
+    const foods = f.exercises.slice(0, 3).map((food) => food.name.toLowerCase());
+    const rest = f.meal ? [proud ? `${f.kcal} kcal` : "", foods.join(", ")].filter(Boolean).join("  ·  ") || f.date : [f.title === (record || f.top).name ? "" : f.title, f.time, count(f.sets, "set"), f.streak ? `day ${f.streak}` : "", f.spotter ? `thanks ${f.spotter}` : ""].filter(Boolean).join("  ·  ");
     type("hand", fit(rest, "hand", 400, note * 0.27, inside), 400);
     say(rest, frame / 2, mid + note * 0.33, { align: "center", color: "#4a4f5b" });
     c.restore();

@@ -5,43 +5,78 @@
 
 {% block content %}
 <nav class="crumbs" aria-label="Breadcrumb"><a href="{{ url_for('food.index', day=day.isoformat()) }}">Food</a><span aria-hidden="true">/</span><span>Scan food</span></nav>
-<div class="page-head">
+<div class="page-head page-head--tight">
   <h1 class="page-title">Scan food</h1>
-  <p class="page-sub">Take a photo of your meal. The model on your phone guesses the dish, then you check it and the portion.</p>
+  <p class="page-sub">Take a photo and pick the right guess. You check the portion before it's logged.</p>
 </div>
 
 {% if not model %}
 <section class="scan-missing">
   {{ m.icon("scan", cls="scan-missing__icon") }}
   <h2 class="scan-missing__title">The food scanner isn't set up yet</h2>
-  <p>It needs a trained model, which isn't on this site yet. Whoever runs the site can train one for free and add it: see <code>ml/README.md</code> in the code.</p>
+  <p>Its models aren't on this site. Whoever runs the site can build them for free: see <code>ml/README.md</code> in the code.</p>
   <a class="button button--primary" href="{{ url_for('food.search', day=day.isoformat(), meal=meal or none) }}">{{ m.icon("search") }}<span>Search foods instead</span></a>
 </section>
 {% else %}
-{% set runtime_mb = 3.8 %}
+{% macro file(name) -%}{{ url_for('pwa.model_file', name=name, v=model.versions[name]) }}{%- endmacro %}
+{% set engine_mb = 3.8 %}
 <section class="scanner" data-scanner
+  data-scanner-code="{{ asset('js/food-model.js') }}"
   data-runtime="{{ url_for('pwa.runtime', name='ort.wasm.min.mjs') }}"
-  data-wasm-path="{{ url_for('pwa.runtime', name='x').rsplit('/', 1)[0] }}/"
-  data-model="{{ url_for('pwa.model_file', name='model.onnx', v=model.version) }}"
+  data-wasm="{{ url_for('pwa.runtime', name='x').rsplit('/', 1)[0] }}/"
+  data-vision="{{ file('vision.onnx') }}"
+  data-numbers="{{ file('foods.bin') }}"
+  data-foods="{{ file('foods.json') }}"
+  data-own="{{ file('model.onnx') }}"
+  data-own-labels="{{ file('labels.json') }}"
+  data-choices="{{ url_for('pwa.model_file', name='choices.json', v=model.choices_version) }}"
+  data-bytes="{{ model.model_bytes }}"
+  data-who="{{ current_user.id }}"
   data-add="{{ url_for('food.add', food_id='FOOD_ID') }}"
   data-search="{{ url_for('food.search') }}"
   data-day="{{ day.isoformat() }}"
   data-meal="{{ meal }}">
-  <div class="scanner__stage">
+  <div class="scanner__stage" data-scan-stage>
     <img class="scanner__photo" alt="Your photo" data-scan-photo hidden>
     <div class="scanner__placeholder" data-scan-placeholder>
       {{ m.icon("camera", cls="scanner__placeholder-icon") }}
       <p>Shoot from above, with the food filling most of the photo.</p>
     </div>
-    <div class="scanner__busy" data-scan-busy hidden>
+    <button class="scanner__tap" type="button" aria-label="Scan one part of the photo" data-scan-tap hidden><span class="scanner__spot" data-scan-spot hidden></span></button>
+    <div class="scanner__busy" role="status" data-scan-busy hidden>
       <span class="scanner__spinner" aria-hidden="true"></span>
       <span data-scan-status>Looking at your food…</span>
+      <span class="scanner__busy-note" data-scan-note hidden>Only the first time</span>
     </div>
   </div>
 
-  <div class="scanner__buttons">
+  <div class="scanner__tip" data-scan-tip hidden>
+    <p>{{ m.icon("scan") }}<span>More than one food? Tap it in the photo.</span></p>
+    <button class="button button--secondary button--small" type="button" data-scan-whole hidden>Whole photo</button>
+  </div>
+
+  <div class="scanner__error" role="alert" data-scan-error hidden>
+    <p data-scan-error-text></p>
+    <button class="button button--secondary button--small" type="button" data-scan-retry>Try again</button>
+  </div>
+
+  <div class="scanner__results" data-scan-results hidden>
+    <h2 class="section-title" data-scan-heading>What is it?</h2>
+    <p class="section-note" data-scan-hint hidden></p>
+    <ol class="scan-guesses" data-scan-guesses></ol>
+    <div class="scanner__more">
+      <button class="button button--secondary" type="button" data-scan-more>{{ m.icon("plus") }}<span>More guesses</span></button>
+      <a class="button button--secondary" href="{{ url_for('food.search', day=day.isoformat(), meal=meal or none) }}">{{ m.icon("search") }}<span>Search instead</span></a>
+    </div>
+    <div class="scanner__finish" data-scan-finish hidden>
+      <a class="button button--primary" href="{{ url_for('food.index', day=day.isoformat()) }}">{{ m.icon("check") }}<span>Done</span></a>
+      <a class="button button--secondary" href="{{ url_for('food.photo', day=day.isoformat(), meal=meal or none) }}">{{ m.icon("share") }}<span>Share this meal</span></a>
+    </div>
+  </div>
+
+  <div class="scanner__buttons" data-scan-buttons>
     <label class="button button--primary button--large scanner__take">
-      {{ m.icon("camera") }}<span>Take a photo</span>
+      {{ m.icon("camera") }}<span data-scan-take-text>Take a photo</span>
       <input class="scanner__input" type="file" accept="image/*" capture="environment" data-scan-input>
     </label>
     <label class="button button--secondary scanner__pick">
@@ -50,33 +85,12 @@
     </label>
   </div>
 
-  <p class="scanner__error" data-scan-error role="alert" hidden></p>
-
-  <div class="scanner__results" data-scan-results hidden>
-    <section class="scanner__group" data-scan-foods-group hidden aria-labelledby="foods-title">
-      <h2 class="section-title" id="foods-title">Foods I can see</h2>
-      <p class="section-note">Add each one, and you'll come back here for the next.</p>
-      <ol class="scan-guesses" data-scan-foods></ol>
-    </section>
-    <section class="scanner__group" data-scan-dishes-group aria-labelledby="guesses-title">
-      <h2 class="section-title" id="guesses-title" data-scan-heading>Is it one of these dishes?</h2>
-      <ol class="scan-guesses" data-scan-guesses></ol>
-    </section>
-    <a class="button button--secondary scanner__search" href="{{ url_for('food.search', day=day.isoformat(), meal=meal or none) }}" data-scan-search>{{ m.icon("search") }}<span>Not here? Search</span></a>
-    <a class="button button--secondary scanner__done" href="{{ url_for('food.index', day=day.isoformat()) }}" data-scan-done hidden>Done: see your food log</a>
-  </div>
-
   <div class="scanner__about">
-    <p>Your photo stays on your phone. The model runs right here and nothing is uploaded. The first scan downloads the model ({{ ((model.metrics.model_mb or 10) + runtime_mb)|round(1) }} MB), then it's saved for next time.</p>
-    {% if model.metrics.top1 %}
-    <p>On {{ model.metrics.dataset or "its" }} test photos it names the dish right {{ (model.metrics.top1 * 100)|round|int }}% of the time, and the right dish is in its top 5 {{ (model.metrics.top5 * 100)|round|int }}% of the time. It knows {{ model.labels|length }} dishes{% if model.ingredients %} and can spot {{ ingredient_choices|length }} everyday foods, like rice, chicken and broccoli, even several on one plate{% if model.metrics.ingredients_map %} ({{ (model.metrics.ingredients_map * 100)|round|int }}% mean average precision on FoodSeg103){% endif %}{% endif %}. Portion sizes are up to you: a photo can't weigh food.</p>
-    {% endif %}
+    <p>{{ m.icon("lock") }}<span>Your photo stays on your phone. The first scan downloads the scanner ({{ (model.megabytes + engine_mb)|round|int }} MB, so use Wi-Fi), then it's saved for next time.</span></p>
+    <p>{{ m.icon("lightbulb") }}<span>It knows {{ "{:,}".format(model.foods) }} foods{% if model.metrics.top1 %}. On {{ "{:,}".format(model.metrics.photos) }} test photos, mostly of Asian and Mexican dishes, its first guess was right {{ (model.metrics.top1 * 100)|round|int }}% of the time, and the right food was in its first five {{ (model.metrics.top5 * 100)|round|int }}% of the time{% endif %}. A photo can't weigh food, so check the portion.</span></p>
+    <p data-scan-learned hidden>{{ m.icon("history") }}<span>It remembers how your photos of foods you add look, so it gets better at your meals. That stays on this phone too. <button class="link-button" type="button" data-scan-forget>Forget them</button></span></p>
   </div>
 </section>
-<script type="application/json" id="scan-labels">{{ model.labels|tojson }}</script>
-<script type="application/json" id="scan-choices">{{ choices|tojson }}</script>
-<script type="application/json" id="ingredient-labels">{{ model.ingredients|tojson }}</script>
-<script type="application/json" id="ingredient-choices">{{ ingredient_choices|tojson }}</script>
 <script type="module" src="{{ asset('js/food-scan.js') }}"></script>
 {% endif %}
 {% endblock %}
