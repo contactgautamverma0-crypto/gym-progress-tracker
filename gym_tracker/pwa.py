@@ -19,6 +19,7 @@ from typing import Optional
 from flask import Blueprint, Response, abort, current_app, render_template, request, send_file, url_for
 
 from . import APP_NAME, __version__
+from .formatting import asset
 
 bp = Blueprint("pwa", __name__)
 
@@ -29,10 +30,6 @@ MODEL_FILES = ("model.onnx", "labels.json", "ingredients.json", "metrics.json")
 RUNTIME_TYPES = {".mjs": "text/javascript", ".wasm": "application/wasm"}
 YEAR = 31536000
 APP_START = "/?source=app"
-
-
-def asset_url(filename: str) -> str:
-    return url_for("static", filename=filename, v=__version__)
 
 
 @bp.get("/manifest.webmanifest")
@@ -50,10 +47,10 @@ def manifest():
         "theme_color": "#0b0f14",
         "categories": ["health", "fitness", "sports"],
         "icons": [
-            {"src": asset_url("icons/icon-192.png"), "sizes": "192x192", "type": "image/png"},
-            {"src": asset_url("icons/icon-512.png"), "sizes": "512x512", "type": "image/png"},
+            {"src": asset("icons/icon-192.png"), "sizes": "192x192", "type": "image/png"},
+            {"src": asset("icons/icon-512.png"), "sizes": "512x512", "type": "image/png"},
             {
-                "src": asset_url("icons/icon-maskable-512.png"),
+                "src": asset("icons/icon-maskable-512.png"),
                 "sizes": "512x512",
                 "type": "image/png",
                 "purpose": "maskable",
@@ -75,15 +72,15 @@ def manifest():
 def service_worker():
     precache = [
         url_for("pwa.offline"),
-        asset_url("css/app.css"),
-        asset_url("js/app.js"),
-        asset_url("js/page-transitions.js"),
-        asset_url("js/fast-pages.js"),
-        asset_url("favicon.svg"),
-        asset_url("brand.svg"),
-        asset_url("icons.svg"),
-        asset_url("body.svg"),
-        asset_url("icons/icon-192.png"),
+        asset("css/app.css"),
+        asset("js/app.js"),
+        asset("js/page-transitions.js"),
+        asset("js/fast-pages.js"),
+        asset("favicon.svg"),
+        asset("brand.svg"),
+        asset("icons.svg"),
+        asset("body.svg"),
+        asset("icons/icon-192.png"),
         url_for("static", filename="fonts/archivo-latin-wdth-normal.woff2"),
     ]
     body = render_template(

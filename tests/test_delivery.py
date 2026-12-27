@@ -5,8 +5,9 @@ import re
 
 import pytest
 
-from gym_tracker import csrf
+from gym_tracker import __version__, csrf
 from gym_tracker.delivery import YEAR
+from gym_tracker.formatting import asset
 
 GZIP = {"Accept-Encoding": "gzip, deflate, br"}
 PRELOAD = {"X-Preload": "1"}
@@ -96,6 +97,21 @@ def test_the_service_worker_forgets_pages_when_something_changes(guest):
     assert "fast-pages.js" in script and "brand.svg" in script
     start = guest.get("/manifest.webmanifest").get_json()["start_url"]
     assert f'const APP_START = "{start}";' in script  # so the app can open on the Home it kept
+
+
+def test_a_changed_file_gets_a_new_address(app, tmp_path, monkeypatch):
+    monkeypatch.setattr(app, "static_folder", str(tmp_path))
+    (tmp_path / "a.css").write_text("one")
+    with app.test_request_context():
+        first = asset("a.css")
+        assert re.fullmatch(r"/static/a\.css\?v=[0-9a-f]{10}", first) and asset("a.css") == first
+        (tmp_path / "a.css").write_text("two")
+        assert asset("a.css") == first  # each file is read once, so pages stay quick
+        monkeypatch.setitem(app.config, "DEBUG", True)
+        assert asset("a.css") != first  # unless you're working on the app
+        assert asset("missing.css") == f"/static/missing.css?v={__version__}"
+    with app.test_request_context(environ_overrides={"SCRIPT_NAME": "/gym"}):
+        assert asset("a.css").startswith("/gym/static/a.css?v=")
 
 
 def test_saving_from_any_form_is_noticed(browser):

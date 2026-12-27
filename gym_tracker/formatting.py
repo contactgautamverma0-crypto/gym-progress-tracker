@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+import hashlib
 import math
+import os
 import zlib
 from datetime import date
+from functools import lru_cache
+from pathlib import Path
 from typing import Dict, Optional, Sequence
 
-from flask import Flask, url_for
+from flask import Flask, current_app, request, url_for
 
 from . import APP_NAME, __version__
 from .plates import BAR_WEIGHT, BarLoad, load_bar
@@ -211,8 +215,21 @@ def people(count: int) -> str:
 
 
 def asset(filename: str) -> str:
-    """URL for a static file, with the app version added so updates aren't cached."""
-    return url_for("static", filename=filename, v=__version__)
+    """The address of a static file. It changes whenever the file does, so browsers can keep the file for good."""
+    folder = current_app.static_folder
+    changed = 0  # each file is read once, unless you're working on the app with --debug
+    if current_app.debug and os.path.isfile(os.path.join(folder, filename)):
+        changed = os.stat(os.path.join(folder, filename)).st_mtime_ns
+    return _asset_url(request.script_root, folder, filename, changed)
+
+
+@lru_cache(maxsize=1024)
+def _asset_url(root: str, folder: str, filename: str, changed: int) -> str:
+    try:
+        version = hashlib.sha256(Path(folder, filename).read_bytes()).hexdigest()[:10]
+    except OSError:
+        version = __version__
+    return url_for("static", filename=filename, v=version)
 
 
 def register_template_helpers(app: Flask) -> None:
