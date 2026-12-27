@@ -145,6 +145,8 @@ html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   background: var(--rubber);
+  /* Whatever you jump or tab to stops clear of the header, and of the tab bar on phones. */
+  scroll-padding-top: calc(72px + env(safe-area-inset-top, 0px));
 }
 
 body {
@@ -2234,7 +2236,7 @@ input {
   gap: 16px clamp(24px, 5vw, 72px);
   padding: 32px 0;
   border-top: 1px solid var(--hairline);
-  scroll-margin-top: 80px;
+  scroll-margin-top: 8px;
 }
 
 .setting__intro p {
@@ -3525,7 +3527,6 @@ a.person-row__name:hover {
 
 .award-group {
   padding-top: 36px;
-  scroll-margin-top: 72px;
 }
 
 .award-group__head {
@@ -4286,7 +4287,7 @@ a.pr-row__lift:hover {
 
 .ex-section__title {
   margin-bottom: 10px;
-  scroll-margin-top: 140px;
+  scroll-margin-top: 68px;
   font-size: 20px;
   font-weight: 750;
   letter-spacing: -0.025em;
@@ -4772,6 +4773,22 @@ a.pr-row__lift:hover {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+@media (max-width: 560px) {
+  .guide-muscles {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .guide-muscles__figures {
+    justify-content: center;
+    gap: 18px;
+  }
+
+  .guide-muscles__figures .body-figure {
+    width: 118px;
+  }
 }
 
 .guide-muscles .section-note {
@@ -5664,6 +5681,10 @@ a.pr-row__lift:hover {
 }
 
 @media (max-width: 760px) {
+  html {
+    scroll-padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+  }
+
   body {
     --tabbar-height: 64px;
     /* The bar floats, so it needs a little room underneath as well. */
@@ -7008,6 +7029,7 @@ a.pr-row__lift:hover {
   color: #c3ccd8;
   font-size: 15px;
   line-height: 1.4;
+  text-wrap: pretty;
 }
 
 .next-up__plates {
@@ -7054,7 +7076,7 @@ a.pr-row__lift:hover {
 }
 
 .share-card__detail {
-  margin-top: 8px;
+  margin: 8px 0 14px;
   color: #2c3a08;
   font-size: 15px;
   font-weight: 600;
@@ -7209,6 +7231,48 @@ a.pr-row__lift:hover {
 .food-card__note a,
 .food-summary__left a {
   color: var(--lime-text);
+}
+
+/* On a wide screen the card is as tall as the one beside it, so the ring grows and the macros go underneath. */
+@media (min-width: 861px) {
+  .food-card {
+    grid-template-rows: auto minmax(0, 1fr);
+    align-content: stretch;
+  }
+
+  .food-card__body {
+    flex-direction: column;
+    justify-content: space-evenly;
+  }
+
+  .food-ring--small {
+    width: 150px;
+    height: 150px;
+  }
+
+  .food-ring--small .food-ring__inner {
+    width: 124px;
+    height: 124px;
+  }
+
+  .food-ring--small .food-ring__value {
+    font-size: 32px;
+  }
+
+  .food-card__macros {
+    flex: none;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    width: 100%;
+  }
+
+  .food-card__macros .food-macro {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .food-card__macros .food-macro__value {
+    text-align: left;
+  }
 }
 
 /* The food page's macros as tiles */
@@ -7572,6 +7636,10 @@ a.pr-row__lift:hover {
 }
 
 .recent-row__totals {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 8px;
   color: var(--steel-dim);
   font-size: 13px;
 }
@@ -7580,7 +7648,6 @@ a.pr-row__lift:hover {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  margin-left: 8px;
   color: var(--lime-text);
   font-weight: 650;
 }
@@ -7709,12 +7776,16 @@ a.pr-row__lift:hover {
 }
 
 @media (max-width: 560px) {
+  /* The days drop to their own line if a long streak needs the room. */
   .week {
-    gap: 8px;
+    flex-wrap: wrap;
+    gap: 10px 8px;
     padding: 11px 14px;
   }
 
   .week__link {
+    flex: 0 0 auto;
+    max-width: 100%;
     gap: 7px;
   }
 
@@ -7760,13 +7831,26 @@ a.pr-row__lift:hover {
     padding: 18px;
   }
 
+  /* Sized from the screen, so the button and the list beside them always fit. */
+  .share-card__frame {
+    width: clamp(96px, calc(100vw - 246px), 150px);
+  }
+
+  .muscle-card__body {
+    gap: 14px;
+  }
+
+  .muscle-card__figures .body-figure {
+    width: min(88px, calc(50vw - 103px));
+  }
+
   .lift-row {
-    grid-template-columns: minmax(0, 1fr) auto 78px;
-    gap: 10px;
+    grid-template-columns: minmax(0, 1fr) auto 76px;
+    gap: 8px;
   }
 
   .lift-row .spark {
-    width: 84px;
+    width: clamp(48px, calc(100vw - 304px), 84px);
   }
 
   .food-summary {
@@ -7785,6 +7869,36 @@ a.pr-row__lift:hover {
 
   .food-summary .food-macro {
     padding: 9px 10px;
+  }
+}
+
+/* The smallest phones, and bigger ones with the display zoomed in. */
+@media (max-width: 359px) {
+  .share-card {
+    gap: 8px;
+  }
+
+  .share-card__title {
+    font-size: 22px;
+  }
+
+  .share-card__button {
+    padding: 0 12px;
+    font-size: 14px;
+  }
+
+  .lift-row {
+    grid-template-columns: minmax(0, 1fr) 84px;
+  }
+
+  .lift-row .spark {
+    display: none;
+  }
+
+  .tab {
+    padding-inline: 2px;
+    font-size: 12.5px;
+    letter-spacing: -0.02em;
   }
 }
 
@@ -8315,6 +8429,7 @@ a.pr-row__lift:hover {
   display: grid;
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
   gap: 12px;
+  align-items: end;
 }
 
 .photo-day .field__label,

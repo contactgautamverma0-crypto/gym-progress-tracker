@@ -308,7 +308,7 @@
   if (dayForm) {
     const go = dayForm.querySelector('button[type="submit"]');
     if (go) go.hidden = true;
-    dayForm.querySelector("select").addEventListener("change", () => dayForm.submit());
+    dayForm.querySelector("select").addEventListener("change", () => (dayForm.requestSubmit ? dayForm.requestSubmit() : dayForm.submit()));
   }
 
   // ---------- Saving and sharing ----------

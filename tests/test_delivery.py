@@ -98,6 +98,16 @@ def test_the_service_worker_forgets_pages_when_something_changes(guest):
     assert f'const APP_START = "{start}";' in script  # so the app can open on the Home it kept
 
 
+def test_saving_from_any_form_is_noticed(browser):
+    # fast-pages.js hears forms being sent, so the pages behind you aren't left with old numbers.
+    # A form sent with submit() makes no sound, so nothing should use it when requestSubmit() works.
+    for name in ("app", "workout-photo"):
+        script = text(browser.get(f"/static/js/{name}.js"))
+        for line in script.splitlines():
+            if ".submit()" in line:
+                assert "requestSubmit" in line or "else" in line, line
+
+
 # Form tokens
 
 

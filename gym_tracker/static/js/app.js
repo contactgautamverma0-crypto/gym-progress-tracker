@@ -702,6 +702,12 @@
     refresh(false);
   }
 
+  // Like pressing the form's own button, so the rest of the page hears about it. Older browsers can't.
+  function submitForm(form) {
+    if (form.requestSubmit) form.requestSubmit();
+    else form.submit();
+  }
+
   /* ---------- Delete confirmation ---------- */
 
   function initConfirm() {
@@ -713,10 +719,11 @@
     // The dialog is worded for deleting a set unless the form says otherwise.
     const wording = { title: title ? title.textContent : "", action: action ? action.textContent : "" };
     let pending = null;
+    let confirmed = null;
 
     document.addEventListener("submit", (event) => {
       const form = event.target;
-      if (!(form instanceof HTMLFormElement) || !form.dataset.confirm) return;
+      if (!(form instanceof HTMLFormElement) || !form.dataset.confirm || form === confirmed) return;
       event.preventDefault();
       pending = form;
       body.textContent = form.dataset.confirm;
@@ -729,7 +736,10 @@
     dialog.addEventListener("close", () => {
       const form = pending;
       pending = null;
-      if (form && dialog.returnValue === "confirm") form.submit();
+      if (!form || dialog.returnValue !== "confirm") return;
+      confirmed = form;
+      submitForm(form);
+      confirmed = null;
     });
 
     // A click on the dimmed backdrop cancels.

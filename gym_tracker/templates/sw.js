@@ -21,7 +21,7 @@ const OFFLINE_URL = {{ offline|tojson }};
 
 const SHOW_FOR = 5 * 60 * 1000; // how long a kept page can be shown without asking the server
 const FRESH_FOR = 60 * 1000; // how long before it's worth loading again in the background
-const START_WITH = 24 * 60 * 60 * 1000; // how old Home can be for the moment the app opens
+const START_WITH = 3 * 24 * 60 * 60 * 1000; // how old Home can be for the moment the app opens
 const APP_START = {{ app_start|tojson }}; // the address the installed app opens at
 const MOST_PAGES = 40;
 const SIGN_IN = /^\/(login|logout|welcome|signup)/;
@@ -76,6 +76,7 @@ self.addEventListener("message", (event) => {
 
 let saves = 0; // goes up each time something is saved, so a page asked for earlier isn't kept
 let forgetting = Promise.resolve();
+let justLoaded = ""; // a page loaded again a moment ago, so the reload that shows it is instant
 const onTheWay = new Map(); // pages being loaded ahead of time right now
 
 function forgetPages() {
@@ -92,7 +93,9 @@ async function openPage(request, address) {
   if (onTheWay.has(address)) await onTheWay.get(address);
   // Reloading means you want it from the server.
   const reloading = request.isReloadNavigation || request.cache === "reload" || request.cache === "no-cache";
-  const kept = reloading ? null : await keptPage(address, starting ? START_WITH : SHOW_FOR);
+  const askServer = reloading && justLoaded !== address;
+  justLoaded = "";
+  const kept = askServer ? null : await keptPage(address, starting ? START_WITH : SHOW_FOR);
   if (kept) return kept;
   const before = saves;
   try {
@@ -137,7 +140,9 @@ async function bringUpToDate(address, client) {
   const shown = await words();
   await load(address);
   const now = await words();
-  if (client && shown && now && shown !== now) client.postMessage({ type: "changed", page: address });
+  if (!client || !shown || !now || shown === now) return;
+  justLoaded = address;
+  client.postMessage({ type: "changed", page: address });
 }
 
 function worthKeeping(response) {

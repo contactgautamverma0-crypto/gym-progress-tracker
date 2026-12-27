@@ -6,6 +6,7 @@
   - The tab you tap lights up at once, and a line runs across the top if there's still a
     wait, as the installed app has no browser around it to show one.
   - The installed app opens on Home as you left it, then brings it up to date.
+  - Going back to a page you had open before you saved something shows it as it is now.
 */
 (() => {
   "use strict";
@@ -93,28 +94,78 @@
     start();
   });
   document.addEventListener("submit", (event) => {
-    if (!event.defaultPrevented) start();
+    if (event.defaultPrevented || event.target.method === "dialog") return;
+    start();
+    if (event.target.method === "post") noteSave();
   });
   window.addEventListener("pagehide", stop);
   window.addEventListener("pageshow", stop);
   // Without a touch listener, iPhones don't show the pressed look of buttons and links.
   document.addEventListener("touchstart", () => {}, { passive: true });
 
+  // ---------- Going back ----------
+
+  // Browsers keep the pages behind you in memory and bring them back exactly as they were.
+  const SAVED = "spot-me-bro-saved";
+  let old = false;
+
+  function lastSave() {
+    try {
+      return window.sessionStorage.getItem(SAVED);
+    } catch (error) {
+      return null; // storage can be turned off
+    }
+  }
+
+  function noteSave() {
+    try {
+      window.sessionStorage.setItem(SAVED, String(Date.now()));
+    } catch (error) {
+      // Then going back works as it does on any other site.
+    }
+  }
+
+  const savedBefore = lastSave();
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted && (old || lastSave() !== savedBefore)) window.location.reload();
+  });
+
   // ---------- Opening the app ----------
 
   if (window.location.search === "?source=app") {
-    window.history.replaceState(window.history.state, "", window.location.pathname);
     const home = window.location.pathname;
-    let touched = false;
-    const touch = () => {
-      touched = true;
-    };
-    ["pointerdown", "keydown", "wheel", "touchmove"].forEach((name) => window.addEventListener(name, touch, { once: true, passive: true }));
+    window.history.replaceState(window.history.state, "", home);
     const workers = navigator.serviceWorker;
     if (workers && workers.controller) {
+      let fingers = 0;
+      let moved = 0; // when you last scrolled or touched the page
+      let doing = false; // you've pressed something, so the page is yours now
+      const move = () => {
+        moved = Date.now();
+      };
+      ["touchstart", "touchend", "touchcancel"].forEach((name) => {
+        window.addEventListener(name, (event) => {
+          fingers = event.touches.length;
+          move();
+        }, { passive: true });
+      });
+      window.addEventListener("scroll", move, { passive: true });
+      window.addEventListener("keydown", () => {
+        doing = true;
+      });
+      document.addEventListener("click", (event) => {
+        if (event.target instanceof Element && event.target.closest("a, button, summary, input, label")) doing = true;
+      }, true);
+
+      // The new Home is on the phone by now, and a reload keeps your place on the page.
+      const show = () => {
+        old = true;
+        if (doing) return;
+        if (fingers || Date.now() - moved < 300) window.setTimeout(show, 150);
+        else window.location.reload();
+      };
       workers.addEventListener("message", (event) => {
-        // The new Home is already here, so this is instant. If you've started doing something, leave it.
-        if (event.data && event.data.type === "changed" && event.data.page === home && !touched) window.location.replace(home);
+        if (event.data && event.data.type === "changed" && event.data.page === home) show();
       });
       workers.startMessages();
       workers.controller.postMessage({ type: "started", page: home });
