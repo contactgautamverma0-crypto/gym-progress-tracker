@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+
+{% block title %}Edit workout | {% endblock %}
+
+{% block content %}
+{% set back = request.values.get("back") or url_for("main.dashboard") %}
+<div class="page-head">
+  <h1 class="page-title">Edit workout</h1>
+  <p class="page-sub">{{ day|date_long }}. Fix a weight, reps, an exercise or the date.</p>
+</div>
+
+<form class="edit-form" method="post" action="{{ url_for('main.edit_workout', day=day.isoformat()) }}" novalidate>
+  {{ m.csrf_field() }}
+  <input type="hidden" name="back" value="{{ back }}">
+  {% if errors %}{{ m.form_alert("Nothing was saved. Fix the " ~ ("box" if errors|length == 1 else "boxes") ~ " marked below and try again.") }}{% endif %}
+
+  <div class="field{% if errors.session_date %} has-error{% endif %}">
+    <label class="field__label" for="session_date">Date</label>
+    <input class="field__input field__input--date" id="session_date" name="session_date" type="date" value="{{ form.session_date if errors and not errors.session_date else day.isoformat() }}" max="{{ today.isoformat() }}" required{% if errors.session_date %} aria-invalid="true" aria-describedby="session_date-error"{% endif %}>
+    {% if errors.session_date %}<p class="field__error" id="session_date-error">{{ m.icon("circle-alert") }}<span>{{ errors.session_date }}</span></p>{% endif %}
+  </div>
+
+  <datalist id="exercise-options">{% for name in names %}<option value="{{ name }}"></option>{% endfor %}</datalist>
+  {% for exercise, sets in found %}
+  {% set key = "exercise-" ~ exercise.id %}
+  <fieldset class="edit-lift" id="lift-{{ exercise.id }}">
+    <legend class="sr-only">{{ exercise.name }}</legend>
+    <div class="field{% if errors[key] %} has-error{% endif %}">
+      <label class="field__label" for="{{ key }}">Exercise</label>
+      <input class="field__input" id="{{ key }}" name="{{ key }}" type="text" value="{{ form.get(key, exercise.name) }}" list="exercise-options" maxlength="{{ limits.name }}" autocomplete="off" autocapitalize="sentences" spellcheck="false"{% if errors[key] %} aria-invalid="true" aria-describedby="{{ key }}-error"{% endif %}>
+      {% if errors[key] %}<p class="field__error" id="{{ key }}-error">{{ m.icon("circle-alert") }}<span>{{ errors[key] }}</span></p>{% endif %}
+    </div>
+    <ol class="edit-sets">
+      {% for item in sets %}
+      {% set w = "weight-" ~ item.id %}{% set r = "reps-" ~ item.id %}{% set d = "delete-" ~ item.id %}
+      {% set problem = errors[w] or errors[r] %}
+      <li class="edit-set{% if problem %} has-error{% endif %}">
+        <span class="edit-set__number">Set {{ loop.index }}</span>
+        <label class="edit-set__box"><span class="sr-only">Set {{ loop.index }} weight</span><input class="field__input" name="{{ w }}" type="number" inputmode="decimal" step="any" min="0.25" max="{{ limits.weight|int }}" value="{{ form.get(w, item.weight|plain) }}"{% if errors[w] %} aria-invalid="true"{% endif %}><span class="height__unit" aria-hidden="true">kg</span></label>
+        <label class="edit-set__box"><span class="sr-only">Set {{ loop.index }} reps</span><input class="field__input" name="{{ r }}" type="number" inputmode="numeric" step="1" min="1" max="{{ limits.reps }}" value="{{ form.get(r, item.reps) }}"{% if errors[r] %} aria-invalid="true"{% endif %}><span class="height__unit" aria-hidden="true">reps</span></label>
+        <label class="edit-set__delete" title="Delete this set"><input class="sr-only" type="checkbox" name="{{ d }}" value="1"{% if form.get(d) == "1" %} checked{% endif %}>{{ m.icon("trash-2") }}<span class="sr-only">Delete set {{ loop.index }} of {{ exercise.name }}</span></label>
+        {% if problem %}<p class="field__error">{{ m.icon("circle-alert") }}<span>{{ problem }}</span></p>{% endif %}
+      </li>
+      {% endfor %}
+    </ol>
+    <a class="edit-lift__add" href="{{ url_for('main.log_set', exercise=exercise.name, weight=sets[-1].weight|plain, reps=sets[-1].reps, day=day.isoformat()) }}">{{ m.icon("plus") }}<span>Add a set</span></a>
+  </fieldset>
+  {% endfor %}
+
+  <p class="edit-form__hint">Sets you tap the bin on are deleted when you save.</p>
+  <div class="edit-form__end">
+    <a class="button button--secondary button--large" href="{{ back }}">Cancel</a>
+    <button class="button button--primary button--large" type="submit">{{ m.icon("check") }}<span>Save changes</span></button>
+  </div>
+</form>
+{% endblock %}

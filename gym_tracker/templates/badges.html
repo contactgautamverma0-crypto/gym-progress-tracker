@@ -58,7 +58,7 @@
   </div>
   <p class="award-group__blurb">{{ blurb }}</p>
   {% if key == "bodyweight" and not has_bodyweight %}
-  <p class="award-group__callout">{{ m.icon("scale") }}<span><a href="{{ url_for('accounts.account') }}#profile">Add your bodyweight</a> to unlock these. Only you ever see it.</span></p>
+  <p class="award-group__callout">{{ m.icon("scale") }}<span><a href="{{ url_for('accounts.about_you') }}">Add your bodyweight</a> to unlock these. Only you ever see it.</span></p>
   {% endif %}
   <ul class="award-list">
     {% for status in items %}{{ m.award_card(status, today, fresh) }}{% endfor %}

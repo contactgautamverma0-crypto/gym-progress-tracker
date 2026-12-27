@@ -291,7 +291,7 @@ def test_badges_page_shows_earned_and_locked_badges(browser):
 
 
 def test_logging_a_milestone_unlocks_a_badge(browser):
-    browser.post("/account/profile", {"bodyweight": "80", "height_feet": "", "height_inches": "", "in_averages": "1"})
+    browser.post("/about-you", {"bodyweight": "80", "height_feet": "", "height_inches": "", "in_averages": "1"})
     page = text(browser.log(exercise="Deadlift", weight="160", reps="1"))
     assert 'data-toast="badge"' in page
     assert "4 badges unlocked: 2× bodyweight deadlift, Three-plate deadlift" in page
@@ -309,7 +309,7 @@ def test_logging_a_milestone_unlocks_a_badge(browser):
 def test_adding_your_bodyweight_can_unlock_badges(browser):
     browser.log(exercise="Deadlift", weight="160", reps="1")
     response = browser.post(
-        "/account/profile",
+        "/about-you",
         {"bodyweight": "80", "height_feet": "", "height_inches": "", "in_averages": "1"},
         follow_redirects=True,
     )

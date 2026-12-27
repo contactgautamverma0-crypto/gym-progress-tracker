@@ -6,7 +6,9 @@ import math
 import re
 from dataclasses import dataclass
 from datetime import date
-from typing import Dict, Mapping, Optional
+from typing import Dict, List, Mapping, Optional, Sequence, Tuple
+
+from . import targets
 
 MAX_NAME_LENGTH = 60
 MAX_WEIGHT = 1000.0
@@ -141,20 +143,103 @@ def _parse_weight(raw: object, errors: Dict[str, str]) -> Optional[float]:
 
 
 @dataclass(frozen=True)
+class SetEdit:
+    """What one logged set should become."""
+
+    set_id: int
+    exercise: str
+    equipment: Optional[str]  # for an exercise that's new
+    day: date
+    weight: float
+    reps: int
+    delete: bool = False
+
+
+def parse_workout(
+    form: Mapping[str, object], sets: Mapping[int, Sequence[Tuple[int, float, int]]], today: date
+) -> Tuple[Optional[date], Dict[int, str], List[Tuple[int, int, float, int, bool]]]:
+    """Validate the form that edits a workout.
+
+    ``sets`` maps each exercise id to its sets as (id, weight, reps). Sets the
+    form didn't have, say because they were logged after it opened, are left
+    out. Returns the date, each exercise's name, and each set as (exercise id,
+    set id, weight, reps, delete). Raises FormErrors with every problem.
+    """
+    errors: Dict[str, str] = {}
+    day = _parse_day(form.get("session_date"), today, errors)
+    names: Dict[int, str] = {}
+    changes: List[Tuple[int, int, float, int, bool]] = []
+    for exercise_id, rows in sets.items():
+        sent = [row for row in rows if f"weight-{row[0]}" in form]
+        if not sent:
+            continue
+        keeping = False
+        for set_id, old_weight, old_reps in sent:
+            if str(form.get(f"delete-{set_id}", "")) == "1":
+                changes.append((exercise_id, set_id, old_weight, old_reps, True))
+                continue
+            keeping = True
+            problems: Dict[str, str] = {}
+            new_weight = _parse_weight(form.get(f"weight-{set_id}"), problems)
+            new_reps = _parse_count(form.get(f"reps-{set_id}"), "reps", 1, MAX_REPS, problems)
+            errors.update({f"{field}-{set_id}": message for field, message in problems.items()})
+            if new_weight is not None and new_reps is not None:
+                changes.append((exercise_id, set_id, new_weight, new_reps, False))
+        name = clean_name(form.get(f"exercise-{exercise_id}"))
+        names[exercise_id] = name
+        if keeping and not name:
+            errors[f"exercise-{exercise_id}"] = "Enter an exercise name."
+        elif keeping and len(name) > MAX_NAME_LENGTH:
+            errors[f"exercise-{exercise_id}"] = f"Keep the name to {MAX_NAME_LENGTH} characters or fewer."
+    if errors:
+        raise FormErrors(errors)
+    return day, names, changes
+
+
+# The youngest to have an account: Google's own rule in most countries.
+MIN_AGE = 13
+MAX_AGE = 100
+
+
+@dataclass(frozen=True)
 class Profile:
     bodyweight: Optional[float]  # kg, or None if not given
     height: Optional[int]  # total inches, or None if not given
     in_averages: bool
+    age: Optional[int] = None
+    sex: Optional[str] = None
+    activity: Optional[str] = None
+    goal: Optional[str] = None
 
 
 def parse_profile(form: Mapping[str, object]) -> Profile:
-    """Validate bodyweight, height and the averages choice. Empty fields clear a value."""
+    """Validate the details on the About you page. Empty fields clear a value."""
     errors: Dict[str, str] = {}
     bodyweight = _parse_bodyweight(form.get("bodyweight"), errors)
     height = _parse_height(form.get("height_feet"), form.get("height_inches"), errors)
+    age = _parse_age(form.get("age"), errors)
+    sex, activity, goal = (
+        value if value in known else None
+        for value, known in (
+            (str(form.get("sex", "")), targets.SEXES),
+            (str(form.get("activity", "")), targets.ACTIVITIES),
+            (str(form.get("goal", "")), targets.GOALS),
+        )
+    )
     if errors:
         raise FormErrors(errors)
-    return Profile(bodyweight, height, str(form.get("in_averages", "")) == "1")
+    return Profile(bodyweight, height, str(form.get("in_averages", "")) == "1", age, sex, activity, goal)
+
+
+def _parse_age(raw: object, errors: Dict[str, str]) -> Optional[int]:
+    text = str(raw or "").strip()
+    if not text:
+        return None
+    age = _whole_number(text)
+    if age is None or not MIN_AGE <= age <= MAX_AGE:
+        errors["age"] = f"Enter your age in years, from {MIN_AGE} to {MAX_AGE}."
+        return None
+    return age
 
 
 def _parse_bodyweight(raw: object, errors: Dict[str, str]) -> Optional[float]:

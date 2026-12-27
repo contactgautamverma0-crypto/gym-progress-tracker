@@ -103,6 +103,7 @@ def index():
     by_meal = {meal: [entry for entry in entries if entry.meal == meal] for meal in MEAL_NAMES}
     day_totals = totals(entries)
     targets_set = db.food_targets(conn, g.user.id)
+    plan = g.user.plan(today())
     pictures = foods.pictures((entry.food_id, entry.name) for entry in entries)
     monday = day - timedelta(days=day.weekday())
     calories = db.food_calories(conn, g.user.id, monday, monday + timedelta(days=6))
@@ -128,7 +129,8 @@ def index():
         dish_labels={(dish.food_id, dish.name): dish.label for dish in foods.dishes().values()},
         has_entries=bool(entries),
         missing_values=any(value is None for entry in entries for value in entry.nutrients.values()),
-        protein_hint=suggested_protein(getattr(g.user, "bodyweight", None)),
+        plan=plan,
+        protein_hint=None if plan else suggested_protein(g.user.bodyweight),
         scanner=pwa.food_model() is not None,
         format_amount=foods.format_amount,
     )

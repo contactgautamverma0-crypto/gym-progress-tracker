@@ -123,7 +123,7 @@
     {% endif %}
     <a class="tabbar__item{% if page == key or (key == "dashboard" and page == "progress") %} is-current{% endif %}" href="{{ url_for(endpoint) }}"{% if page == key %} aria-current="page"{% endif %}>{{ m.icon(icon_name, cls="tabbar__icon") }}<span class="tabbar__label">{{ label }}</span></a>
     {% endfor %}
-    <a class="tabbar__item{% if page in ("profile", "account", "badges", "sharing", "averages", "person", "app") %} is-current{% endif %}" href="{{ url_for('social.person', username=current_user.username) }}"{% if page == "profile" %} aria-current="page"{% endif %}>{{ m.avatar(current_user, size="tab") }}<span class="tabbar__label">Profile</span></a>
+    <a class="tabbar__item{% if page in ("profile", "about", "target", "account", "badges", "sharing", "averages", "person", "app") %} is-current{% endif %}" href="{{ url_for('social.person', username=current_user.username) }}"{% if page == "profile" %} aria-current="page"{% endif %}>{{ m.avatar(current_user, size="tab") }}<span class="tabbar__label">Profile</span></a>
   </nav>
   {% endif %}
 

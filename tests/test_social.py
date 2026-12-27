@@ -22,7 +22,7 @@ def profile(person, bodyweight="", feet="", inches="", in_averages=True):
     form = {"bodyweight": bodyweight, "height_feet": feet, "height_inches": inches}
     if in_averages:
         form["in_averages"] = "1"
-    assert person.post("/account/profile", form).status_code == 303
+    assert person.post("/about-you", form).status_code == 303
 
 
 # --- one person's lifts stay theirs ---

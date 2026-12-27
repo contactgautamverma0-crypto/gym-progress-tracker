@@ -376,7 +376,7 @@ def test_targets(browser):
 
 def test_protein_suggestion_uses_bodyweight(browser):
     assert "of protein a day suits your bodyweight" not in text(browser.get("/food"))
-    browser.post("/account/profile", {"bodyweight": "80", "height_feet": "", "height_inches": "", "in_averages": "1"})
+    browser.post("/about-you", {"bodyweight": "80", "height_feet": "", "height_inches": "", "in_averages": "1"})
     assert "about 128–176 g of protein a day suits your bodyweight (80 kg)" in text(browser.get("/food"))
 
 

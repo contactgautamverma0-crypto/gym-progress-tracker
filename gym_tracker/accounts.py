@@ -27,7 +27,7 @@ from urllib.parse import urlsplit
 
 from flask import Blueprint, abort, current_app, flash, g, redirect, render_template, request, session, url_for
 
-from . import auth, badges, db, google_auth, pictures
+from . import auth, badges, db, google_auth, pictures, targets
 from .context import get_db, today
 from .csrf import same_site_path
 from .formatting import plain_number
@@ -144,9 +144,11 @@ def login_required(view: Callable) -> Callable:
     return wrapped
 
 
-def _signed_in(user: db.User, next_page: Optional[str], message: str):
+def _signed_in(user: db.User, next_page: Optional[str], message: str, *, new: bool = False):
     login_user(user)
     flash(message, "success")
+    if new:
+        return redirect(url_for("accounts.about_you", first=1, next=next_page), code=303)
     return redirect(next_page or url_for("main.dashboard"), code=303)
 
 
@@ -339,7 +341,7 @@ def welcome():
     message = f"Welcome, {user.username}. Your account is ready."
     if claimed:
         message += " The workouts logged before accounts existed are in it."
-    return _signed_in(user, safe_next(pending.get("next")), message)
+    return _signed_in(user, safe_next(pending.get("next")), message, new=True)
 
 
 def _locked_for(conn, key: str) -> float:
@@ -427,7 +429,7 @@ def local_login():
             message = f"Welcome, {user.username}. Your account is ready."
             if claimed:
                 message += " The workouts logged before accounts existed are in it."
-            return _signed_in(user, next_page, message)
+            return _signed_in(user, next_page, message, new=True)
     has_accounts = db.has_real_users(conn)
     body = render_template(
         "auth.html",
@@ -447,26 +449,14 @@ def local_login():
 # ---------- The account page ----------
 
 
-def render_account(
-    errors: Optional[Dict[str, Dict[str, str]]] = None,
-    profile: Optional[Dict[str, object]] = None,
-    username: Optional[str] = None,
-):
+def render_account(errors: Optional[Dict[str, Dict[str, str]]] = None, username: Optional[str] = None):
     user = g.user
     lifts, workouts, sets = db.account_summary(get_db(), user.id)
-    if profile is None:
-        profile = {
-            "bodyweight": plain_number(user.bodyweight) if user.bodyweight is not None else "",
-            "height_feet": str(user.height // 12) if user.height is not None else "",
-            "height_inches": str(user.height % 12) if user.height is not None else "",
-            "in_averages": user.in_averages,
-        }
     body = render_template(
         "account.html",
         page="account",
         user=user,
         summary={"lifts": lifts, "workouts": workouts, "sets": sets},
-        profile=profile,
         new_username=user.username if username is None else username,
         errors=errors or {},
         username_max=auth.USERNAME_MAX,
@@ -480,36 +470,122 @@ def account():
     return render_account()
 
 
-@bp.post("/account/profile")
+# ---------- About you, and the daily target worked out from it ----------
+
+
+def _render_about(details: Dict[str, object], errors: Dict[str, str], first: bool, next_page: Optional[str]):
+    body = render_template(
+        "about_you.html",
+        page="about",
+        user=g.user,
+        details=details,
+        errors=errors,
+        first=first,
+        next_page=next_page,
+        sexes=targets.SEXES,
+        activities=targets.ACTIVITIES,
+        goals=targets.GOALS,
+    )
+    return body, 200
+
+
+@bp.route("/about-you", methods=["GET", "POST"])
 @login_required
-def update_profile():
+def about_you():
+    """Size, age, activity and goal. New accounts come here first, and can skip it."""
+    user = g.user
+    if request.method == "GET":
+        details: Dict[str, object] = {
+            "bodyweight": plain_number(user.bodyweight) if user.bodyweight is not None else "",
+            "height_feet": str(user.height // 12) if user.height is not None else "",
+            "height_inches": str(user.height % 12) if user.height is not None else "",
+            "age": user.age(today()) or "",
+            "sex": user.sex or "",
+            "activity": user.activity or "",
+            "goal": user.goal or "",
+            "in_averages": user.in_averages,
+        }
+        return _render_about(details, {}, request.args.get("first") == "1", safe_next(request.args.get("next")))
+
+    first = request.form.get("first") == "1"
+    next_page = safe_next(request.form.get("next"))
     try:
         profile = parse_profile(request.form)
     except FormErrors as exc:
         # Number boxes only accept plain numbers, so anything else isn't put back.
+        details = {name: request.form.get(name, "").strip() for name in ("sex", "activity", "goal")}
+        details["in_averages"] = request.form.get("in_averages") == "1"
         bodyweight = request.form.get("bodyweight", "").strip().replace(",", ".")
-        feet = request.form.get("height_feet", "").strip()
-        inches = request.form.get("height_inches", "").strip()
-        values: Dict[str, object] = {
-            "bodyweight": bodyweight if _BODYWEIGHT.match(bodyweight) else "",
-            "height_feet": feet if _WHOLE.match(feet) else "",
-            "height_inches": inches if _WHOLE.match(inches) else "",
-            "in_averages": request.form.get("in_averages") == "1",
-        }
-        return render_account(errors={"profile": exc.errors}, profile=values)
-    conn = get_db()
-    old_bodyweight = g.user.bodyweight
-    db.update_profile(conn, g.user.id, profile.bodyweight, profile.height, profile.in_averages)
+        details["bodyweight"] = bodyweight if _BODYWEIGHT.match(bodyweight) else ""
+        for name in ("height_feet", "height_inches", "age"):
+            typed = request.form.get(name, "").strip()
+            details[name] = typed if _WHOLE.match(typed) else ""
+        return _render_about(details, exc.errors, first, next_page)
+
+    conn, day = get_db(), today()
+    old_plan = user.plan(day)
+    # An age that hasn't changed keeps the day it was first given, so birthdays stay about right.
+    age_on = user.age_on if profile.age == user.age(day) else day
+    age = user.age_given if profile.age == user.age(day) else profile.age
+    updated = db.update_profile(
+        conn,
+        user.id,
+        profile.bodyweight,
+        profile.height,
+        profile.in_averages,
+        age=age,
+        age_on=age_on,
+        sex=profile.sex,
+        activity=profile.activity,
+        goal=profile.goal,
+    )
+    plan = updated.plan(day)
+    # The target follows these details until they set their own.
+    now = db.food_targets(conn, user.id)
+    if plan and now == (old_plan.targets if old_plan else dict.fromkeys(now)):
+        db.set_food_targets(conn, user.id, plan.targets)
     flash("Saved your details.", "success")
-    if profile.bodyweight != old_bodyweight:
+    if profile.bodyweight != user.bodyweight:
         # A new bodyweight moves the targets of the bodyweight badges, which can unlock some.
-        lifts = load_lifts(conn, g.user.id)
-        before = badges.evaluate(lifts, old_bodyweight, today()).earned_ids
-        fresh = badges.newly_earned(before, badges.evaluate(lifts, profile.bodyweight, today()))
+        lifts = load_lifts(conn, user.id)
+        before = badges.evaluate(lifts, user.bodyweight, day).earned_ids
+        fresh = badges.newly_earned(before, badges.evaluate(lifts, profile.bodyweight, day))
         if fresh:
             flash(badges.unlocked_message(fresh), "badge")
             session["new_badges"] = [status.badge.id for status in fresh]
-    return redirect(url_for("accounts.account"), code=303)
+    if plan or (profile.goal and _under_age(updated)):
+        return redirect(url_for("accounts.your_target", first=1 if first else None, next=next_page), code=303)
+    if first:
+        return redirect(next_page or url_for("main.dashboard"), code=303)
+    return redirect(url_for("social.person", username=user.username), code=303)
+
+
+def _under_age(user: db.User) -> bool:
+    age = user.age(today())
+    return age is not None and age < targets.ADULT
+
+
+@bp.route("/your-target", methods=["GET", "POST"])
+@login_required
+def your_target():
+    """The daily calories and macros suggested for you, and how they're worked out."""
+    conn = get_db()
+    plan = g.user.plan(today())
+    if plan is None and not _under_age(g.user):
+        return redirect(url_for("accounts.about_you"))
+    if request.method == "POST" and plan is not None:
+        db.set_food_targets(conn, g.user.id, plan.targets)
+        flash("Daily targets saved.", "success")
+        return redirect(url_for("food.index"), code=303)
+    return render_template(
+        "your_target.html",
+        page="target",
+        plan=plan,
+        activity=targets.ACTIVITIES.get(g.user.activity or "", ("", ""))[1],
+        in_use=plan is not None and db.food_targets(conn, g.user.id) == plan.targets,
+        first=request.args.get("first") == "1",
+        next_page=safe_next(request.args.get("next")),
+    )
 
 
 @bp.post("/account/picture")

@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+
+{% block title %}About you | {% endblock %}
+
+{# Tappable cards, one of which can be picked. #}
+{% macro cards(name, legend, options, picked, hint=none) -%}
+<fieldset class="pick-cards">
+  <legend class="field__label">{{ legend }}</legend>
+  {% for value, title, detail in options %}
+  <label class="pick-card">
+    <input class="pick-card__input" type="radio" name="{{ name }}" value="{{ value }}"{% if value == picked %} checked{% endif %}>
+    <span class="pick-card__title">{{ title }}</span>
+    <span class="pick-card__detail">{{ detail }}</span>
+  </label>
+  {% endfor %}
+</fieldset>
+{%- endmacro %}
+
+{% block content %}
+<div class="page-head about-head">
+  {% if not first %}<a class="back-link" href="{{ url_for('social.person', username=user.username) }}">{{ m.icon("chevron-left") }}<span>Profile</span></a>{% endif %}
+  <h1 class="page-title">{{ "What are you training for?" if first else "About you" }}</h1>
+  <p class="page-sub">{% if first %}Tell us a little about you and we'll suggest how much to eat each day. {% endif %}Nobody else ever sees this.</p>
+</div>
+
+<form class="about-form" method="post" action="{{ url_for('accounts.about_you') }}" novalidate>
+  {{ m.csrf_field() }}
+  {% if first %}<input type="hidden" name="first" value="1"><input type="hidden" name="in_averages" value="1">{% endif %}
+  {% if next_page %}<input type="hidden" name="next" value="{{ next_page }}">{% endif %}
+  {% if errors %}{{ m.form_alert("Nothing was saved. Fix the " ~ ("box" if errors|length == 1 else "boxes") ~ " marked below and try again.") }}{% endif %}
+
+  {% set goal_cards = [] %}{% for key, goal in goals.items() %}{% set _ = goal_cards.append((key, goal.name, goal.detail)) %}{% endfor %}
+  {{ cards("goal", "Your goal", goal_cards, details.goal) }}
+
+  <div class="about-form__sizes">
+    <div class="field{% if errors.bodyweight %} has-error{% endif %}">
+      <label class="field__label" for="bodyweight">Weight <span class="field__unit">(kg)</span></label>
+      <input class="field__input" id="bodyweight" name="bodyweight" type="number" inputmode="decimal" step="any" min="30" max="300" value="{{ details.bodyweight }}"{% if errors.bodyweight %} aria-invalid="true" aria-describedby="bodyweight-error"{% endif %}>
+      {% if errors.bodyweight %}<p class="field__error" id="bodyweight-error">{{ m.icon("circle-alert") }}<span>{{ errors.bodyweight }}</span></p>{% endif %}
+    </div>
+    <div class="field{% if errors.age %} has-error{% endif %}">
+      <label class="field__label" for="age">Age</label>
+      <input class="field__input" id="age" name="age" type="number" inputmode="numeric" step="1" min="13" max="100" value="{{ details.age }}"{% if errors.age %} aria-invalid="true" aria-describedby="age-error"{% endif %}>
+      {% if errors.age %}<p class="field__error" id="age-error">{{ m.icon("circle-alert") }}<span>{{ errors.age }}</span></p>{% endif %}
+    </div>
+    {% set height_error = errors.height_feet or errors.height_inches %}
+    <fieldset class="field height{% if height_error %} has-error{% endif %}"{% if height_error %} aria-describedby="height-error"{% endif %}>
+      <legend class="field__label">Height</legend>
+      <div class="height__boxes">
+        <label class="height__box">
+          <input class="field__input" name="height_feet" type="number" inputmode="numeric" step="1" min="4" max="7" value="{{ details.height_feet }}"{% if errors.height_feet %} aria-invalid="true"{% endif %}>
+          <span class="height__unit" aria-hidden="true">ft</span><span class="sr-only">Feet</span>
+        </label>
+        <label class="height__box">
+          <input class="field__input" name="height_inches" type="number" inputmode="numeric" step="1" min="0" max="11" value="{{ details.height_inches }}"{% if errors.height_inches %} aria-invalid="true"{% endif %}>
+          <span class="height__unit" aria-hidden="true">in</span><span class="sr-only">Inches</span>
+        </label>
+        {% if user.height and not height_error %}<span class="height__metric">{{ user.height|height_cm }}</span>{% endif %}
+      </div>
+      {% if height_error %}<p class="field__error" id="height-error">{{ m.icon("circle-alert") }}<span>{{ height_error }}</span></p>{% endif %}
+    </fieldset>
+  </div>
+
+  <fieldset class="choice">
+    <legend class="field__label">Sex</legend>
+    <div class="segmented">
+      {% for value, label in [("male", sexes.male), ("female", sexes.female), ("", "Rather not say")] %}
+      <input type="radio" id="sex-{{ value or 'none' }}" name="sex" value="{{ value }}"{% if value == details.sex %} checked{% endif %} aria-describedby="sex-hint">
+      <label for="sex-{{ value or 'none' }}">{{ label }}</label>
+      {% endfor %}
+    </div>
+    <p class="field__hint" id="sex-hint">Only used to work out your calories.</p>
+  </fieldset>
+
+  {% set activity_cards = [] %}{% for key, words in activities.items() %}{% set _ = activity_cards.append((key, words[0], words[1])) %}{% endfor %}
+  {{ cards("activity", "How active are you?", activity_cards, details.activity) }}
+
+  {% if not first %}
+  <div class="check">
+    <input class="check__box" id="in_averages" name="in_averages" type="checkbox" value="1"{% if details.in_averages %} checked{% endif %} aria-describedby="in_averages-hint">
+    <label class="check__label" for="in_averages">Count my lifts in other people's averages</label>
+    <p class="field__hint check__hint" id="in_averages-hint">Averages only appear once at least 2 people are in them, and never show names. You can see averages either way.</p>
+  </div>
+  {% endif %}
+
+  <div class="about-form__end">
+    <button class="button button--primary button--large" type="submit">{% if first %}<span>Get my target</span>{% else %}{{ m.icon("check") }}<span>Save</span>{% endif %}</button>
+    {% if first %}<a class="about-form__skip" href="{{ next_page or url_for('main.dashboard') }}">Skip for now</a>{% endif %}
+  </div>
+</form>
+{% endblock %}
