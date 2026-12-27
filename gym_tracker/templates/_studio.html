@@ -1,0 +1,91 @@
+{# The parts the workout photo and meal photo pages share. photo-styles.js draws the picture and workout-photo.js runs the page. #}
+{% import "_macros.html" as m %}
+
+{% macro stage(label) -%}
+<div class="studio__stage">
+  <canvas class="studio__canvas" width="1080" height="1350" tabindex="0" data-photo-canvas role="img" aria-label="{{ label }}"></canvas>
+  <p class="studio__hint" data-photo-hint hidden>{{ m.icon("move") }}<span>Drag to move, pinch to zoom</span></p>
+</div>
+{%- endmacro %}
+
+{% macro sources() -%}
+<div class="studio__sources" role="group" aria-label="Picture">
+  <label class="source">
+    {{ m.icon("camera") }}<span>Camera</span>
+    <input class="scanner__input" type="file" accept="image/*" capture="environment" data-photo-input>
+  </label>
+  <label class="source">
+    {{ m.icon("image") }}<span>Photos</span>
+    <input class="scanner__input" type="file" accept="image/*" data-photo-input>
+  </label>
+  {% for value, label in [("gym-rack", "rack"), ("gym-neon", "neon sign")] %}
+  <button class="source source--pic{% if loop.first %} is-active{% endif %}" type="button" aria-pressed="{{ 'true' if loop.first else 'false' }}" data-photo-backdrop="{{ asset('img/' ~ value ~ '.webp') }}"><img src="{{ asset('img/' ~ value ~ '-small.webp') }}" alt="" width="108" height="192"><span class="sr-only">Use the {{ label }} picture</span></button>
+  {% endfor %}
+</div>
+{%- endmacro %}
+
+{% macro styles(choices) -%}
+<fieldset class="studio__group">
+  <legend class="studio__label studio__label--style">Style</legend>
+  <div class="looks" data-photo-styles>
+    {% for value, label in choices %}
+    <label class="look">
+      <input class="look__input" type="radio" name="photo-style" value="{{ value }}"{% if loop.first %} checked{% endif %} data-photo-style>
+      <canvas class="look__pic" width="216" height="270" data-photo-thumb="{{ value }}" aria-hidden="true"></canvas>
+      <span class="look__name">{{ label }}</span>
+    </label>
+    {% endfor %}
+  </div>
+</fieldset>
+{%- endmacro %}
+
+{% macro shape_and_colours() -%}
+<div class="studio__pair">
+  <fieldset class="studio__group">
+    <legend class="studio__label">Shape</legend>
+    <div class="segmented segmented--three">
+      {% for value, label in [("portrait", "Post"), ("story", "Story"), ("square", "Square")] %}
+      <input type="radio" name="photo-shape" id="shape-{{ value }}" value="{{ value }}"{% if loop.first %} checked{% endif %} data-photo-shape>
+      <label for="shape-{{ value }}">{{ label }}</label>
+      {% endfor %}
+    </div>
+  </fieldset>
+  <fieldset class="studio__group">
+    <legend class="studio__label">Colours</legend>
+    <div class="tones">
+      {% for value, label in [("", "Match style"), ("original", "Original"), ("midnight", "Midnight"), ("mono", "Black & white"), ("film", "Film")] %}
+      <input class="sr-only" type="radio" name="photo-look" id="look-{{ value or 'auto' }}" value="{{ value }}"{% if loop.first %} checked{% endif %} data-photo-look>
+      <label class="pill" for="look-{{ value or 'auto' }}">{{ label }}</label>
+      {% endfor %}
+    </div>
+  </fieldset>
+</div>
+{%- endmacro %}
+
+{% macro save() -%}
+<div class="studio__save">
+  <button class="button button--primary button--large" type="button" data-photo-share hidden>{{ m.icon("share") }}<span>Share</span></button>
+  <button class="button button--secondary button--large" type="button" data-photo-save>{{ m.icon("download") }}<span>Save</span></button>
+</div>
+<p class="studio__private">{{ m.icon("lock") }}<span>Your photo never leaves this device. The picture is made right here.</span></p>
+{%- endmacro %}
+
+{% macro caption() -%}
+<div class="caption">
+  <label class="field__label" for="photo-caption">Caption to go with it</label>
+  <textarea class="field__input caption__text" id="photo-caption" rows="4" data-photo-caption></textarea>
+  <button class="button button--secondary button--small" type="button" data-photo-copy>{{ m.icon("copy") }}<span>Copy caption</span></button>
+</div>
+{%- endmacro %}
+
+{# Workout or meal: the two things you can make a photo of. #}
+{% macro head(kind) -%}
+<div class="studio-head">
+  <h1 class="page-title studio-head__title">{{ "Meal photo" if kind == "meal" else "Workout photo" }}</h1>
+  <nav class="studio-kinds" aria-label="Photo of">
+    {% for value, label, endpoint in [("workout", "Workout", "main.workout_photo"), ("meal", "Meal", "food.photo")] %}
+    <a class="studio-kinds__link{% if value == kind %} is-active{% endif %}" href="{{ url_for(endpoint) }}"{% if value == kind %} aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
+  </nav>
+</div>
+{%- endmacro %}

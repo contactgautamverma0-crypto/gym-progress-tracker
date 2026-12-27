@@ -1,0 +1,701 @@
+label,name,food,portion,count,note,picture,looks_like
+apple_pie,Apple pie,fndds-53301000,,,,apple_pie,apple pie; a slice of apple pie
+baby_back_ribs,Pork ribs,fndds-22701000,,,,i/baby-back-ribs,barbecue pork ribs; baby back ribs; rack of ribs
+baklava,Baklava,fndds-53441110,,,,i/filo-pastry,baklava
+beef_carpaccio,Beef carpaccio,fndds-27116400,,,Closest match in the nutrition database.,e/cut-of-meat,beef carpaccio; thin slices of raw beef
+beef_tartare,Beef tartare,fndds-27116400,,,,e/cut-of-meat,steak tartare; raw minced beef tartare
+beet_salad,Beetroot salad,fndds-75102500,,,Beetroot only. Log any cheese or dressing separately.,i/beetroot,beetroot salad; beet salad with goat cheese
+beignets,Beignets,fndds-53520510,beignet,3,,e/doughnut,beignets dusted with icing sugar
+bibimbap,Bibimbap,fndds-58150100,,,,e/shallow-pan-of-food,bibimbap; Korean rice bowl with vegetables and an egg
+bread_pudding,Bread pudding,fndds-13210110,,,,i/cake,bread pudding; bread and butter pudding
+breakfast_burrito,Breakfast burrito,fndds-34003100,typical,,,e/burrito,breakfast burrito with eggs
+bruschetta,Bruschetta,fndds-51136000,,,,i/baguette,bruschetta; toasted bread with chopped tomato and basil
+caesar_salad,Caesar salad,fndds-72116150,,,Without dressing. Log the dressing separately.,caesar_salad,caesar salad; cos lettuce with parmesan and croutons
+cannoli,Cannoli,fndds-53420100,,,Closest match in the nutrition database.,i/cream,cannoli; Sicilian cannoli filled with ricotta
+caprese_salad,Caprese salad,fndds-14670000,,,,i/mozzarella,"caprese salad; sliced tomato, mozzarella and basil"
+carrot_cake,Carrot cake,fndds-53104260,,,,i/desserts,carrot cake with cream cheese icing
+ceviche,Ceviche,fndds-27151030,,,,ceviche,ceviche; raw fish cured in lime
+cheesecake,Cheesecake,fndds-53104500,,,,i/cheesecake,cheesecake; a slice of cheesecake
+cheese_plate,Cheese plate,fndds-14010000,,,Cheese only. Log crackers or fruit separately.,i/cheeses,cheese board; cheese platter with crackers and fruit
+chicken_curry,Chicken curry,fndds-27146150,,,Curry only. Log rice separately.,e/curry-and-rice,chicken curry; Indian chicken curry in brown gravy
+chicken_quesadilla,Chicken quesadilla,fndds-58104740,,,,quesadilla,chicken quesadilla cut in triangles with salsa
+chicken_wings,Chicken wings,fndds-24167230,wing,4,,i/chicken-wing,chicken wings; buffalo wings; a plate of chicken wings; crispy chicken wings with dip
+chocolate_cake,Chocolate cake,fndds-53105262,,,,chocolate_cake,chocolate cake; a slice of chocolate layer cake
+chocolate_mousse,Chocolate mousse,fndds-13250000,,,,i/chocolate,chocolate mousse in a glass
+churros,Churros,fndds-53520200,regular,2,,e/pretzel,churros with chocolate sauce
+clam_chowder,Clam chowder,fndds-28355120,,,,e/pot-of-food,New England clam chowder in a bread bowl
+club_sandwich,Club sandwich,fndds-27540123,,,,e/sandwich,club sandwich cut into triangles
+crab_cakes,Crab cakes,fndds-27250040,,,,i/crab,crab cakes
+creme_brulee,Crème brûlée,fndds-13210370,,,,creme_brulee,creme brulee with a burnt sugar top
+croque_madame,Croque madame,fndds-27520220,,,Closest match in the nutrition database.,toastie,croque madame; croque monsieur; ham and cheese toast with a fried egg on top
+cup_cakes,Cupcakes,fndds-53100100,cupcake,,,cupcake,cupcakes with frosting; a cupcake
+deviled_eggs,Devilled eggs,fndds-32102000,egg,2,,i/hard-boiled-egg,deviled eggs
+donuts,Doughnut,fndds-53520000,,,,donut,doughnuts; glazed donuts; donuts with icing
+dumplings,Dumplings,fndds-58112510,item,6,,i/chicken-gyoza,steamed Chinese dumplings; boiled dumplings; jiaozi
+edamame,Edamame,fndds-41420020,,,,i/edamame,edamame; green soybeans in pods
+eggs_benedict,Eggs Benedict,fndds-32101500,,,,eggs_benedict,eggs benedict; poached eggs with hollandaise on a muffin
+escargots,Escargot,fndds-26321110,snail,6,,i/seafood,escargot; snails in garlic butter
+falafel,Falafel,sr-16138,,4,,i/falafel,falafel; falafel balls
+filet_mignon,Filet mignon,fndds-21103180,,,,steak,filet mignon; a thick round beef fillet steak
+fish_and_chips,Fish and chips,fndds-26109140,,,Fried fish only. Log the chips separately.,i/breaded-fish,fish and chips; battered fried fish with chips
+foie_gras,Foie gras,fndds-25112200,,,Closest match in the nutrition database.,i/duck-breast,foie gras; seared foie gras
+french_fries,Chips (fries),fndds-71401031,,,,e/french-fries,french fries; hot chips
+french_onion_soup,French onion soup,fndds-75608100,,,,e/pot-of-food,french onion soup with melted cheese
+french_toast,French toast,fndds-55301000,,,,french_toast,french toast with syrup
+fried_calamari,Fried calamari,fndds-26213140,,,,i/squid,fried calamari; salt and pepper squid; calamari rings
+fried_rice,Fried rice,fndds-58150310,,,,fried_rice,fried rice; Chinese fried rice; nasi goreng; kimchi fried rice
+frozen_yogurt,Frozen yoghurt,fndds-11460000,,,,frozen_yogurt,frozen yogurt in a cup with toppings
+garlic_bread,Garlic bread,fndds-51121015,,,,i/baguette,garlic bread slices
+gnocchi,Gnocchi,fndds-58122220,,,,i/gnocchi,gnocchi; potato gnocchi in sauce
+greek_salad,Greek salad,fndds-75146000,,,Without dressing. Log the dressing separately.,e/green-salad,"greek salad with feta, olives and cucumber"
+grilled_cheese_sandwich,Toasted cheese sandwich,fndds-14640100,,,,toastie,grilled cheese sandwich; cheese toastie; toasted ham and cheese sandwich
+grilled_salmon,Grilled salmon,fndds-26137120,,,,i/salmon,grilled salmon fillet; pan-fried salmon fillet
+guacamole,Guacamole,fndds-63409010,,,,guacamole,guacamole; a bowl of guacamole
+gyoza,Gyoza,fndds-58111110,item,6,,i/chicken-gyoza,gyoza; pan-fried potstickers
+hamburger,Hamburger,fndds-27510521,,,,burger,hamburger; beef burger in a bun
+hot_and_sour_soup,Hot and sour soup,fndds-28340750,,,,e/pot-of-food,hot and sour soup
+hot_dog,Hot dog,fndds-27564000,,,,e/hot-dog,hot dog in a bun
+huevos_rancheros,Huevos rancheros,fndds-32105180,,,,e/cooking,huevos rancheros; fried eggs on tortillas with salsa; Mexican breakfast eggs with beans and salsa
+hummus,Hummus,fndds-41205070,,,,hummus,hummus; a bowl of hummus with olive oil
+ice_cream,Ice cream,fndds-13110100,,,,i/ice-cream,ice cream; scoops of ice cream in a bowl
+lasagna,Lasagne,fndds-58130011,,,,lasagna,lasagne; a slice of lasagna
+lobster_bisque,Lobster bisque,fndds-28355250,,,,e/pot-of-food,lobster bisque
+lobster_roll_sandwich,Lobster roll,fndds-27450020,,,Lobster salad only. Log the roll separately.,i/lobster,lobster roll; prawn roll
+macaroni_and_cheese,Mac and cheese,fndds-58145110,,,,i/macaroni,macaroni and cheese; mac and cheese
+macarons,Macarons,fndds-53225000,cookie,2,Closest match in the nutrition database.,i/macaron,colourful French macarons
+miso_soup,Miso soup,fndds-41601070,,,,e/pot-of-food,miso soup with tofu and seaweed
+mussels,Mussels,fndds-26313110,,,,i/mussel,mussels in their shells
+nachos,Nachos,fndds-58104105,,,,i/tortilla-chips,nachos with melted cheese
+omelette,Omelette,fndds-32129990,,,,i/eggs,omelette; omelet folded on a plate
+onion_rings,Onion rings,fndds-75415022,,,,i/onion,onion rings
+oysters,Oysters,fndds-26315100,oyster,6,,i/oyster,oysters on the half shell
+pad_thai,Pad Thai,fndds-58137210,,,,i/rice-noodles,"pad thai with peanuts and lime; pad thai noodles with prawns, bean sprouts and lime; Thai fried rice noodles with crushed peanuts"
+paella,Paella,fndds-27360090,,,,paella,paella; Spanish seafood rice in a pan
+pancakes,Pancakes,fndds-55101000,,,,pancakes,pancakes; a stack of pancakes with syrup; pikelets
+panna_cotta,Panna cotta,fndds-13250000,,,Closest match in the nutrition database.,i/desserts,panna cotta with berry sauce
+peking_duck,Peking duck,fndds-24301010,,,,i/duck-breast,peking duck; Chinese roast duck
+pho,Pho,fndds-28310330,,,,pho,pho
+pizza,Pizza,fndds-58106210,,,,pizza,cheese pizza with toppings; paneer pizza
+pork_chop,Pork chop,fndds-22101000,,,,i/pork-chop,pork chop; grilled pork chop
+poutine,Poutine,fndds-71402500,,,Chips with cheese. Log the gravy separately.,e/french-fries,poutine; chips with cheese curds and gravy
+prime_rib,Prime rib,fndds-21101170,,,,i/beef-steak,"prime rib; roast rib of beef, sliced pink"
+pulled_pork_sandwich,Pulled pork burger,fndds-27520510,,,,e/sandwich,pulled pork sandwich; pulled pork burger
+ramen,Ramen,mix-1125,,,,e/steaming-bowl,ramen; Japanese ramen noodle soup with egg and pork
+ravioli,Ravioli,fndds-58131100,,,Without sauce. Log the sauce separately.,ravioli,ravioli
+red_velvet_cake,Red velvet cake,fndds-53116520,,,,i/desserts,red velvet cake
+risotto,Risotto,fndds-58163330,,,Closest match in the nutrition database.,i/rice,risotto; creamy mushroom risotto
+samosa,Samosa,fndds-58124500,,,,i/beef-samosa,samosa; triangular fried pastry samosa; triangular fried pastry with chutney
+sashimi,Sashimi,fndds-26100100,,,,e/sushi,sashimi; slices of raw salmon and tuna
+scallops,Scallops,fndds-26317120,,,,i/scallop,seared scallops
+seaweed_salad,Seaweed salad,fndds-75127500,,,Seaweed only. Log the dressing separately.,e/green-salad,seaweed salad; green wakame salad
+shrimp_and_grits,Prawns and grits,fndds-26319110,,,Prawns only. Log the grits separately.,i/prawn,shrimp and grits
+spaghetti_bolognese,Spaghetti bolognese,fndds-58146120,,,,rigatoni_ragu,spaghetti bolognese; spaghetti with meat sauce; spaghetti and meatballs
+spaghetti_carbonara,Spaghetti carbonara,fndds-58146401,,,Closest match in the nutrition database.,carbonara,spaghetti carbonara; creamy pasta with bacon
+spring_rolls,Spring rolls,fndds-58110130,egg roll,2,,i/vegetable-spring-roll,fried spring rolls; egg rolls; lumpia
+steak,Steak,fndds-21101000,,,,steak,steak; grilled beef steak; sirloin steak
+strawberry_shortcake,Strawberry shortcake,fndds-53123070,,,,i/desserts,strawberry shortcake with cream
+sushi,Sushi,fndds-58151100,piece,6,,e/sushi,sushi; sushi rolls; maki; nigiri sushi; gimbap
+tacos,Tacos,fndds-58102000,small,2,,e/taco,tacos; tacos with meat and salsa
+takoyaki,Takoyaki,mix-1135,,,,i/meatball,takoyaki
+tiramisu,Tiramisu,fndds-13252600,,,,tiramisu,tiramisu
+tuna_tartare,Tuna tartare,fndds-26153100,,,,e/cut-of-meat,tuna tartare; diced raw tuna
+waffles,Waffles,fndds-55201000,,,,waffles,waffles; Belgian waffles
+butter_chicken,Butter chicken,mix-1001,,,Curry only. Log rice or naan separately.,butter_chicken,butter chicken
+chicken_tikka_masala,Chicken tikka masala,mix-1002,,,Curry only. Log rice or naan separately.,e/curry-and-rice,chicken tikka masala
+tandoori_chicken,Tandoori chicken,mix-1003,,,,i/chicken-leg,tandoori chicken; red roasted tandoori chicken legs
+chicken_tikka,Chicken tikka,mix-1003,,,,i/chicken,chicken tikka; chicken tikka kebab on skewers; hariyali green chicken kebab; grilled red chunks of chicken on skewers
+chicken_korma,Chicken korma,mix-1004,,,Curry only. Log rice or naan separately.,e/curry-and-rice,chicken korma; chicken pieces in pale creamy gravy
+lamb_curry,Lamb curry (rogan josh),mix-1005,,,Curry only. Log rice separately.,e/curry-and-rice,lamb curry; rogan josh; mutton curry
+beef_curry,Beef curry,fndds-27116100,,,Curry only. Log rice separately.,e/curry-and-rice,beef curry; beef vindaloo
+keema,Keema (mince curry),mix-1006,,,,e/curry-and-rice,keema; Indian minced meat curry with peas
+egg_curry,Egg curry,mix-1007,,,,e/curry-and-rice,"egg curry; egg masala, boiled eggs in thick orange gravy; egg roast curry"
+fish_curry,Fish curry,fndds-27150320,,,Curry only. Log rice separately.,fish_curry,fish curry; prawn curry; Bengali fish in mustard sauce; pieces of fish in red curry gravy; macher jhol; ilish curry with mustard
+chicken_biryani,Chicken biryani,fndds-27243100,,,,biryani,"chicken biryani; Hyderabadi biryani with chicken; rice with chicken pieces, fried onions and mint; biryani with boiled egg and chicken"
+mutton_biryani,Mutton biryani,fndds-27213010,,,,mutton_biryani,mutton biryani; lamb biryani
+vegetable_biryani,Vegetable biryani,fndds-58160000,,,,pulao,vegetable biryani; veg biryani
+pulao,Pulao,fndds-58162310,,,,pulao,pulao; pilaf rice; vegetable pulao; jeera rice with cumin
+dal,Dal,fndds-41311030,,,,lentil_curry,dal tadka; yellow lentil dal; Indian lentil curry; masoor dal
+dal_makhani,Dal makhani,mix-1008,,,,e/curry-and-rice,dal makhani; creamy black lentil dal; dal makhani with cream swirl
+chana_masala,Chana masala,mix-1009,,,,chickpea_curry,chole; kala chana curry; chickpeas in brown spicy gravy; chole with onion and coriander
+rajma,Rajma,mix-1010,,,,e/curry-and-rice,rajma; Indian red kidney bean curry
+sambar,Sambar,fndds-41311020,,,,e/curry-and-rice,sambar
+palak_paneer,Palak paneer,fndds-72125310,,,,e/curry-and-rice,palak paneer
+matar_paneer,Matar paneer,mix-1011,,,,e/curry-and-rice,matar paneer; peas and paneer curry
+paneer_butter_masala,Paneer butter masala,mix-1012,,,,e/curry-and-rice,paneer butter masala; shahi paneer in creamy orange gravy; paneer makhani with cream
+kadai_paneer,Kadai paneer,mix-1013,,,,e/curry-and-rice,kadai paneer; paneer with capsicum and onion; paneer with capsicum and onion in thick red masala
+paneer_tikka,Paneer tikka,mix-1014,,,,i/paneer,paneer tikka; grilled paneer on skewers
+paneer,Paneer,sr-01228,,,"Logged as queso fresco, a very similar fresh cheese.",i/paneer,paneer cubes; block of Indian paneer cheese
+kofta_curry,Kofta curry,mix-1039,,,,e/curry-and-rice,lauki kofta
+aloo_gobi,Aloo gobi,mix-1015,,,,e/curry-and-rice,aloo gobi; Indian potato and cauliflower; dry cauliflower curry
+potato_curry,Potato curry,fndds-75440600,,,Logged as mixed vegetable curry.,e/curry-and-rice,dum aloo; aloo matar; potatoes in red gravy; dry spiced potatoes with cumin; potato and pea curry
+vegetable_curry,Vegetable curry,fndds-75440600,,,,vegetable_curry,mixed vegetable curry; Indian sabzi; avial; vegetable korma
+saag,Saag (greens curry),fndds-72125500,,,,e/curry-and-rice,sarson ka saag; aloo palak; dark green mustard greens curry with butter
+bhindi_masala,Bhindi masala,mix-1016,,,,e/curry-and-rice,bhindi masala
+baingan_bharta,Baingan bharta,mix-1017,,,,e/curry-and-rice,baingan bharta
+kadhi,Kadhi,fndds-41311030,,,Logged as lentil curry. Closest match.,e/curry-and-rice,kadhi pakora; yellow yoghurt curry with fritters
+pav_bhaji,Pav bhaji,mix-1018,,,,e/curry-and-rice,"red mashed vegetable curry with bread rolls, onion and lemon; pav bhaji with butter"
+vada_pav,Vada pav,mix-1019,,,,e/hamburger,vada pav; bread roll with a fried potato ball inside; vada pav with chutney
+pani_puri,Pani puri,mix-1020,,,,i/cracker,pani puri; golgappa; hollow crispy puri shells with filling; phuchka
+bhel_puri,Bhel puri,mix-1021,,,,i/cracker,bhel puri; Indian chaat with puffed rice; papdi chaat; sev puri
+chole_bhature,Chole bhature,mix-1022,,,,i/flatbread,chole bhature; bhatura fried bread with chickpea curry; large puffy fried bread on a plate with chickpeas and onions
+aloo_tikki,Aloo tikki,mix-1023,,2,,i/meatball,aloo tikki; Indian fried potato patties
+pakora,Pakora,mix-1024,,4,,e/fried-shrimp,onion bhaji; bread pakora; bajji
+masala_dosa,Masala dosa,fndds-58174100,,,,masala_dosa,"masala dosa; dosa filled with potato, with chutney and sambar"
+dosa,Dosa,fndds-55702100,,,,dosa,crispy South Indian dosa crepe
+uttapam,Uttapam,fndds-55702100,,2,Logged as dosa. Closest match.,i/crumpet,uttapam; south Indian uttapam with chutney
+idli,Idli,fndds-55702000,,3,,i/crumpet,idli; white steamed rice cakes idli; idli sambar
+medu_vada,Medu vada,fndds-58175000,,2,,i/bagel,medu vada; South Indian lentil doughnut
+dahi_vada,Dahi vada,fndds-58175000,,2,Lentil dumplings only. Log the yoghurt separately.,i/yogurt,dahi vada; dahi bhalla in yoghurt
+upma,Upma,fndds-58174000,,,,i/rice,upma
+poha,Poha,mix-1025,,,,i/rice,poha; yellow flattened rice with peanuts; yellow flattened rice with peanuts and coriander; poha with onion and lemon
+dhokla,Dhokla,mix-1026,,3,,i/polenta,dhokla; khandvi; dhokla with coriander and green chilli
+khichdi,Khichdi,fndds-58160810,,,,i/rice,khichdi; yellow rice and lentil mush in a bowl; moong dal khichdi with ghee
+naan,Naan,sr-28307,,,,naan,butter naan; garlic naan; kulcha; naan bread with butter and coriander
+roti,Roti (chapati),fndds-51300175,,2,,i/flatbread,chapati; phulka; Indian whole wheat flatbread; bajra roti; makki roti
+paratha,Paratha,fndds-51300185,,,,i/flatbread,paratha; aloo paratha; stuffed paratha; roti canai; layered flaky Indian flatbread
+puri,Puri,fndds-51300180,,2,,i/flatbread,puri; puffed deep-fried Indian bread; poori
+papad,Papadum,fndds-41311000,,2,,i/cracker,papadum; masala papad topped with chopped onion and tomato
+raita,Raita,mix-1027,,,,i/yogurt,raita; cucumber raita; boondi raita; Indian yoghurt dip
+green_chutney,Green chutney,fndds-74402350,tablespoon,2,Logged as salsa verde. Closest match.,i/herbs,green mint and coriander chutney
+mango_lassi,Mango lassi,mix-1028,,,,i/mango,mango lassi; a glass of mango lassi
+lassi,Lassi,mix-1029,,,,i/buttermilk,lassi; a glass of white sweet lassi; buttermilk chaas; tall glass of lassi
+masala_chai,Masala chai,mix-1030,,,,masala_chai,masala chai; a glass of milky Indian tea; cup of chai
+gulab_jamun,Gulab jamun,mix-1031,,2,,i/syrup,gulab jamun; brown Indian sweet balls in syrup
+jalebi,Jalebi,mix-1032,,2,,i/syrup,jalebi; orange spiral Indian sweet; imarti; jalebi on a plate
+rasgulla,Rasgulla,mix-1033,,2,,i/dairy,rasgulla; white spongy Indian sweet balls in syrup
+ras_malai,Ras malai,mix-1034,,2,,i/dairy,ras malai; rasmalai dessert
+kheer,Kheer,fndds-13210450,,,,i/dairy,kheer; phirni; seviyan kheer; creamy white milk dessert with nuts and saffron
+gajar_halwa,Gajar halwa,mix-1035,,,,i/carrot,gajar ka halwa; Indian carrot halwa; orange red grated carrot pudding with nuts
+suji_halwa,Suji halwa,mix-1036,,,,i/semolina,suji halwa; semolina halwa; moong dal halwa; grainy golden semolina pudding with cashews and raisins
+barfi,Barfi or peda,fndds-13252500,,1,,i/cashew-nut,barfi; Indian milk fudge squares; peda; milk burfi squares with pistachios; Indian milk sweets on a plate
+ladoo,Ladoo,fndds-91718300,,,,i/chickpea,ladoo; boondi laddu; round yellow Indian sweet balls; motichoor laddoo
+kulfi,Kulfi,mix-1037,,,,i/dairy,Indian ice cream on a stick; slices of kulfi on a plate
+chakli,Chakli or sev,fndds-54402200,,,Closest match in the nutrition database.,e/pretzel,chakli; murukku spiral snack; Bombay mix; spiral crunchy fried snack
+momos,Momos,fndds-58112510,item,8,,i/chicken-gyoza,momos; steamed Nepalese momo dumplings with red chutney
+kathi_roll,Chicken kathi roll,mix-1038,,,,e/burrito,kathi roll; Kolkata egg roll; frankie roll wrapped in paratha
+thali,Thali,,,,,e/curry-and-rice,thali; an Indian thali platter with many small bowls
+indian_scrambled_eggs,Egg bhurji,sr-01132,large,2,,i/eggs,egg bhurji; Indian spiced scrambled eggs
+chilli_chicken,Chilli chicken,mix-1127,,5,Closest match in the nutrition database.,e/shallow-pan-of-food,chicken 65; chicken lollipop
+aloo_paratha,Aloo paratha,mix-1040,,,,i/flatbread,aloo paratha; potato stuffed flatbread with butter and curd
+kachori,Kachori,mix-1041,,,,i/beef-samosa,kachori; Indian fried stuffed pastry
+hara_bhara_kabab,Hara bhara kabab,mix-1042,,3,,i/meatball,hara bhara kabab; green spinach and pea patties; round green vegetable cutlets
+seekh_kebab,Seekh kebab,mix-1043,,2,,i/merguez,seekh kebab; grilled mince kebabs with mint chutney; seekh kabab
+papdi_chaat,Papdi chaat,mix-1044,,,,i/cracker,"crackers with yoghurt, chutney and sev; crispy crackers topped with yoghurt, tamarind chutney and sev; Indian street chaat with yoghurt and pomegranate"
+sev_puri,Sev puri,mix-1045,,,,i/cracker,sev puri; plate of sev puri with coriander
+misal_pav,Misal pav,mix-1046,,,,e/curry-and-rice,spicy sprout curry with farsan and bread rolls
+dabeli,Dabeli,mix-1047,,,,e/hamburger,"dabeli; small bun stuffed with spicy potato, peanuts and pomegranate"
+rajma_chawal,Rajma chawal,mix-1048,,,,e/curry-and-rice,rajma chawal; kidney bean curry with rice
+pongal,Pongal,mix-1049,,,,i/rice,ven pongal; South Indian rice and lentil porridge
+sabudana_khichdi,Sabudana khichdi,mix-1050,,,,i/rice,sabudana khichdi; sago pearls stir fried with peanuts and coriander; sabudana khichdi in a bowl
+sabudana_vada,Sabudana vada,mix-1051,,2,,i/meatball,sabudana vada; fried tapioca pearl patties
+idiyappam,Idiyappam (string hoppers),mix-1052,,3,,string_hoppers,idiyappam; putu mayam; nests of thin white rice noodles on a plate
+paniyaram,Paniyaram,mix-1053,,5,,i/meatball,"paniyaram; appe, round savoury rice balls; golden paniyaram balls"
+shrikhand,Shrikhand,mix-1054,,,,i/yogurt,shrikhand; amrakhand mango yoghurt
+mishti_doi,Mishti doi,mix-1055,,,,i/yogurt,mishti doi; sweet yoghurt in a clay pot
+rabri,Rabri or basundi,mix-1056,,,,i/dairy,"basundi, thick sweet milk with nuts"
+soan_papdi,Soan papdi,mix-1057,,,,i/sugar,soan papdi; flaky layered Indian sweet cubes
+kaju_katli,Kaju katli,mix-1058,,2,,i/cashew-nut,kaju katli; diamond shaped cashew sweets with silver leaf
+mysore_pak,Mysore pak,mix-1059,,,,i/chickpea,mysore pak; yellow gram flour sweet blocks
+modak,Modak,mix-1060,,2,,i/bao-bun,modak; white steamed teardrop shaped dumplings with pleats; modak sweets on a plate
+moong_dal_halwa,Moong dal halwa,mix-1061,,,,i/semolina,moong dal halwa
+gujiya,Gujiya,mix-1062,,2,,i/bao-bun,"gujiya; karanji, sweet fried half moon dumplings; gujiya on a plate"
+falooda,Falooda,mix-1063,,,,e/shaved-ice,falooda; pink milk dessert drink with vermicelli and ice cream; layered dessert drink with basil seeds and jelly
+chaas,Chaas (spiced buttermilk),mix-1064,,,,i/buttermilk,chaas; buttermilk in a glass with mint
+khakhra,Khakhra,mix-1065,,2,,i/cracker,thin crispy Indian flatbread
+thukpa,Thukpa,mix-1066,,,,e/steaming-bowl,"thukpa; bowl of noodle soup with vegetables; noodle soup with chicken, egg and coriander"
+haleem,Haleem,mix-1067,,,,e/pot-of-food,haleem; meat and lentil porridge with fried onions
+nihari,Nihari,mix-1068,,,,e/curry-and-rice,nihari; beef shank stew in spicy gravy; nihari in a bowl
+prawn_curry,Prawn curry,mix-1069,,,Curry only. Log rice separately.,e/curry-and-rice,prawn curry; shrimp curry in coconut gravy
+vegetable_korma,Vegetable korma,mix-1070,,,Curry only. Log rice or naan separately.,e/curry-and-rice,navratan korma; vegetable korma; creamy white vegetable curry with nuts and fruit; mixed vegetables in pale creamy gravy
+chikki,Chikki (peanut brittle),fndds-91733000,piece,3,,i/peanut,chikki; peanut brittle; brittle squares of peanuts and jaggery
+banana_chips,Banana chips,fndds-62107200,cup,0.5,,i/banana,banana chips
+wonton_soup,Wonton soup,fndds-58408010,,,,wonton_soup,wonton soup; wonton noodle soup
+soup_dumplings,Soup dumplings,fndds-58112510,item,6,,i/bao-bun,xiaolongbao; soup dumplings in a bamboo steamer
+dim_sum,Dim sum,fndds-58112510,item,6,Logged as steamed dumplings.,i/chicken-gyoza,dim sum in bamboo baskets; siu mai; har gow
+bao,Bao bun,fndds-58123110,,,,i/bao-bun,steamed bao buns; baozi; gua bao with pork
+char_siu,Char siu (barbecue pork),mix-1118,,,,char_siu,char siu; Chinese barbecue pork slices
+crispy_pork_belly,Crispy pork belly,fndds-22708020,,4,,i/pork-belly,crispy pork belly; siu yuk; roast pork with crackling; samgyeopsal
+sweet_and_sour_pork,Sweet and sour pork,fndds-27120060,,,,i/pork,sweet and sour pork; sweet and sour chicken with capsicum and pineapple
+kung_pao_chicken,Kung pao chicken,fndds-27445220,,,,e/shallow-pan-of-food,kung pao chicken with peanuts and dried chillies
+orange_chicken,Orange chicken,fndds-27146350,,,,e/shallow-pan-of-food,orange chicken; honey chicken; lemon chicken; General Tso's chicken; sesame chicken
+beef_and_broccoli,Beef and broccoli,fndds-27415110,,,,e/shallow-pan-of-food,beef and broccoli stir fry
+beef_stir_fry,Beef stir-fry,fndds-27416400,,,,beef_stir_fry,beef stir fry with vegetables; Mongolian beef; beef in black bean sauce
+chicken_stir_fry,Chicken stir-fry,fndds-27445110,,,,e/shallow-pan-of-food,chicken stir fry with vegetables; chicken and cashew nuts
+tofu_stir_fry,Tofu stir-fry,fndds-41812500,,,,e/shallow-pan-of-food,tofu stir fry with vegetables
+vegetable_stir_fry,Stir-fried vegetables,fndds-75439500,,,Closest match in the nutrition database.,e/shallow-pan-of-food,stir-fried vegetables; Chinese greens with garlic sauce; chop suey
+mapo_tofu,Mapo tofu,mix-1119,,,,mapo_tofu,mapo tofu
+chow_mein,Chow mein,fndds-27343910,,,,mee_goreng,chow mein; stir-fried egg noodles; yakisoba; pancit; lo mein; hakka noodles
+singapore_noodles,Singapore noodles,mix-1129,,,,i/rice-noodles,Singapore noodles; yellow curry rice vermicelli
+flat_rice_noodles,Beef chow fun,fndds-58135110,,,,i/rice-noodles,beef chow fun; wide flat rice noodles with beef; ho fun
+noodle_soup,Noodle soup,fndds-58400100,,,,e/steaming-bowl,noodle soup; beef noodle soup; Asian noodle soup in a bowl
+instant_noodles,Instant noodles,fndds-58407030,,,,i/ramen-noodles,instant noodles; cup noodles; Maggi noodles
+congee,Congee,fndds-58157300,,,,i/rice,congee; Chinese rice porridge; jook
+egg_drop_soup,Egg drop soup,fndds-32300100,,,,e/pot-of-food,egg drop soup; chicken and sweet corn soup
+prawn_toast,Prawn toast,fndds-27250450,,3,,i/prawn,prawn toast with sesame seeds
+spring_onion_pancake,Spring onion pancake,mix-1133,,,,i/flatbread,scallion pancake; Chinese spring onion pancake
+prawn_crackers,Prawn crackers,fndds-54406200,,,,prawn_crackers,prawn crackers; prawn chips
+egg_tart,Egg tart,fndds-53344000,individual pie,0.5,Closest match in the nutrition database.,i/creme-caramel,egg tarts; Portuguese custard tarts; pastel de nata
+mooncake,Mooncake,fndds-53452130,,,,e/moon-cake,mooncake; Chinese mooncake cut open
+fortune_cookie,Fortune cookie,fndds-53222010,,,,e/fortune-cookie,fortune cookies
+hot_pot,Hot pot,,,,,e/pot-of-food,Chinese hot pot; steamboat; shabu shabu with raw meat and vegetables around it
+salmon_nigiri,Salmon sushi,fndds-58151420,piece,6,,e/sushi,salmon nigiri; salmon sushi on rice
+onigiri,Onigiri,mix-1122,,,,e/rice-ball,onigiri; Japanese rice ball wrapped in seaweed
+udon,Udon,mix-1124,,,,i/udon,udon noodle soup; thick white Japanese noodles
+soba,Soba noodles,sr-20115,,2,Plain noodles. Log any sauce separately.,e/steaming-bowl,cold soba noodles; buckwheat noodles
+tempura,Tempura,fndds-27450150,,2,,i/prawn,tempura; prawn tempura; vegetable tempura
+katsu_curry,Katsu curry,mix-1120,,,,e/curry-and-rice,katsu curry; Japanese curry rice with crumbed chicken
+tonkatsu,Tonkatsu,fndds-24127200,,,Logged as crumbed fried chicken. Closest match.,i/pork-chop,tonkatsu; Japanese crumbed pork cutlet; chicken katsu slices
+teriyaki_chicken,Teriyaki chicken,fndds-27145000,,,,i/chicken-leg,teriyaki chicken; glazed teriyaki chicken on rice
+beef_bowl,Beef rice bowl,fndds-27213500,,,,i/rice,gyudon; Japanese beef bowl; donburi
+karaage,Karaage,fndds-24167200,,3,Closest match in the nutrition database.,i/chicken-wing,karaage; Japanese fried chicken pieces; popcorn chicken
+okonomiyaki,Okonomiyaki,mix-1121,,,,i/meatball,Japanese savoury pancake with mayo and sauce
+poke_bowl,Poke bowl,mix-1123,,,,e/sushi,poke bowl; Hawaiian poke bowl with salmon and avocado; sushi bowl
+bento,Bento box,,,,,e/bento-box,bento box; Japanese lunch box
+mochi,Mochi,fndds-55701000,,2,,i/bao-bun,daifuku; soft round rice cakes
+kimchi,Kimchi,fndds-75502520,,,,i/vegan-kimchi,kimchi; spicy fermented cabbage
+bulgogi,Bulgogi,mix-1126,,,,i/beef-steak,bulgogi; Korean barbecue beef
+korean_fried_chicken,Korean fried chicken,mix-1127,,4,,i/chicken-wing,Korean fried chicken in sticky red sauce
+tteokbokki,Tteokbokki,fndds-58150520,,,,i/korean-rice-cake,tteokbokki; spicy Korean rice cakes in red sauce
+japchae,Japchae,mix-1128,,,,i/rice-noodles,japchae; Korean glass noodles with vegetables
+kimchi_stew,Kimchi stew,fndds-75601250,,,,e/pot-of-food,kimchi jjigae; Korean kimchi stew; sundubu tofu stew
+green_curry,Thai green curry,mix-1101,,,Curry only. Log rice separately.,green_curry,Thai green curry
+red_curry,Thai red curry,mix-1102,,,Curry only. Log rice separately.,e/curry-and-rice,Thai red curry; panang curry; Thai yellow curry
+massaman_curry,Massaman curry,mix-1103,,,Curry only. Log rice separately.,e/curry-and-rice,massaman curry with potatoes and peanuts
+tom_yum,Tom yum soup,mix-1104,,,,e/pot-of-food,tom yum soup; Thai hot and sour prawn soup
+tom_kha,Tom kha gai,mix-1105,,,,e/pot-of-food,tom kha gai; Thai coconut chicken soup
+pad_see_ew,Pad see ew,mix-1106,,,,e/shallow-pan-of-food,pad see ew; Thai wide noodles in soy sauce with Chinese broccoli; drunken noodles
+thai_basil_chicken,Thai basil chicken,mix-1107,,,Without rice. Log it separately.,i/chicken,pad kra pao; Thai basil minced pork with a fried egg
+papaya_salad,Green papaya salad,mix-1108,,,,e/green-salad,som tam; green papaya salad
+satay,Satay with peanut sauce,mix-1109,,4,,satay,chicken satay skewers with peanut sauce; sate
+mango_sticky_rice,Mango sticky rice,mix-1110,,,,i/mango-chutney,mango sticky rice
+larb,Larb,mix-1111,,,,e/shallow-pan-of-food,larb; Thai minced meat salad with herbs
+banh_mi,Banh mi,mix-1112,,,,i/baguette,"banh mi; Vietnamese pork roll; Vietnamese baguette sandwich with pickled carrot, coriander and pork"
+rice_paper_rolls,Rice paper rolls,fndds-58110200,1 roll,3,,i/vegetable-spring-roll,rice paper rolls; fresh Vietnamese summer rolls; goi cuon
+vermicelli_bowl,Vietnamese noodle bowl,mix-1113,,,,i/rice-noodles,bun thit nuong; bun cha; Vietnamese vermicelli bowl with grilled pork
+laksa,Laksa,mix-1114,,,,laksa,"laksa; Malaysian coconut curry noodle soup; curry laksa with prawns, tofu puffs and egg; asam laksa"
+nasi_lemak,Nasi lemak,mix-1115,,,,nasi_lemak,"nasi lemak; coconut rice with sambal, peanuts, egg and cucumber"
+mee_goreng,Mee goreng,mix-1130,,,,mee_goreng,mee goreng; Malaysian fried noodles; mi goreng
+char_kway_teow,Char kway teow,mix-1131,,,,char_kway_teow,char kway teow
+chicken_rice,Hainanese chicken rice,mix-1117,,,,chicken_rice,Hainanese chicken rice
+rendang,Beef rendang,mix-1116,,,Without rice. Log it separately.,rendang,beef rendang; dark dry Indonesian beef curry
+gado_gado,Gado gado,mix-1132,,,,e/green-salad,gado gado; Indonesian vegetable salad with peanut sauce
+adobo,Adobo,fndds-27146011,,,Closest match in the nutrition database.,e/curry-and-rice,Filipino chicken adobo; pork adobo; chicken braised in dark soy sauce with bay leaves
+nasi_goreng,Nasi goreng,mix-1136,,,,nasi_goreng,nasi goreng; Indonesian fried rice with a fried egg
+roti_canai,Roti canai,mix-1137,,,Bread only. Log the curry separately.,roti_canai,roti canai; roti prata with curry
+curry_puff,Curry puff,mix-1138,,,,curry_puff,curry puff; karipap
+wonton_noodles,Wonton noodles,mix-1139,,,,wonton_noodles,wonton noodles with char siu; wantan mee
+soto_ayam,Soto ayam,mix-1140,,,,soto_ayam,yellow Indonesian chicken soup
+rice_noodle_rolls,Rice noodle rolls,mix-1141,,,,rice_noodle_rolls,"chee cheong fun; cheung fun, steamed rice noodle rolls"
+popiah,Popiah,mix-1142,,,,popiah,popiah; fresh soft spring rolls cut into pieces
+kaya_toast,Kaya toast,mix-1143,,,,kaya_toast,kaya toast; toast with coconut jam and butter
+cendol,Cendol,mix-1144,,,,cendol,"cendol; shaved ice with green jelly noodles, coconut milk and palm sugar"
+claypot_chicken_rice,Claypot chicken rice,mix-1145,,,,claypot_chicken_rice,claypot chicken rice
+murtabak,Murtabak,mix-1146,,,,murtabak,murtabak; stuffed pan fried flatbread cut in squares
+prawn_noodle_soup,Prawn noodle soup,mix-1147,,,,prawn_noodle_soup,prawn mee; prawn noodle soup
+teh_tarik,Teh tarik,mix-1148,,,,teh_tarik,teh tarik; frothy pulled milk tea
+banana_fritter,Banana fritters,mix-1149,,2,,banana_fritters,fried banana fritters
+bak_kut_teh,Bak kut teh,mix-1150,,,,bak_kut_teh,bak kut teh; pork rib soup in a clay pot
+kebab_wrap,Kebab wrap,fndds-27516010,,,,e/stuffed-flatbread,doner kebab wrap; shawarma wrap; gyros in pita; souvlaki wrap
+chicken_skewers,Chicken skewers,mix-1201,,2,,i/chicken,shish kebab; grilled chicken skewers; souvlaki; shish tawook
+kofta,Kofta,mix-1202,,3,,i/meatball,kofta kebab; grilled minced lamb kebabs; seekh kebab; cevapi
+halal_snack_pack,Halal snack pack,mix-1203,,,,e/french-fries,"halal snack pack; HSP; chips topped with kebab meat, cheese and sauces; loaded fries"
+shakshuka,Shakshuka,mix-1204,,,,shakshuka,shakshuka; eggs poached in tomato sauce in a pan
+baba_ganoush,Baba ganoush,fndds-75412030,,,,i/aubergine,baba ganoush; smoky eggplant dip
+tabbouleh,Tabbouleh,fndds-58175110,,,,e/green-salad,tabbouleh; parsley and bulgur salad
+fattoush,Fattoush,mix-1207,,,,e/green-salad,fattoush; Lebanese salad with crisp pita
+halloumi,Halloumi,mix-1206,,3,Worked out from similar cheese.,i/halloumi,grilled halloumi slices
+stuffed_vine_leaves,Stuffed vine leaves,fndds-58161510,,4,,i/tortilla,dolmades; stuffed vine leaves; dolma
+pide,Turkish pide,mix-1208,,,,i/flatbread,Turkish pide; lahmacun; manakish
+gozleme,Gozleme,mix-1209,,,,i/flatbread,gozleme; Turkish stuffed flatbread cut into squares
+spanakopita,Spanakopita,fndds-58124250,,,,i/feta,spanakopita; spinach and feta pie in filo; borek
+tzatziki,Tzatziki,fndds-11440060,,,,i/tzatziki,tzatziki; yoghurt and cucumber dip
+moussaka,Moussaka,mix-1205,,,,i/aubergine,moussaka; eggplant and mince bake with white sauce
+couscous,Couscous,fndds-56207160,,,,i/couscous,couscous; couscous with vegetables
+tagine,Tagine,fndds-27330210,,,Logged as lamb stew. Closest match.,e/pot-of-food,Moroccan tagine; lamb tagine with apricots
+pasta_tomato,Pasta with tomato sauce,fndds-58146150,,,,tomato_pasta,penne arrabbiata; pasta with tomato sauce; pasta napoletana
+pasta_cream,Pasta in cream sauce,fndds-58146382,,,,creamy_pasta,fettuccine alfredo; creamy chicken pasta; creamy mushroom pasta; boscaiola
+pesto_pasta,Pesto pasta,mix-1212,,,,i/pesto,pesto pasta; green basil pesto pasta
+pasta_bake,Pasta bake,fndds-58146120,,,Closest match in the nutrition database.,pasta_bake,pasta bake with melted cheese; baked ziti
+pasta_salad,Pasta salad,fndds-58148180,,,,e/green-salad,pasta salad with vegetables; macaroni salad
+seafood_pasta,Seafood pasta,fndds-27250132,,,,i/prawn,seafood marinara pasta; spaghetti with prawns; spaghetti vongole
+tortellini,Tortellini,fndds-58134620,,,,i/filled-pasta,tortellini
+cannelloni,Cannelloni,fndds-58133120,,,,i/filled-pasta,cannelloni; stuffed pasta tubes with ricotta and spinach
+arancini,Arancini,mix-1210,,2,,i/falafel,arancini; fried risotto balls
+calzone,Calzone,fndds-58108010,,,,e/pie,calzone; folded pizza
+focaccia,Focaccia,fndds-51108010,,,,i/focaccia,focaccia with rosemary
+minestrone,Minestrone,fndds-75651000,,,,e/pot-of-food,minestrone soup
+antipasto,Antipasto plate,fndds-27460510,,,,i/charcuterie,antipasto platter with cured meats and olives; charcuterie board
+prosciutto,Prosciutto,fndds-22311450,,0.5,,i/cured-ham,prosciutto slices; jamon; Parma ham
+meatballs,Meatballs,mix-1214,,,,meatballs,meatballs in tomato sauce; Italian meatballs
+chicken_parmigiana,Chicken parmigiana,fndds-27146300,,,,i/chicken-breast,"chicken parmigiana; chicken parma with ham, tomato sauce and melted cheese"
+eggplant_parmigiana,Eggplant parmigiana,fndds-75412070,,,,i/aubergine,eggplant parmigiana; baked eggplant with cheese
+gelato,Gelato,fndds-13110460,,,,i/ice-cream,gelato; scoops of gelato in a cup
+garlic_prawns,Garlic prawns,mix-1211,,,,i/prawn,garlic prawns; sizzling prawns in butter; shrimp scampi; chilli prawns
+spanish_omelette,Spanish omelette,mix-1213,,,,spanish_omelette,Spanish tortilla; thick potato omelette; frittata
+gazpacho,Gazpacho,fndds-75604600,,,,e/pot-of-food,gazpacho; cold tomato soup
+quiche,Quiche,fndds-58125110,,,,quiche,quiche; quiche lorraine; savoury egg tart
+ratatouille,Ratatouille,fndds-75316050,,,,e/pot-of-food,ratatouille
+beef_bourguignon,Beef bourguignon,fndds-27111200,,,,e/pot-of-food,beef bourguignon; beef casserole with red wine and mushrooms
+coq_au_vin,Coq au vin,fndds-27142100,,,Closest match in the nutrition database.,e/pot-of-food,coq au vin; chicken casserole in wine sauce
+crepes,Crepes,fndds-55401000,,2,,crepes,crepes; thin French pancakes; crepe with Nutella
+croissant,Croissant,fndds-51166000,,,,croissant,croissant
+pain_au_chocolat,Chocolate croissant,fndds-51166200,,,,e/croissant,pain au chocolat; chocolate croissant
+eclair,Éclair,fndds-53420200,,,,eclair,chocolate eclair
+profiteroles,Profiteroles,fndds-53420200,,,Closest match in the nutrition database.,i/cream,profiteroles; cream puffs; choux buns
+souffle,Soufflé,fndds-14630200,,,Logged as cheese soufflé.,i/eggs,souffle in a ramekin
+fondue,Cheese fondue,fndds-14630100,,,,e/fondue,cheese fondue in a pot
+schnitzel,Schnitzel,fndds-24127200,,,Logged as chicken. Closest match for pork or veal.,schnitzel,schnitzel; crumbed fried chicken schnitzel; Wiener schnitzel with lemon
+bratwurst,Bratwurst,fndds-25220350,,,,i/bratwurst,bratwurst; German grilled sausage
+currywurst,Currywurst,fndds-27120250,,,Closest match in the nutrition database.,e/hot-dog,currywurst; sliced sausage in curry ketchup
+sauerkraut,Sauerkraut,fndds-75230000,,0.5,,sauerkraut,sauerkraut; shredded pickled cabbage
+soft_pretzel,Soft pretzel,fndds-54408400,,,,e/pretzel,soft pretzel; Bavarian pretzel with salt
+goulash,Goulash,fndds-27111100,,,,goulash,goulash; Hungarian beef goulash
+stroganoff,Beef stroganoff,fndds-27113100,,,Without noodles. Log them separately.,stroganoff,beef stroganoff; beef strips in creamy mushroom sauce
+pierogi,Pierogi,fndds-58121610,item,5,,i/chicken-gyoza,pierogi; Polish dumplings with onion; vareniki
+borscht,Borscht,fndds-75601100,,,,borscht,borscht; red beetroot soup with sour cream
+cabbage_rolls,Cabbage rolls,fndds-27315250,,,,e/pot-of-food,stuffed cabbage rolls
+swedish_meatballs,Swedish meatballs,fndds-27113300,,,,i/meatball,Swedish meatballs in cream sauce
+apple_strudel,Apple strudel,fndds-53440000,,,,apple_strudel,apple strudel
+meat_pie,Meat pie,mix-1301,,,,e/pie,Australian meat pie; beef pie with tomato sauce; steak and kidney pie
+sausage_roll,Sausage roll,mix-1302,,,,e/croissant,sausage rolls in puff pastry
+fried_fish,Battered fish,fndds-26109140,,,,i/breaded-fish,battered fish fillet; fried fish fillet with lemon
+roast_beef,Roast beef,fndds-21401000,,2,,i/beef-steak,roast beef slices; sliced roast beef with gravy
+roast_lamb,Roast lamb,sr-17022,,1.5,,i/lamb,roast leg of lamb; sliced roast lamb
+roast_pork,Roast pork,fndds-22400100,,2,,roast_pork,roast pork with crackling; sliced roast pork
+roast_chicken,Roast chicken,fndds-24102010,,2,,i/whole-chicken,whole roast chicken; roast chicken pieces; charcoal chicken
+roast_dinner,Roast dinner,mix-1316,,,,i/vegetables,"Sunday roast dinner; plate of roast meat, roast potatoes, vegetables and gravy"
+yorkshire_pudding,Yorkshire pudding,fndds-52311010,,,,e/pie,Yorkshire puddings
+shepherds_pie,Shepherd's pie,fndds-27311510,,,,e/pie,shepherd's pie; cottage pie topped with mashed potato
+pot_pie,Chicken pie,fndds-27347100,,,,e/pie,chicken pot pie; chicken and leek pie
+bangers_and_mash,Bangers and mash,mix-1305,,,,i/bratwurst,bangers and mash; sausages with mashed potato and gravy
+big_breakfast,Big breakfast,mix-1306,,,,e/cooking,"full English breakfast; big breakfast with eggs, bacon, sausage, beans and toast"
+baked_beans_on_toast,Beans on toast,mix-1307,,,,e/canned-food,baked beans on toast
+vegemite_toast,Vegemite toast,mix-1308,,2,,i/sandwich-bread,Vegemite on toast; Marmite on toast
+avocado_toast,Avocado toast,mix-1309,,2,,avocado_toast,avocado toast; smashed avocado on toast with feta; avocado toast with poached egg
+eggs_on_toast,Eggs on toast,mix-1310,,,,e/cooking,eggs on toast; fried eggs on toast; poached eggs on toast
+corned_beef,Corned beef,fndds-27211400,,,Logged as corned beef hash. Closest match.,i/cooked-beef,corned beef; silverside slices with white sauce
+beef_stew,Beef stew,fndds-27311310,,,,e/pot-of-food,beef stew with potatoes and carrots; Irish stew
+lamb_shank,Lamb shank,sr-17382,,2,Meat only. Log the sauce and mash separately.,i/lamb-shank,braised lamb shank on mashed potato
+crumpet,Crumpet,mix-1313,,2,,i/crumpet,crumpets with butter
+scone,Scone,fndds-52105100,,,,i/buttermilk-biscuit,scones with jam and cream; plain scones
+lamington,Lamington,mix-1303,,,,i/desiccated-coconut,lamington; chocolate and coconut sponge squares
+pavlova,Pavlova,mix-1304,,,,pavlova,"pavlova; meringue with cream, berries and passionfruit"
+anzac_biscuit,Anzac biscuit,mix-1311,,2,,i/cookie,Anzac biscuits; golden oat and coconut biscuits
+fairy_bread,Fairy bread,mix-1312,,2,,i/sandwich-bread,fairy bread; white bread with hundreds and thousands sprinkles
+sticky_date_pudding,Sticky date pudding,mix-1314,,,,i/cake,sticky date pudding; sticky toffee pudding with caramel sauce
+vanilla_slice,Vanilla slice,mix-1315,,,,i/vanilla,vanilla slice; mille-feuille; custard square
+sausage_sizzle,Sausage in bread,fndds-27564070,,,,e/hot-dog,sausage sizzle; sausage in a slice of white bread with onion
+chicken_nuggets,Chicken nuggets,fndds-24198729,1 nugget,6,,i/chicken,chicken nuggets; chicken tenders; chicken strips
+fish_fingers,Fish fingers,fndds-26100270,,4,,i/breaded-fish,fish fingers; crumbed fish sticks
+potato_wedges,Potato wedges,fndds-71401031,medium,1,Logged as chips. Closest match.,e/french-fries,potato wedges with sour cream
+hash_brown,Hash brown,fndds-71404000,,2,,rosti_eggs,hash browns; hash brown patties
+potato_gems,Potato gems,fndds-71505040,,12,,e/french-fries,potato gems; tater tots
+sweet_potato_fries,Sweet potato fries,fndds-73410400,,,,sweet_potato_fries,sweet potato fries; sweet potato chips
+mashed_potato,Mashed potato,fndds-71501000,,1.5,,mashed_potato,mashed potato; creamy mash
+roast_potatoes,Roast potatoes,fndds-71104030,,,,roast_potatoes,roast potatoes; crispy roasted baby potatoes
+baked_potato,Baked potato,fndds-71100100,,,,i/potato,baked potato; jacket potato with filling
+potato_salad,Potato salad,fndds-71603010,,0.75,,i/potato,potato salad with mayonnaise
+potato_bake,Potato bake,fndds-71305015,,,,potato_bake,potato gratin; scalloped potatoes; potato bake
+boiled_potatoes,Boiled potatoes,fndds-71102980,,,,i/potato,boiled potatoes with parsley; baby potatoes
+coleslaw,Coleslaw,fndds-75141000,,,,e/green-salad,coleslaw
+garden_salad,Garden salad,fndds-75143000,,,Without dressing. Log the dressing separately.,salad,garden salad; green salad with tomato and cucumber; mixed leaf salad
+gravy,Gravy,fndds-28520010,,0.25,,i/sauces,gravy in a jug
+burrito,Burrito,fndds-58102300,,,,e/burrito,"flour tortilla burrito filled with beef, rice and beans; cylindrical wrapped burrito"
+burrito_bowl,Burrito bowl,fndds-58102740,typical,,,i/red-kidney-bean,"burrito bowl with rice, beans, meat and salsa"
+enchiladas,Enchiladas,fndds-58102800,,2,,i/tortilla,"enchiladas in green salsa with cream and cheese; enchiladas; Mexican plate of tortillas in sauce with lettuce, onion and cream"
+fajitas,Fajitas,fndds-58104990,,2,,e/shallow-pan-of-food,fajitas; sizzling strips of meat with peppers and tortillas
+taco_salad,Taco salad,fndds-58101930,,,,e/green-salad,taco salad; taco bowl
+tamales,Tamales,fndds-58103100,,2,,e/tamale,tamales in corn husks; tamale unwrapped from a corn husk; steamed corn dough in a banana leaf
+empanadas,Empanadas,fndds-58116100,,,,i/beef-samosa,empanadas; fried stuffed pastry; Cornish pasty
+chilli_con_carne,Chilli con carne,fndds-27111410,,,,e/pot-of-food,chilli con carne; bowl of chili with beans
+refried_beans,Refried beans,fndds-41205010,,0.5,,refried_beans,refried beans
+cornbread,Cornbread,fndds-52202060,,,,i/polenta,cornbread
+jambalaya,Jambalaya,fndds-27363100,,,,e/pot-of-food,jambalaya
+gumbo,Gumbo,fndds-27363000,,,,prawn_stew,gumbo
+biscuits_and_gravy,Biscuits and gravy,fndds-58128000,,,,i/buttermilk-biscuit,American biscuits and white sausage gravy
+meatloaf,Meatloaf,fndds-27214100,,,,meatloaf,meatloaf slices
+beef_brisket,Beef brisket,fndds-21417100,,2,,i/beef-steak,smoked beef brisket slices
+pulled_pork,Pulled pork,fndds-27120030,,0.5,,e/hamburger,pulled pork; shredded barbecue pork
+barbecue_chicken,Barbecue chicken,fndds-27146011,,,,i/chicken-leg,barbecue chicken with sticky sauce
+fried_chicken,Fried chicken,fndds-24167200,,3,,fried_chicken,fried chicken; bucket of KFC fried chicken; fried chicken drumsticks; crispy fried chicken pieces; broasted chicken
+corn_dog,Corn dog,fndds-27560300,,,,e/hot-dog,corn dog; dagwood dog on a stick; Korean corn dog
+mozzarella_sticks,Mozzarella sticks,fndds-14660200,,4,,i/mozzarella,mozzarella sticks; fried cheese sticks
+cheeseburger,Cheeseburger,fndds-27510155,,,,burger,cheeseburger; double cheeseburger with melted cheese
+chicken_burger,Chicken burger,fndds-27540175,,,,halloumi_burger,chicken burger; fried chicken sandwich in a bun
+fish_burger,Fish burger,fndds-27550400,,,,e/hamburger,fish burger; Filet-O-Fish
+veggie_burger,Veggie burger,fndds-41901010,,,,e/hamburger,veggie burger; plant-based burger
+steak_sandwich,Steak sandwich,fndds-27514010,,,,e/sandwich,steak sandwich
+cheesesteak,Philly cheesesteak,fndds-27514030,,,,i/baguette,Philly cheesesteak
+steak_and_chips,Steak and chips,mix-1327,,,,i/beef-steak,steak and chips on a plate; steak frites
+mushroom_soup,Mushroom soup,fndds-75607010,,,,e/pot-of-food,cream of mushroom soup
+tomato_soup,Tomato soup,fndds-74601000,1 cup,,,e/pot-of-food,tomato soup
+pumpkin_soup,Pumpkin soup,fndds-73502000,,,,e/pot-of-food,pumpkin soup; orange butternut squash soup with cream
+chicken_soup,Chicken soup,fndds-28340660,,,,e/pot-of-food,chicken soup with vegetables; chicken noodle soup
+vegetable_soup,Vegetable soup,fndds-75649110,,,,e/pot-of-food,vegetable soup
+lentil_soup,Lentil soup,fndds-41603010,,,,lentil_soup,lentil soup
+pea_soup,Pea and ham soup,fndds-41602030,,,,green_soup,pea and ham soup; green split pea soup
+potato_soup,Potato soup,fndds-71801010,,,,e/pot-of-food,potato and leek soup
+stuffed_peppers,Stuffed capsicum,fndds-58162110,,,,e/pot-of-food,stuffed capsicums; stuffed bell peppers with rice and mince
+tuna_casserole,Tuna pasta bake,fndds-27250610,,,,e/pot-of-food,tuna mornay; tuna pasta bake
+cobb_salad,Cobb salad,fndds-75148010,,,Without dressing. Log the dressing separately.,e/green-salad,"cobb salad with egg, bacon, avocado and chicken"
+chicken_salad,Chicken salad,mix-1328,,,,e/green-salad,grilled chicken salad on a plate; chicken caesar salad
+tuna_salad,Tuna salad,fndds-27450060,,0.5,,tuna_salad,tuna salad; tuna mayonnaise
+egg_salad,Egg salad,fndds-32103000,cup,0.5,,i/hard-boiled-egg,egg salad; egg mayonnaise
+fruit_salad,Fruit salad,fndds-63311000,,,,i/fruits,fruit salad; bowl of mixed cut fruit
+chilaquiles,Chilaquiles,fndds-58100360,,,,i/tortilla-chips,chilaquiles
+pozole,Pozole,fndds-28315150,,,,e/pot-of-food,pozole; Mexican hominy soup
+mole,Chicken mole,fndds-27146160,,,,e/curry-and-rice,chicken mole poblano; chicken in dark mole sauce with sesame seeds
+chile_relleno,Chile relleno,fndds-75410500,,,,i/poblano-pepper,chile relleno; chiles rellenos in tomato sauce
+taquitos,Taquitos (flautas),fndds-58104835,small/regular,3,,i/vegetable-spring-roll,taquitos; flautas; rolled fried tacos with cream and cheese
+tostada,Tostada,fndds-58102070,small,,Closest match in the nutrition database.,e/taco,"tostada; flat crispy tortilla with beans, lettuce and cheese"
+sopes,Sopes or gorditas,fndds-58104295,,,,e/taco,sopes; gordita
+mexican_rice,Mexican rice,fndds-58163410,,,,i/rice,Mexican red rice; Spanish rice; orange tomato rice with peas and carrots
+street_corn,Mexican street corn (elote),mix-1401,,,,i/sweetcorn,elote; grilled corn on a stick covered in cheese and chilli powder
+sandwich,Sandwich,fndds-27500050,,,,e/sandwich,a sandwich; salad sandwich; sandwich on sliced bread
+ham_sandwich,Ham and cheese sandwich,fndds-27520220,,,,e/sandwich,ham and cheese sandwich
+chicken_sandwich,Chicken sandwich,fndds-27540120,,,,e/sandwich,chicken sandwich; chicken mayonnaise sandwich
+tuna_sandwich,Tuna sandwich,fndds-27550720,,,,e/sandwich,tuna sandwich
+egg_sandwich,Egg sandwich,fndds-32203010,,,,e/sandwich,egg sandwich; egg mayonnaise sandwich
+blt,BLT sandwich,fndds-27520610,,,,e/sandwich,"BLT; bacon, lettuce and tomato sandwich"
+sub_sandwich,Sub sandwich,fndds-27580060,,,,i/baguette,Subway sandwich; submarine roll with meat and salad
+reuben,Reuben sandwich,fndds-27510950,,,,e/sandwich,Reuben sandwich; pastrami sandwich
+wrap,Wrap,fndds-27500300,,,,e/burrito,chicken wrap; tortilla wrap cut in half
+panini,Panini,fndds-27520260,,,Closest match in the nutrition database.,e/sandwich,panini; pressed toasted focaccia sandwich
+bagel,Bagel,fndds-51180010,,,,i/bagel,a plain bagel; bagels with seeds
+bagel_cream_cheese,Bagel with cream cheese,mix-1324,,,,i/bagel,bagel with cream cheese
+salmon_bagel,Smoked salmon bagel,mix-1323,,,,i/bagel,smoked salmon bagel; lox bagel with cream cheese
+egg_muffin,Bacon and egg muffin,fndds-34001320,,,,i/streaky-bacon,egg McMuffin; bacon and egg muffin; breakfast sandwich
+bacon_egg_roll,Bacon and egg roll,fndds-34001130,,,,i/streaky-bacon,bacon and egg roll; bacon and egg burger
+scrambled_eggs,Scrambled eggs,sr-01132,large,2,,i/eggs,scrambled eggs
+fried_eggs,Fried eggs,fndds-31105030,,2,,e/cooking,fried eggs; sunny side up eggs
+poached_eggs,Poached eggs,fndds-31103010,,2,,i/hard-boiled-egg,poached eggs
+boiled_eggs,Boiled eggs,fndds-31103010,,2,,i/hard-boiled-egg,boiled eggs; hard-boiled eggs cut in half
+porridge,Porridge,sr-08121,,,Made with water. Log any milk or toppings separately.,porridge,porridge; a bowl of oatmeal
+overnight_oats,Overnight oats,mix-1319,,,,overnight_oats,overnight oats in a jar; bircher muesli
+granola,Granola or muesli,fndds-57227000,,0.5,,i/granola,granola; dry muesli
+cereal,Cereal with milk,mix-1320,,,,i/breakfast-cereal,breakfast cereal with milk; corn flakes in a bowl; Weet-Bix with milk
+yoghurt_bowl,Yoghurt bowl,mix-1318,,,,i/granola,yoghurt bowl with granola and berries; yoghurt parfait
+acai_bowl,Açaí bowl,mix-1317,,,,acai_bowl,acai bowl; purple smoothie bowl with banana and granola
+toast,Toast,fndds-51101010,,2,,i/sandwich-bread,toast; slices of toasted bread; buttered toast
+jam_toast,Toast with jam,mix-1322,,2,,i/sandwich-bread,toast with jam
+peanut_butter_toast,Peanut butter toast,mix-1321,,2,,i/peanut-butter,peanut butter on toast
+english_muffin,English muffin,fndds-51186010,,,,i/crumpet,toasted English muffin
+grain_bowl,Grain bowl,mix-1325,,,,grain_bowl,buddha bowl; quinoa salad bowl with avocado and chickpeas; vegan bowl
+chicken_rice_vegetables,"Chicken, rice and veg",mix-1326,,,,i/chicken-breast,"meal prep container with chicken, rice and broccoli; chicken breast with rice and vegetables"
+chicken_breast,Chicken breast,sr-05064,,,,pan_chicken,grilled chicken breast; sliced chicken breast
+chicken_thigh,Chicken thigh,sr-05098,,,,i/chicken-thigh,grilled chicken thighs
+chicken_drumstick,Chicken drumstick,fndds-24142400,,2,,chicken_drumsticks,roasted chicken drumsticks; chicken legs
+raw_chicken,Chicken breast,sr-05064,,,Values are for cooked chicken.,i/chicken-breast,raw chicken breast fillets
+minced_beef,Beef mince,sr-23563,,,,i/minced-beef,cooked minced beef; browned ground beef in a pan
+beef_patty,Beef patty,sr-23563,,,,i/burger-patty,beef burger patties without a bun; rissoles
+raw_steak,Steak,sr-23630,oz,6,Values are for cooked steak.,steak,raw beef steak
+lamb_chops,Lamb chops,fndds-23101000,,2,,i/lamb,lamb chops; lamb cutlets
+bacon,Bacon,fndds-22600200,,3,,i/bacon,bacon; crispy fried bacon rashers
+ham,Ham,sr-07029,,2,,i/ham,sliced ham; glazed baked ham
+sausages,Sausages,fndds-25221400,griller,2,,i/bratwurst,sausages; grilled beef sausages; pork sausages in a pan
+chorizo,Chorizo,fndds-25220710,slice,5,,i/chorizo,chorizo slices
+salami,Salami,fndds-25221500,,,,i/cured-sausage,salami slices; pepperoni slices
+turkey,Turkey,fndds-24201130,,,,roast_turkey,roast turkey slices
+duck,Roast duck,fndds-24301010,,,,i/duck-breast,roast duck breast; duck confit
+beef_jerky,Beef jerky,fndds-21602100,typical,,,i/beef-stir-fry-strips,beef jerky; biltong
+salmon,Salmon,sr-15237,,,,i/salmon,cooked salmon; baked salmon with lemon
+raw_salmon,Salmon,sr-15237,,,Values are for cooked salmon.,i/salmon,raw salmon fillet
+smoked_salmon,Smoked salmon,fndds-26137190,,0.5,,i/smoked-salmon,smoked salmon slices
+white_fish,White fish,fndds-26109120,,,,i/cod,baked white fish fillet; grilled barramundi; steamed fish
+whole_fish,Whole fish,fndds-26151123,,,Logged as grilled trout. Closest match.,grilled_fish,whole grilled fish; whole fried fish; whole steamed fish with ginger
+tuna,Tinned tuna,sr-15121,,,,i/tuna-in-brine,canned tuna; flaked tuna in a bowl
+sardines,Sardines,fndds-26139180,,,,sardines,sardines in a tin; grilled sardines
+prawns,Prawns,fndds-26319110,prawn,6,,i/prawn,cooked prawns; peeled shrimp; prawn cocktail
+crab,Crab,fndds-26305160,cup,1,,i/crab,cooked crab; chilli crab; crab legs
+lobster,Lobster,fndds-26311110,,,,i/lobster,cooked lobster; lobster tail
+squid,Squid,fndds-26213120,,,,i/squid,grilled squid; octopus tentacles
+clams,Clams,fndds-26303110,,,,i/seafood,clams in shells; vongole
+tofu,Tofu,sr-16427,,,,i/tofu,tofu cubes; block of white tofu; pan-fried tofu
+tempeh,Tempeh,sr-16174,,,,i/soybean,tempeh slices
+protein_shake,Protein shake,sr-14066,,,Powder only. Log any milk separately.,banana_shake,protein shake in a shaker bottle; scoop of protein powder
+protein_bar,Protein bar,fndds-53720100,,,Closest match in the nutrition database.,i/granola-bar,protein bar; chocolate protein bar
+baked_beans,Baked beans,fndds-41201010,,0.75,,i/red-kidney-bean,baked beans in tomato sauce
+kidney_beans,Kidney beans,fndds-41105990,,0.5,,i/red-kidney-bean,red kidney beans; pinto beans
+black_beans,Black beans,fndds-41101990,,0.5,,i/black-bean,black beans
+chickpeas,Chickpeas,fndds-41301990,cup,0.5,,i/chickpea,chickpeas; roasted chickpeas
+lentils,Lentils,fndds-41304970,,0.5,,i/lentil,cooked lentils
+white_rice,White rice,sr-20045,,,,i/rice,white rice; steamed rice in a bowl
+brown_rice,Brown rice,sr-20037,,,,i/brown-rice,brown rice; wild rice
+quinoa,Quinoa,fndds-56204010,,,,i/quinoa,cooked quinoa
+pasta,Pasta,sr-20121,,,Plain pasta. Log the sauce separately.,i/pasta,plain cooked pasta; plain spaghetti; dry pasta
+noodles,Noodles,fndds-56112000,,,,i/noodles,plain cooked egg noodles
+rice_noodles,Rice noodles,fndds-56117090,,,,i/rice-noodles,plain rice noodles; rice vermicelli
+bread,White bread,sr-18069,,2,,bread_loaf,slices of white bread; a loaf of white bread
+wholemeal_bread,Wholemeal bread,sr-18075,,2,,seeded_bread,wholemeal bread; multigrain bread slices; rye bread
+sourdough,Sourdough,fndds-51107010,,,,sourdough,sourdough bread; crusty loaf of bread
+baguette,Baguette,fndds-51107010,,,,i/baguette,baguette; French stick
+bread_roll,Bread roll,fndds-51150000,,,,i/bread-roll,bread rolls; dinner rolls; burger buns
+pita_bread,Pita bread,fndds-51109100,,,,i/pita-bread,pita bread; Lebanese bread
+tortilla,Tortilla,fndds-52215200,,2,,i/tortilla,flour tortillas; plain wraps
+crackers,Crackers,fndds-54001000,,6,,i/cracker,crackers; water crackers; cheese and crackers
+rice_cakes,Rice cakes,fndds-54318500,,,,e/rice-cracker,puffed rice cakes; corn thins
+broccoli,Broccoli,sr-11091,,,,i/broccoli,broccoli; steamed broccoli florets
+cauliflower,Cauliflower,fndds-75214020,cup,1,,i/cauliflower,cauliflower; roasted cauliflower
+carrots,Carrots,sr-11124,,,,carrots,carrots; carrot sticks; cooked carrots
+peas,Peas,fndds-75224030,,0.5,,i/pea,green peas
+corn,Corn on the cob,fndds-75216120,,,,i/sweetcorn,corn on the cob; sweet corn cobs
+corn_kernels,Corn kernels,fndds-75216120,cup,0.5,,i/sweetcorn,a bowl of sweet corn kernels
+green_beans,Green beans,fndds-75205030,cup,1,,i/green-bean,green beans
+spinach,Spinach,sr-11457,,,,i/spinach,fresh spinach leaves; baby spinach
+kale,Kale,fndds-72119190,cup,1,,i/kale,kale leaves
+lettuce,Lettuce,fndds-75113000,cup,1,,i/lettuce,lettuce leaves; a head of lettuce
+cabbage,Cabbage,fndds-75103000,cup,1,,cabbage,cabbage; red cabbage
+bok_choy,Bok choy,sr-11117,,,,i/pak-choi,bok choy; steamed pak choy
+brussels_sprouts,Brussels sprouts,fndds-75209020,cup,1,,i/brussels-sprout,brussels sprouts; roasted brussels sprouts
+asparagus,Asparagus,fndds-75202020,,6,,asparagus,asparagus spears; grilled asparagus
+capsicum,Capsicum,sr-11821,,,,red_capsicum,"red capsicum; green, yellow and red bell peppers"
+tomatoes,Tomatoes,sr-11529,,,,tomatoes,fresh tomatoes; cherry tomatoes
+cucumber,Cucumber,fndds-75111000,cup,1,,cucumber,cucumber; sliced cucumber
+onion,Onion,fndds-75117020,cup,0.5,,onion,onions; sliced raw onion rings
+mushrooms,Mushrooms,fndds-75219020,cup,0.5,,mushrooms,mushrooms; fried mushrooms
+zucchini,Zucchini,sr-11478,,,,zucchini,zucchini; grilled zucchini slices
+eggplant,Eggplant,sr-11210,,,,eggplant,eggplant; grilled eggplant slices
+pumpkin,Pumpkin,fndds-73201020,,1,,i/pumpkin,roast pumpkin; pumpkin pieces
+sweet_potato,Sweet potato,sr-11508,,,,sweet_potato,sweet potato; baked sweet potato
+beetroot,Beetroot,fndds-75208020,,2,,beetroot,beetroot; sliced beetroot
+celery,Celery,fndds-75109000,,2,,i/celery,celery sticks
+radish,Radishes,fndds-75125000,,6,,i/radish,radishes
+avocado,Avocado,sr-09037,,,,avocado,avocado; an avocado cut in half
+olives,Olives,fndds-75510000,,8,,i/green-olive,green olives; black olives in a bowl
+chilli,Chilli,fndds-75121000,,,,i/chili-pepper,chillies; red and green chilli peppers
+okra,Okra,fndds-75220020,cup,0.5,,i/okra,okra pods
+snow_peas,Snow peas,fndds-75127750,cup,1,,i/snow-pea,snow peas; sugar snap peas
+artichoke,Artichoke,sr-11008,,,,i/artichoke,artichokes
+mixed_vegetables,Mixed vegetables,fndds-75311020,,0.75,,i/vegetables,steamed mixed vegetables; frozen mixed vegetables
+roast_vegetables,Roast vegetables,fndds-75311027,,,Closest match in the nutrition database.,i/vegetables,roasted mixed vegetables on a tray
+pickles,Pickles,fndds-75511100,,2,,i/gherkin,pickles; gherkins; pickled onions
+salsa,Salsa,fndds-74402100,cup,0.25,,i/salsa,tomato salsa; pico de gallo
+seaweed,Nori seaweed,fndds-75232000,typical,,,i/seaweed,dried nori seaweed sheets; seaweed snack
+apple,Apple,sr-09003,,,,apple,an apple; red apples; green apples
+banana,Banana,sr-09040,,,,banana,a banana; bananas
+orange,Orange,sr-09200,,,,orange,oranges; orange slices
+mandarin,Mandarin,fndds-61125010,,,,mandarin,mandarins; tangerines; peeled mandarin
+grapes,Grapes,fndds-63123000,cup,1,,grapes,grapes; a bunch of red or green grapes
+strawberries,Strawberries,sr-09316,"cup, whole",1,,i/strawberry,strawberries
+blueberries,Blueberries,sr-09050,,,,blueberries,blueberries
+raspberries,Raspberries,fndds-63219000,cup,1,,i/raspberry,raspberries
+blackberries,Blackberries,fndds-63201010,cup,1,,i/blackberry,blackberries
+cherries,Cherries,fndds-63115010,cup,1,,i/cherry,cherries
+mango,Mango,fndds-63129010,cup,1,,mango,mango; sliced mango
+pineapple,Pineapple,fndds-63141010,cup,1,,pineapple,pineapple; pineapple slices
+watermelon,Watermelon,fndds-63149010,cup,2,,watermelon,watermelon; watermelon slices
+rockmelon,Rockmelon,fndds-63109010,cup,1,,rockmelon,rockmelon; cantaloupe; honeydew melon
+kiwi,Kiwi fruit,fndds-63126500,,,,kiwi,kiwi fruit; sliced kiwi
+pear,Pear,fndds-63137010,,,,pear,pears
+peach,Peach,fndds-63135010,,,,peach,peaches; nectarines
+plum,Plum,fndds-63143010,,2,,plum,plums
+apricot,Apricot,fndds-63103010,,2,,i/apricot,apricots
+pomegranate,Pomegranate,fndds-63145010,cup,0.5,,pomegranate,pomegranate; pomegranate seeds
+papaya,Papaya,fndds-63133010,cup,1,,papaya,papaya; pawpaw
+passionfruit,Passionfruit,fndds-63134010,,2,,passionfruit,passionfruit cut in half
+dragon_fruit,Dragon fruit,fndds-63116010,,,,i/fruits,dragon fruit
+lychee,Lychees,fndds-63126510,,8,,i/lychee,lychees; rambutan
+fig,Figs,sr-09089,,2,,i/fig,figs; fresh figs cut in half
+dates,Dates,sr-09421,,3,,i/date,dates; Medjool dates
+lemon,Lemon,fndds-61113010,,,,lemon,lemons
+lime,Lime,fndds-61116010,,,,lime,limes
+grapefruit,Grapefruit,fndds-61101010,,,,grapefruit,grapefruit
+coconut,Coconut,fndds-42106000,cup,0.5,,i/coconut,coconut; coconut pieces
+persimmon,Persimmon,fndds-63139010,,,,i/fruits,persimmons
+guava,Guava,fndds-63125010,,,,i/fruits,guava
+jackfruit,Jackfruit,sr-09144,,,,i/jackfruit,jackfruit; durian
+raisins,Raisins,fndds-62125100,cup,0.25,,i/raisins,raisins; sultanas; dried cranberries
+dried_fruit,Dried apricots,fndds-62104100,,6,Logged as apricots. Search for other dried fruit.,i/dried-apricot,dried apricots; prunes; dried fruit
+almonds,Almonds,sr-12061,,,,almonds,almonds
+walnuts,Walnuts,fndds-42116000,cup,0.25,,i/walnut,walnuts; pecans
+cashews,Cashews,fndds-42104000,cup,0.25,,i/cashew-nut,cashew nuts
+peanuts,Peanuts,fndds-42111000,cup,0.25,,i/peanut,peanuts; roasted peanuts in shells
+pistachios,Pistachios,fndds-42114130,cup,0.25,,i/pistachio,pistachios
+macadamias,Macadamias,fndds-42109100,cup,0.25,,i/macadamia-nut,macadamia nuts; hazelnuts
+mixed_nuts,Mixed nuts,fndds-42110000,cup,0.25,,mixed_nuts,mixed nuts in a bowl
+trail_mix,Trail mix,fndds-42501000,cup,0.25,,i/trail-mix,"trail mix with nuts, seeds and dried fruit"
+seeds,Pumpkin seeds,fndds-43101050,cup,0.25,Logged as pumpkin seeds. Search for other seeds.,i/pumpkin-seed,pumpkin seeds; sunflower seeds
+chia_seeds,Chia seeds,sr-12006,,0.5,,i/chia-seeds,chia seeds; chia pudding
+peanut_butter,Peanut butter,sr-16098,,1,,i/peanut-butter,a jar of peanut butter; a spoon of peanut butter
+hazelnut_spread,Hazelnut spread,fndds-91304090,,0.5,,i/chocolate-hazelnut-spread,Nutella; chocolate hazelnut spread
+milk,Milk,sr-01077,,,,i/milk,a glass of milk; milk bottle
+yoghurt,Yoghurt,fndds-11431000,,,Logged as fruit yoghurt. Search for plain or Greek.,i/yogurt,yoghurt with fruit; a tub of yoghurt
+greek_yoghurt,Greek yoghurt,sr-01256,,,,i/yogurt,a bowl of plain Greek yoghurt
+cheese,Cheddar cheese,sr-01009,,2,,cheese,cheddar cheese; cheese slices; block of cheese
+mozzarella,Mozzarella,fndds-14107010,,2,,i/mozzarella,mozzarella; burrata; bocconcini
+feta,Feta,fndds-14104400,cup,0.25,,i/feta,feta cheese cubes
+brie,Brie,fndds-14103020,cup,0.25,,i/brie,brie; camembert wheel; blue cheese
+parmesan,Parmesan,fndds-14108020,,2,,i/parmesan,parmesan; a wedge of parmesan cheese
+cottage_cheese,Cottage cheese,sr-01015,,0.5,,i/cottage-cheese,cottage cheese in a bowl
+butter,Butter,sr-01001,tbsp,1,,i/butter,butter; a stick of butter
+cream,Whipped cream,fndds-12140000,,0.25,,i/cream,whipped cream
+potato_chips,Potato chips,fndds-71200010,,,,potato_chips,potato chips; a packet of crisps
+corn_chips,Corn chips,fndds-54401075,,,,i/tortilla-chips,tortilla chips; corn chips; Doritos
+popcorn,Popcorn,fndds-54403001,,,,popcorn,popcorn; a bowl of popcorn
+pretzels,Pretzels,fndds-54408015,,,,pretzels,small crunchy salted pretzels
+chocolate,Chocolate,fndds-91705010,,,,chocolate,milk chocolate bar; pieces of chocolate; chocolate truffles; box of chocolates
+dark_chocolate,Dark chocolate,fndds-91705300,,0.5,,i/dark-chocolate,dark chocolate squares
+lollies,Lollies,fndds-91745010,,,Logged as gummy lollies. Search for others.,jelly_beans,gummy bears; gummy lollies; colourful candy
+marshmallows,Marshmallows,fndds-91723000,piece,4,,marshmallows,marshmallows
+chocolate_chip_cookies,Choc chip cookies,fndds-53206000,medium cookie,1,,choc_chip_cookies,chocolate chip cookies
+biscuits,Biscuits,fndds-53241500,small,2,,oat_cookies,plain biscuits; shortbread; butter cookies; digestive biscuits
+sandwich_biscuits,Chocolate sandwich biscuits,fndds-53209015,1 oreo sandwich,3,,sandwich_biscuits,Oreo cookies; chocolate cream biscuits; Tim Tam
+brownie,Brownie,fndds-53204010,,,,brownie,chocolate brownies
+muffin,Muffin,fndds-52302010,,,,muffin,blueberry muffin; muffins
+chocolate_muffin,Chocolate muffin,fndds-52302600,,,,i/dark-chocolate,chocolate muffin
+banana_bread,Banana bread,sr-18019,,,,i/cake,banana bread slices
+cinnamon_roll,Cinnamon scroll,fndds-51160110,,,,cinnamon_scroll,cinnamon rolls with icing; cinnamon scroll
+danish,Danish pastry,fndds-53510100,,,,e/croissant,Danish pastry; fruit Danish
+vanilla_cake,Cake,fndds-53120270,,,,i/desserts,birthday cake with icing and candles; white cake; layer cake with cream
+sponge_cake,Sponge cake,fndds-53118100,,,,sponge_cake,sponge cake; Victoria sponge with jam and cream
+fruit_cake,Fruit cake,fndds-53110000,,,,i/cake,fruit cake; Christmas cake; Christmas pudding
+cake_roll,Swiss roll,fndds-53113000,,,,i/desserts,Swiss roll; cake roll with cream
+black_forest_cake,Black Forest cake,fndds-53102800,,,,i/desserts,Black Forest cake with cherries
+fruit_tart,Fruit tart,fndds-53300200,,,,e/pie,fruit tart with custard and berries; lemon tart
+lemon_meringue_pie,Lemon meringue pie,fndds-53381000,,,,lemon_meringue,lemon meringue pie
+pumpkin_pie,Pumpkin pie,fndds-53347000,,,,e/pie,pumpkin pie
+pecan_pie,Pecan pie,fndds-53385000,,,,e/pie,pecan pie
+fruit_pie,Fruit pie,fndds-53303500,,,,fruit_pie,cherry pie; blueberry pie; berry pie
+fruit_crumble,Fruit crumble,fndds-53415100,,,,i/baking,apple crumble; fruit crumble with ice cream
+lava_cake,Chocolate lava cake,fndds-53105270,,,Closest match in the nutrition database.,lava_cake,chocolate lava cake; molten chocolate pudding
+ice_cream_cone,Ice cream cone,fndds-13120740,,,,i/ice-cream,ice cream in a cone; soft serve cone
+sundae,Ice cream sundae,fndds-13121000,,,,e/ice-cream,ice cream sundae; banana split
+ice_cream_bar,Ice cream bar,fndds-13120100,,,,e/soft-ice-cream,chocolate-coated ice cream on a stick; Magnum
+ice_block,Ice block,fndds-91611000,,,,e/candy,icy pole; popsicle; ice block
+sorbet,Sorbet,fndds-63430150,,,,i/ice-cream,sorbet
+jelly,Jelly,fndds-91501010,,,,i/gelatin-sheets,jelly dessert; wobbly red jelly
+custard,Custard,fndds-13210300,,,,i/creme-caramel,custard in a bowl
+creme_caramel,Crème caramel,fndds-13210350,,,,i/creme-caramel,creme caramel; flan with caramel
+rice_pudding,Rice pudding,fndds-13210410,,,,rice_pudding,rice pudding with cinnamon
+trifle,Trifle,fndds-13252590,,,,i/desserts,trifle in a glass bowl
+meringue,Meringue,fndds-32401000,,,,i/whipped-cream,small meringues; meringue kisses
+fudge,Fudge,fndds-91705440,,,,i/dark-chocolate,fudge squares
+rice_crackers,Rice crackers,fndds-54319000,,8,,i/cracker,rice crackers
+muesli_bar,Muesli bar,fndds-53712100,,,,i/granola-bar,muesli bar; granola bar
+black_coffee,Black coffee,sr-14209,8 fl oz,,,black_coffee,black coffee; long black; Americano
+espresso,Espresso,fndds-92101610,,,,espresso,espresso shot in a small cup
+latte,Latte or flat white,fndds-92101900,,,,i/latte,latte with latte art; flat white; cappuccino
+iced_coffee,Iced coffee,fndds-92102500,,,,i/coffee,iced coffee; iced latte in a tall glass
+frappe,Frappé,fndds-92101925,,,,i/coffee,frappuccino with whipped cream
+hot_chocolate,Hot chocolate,fndds-11512010,,,,i/cocoa-powder,hot chocolate with marshmallows
+tea,Tea,fndds-92302000,,,Without milk or sugar.,e/teacup-without-handle,a cup of black tea
+milk_tea,Tea with milk,fndds-92306800,,,,milk_tea,a mug of tea with milk
+green_tea,Green tea,fndds-92303010,,,,e/teacup-without-handle,a cup of green tea
+iced_tea,Iced tea,fndds-92309000,,,,i/iced-tea,iced tea with lemon
+matcha_latte,Matcha latte,mix-1134,,,,i/matcha,matcha latte; iced matcha
+bubble_tea,Bubble tea,fndds-92306910,typical,,,e/bubble-tea,bubble tea; boba milk tea with tapioca pearls
+orange_juice,Orange juice,fndds-61210000,serving,1,,i/orange-juice,a glass of orange juice
+apple_juice,Apple juice,fndds-64104010,serving,1,,i/apple-juice,a glass of apple juice
+smoothie,Fruit smoothie,fndds-11553100,,1.5,,smoothie,berry smoothie; pink fruit smoothie; banana smoothie
+green_smoothie,Green smoothie,fndds-78101125,,1.5,,i/smoothie,green smoothie; green juice
+milkshake,Milkshake,sr-01111,container,,,milkshake,milkshake; chocolate milkshake; thickshake
+soft_drink,Soft drink,fndds-92410310,,,Logged as cola. Zero sugar has almost no calories.,i/soda,a glass of cola; can of Coke; fizzy drink; lemonade
+energy_drink,Energy drink,fndds-95311000,,,,e/cup-with-straw,energy drink can; Red Bull; Monster
+sports_drink,Sports drink,fndds-95321000,,2,,e/cup-with-straw,sports drink bottle; Gatorade; Powerade
+beer,Beer,fndds-93101000,,,,i/beer,a glass of beer; beer bottle
+red_wine,Red wine,fndds-93401010,,,,i/red-wine,a glass of red wine
+white_wine,White wine,fndds-93401020,,,,i/white-wine,a glass of white wine; champagne; sparkling wine
+cocktail,Cocktail,fndds-93301000,,,Cocktails vary a lot. Search for yours.,e/cocktail-glass,a cocktail; margarita; mojito with mint
+coconut_water,Coconut water,fndds-42403010,,,,i/coconut-milk,coconut water in a green coconut
+kombucha,Kombucha,fndds-92306920,,,,i/cider,kombucha bottle
+water,Water,sr-14412,8 fl oz,,,i/water,a glass of water; bottled water

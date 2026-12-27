@@ -1,0 +1,392 @@
+# picture: patterns (whole words, first match wins, read from the top). A pattern starting with ^ must be at the start of the name.
+# ---- things whose name has another food in it
+e/shallow-pan-of-food: (beef|chicken|turkey|chicken or turkey|ham|ham or pork|pork|fish|shrimp|sausage|meat|seafood|tofu|shellfish mixture|venison or deer|lamb or mutton|veal|hash|liver|steak|frankfurters?).*\b(rice|potato(es)?|vegetables|noodles|dumplings|macaroni|stuffing)
+e/green-salad: garden salad, (chicken|turkey|chicken or turkey|ham|beef) salad
+e/rice-cracker: rice cakes?, puffed rice cake, rice cracker, popcorn cakes?
+i/baguette: garlic bread
+i/breaded-fish: (fish|clam|crab|salmon|seafood|conch|codfish) cakes?
+fried_chicken: chicken or turkey cake
+i/vegetables: salsify, bitter melon, winter melon, waxgourd
+fried_chicken: chicken wings with
+i/generic: babyfood, infant formula, toddler formula, child formula, ^formula
+i/yeast: leavening agents
+i/salad-dressing: salad dressing, ^dressing, vinaigrette, coleslaw dressing, ranch dressing, thousand island
+i/mayonnaise: mayonnaise, miracle whip, aioli
+i/generic: seasoning mix, bread crumb coating, meat extender
+pizza: ^pizza, pizza
+e/burrito: burrito, wrap sandwich, sandwich wrap, wrap
+e/taco: ^taco, tacos, tostada, gordita, sope, taquito, flauta, enchirito, chalupa
+e/tamale: tamale, pupusa, arepa
+i/tortilla: enchilada, quesadilla shell, ^tortillas?
+quesadilla: quesadilla
+i/tortilla-chips: nachos, tortilla chips?, corn chips, chilaquiles, doritos, tostitos, tortilla chip, taco chips, chips, corn
+e/hot-dog: frankfurter on bun, frankfurter or hot dog sandwich, hot dog, corn dog, pigs in a blanket, frankfurter sandwich
+halloumi_burger: chicken fillet sandwich, chicken patty sandwich, chicken fillet, mcchicken, chicken breaded sandwich, crispy chicken sandwich, grilled chicken sandwich, fish sandwich, veggie burger, soyburger, vegetarian burger, breakfast burger
+burger: cheeseburger, hamburger on, hamburger, big mac, whopper, burger, sloppy joe
+toastie: cheese sandwich grilled, grilled cheese, croque
+e/sandwich: (?<!chocolate )(?<!cookie )sandwich(?!es with)(?! spread)(?!.*creme), sub on, submarine, panini, blt, reuben, mcmuffin, gyro, pita filled
+i/bagel: ^bagels?, bagel
+i/crumpet: english muffins?, crumpet
+croissant: croissants?
+i/buttermilk-biscuit: ^biscuits?, biscuit, scone
+i/vegetable-spring-roll: egg rolls?, spring rolls?, lumpia
+i/chicken-gyoza: ^dumplings?, wonton dumpling, pot ?sticker, dim sum, pierogi, ^wonton
+e/sushi: sushi, sashimi
+i/beef-samosa: samosa, turnover, empanada, calzone, hot pockets, stromboli, pasty, knish, kolache
+i/falafel: falafel
+# ---- soups
+e/pot-of-food: soup, soups, broth, bouillon, consomme, chowder, bisque, gumbo, pozole, menudo, gazpacho, minestrone, bouillabaisse, stock, ^stew, stews?, chili con carne, chili, jambalaya, etouffee, goulash, ragout, pot roast dinner, fricassee
+# ---- noodles, rice, pasta
+i/ramen-noodles: ramen noodle, ramen, cup o noodles, instant noodle
+fried_rice: fried rice
+mee_goreng: chow mein, lo mein, chop suey with noodles, yakisoba
+paella: paella
+lasagna: lasagna
+ravioli: ravioli
+i/macaroni: macaroni and cheese, macaroni or noodles with cheese, macaroni, elbows
+carbonara: carbonara, alfredo
+rigatoni_ragu: spaghetti with meat sauce, pasta with meat sauce, bolognese, pasta with tomato based sauce and meat, beef ravioli
+tomato_pasta: pasta with tomato based sauce, spaghetti with tomato sauce, pasta with sauce, spaghetti sauce with, pasta mix
+creamy_pasta: pasta with cream sauce, pasta with cheese sauce, cream sauce with pasta, noodles with cream
+i/filled-pasta: tortellini, manicotti, cannelloni, stuffed shells
+i/gnocchi: gnocchi
+meatballs: meatballs?
+i/tomato-sauce: spaghetti sauce, pasta sauce, marinara, pizza sauce, tomato sauce, ^sauce tomato
+i/pesto: pesto
+i/rice-noodles: rice noodles?, long rice noodles, pad thai, cellophane noodles, vermicelli
+i/udon: udon
+i/noodles: ^noodles?, soba, noodles, somen
+i/pasta: ^pasta, ^spaghetti, spaghetti, ^vermicelli
+i/rice: risotto
+# ---- eggs and breakfast
+breakfast_eggs: egg benedict
+eggs_benedict: eggs benedict
+spanish_omelette: spanish omelet, tortilla espanola
+i/egg-white: egg white, egg whites, egg substitute
+i/eggs: ^eggs?, omelet, omelette, scrambled, quail egg, frittata, egg salad
+pancakes: pancakes?, hotcakes, flapjack
+crepes: crepes?, blintz, blini
+waffles: waffles?
+french_toast: french toast
+porridge: ^oatmeal, oatmeal cooked, porridge, oats cooked, oatmeal instant, cream of wheat, farina, grits, cereals quaker oatmeal, cereals oats, cereals quaker, malt-o-meal, cereals cream of
+i/rolled-oats: oats dry, ^oats, oat bran, oats
+i/granola-bar: granola bars?, cereal bars?, nutrition bars?, protein bars?, snack bars?, meal replacement bars?, bar with, energy bar, breakfast bars?, cereal or granola bar
+i/granola: granola, muesli
+i/breakfast-cereal: ^cereals?, cereal, corn flakes, cheerios, bran flakes, rice krispies
+# ---- sweets and baking
+ice_cream_treat: ice cream sandwich
+i/ice-cream: ice cream, ice creams, sundae, frozen dessert, gelato, sherbet, ice milk, frozen dairy
+frozen_yogurt: frozen yogurts?
+e/candy: popsicle, frozen fruit juice bar, ice pop, frozen novelties, fruit and juice bar
+donut: doughnuts?, donuts?, crullers?, beignets?
+cinnamon_scroll: sweet rolls?, cinnamon buns?, cinnamon rolls?, roll sweet, honey bun, coffee cake, coffeecake
+eclair: eclairs?, cream puffs?, profiterole
+i/cheesecake: cheesecake
+brownie: brownies?, cookie brownie
+sandwich_biscuits: chocolate sandwich, oreo, sandwich cookie, cookie chocolate sandwich
+choc_chip_cookies: chocolate chip cookies?, cookies? chocolate chip
+oat_cookies: ^cookies?, cookies?, oatmeal cookie, shortbread, graham crackers?, animal crackers, gingersnaps?, wafers?, biscotti, ladyfingers?
+i/tiramisu: tiramisu
+chocolate_cake: cake chocolate, chocolate cake, devils food, cake or cupcake chocolate, fudge cake
+cupcake: cupcakes?
+apple_pie: pie apple, apple pie, apple crisp, apple cobbler, crisp apple, strudel apple, cobbler apple, fried pie
+lemon_meringue: lemon meringue, key lime
+e/pie: ^pie pumpkin, pumpkin pie, pecan pie, pie pecan, pot pie, potpie, shepherds pie, meat pie, pie crust, pastry, pastries, danish
+fruit_pie: ^pies?, cobbler, tart, pie, strudel
+muffin: muffins?
+i/cornbread: cornbread, corn bread, hush pupp, spoonbread, corn pone
+sponge_cake: sponge cake, pound cake, angel food, cake white, cake yellow, victoria
+i/desserts: ^cakes?, cake, cakes, trifle, snack cake, petit four, dessert topping
+creme_brulee: creme brulee
+i/creme-caramel: flan, custards?, creme caramel, caramel custard, puddings?, pudding, mousse, tapioca pudding, blancmange
+rice_pudding: rice pudding, pudding rice
+i/gelatin-sheets: gelatins?, jello, jell-o
+i/peanut-butter: peanut butter, peanut spread
+i/chocolate-hazelnut-spread: hazelnut spread, nutella, chocolate flavored hazelnut
+marshmallows: marshmallows?, marshmallow
+i/dark-chocolate: dark chocolate, chocolate dark, baking chocolate, chocolate chips, semisweet, chocolate unsweetened
+i/milk: chocolate milk
+chocolate: milk chocolate, chocolate candy, candies.*chocolate, m&m, snickers, kit kat, reese, twix, hershey, milky way, almond joy, butterfinger, nestle crunch, candy bar, (?<!non )chocolate, 3 musketeers, mounds, york peppermint, rolo, mars snackfood
+jelly_beans: candies, candy, jellybeans?, gumdrops?, gummy, licorice, skittles, starburst, fruit leather, fruit snacks?, lollipop, sweets, taffy, caramels, fudge, nougat, halvah, chewing gum
+i/syrup: syrups?, molasses, topping caramel, toppings
+honey: ^honey$
+i/sugar: sugars?, sweeteners?, sucralose, stevia, aspartame, saccharin
+i/jam: jams?, jell(y|ies), marmalade, preserves, fruit butter
+# ---- snacks
+popcorn: popcorn
+pretzels: pretzels?
+potato_chips: potato chips?, potato crisps?, pringles, vegetable chips, sweet potato chips, snacks potato, potato sticks, shoestring
+prawn_crackers: shrimp chips, prawn cracker
+i/trail-mix: trail mix, snack mix, party mix, oriental mix, chex mix
+i/cracker: crackers?, matzo, matzoh, melba, saltines?, crispbread, cheez-it, goldfish, croutons?, bread sticks?, breadsticks?
+i/meats: beef jerky, jerky, meat sticks?, beef stick, seal, walrus, whale, sea lion, bear, owl
+# ---- drinks
+espresso: espresso, cappuccino
+i/latte: latte, mocha, macchiato, cafe con leche, frappuccino, frozen coffee, coffee creamer
+black_coffee: ^coffee, coffee, beverages coffee
+e/bubble-tea: bubble tea
+i/iced-tea: iced tea, tea iced, tea bottled, ice tea, lipton, tea ready-to-drink, nestea, arizona
+milk_tea: tea hot with milk, chai, tea with milk, tea hot chai
+e/teacup-without-handle: ^tea, tea hot, green tea, herbal tea, tea, tea leaf
+i/cocoa-powder: cocoa, hot chocolate, ovaltine, chocolate syrup, chocolate powder, malted
+milkshake: milk shakes?, milkshakes?, shake, shakes
+banana_shake: protein powder, protein supplement, protein shake, whey, muscle milk, ensure, slimfast, slim-fast, nutritional supplement, nutritional drink, nutritional shake, meal supplement, high protein, isopure, nutrition shake, carnation instant breakfast, nutritional powder
+smoothie: smoothies?, fruit juice smoothie, naked juice, odwalla, bolthouse
+i/beer: beer, ale, lager, malt beverage
+i/red-wine: wine red, wine table red, red wine, burgundy, cabernet, merlot, pinot noir, syrah, zinfandel, port, sangria
+i/white-wine: ^wine, wine, champagne, sherry, sake, wine cooler, chardonnay, riesling
+e/cocktail-glass: cocktail, martini, margarita, daiquiri, pina colada, liqueur, whiskey, vodka, gin, rum, brandy, tequila, distilled, liquor, cordial, mixed drink, highball, bloody mary, mojito, eggnog alcoholic, alcoholic beverage, tom collins, screwdriver, whiskey sour, manhattan, kahlua, mint julep, irish coffee, beverage alcoholic
+i/orange-juice: orange juice, orange drink, tang, orangeade, tangerine juice
+i/apple-juice: apple juice, apple cider
+i/fruit-juice: juice, nectar, juice drink, fruit drink, fruit punch, lemonade, limeade, cranberry juice, punch, juice cocktail, kool-aid, fruit flavored drink, juice beverage, tamarind drink, horchata, sugar cane beverage
+e/cup-with-straw: energy drink, sports? drink, gatorade, powerade, red bull, monster, rockstar, electrolyte, full throttle, amp
+i/soda: soft drinks?, cola, soda, ginger ale, root beer, tonic water, carbonated, seltzer, club soda, pepsi, sprite, 7up, dr. pepper
+i/water: water bottled, water tap, ^water, beverages water, drinking water
+# ---- dairy
+i/tofu: tofu, bean curd
+i/cottage-cheese: cottage cheese, ricotta, queso fresco crumbled
+i/cream-cheese: cream cheese, neufchatel, cheese spread
+i/mozzarella: mozzarella, cheese mozzarella
+i/feta: feta, cotija, queso fresco, queso blanco, queso anejo, cheese goat, goat cheese
+i/brie: brie, camembert
+i/parmesan: parmesan, romano, pecorino, cheese grated
+i/blue-cheese: blue cheese, cheese blue, gorgonzola, roquefort
+i/paneer: paneer
+i/cheese-sauce: ^cheese sauce, ^cheese dip, fondue, welsh rarebit, cheese souffle
+cheese: ^cheese, cheese, cheddar, swiss cheese, colby, monterey, provolone, gouda, edam, american cheese, velveeta
+i/yogurt: yogurts?, yoghurts?, kefir, lassi, tzatziki, raita
+i/plant-milk: soy milk, soymilk, almond milk, rice milk, oat milk, coconut milk beverage, rice drink, non-dairy milk, silk, cashew milk, hemp milk, almond beverage
+i/coconut-milk: coconut milk, coconut cream, coconut water
+i/whipped-cream: whipped cream, cream whipped, whipped topping, dessert topping
+i/cream: ^cream, sour cream, half and half, heavy cream, light cream, cream substitute, creamer, dip sour cream
+i/buttermilk: buttermilk
+i/milk: ^milk, milk, eggnog, milk dry, evaporated milk, condensed milk
+i/butter: ^butter, ghee, light butter
+i/margarine: margarine, margarine-like, vegetable oil-butter spread, shortening, lard, animal fat, fat beef tallow, tallow, chicken fat, vegetable shortening
+i/olive-oil: olive oil, oil olive, ^oil, oil, oils, cooking spray
+# ---- meat, chicken, fish
+i/chicken-wing: chicken wings?, chicken.*wing, buffalo
+chicken_drumsticks: chicken.*drumstick, chicken drumstick
+i/chicken-thigh: chicken thigh, chicken.*thigh
+fried_chicken: chicken nuggets?, chicken tenders?, chicken strips?, chicken.*fried, popcorn chicken, chicken patty, chicken breast tenders, chicken croquette, chicken.*breaded, chicken.*coated, kfc
+i/chicken-breast: chicken.*breast.*raw, chicken.*raw, chicken broilers.*raw
+pan_chicken: chicken breast, chicken.*breast
+i/chicken-liver: chicken liver, liver, livers, giblets, gizzards?
+i/chicken-leg: chicken.*leg, cornish game hen, chicken roasting
+i/whole-chicken: ^chicken, chicken roasted, chicken rotisserie, capon, chicken canned, chicken dark meat, chicken light meat
+butter_chicken: tikka masala, butter chicken
+e/curry-and-rice: curry, curried
+roast_turkey: ^turkey roll, turkey roast, ^turkey, turkey, ground turkey, turkey breast
+i/duck-breast: ^duck, duck, goose, quail, pheasant, squab, dove, emu, ostrich
+i/smoked-sausage: kielbasa, smoked sausage, frankfurter, wiener, linguica, andouille, knackwurst, bologna, beerwurst
+i/sausage: sausages?, bratwurst, chorizo, hot sausage, polish sausage, italian sausage, brotwurst
+i/cured-sausage: salami, pepperoni, thuringer, cervelat, mortadella, luncheon meat, luncheon loaf, lunch meat, olive loaf, headcheese, liverwurst, braunschweiger, pate, pastrami, deli
+i/bacon: bacon, canadian bacon, pancetta
+i/ham: ^ham, ham, prosciutto, cured ham
+i/baby-back-ribs: pork.*spareribs, spareribs, backribs, barbecue ribs, ribs, short ribs
+roast_pork: pork roast, pork.*roasted, pork loin roast, pork tenderloin, pork shoulder.*cooked
+i/pork-chop: pork chop, pork.*chops?, pork steak, pork cutlet
+i/pork-mince: ground pork, pork ground
+i/pork-belly: pork.*belly
+i/pork: ^pork, pork, veal pork
+meatloaf: meat ?loaf
+i/minced-beef: beef ground.*raw, ground beef.*raw, beef.*ground.*unprepared
+i/burger-patty: beef ground, ground beef, beef.*patt(y|ies), hamburger patty, bison ground, buffalo ground
+beef_stir_fry: beef.*and vegetables, beef with vegetables, stir-?fry, beef and broccoli, pepper steak, chicken.*and vegetables, shrimp.*and vegetables, tofu and vegetables, pork.*and vegetables, kung pao, general tso, sweet and sour, moo goo gai pan, orange chicken, sesame chicken, almond chicken, teriyaki, moo shu, chop suey
+stroganoff: stroganoff
+goulash_dish: beef burgundy, beef bourguignon
+i/rib-eye-steak: beef.*raw
+i/beef-steak: beef steak, beef.*steak, beef.*grilled, beef.*broiled, steak, beef roast, beef brisket, beef.*roasted, beef.*cooked, ^beef, beef, venison, bison, elk, moose, deer, caribou, game meat, buffalo
+i/lamb-shank: lamb.*shank
+i/lamb: ^lamb, lamb, veal, goat, mutton, rabbit
+i/smoked-salmon: smoked salmon, salmon.*smoked, lox
+i/salmon: salmon
+i/tuna-in-brine: tuna.*canned, tuna.*white, tuna.*light
+tuna_salad: tuna salad, salmon salad, crab salad, seafood salad, lobster salad, shrimp salad
+i/tuna: tuna
+sardines: sardines?, anchov(y|ies), herring, mackerel, sprat
+i/breaded-fish: fish sticks?, fish.*breaded, fish.*coated, fish cake, fish patty, fish fillet, fish.*battered, fish.*fried, fillet of fish, crab cake
+i/prawn: shrimps?, prawns?, crayfish, crawfish, scampi
+i/crab: crabs?, crab
+i/lobster: lobsters?
+i/scallop: scallops?
+i/mussel: mussels?
+i/oyster: oysters?, abalone
+i/seafood: clams?, shellfish, conch, whelk, snails?, mollusks, cuttlefish
+i/squid: squid, calamari, octopus
+i/trout: trout
+i/cod: cod, haddock, halibut, flounder, sole, tilapia, pollock, perch, snapper, catfish, bass, whiting, turbot, grouper, monkfish, swordfish, pike, sturgeon, eel, shark, roughy
+grilled_fish: ^fish, fish, mullet, mahimahi, roe, caviar
+# ---- beans, nuts
+hummus: hummus
+refried_beans: refried beans?
+i/meat-substitute: veggie patt(y|ies), meatless, vegetarian fillet, meat substitute, vegetarian meatloaf, soy.*burger, morningstar, gardenburger, boca, worthington, loma linda, tempeh, vegetarian
+i/edamame: edamame, soybeans green
+i/soybean: soybeans?, soy flour, natto, soy protein, soy nuts, miso
+i/chickpea: chickpeas?, garbanzo
+i/lentil: lentils?, dal
+i/black-bean: black beans?, beans black
+i/red-kidney-bean: kidney beans?, beans kidney, baked beans, beans baked, red beans, chili beans, beans chili, pork and beans
+i/pinto-bean: pinto beans?, beans pinto, cranberry beans
+i/green-bean: green beans?, string beans?, beans snap, wax beans?, beans green, beans string, yellow beans, winged beans
+i/sprouts: bean sprouts, alfalfa sprouts, ^sprouts
+i/white-bean: white beans?, beans white, navy, great northern, lima, beans lima, fava, broadbeans, mung, adzuki, cowpeas, blackeyed, black-eyed, lupins, pigeon peas, hyacinth, beans, bean
+i/cashew-butter: almond butter, cashew butter, sunflower seed butter, nut butter, tahini, sesame butter
+almonds: almonds?
+i/walnut: walnuts?
+i/pecan: pecans?
+i/cashew-nut: cashews?, cashew nuts?
+i/pistachio: pistachios?, pistachio nuts?
+i/macadamia-nut: macadamias?, macadamia nuts?
+i/hazelnut: hazelnuts?, filberts?
+i/brazil-nut: brazil ?nuts?, brazilnuts
+i/pine-nuts: pine nuts?, pinyon
+i/chestnut: chestnuts?, acorns?
+i/peanut: peanuts?, peanut
+mixed_nuts: mixed nuts, nuts mixed, nuts
+i/chia-seeds: chia
+i/sunflower-seeds: sunflower
+i/pumpkin-seed: pumpkin seeds?, seeds pumpkin, pepitas, squash seeds?
+i/sesame-seeds: sesame
+i/nuts-and-seeds: seeds?, flaxseed, flax, hemp, ginkgo, hickory, butternuts, beechnuts, pilinuts, lotus seeds, safflower, breadfruit seeds, cottonseed
+# ---- potatoes and vegetables
+sweet_potato_fries: sweet potato fries, sweet potato.*fried
+e/french-fries: french fries, french fried, fries, home fries, potato tots, tater tots, potato wedges, potatoes? skins?, potato.*fried, potato pancake, potato puffs
+rosti_eggs: hash brown with egg
+i/potato: hash ?browns?, potato hash
+mashed_potato: mashed, potatoes mashed, potato mashed
+potato_bake: scalloped, au gratin, potatoes scalloped, potato casserole
+roast_potatoes: potato.*roasted, roasted potato
+sweet_potato: sweet ?potato(es)?, yams?, yam
+i/cassava: cassava, yuca, taro, poi, malanga, yautia, arrowroot, tapioca, jicama, yambean, burdock, lotus root, jerusalem-?artichokes?, dasheen
+potato: potato(es)?
+sauerkraut: sauerkraut
+i/vegan-kimchi: kimchi
+i/coleslaw-mix: coleslaw, cole slaw
+caesar_salad: caesar
+salad: lettuce salad, salad, mixed salad greens, garden salad, greens salad
+guacamole: guacamole
+i/salsa: salsa, pico de gallo
+i/ketchup: ketchup, catsup
+i/mustard: ^mustard(?! greens)(?! spinach), honey mustard
+i/hot-sauce: ^hot sauce, pepper sauce, hot pepper sauce, sriracha, tabasco, taco sauce, enchilada sauce, hot chile sauce
+i/barbecue-sauce: barbecue sauce, barbeque sauce, bbq sauce, steak sauce, worcestershire
+i/soy-sauce: soy sauce, tamari, teriyaki sauce, hoisin, oyster sauce, fish sauce, plum sauce, duck sauce, ponzu, eel sauce
+i/sauces: gravy, gravies, sauce, dip, marinade, relish, hollandaise, bearnaise
+i/gherkin: pickles?, pickled, pickle, cucumber pickle, cornichon
+i/green-olive: olives?
+i/capers: capers
+i/vinegars: vinegar
+i/broccoli: broccoli, broccoflower, broccolini
+i/cauliflower: cauliflower
+i/brussels-sprout: brussels sprouts?
+i/pak-choi: pak-choi, bok choy, chinese cabbage, pe-tsai, cabbage chinese
+i/red-cabbage: cabbage red, red cabbage
+cabbage: cabbage
+i/kale: kale
+i/spinach: spinach
+i/leafy-greens: greens, chard, collards?, collard, watercress, arugula, endive, escarole, amaranth leaves, vine leaves, grape leaves, dandelion, leaves, seaweed.*raw, lambsquarters, sorrel, purslane, fiddlehead, radicchio, parsley, cress, chicory, nopales, cactus, mustard spinach, borage, tips
+i/lettuce: lettuce
+i/seaweed: seaweed, kelp, nori, laver, spirulina, agar, wakame, dulse
+i/celery: celery, celeriac, celtuce
+i/artichoke: artichokes?
+asparagus: asparagus
+i/baby-carrot: baby carrots
+carrots: carrots?
+i/sweetcorn: corn, hominy, succotash, maize
+i/cornmeal: cornmeal, polenta, masa, corn flour, cornstarch
+zucchini: zucchini, courgette, summer squash, squash summer, squash zucchini
+i/butternut-squash: winter squash, squash winter, butternut, acorn squash, squash, hubbard, spaghetti squash
+i/pumpkin: pumpkins?
+eggplant: eggplants?, aubergine
+cucumber: cucumbers?
+cherry_tomatoes: cherry tomato(es)?, grape tomato(es)?
+i/sun-dried-tomatoes: sun-?dried tomato(es)?
+i/chopped-tomatoes: tomatoes canned, tomatoes.*canned, tomatoes crushed, tomatoes.*stewed, tomato products, tomato paste, tomato puree, tomatoes red ripe canned
+tomatoes: tomato(es)?, tomatillos?
+i/jalapeno: jalapenos?, jalapeno peppers?
+i/chili-pepper: peppers? hot, hot chili, hot peppers?, chili peppers?, peppers? serrano, peppers? ancho, peppers? pasilla, hungarian, chile
+green_capsicum: peppers? sweet green, green bell, bell pepper green, peppers? green
+yellow_capsicum: peppers? sweet yellow, peppers? banana
+red_capsicum: peppers?, pimento, pimiento, bell pepper, stuffed pepper
+garlic: garlic
+ginger: ginger
+leek: leeks?
+i/spring-onion: scallions?, spring onions?, green onions?, onions spring, onions young green, chives
+i/shallot: shallots?
+i/onion: onion rings?
+onion: onions?
+mushrooms: mushrooms?, truffles?, shiitake, portabella
+beetroot: beets?, beet
+i/radish: radish(es)?, daikon, horseradish
+i/turnip: turnips?, rutabagas?, parsnips?, kohlrabi
+i/pea: green peas, ^peas, peas, peas green, split peas
+i/snow-pea: snowpeas?, snow peas?, edible-?podded, peas edible
+i/okra: okra
+i/sprouts: sprouts, alfalfa, bean sprouts
+i/rhubarb: rhubarb
+i/vegetables: bamboo shoots, waterchestnuts?, water chestnut, hearts of palm, chayote
+i/vegetables: mixed vegetables, vegetables?, vegetable combination, vegetable
+# ---- fruit
+i/raisins: raisins?, currants dried, zante
+i/prune: prunes?, plums dried
+i/date: dates?
+i/dried-apricot: dried fruit, apricots? dried, mango dried, fruit mixed dried
+apple: apples?, crabapples?, applesauce
+banana: bananas?
+i/plantain: plantains?
+orange: oranges?
+mandarin: tangerines?, mandarins?, clementines?, kumquats?, tangelo
+lemon: ^lemons?( peel| raw)?$
+lime: ^limes?( raw)?$
+grapefruit: grapefruits?, pummelo
+grapes: grapes?
+i/strawberry: strawberr(y|ies)
+blueberries: blueberr(y|ies), huckleberr(y|ies), bilberr(y|ies)
+i/raspberry: raspberr(y|ies)
+i/blackberry: blackberr(y|ies), boysenberr(y|ies), loganberr(y|ies), mulberr(y|ies)
+i/cranberry: cranberr(y|ies)
+i/red-berries: berries, currants?, gooseberr(y|ies), elderberr(y|ies), goji, acai, acerola, rowal
+i/cherry: cherr(y|ies)
+peach: peach(es)?
+nectarine: nectarines?
+i/apricot: apricots?
+plum: plums?
+pear: pears?
+mango: mangos?, mangoes
+pineapple: pineapples?
+rockmelon: cantaloupe, melons? cantaloupe
+honeydew: honeydew, casaba, melon balls, ^melons?
+watermelon: watermelons?
+kiwi: kiwi ?fruit, kiwi
+papaya: papayas?
+passionfruit: passion-?fruit, passion fruit
+pomegranate: pomegranates?
+avocado: avocados?
+i/fig: figs?
+i/lychee: litchis?, lychees?, longans?, rambutan
+i/jackfruit: jackfruit, durian, breadfruit
+i/coconut: coconuts?, coconut meat
+i/fruits: fruit salad, fruit cocktail, fruits?, guavas?, persimmons?, dragon ?fruit, carambola, starfruit, star fruit, quinces?, loquats?, sapodilla, sapote, soursop, feijoa, cherimoya, custard-apple, tamarinds?, pitanga, abiyuch, jujube, kumquat, prickly pears?, rose-apples, mammy-?apple, roselle, ackee, pepeao, java-plum, sugar-apples, mangosteen, groundcherries, oheloberries, maraschino
+# ---- bread and grains
+naan: naan
+i/pita-bread: pita, pocket bread
+i/flatbread: chappatti, roti, paratha, puri, injera, flatbread, lavash, focaccia, fry bread, frybread
+sourdough: sourdough, french or vienna, bread french, bread italian, ciabatta, baguette
+seeded_bread: whole wheat bread, wholemeal, bread whole-?wheat, bread whole-?grain, bread multi-?grain, multigrain bread, bread rye, bread wheat, bread oat, pumpernickel, bread cracked wheat, bread sprouted
+i/bread-roll: ^rolls?, rolls?, buns?, hamburger bun
+i/sandwich-bread: bread white, white bread, toast, bread.*toasted
+i/breadcrumbs: stuffing, dressing cornbread
+bread_loaf: ^breads?, bread, breads
+i/brown-rice: brown rice, rice brown
+i/wild-rice: wild rice, rice wild
+i/rice: rice
+i/quinoa: quinoa
+i/couscous: couscous
+i/bulgur: bulgur, tabbouleh, wheat, triticale, spelt, kamut, farro, teff, millet, sorghum, amaranth, barley, rye, buckwheat, wheat germ, wheat bran, semolina
+i/flour: flour, flours, baking mix, dough
+# ---- seasoning
+i/salt: ^salt, salt table
+i/herbs: basil, dill, coriander, cilantro, rosemary, thyme, mint, spearmint, peppermint, sage, oregano, marjoram, tarragon, bay leaf, chervil, savory
+i/spices: ^spices?, spices?, cinnamon, curry powder, paprika, turmeric, cumin, poppy, nutmeg, cloves, vanilla extract, chili powder
+i/baking: baking powder, baking soda, yeast, cream of tartar, gelatin dry, pectin

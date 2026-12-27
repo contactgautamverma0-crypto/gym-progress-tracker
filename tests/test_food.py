@@ -1,3 +1,4 @@
+import csv
 import gzip
 import json
 import re
@@ -9,19 +10,11 @@ import pytest
 from conftest import TODAY
 
 from gym_tracker import db, foods
-from gym_tracker.food_data import (
-    COMMON_FOODS,
-    FOOD101_LABELS,
-    FOODSEG103_LABELS,
-    FOODSEG103_NAMES,
-    GYM_LABELS,
-    HIDDEN_INGREDIENTS,
-    INGREDIENT_CLASSES,
-    NUTRIENTS,
-    SCAN_CLASSES,
-)
+from gym_tracker.food_data import COMMON_FOODS, NUTRIENTS
 
 ROOT = Path(__file__).resolve().parent.parent
+MODEL = ROOT / "gym_tracker/data/food_model"
+PICTURES = ROOT / "gym_tracker/static/img/foods"
 
 FOOD101 = """apple_pie baby_back_ribs baklava beef_carpaccio beef_tartare beet_salad beignets bibimbap bread_pudding
 breakfast_burrito bruschetta caesar_salad cannoli caprese_salad carrot_cake ceviche cheese_plate cheesecake
@@ -42,14 +35,14 @@ def text(response):
 
 @pytest.fixture
 def model_dir(tmp_path, app):
-    """A stand-in trained model: the scanner only needs the files to exist to switch on."""
+    """A stand-in scanner: the page only needs the files to exist to switch on."""
     folder = tmp_path / "food_model"
     folder.mkdir()
-    (folder / "model.onnx").write_bytes(b"not a real model")
-    (folder / "labels.json").write_text(json.dumps(FOOD101 + ["chicken_breast", "my_lunch"]))
-    (folder / "ingredients.json").write_text(json.dumps(list(FOODSEG103_LABELS)))
-    metrics = {"top1": 0.846, "top5": 0.962, "model_mb": 8.1, "dataset": "Food-101", "ingredients_map": 0.612}
-    (folder / "metrics.json").write_text(json.dumps(metrics))
+    for name in ("vision.onnx", "model.onnx", "foods.bin"):
+        (folder / name).write_bytes(b"not a real model")
+    (folder / "labels.json").write_text(json.dumps(FOOD101))
+    metrics = {"photos": 7000, "top1": 0.594, "top5": 0.849}
+    (folder / "foods.json").write_text(json.dumps({"foods": list(foods.dishes()), "metrics": metrics}))
     app.config["FOOD_MODEL_DIR"] = str(folder)
     return folder
 
@@ -98,66 +91,103 @@ def test_amounts_scale_with_grams():
     assert banana.portion_choices[-1].label == "100 g"
 
 
-def test_common_foods_and_scan_classes_all_exist():
+def test_common_foods_and_dishes_all_exist():
     for food in COMMON_FOODS:
         assert foods.get(food.id) is not None, food.id
-    for label, scan in SCAN_CLASSES.items():
-        assert foods.get(scan.food_id) is not None, label
+    without = [label for label, dish in foods.dishes().items() if not foods.get(dish.food_id)]
+    assert without == ["thali", "hot_pot", "bento"]  # too different every time, so the scanner offers a search
 
 
-def test_scan_classes_cover_food101_and_gym_staples():
-    assert sorted(FOOD101_LABELS) == sorted(FOOD101)
-    assert len(FOOD101_LABELS) == 101
-    assert {"chicken_breast", "white_rice", "banana", "protein_shake"} <= set(GYM_LABELS)
-    assert not set(GYM_LABELS) & set(FOOD101)
+def test_the_scanner_knows_dishes_and_plain_foods():
+    dishes = foods.dishes()
+    assert len(dishes) == 700
+    assert set(FOOD101) <= set(dishes)
+    assert {"chicken_breast", "white_rice", "banana", "protein_shake", "butter_chicken", "laksa"} <= set(dishes)
+    with open(ROOT / "gym_tracker/data/dishes.csv", encoding="utf-8", newline="") as file:
+        for row in csv.DictReader(file):
+            assert re.fullmatch(r"[a-z0-9_]+", row["label"]) and row["name"][0].isupper(), row["label"]
+            assert row["looks_like"].strip(), row["label"]  # the scanner recognises it by this
 
 
-def test_foodseg103_foods_all_map_to_usda_foods():
-    assert len(FOODSEG103_LABELS) == 103 and set(INGREDIENT_CLASSES) == set(FOODSEG103_LABELS)
-    assert FOODSEG103_LABELS[47] == "chicken_duck" and FOODSEG103_LABELS[65] == "rice"  # mask ids 48 and 66
-    for label, scan in INGREDIENT_CLASSES.items():
-        assert foods.get(scan.food_id) is not None, label
-    assert set(FOODSEG103_LABELS) >= HIDDEN_INGREDIENTS
+def test_every_food_has_a_picture():
+    conn = foods.connection()
+    without = conn.execute("SELECT COUNT(*) FROM foods WHERE id NOT IN (SELECT food_id FROM pictures)").fetchone()[0]
+    assert without == 0
+    used = {row["name"] for row in conn.execute("SELECT DISTINCT name FROM pictures")}
+    used |= {dish.picture for dish in foods.dishes().values()} | {foods.ANY_FOOD}
+    on_disk = {path.relative_to(PICTURES).with_suffix("").as_posix() for path in PICTURES.rglob("*.webp")}
+    assert used <= on_disk
+    assert foods.get("sr-09040").picture == "banana" and foods.get("sr-20045").picture == "i/rice"
 
 
-def test_training_uses_the_same_foodseg103_list():
-    import ast
-
-    tree = ast.parse((ROOT / "ml/train_food_model.py").read_text())
-    names = next(
-        ast.literal_eval(node.value)
-        for node in ast.walk(tree)
-        if isinstance(node, ast.Assign) and getattr(node.targets[0], "id", "") == "FOODSEG_NAMES"
-    )
-    assert tuple(names) == FOODSEG103_NAMES
+def test_every_food_photo_is_credited():
+    credits = foods.photo_credits()
+    assert {path.stem for path in PICTURES.glob("*.webp")} == set(credits)
+    for name, photo in credits.items():
+        assert photo["credit"] and photo["licence"] and photo["link"].startswith("https://"), name
 
 
-def test_ingredient_choices_leave_out_garnishes():
-    choices = foods.scan_choices(list(FOODSEG103_LABELS), ingredients=True)
-    assert len(choices) == 103 - len(HIDDEN_INGREDIENTS)
-    assert "garlic" not in choices and "spring_onion" not in choices
-    assert choices["rice"]["scan"] == "ingredient:rice" and choices["rice"]["food"] == "sr-20045"
-    assert choices["wonton_dumplings"]["count"] == 6
-    assert foods.scan_class("ingredient:chicken_duck").name == "Chicken"
-    assert foods.scan_class("ingredient:pizza").food_id == foods.scan_class("pizza").food_id
-    assert foods.scan_class("ingredient:nope") is None and foods.scan_class("") is None
+def test_dishes_from_recipes():
+    butter_chicken = foods.get(foods.dishes()["butter_chicken"].food_id)
+    assert butter_chicken.from_recipe and butter_chicken.id.startswith("mix-")
+    assert 130 < butter_chicken.per_100g["kcal"] < 200 and butter_chicken.per_100g["protein"] > 8
+    assert "chicken thigh" in butter_chicken.usda_name  # what it's made of
+    assert not foods.get("sr-09040").from_recipe
+    for (food_id,) in foods.connection().execute("SELECT id FROM foods WHERE id LIKE 'mix-%'"):
+        food = foods.get(food_id)
+        value = food.per_100g
+        from_macros = 4 * value["protein"] + 4 * value["carbs"] + 9 * value["fat"]
+        assert value["kcal"] == pytest.approx(from_macros, rel=0.2, abs=12), (food.name, from_macros)
 
 
 def test_starting_portions_are_everyday_amounts():
-    odd = re.compile(r"cubic inch|surface inch|\bpod\b|yields", re.IGNORECASE)
-    for label, scan in SCAN_CLASSES.items():
-        portion = foods.get(scan.food_id).starting_portion
-        assert not odd.search(portion.label), (label, portion.label)
-        assert 5 <= portion.grams <= 1000, (label, portion)
+    odd = re.compile(r"cubic inch|surface inch|\bpod\b|yield|any size|NFS|NS as to|×", re.IGNORECASE)
+    for label, choice in foods.scan_choices().items():
+        if "food" not in choice:
+            continue
+        assert not odd.search(choice["serving"]), (label, choice["serving"])
+        grams = foods.get(choice["food"]).portion_choices[choice["portion"]].grams * choice["count"]
+        assert 4 <= grams <= 1000, (label, choice["serving"])
+        assert choice["kcal"] is not None, label
+
+
+@pytest.mark.parametrize(
+    "label, grams, count, said",
+    [
+        ("1 cup", 248, 2, "2 cups (496 g)"),
+        ("1 cup, sliced", 150, 0.25, "¼ cup, sliced (38 g)"),
+        ("1 piece/slice, any size", 175, 1, "1 slice (175 g)"),
+        ("1 item, any size", 25, 6, "6 pieces (150 g)"),
+        ('1 patty (approx 2-1/4" dia)', 17, 4, "4 patties (68 g)"),
+        ("1 skewer with sauce", 45, 4, "4 skewers with sauce (180 g)"),
+        ('1 medium (7" to 7-7/8" long)', 118, 2, "2 medium (236 g)"),
+        ("1 potato, any size", 147, 1.5, "1½ potatoes (220 g)"),
+        ("1 slice (21 g)", 21, 2, "2 slices (42 g)"),
+        ("1 cup", 100, 1.3, "1.3 cups (130 g)"),
+        ("3 oz", 85, 2, "170 g"),
+        ("100 g", 100, 1, "100 g"),
+        ("Typical serving", 30, 1, "1 serving (30 g)"),
+    ],
+)
+def test_servings_read_well(label, grams, count, said):
+    assert foods.serving(label, grams, count) == said
 
 
 def test_scan_choices():
-    choices = foods.scan_choices(["sushi", "pizza", "my_lunch"])
-    assert choices["sushi"]["count"] == 6
-    assert choices["sushi"]["serving"].startswith("6 × 1 piece")
-    assert choices["pizza"]["kcal"] > 300
-    assert choices["my_lunch"] == {"name": "My lunch", "search": "my lunch"}
-    assert foods.scan_choices(["caesar_salad"])["caesar_salad"]["note"].startswith("Without dressing")
+    choices = foods.scan_choices()
+    assert choices["sushi"]["count"] == 6 and choices["sushi"]["serving"] == "6 pieces (180 g)"
+    assert choices["pizza"]["kcal"] > 300 and choices["pizza"]["picture"] == "pizza"
+    assert "food" not in choices["thali"] and choices["thali"]["name"]
+    assert foods.scanned_dish("sushi").food_id == choices["sushi"]["food"]
+    assert not any(foods.scanned_dish(label) for label in ("thali", "nope", "", None))
+
+
+def test_search_finds_dishes_by_the_names_people_use():
+    hit = foods.search("schnitzel")[0]
+    assert hit.name == "Schnitzel" and hit.dish == "schnitzel"  # USDA only has fried chicken breast
+    assert foods.search("butter chicken")[0].name == "Butter chicken"
+    assert foods.search("biryani")[0].dish.endswith("biryani")
+    assert "Banana" in [hit.name for hit in foods.search("banana")[:3]]
 
 
 def test_search_puts_everyday_foods_first():
@@ -211,6 +241,7 @@ def test_search_page(browser):
     assert "Add food to snacks" in page
     assert "Banana" in page and "105</strong> kcal" in page
     assert "/food/add/sr-09040?day=2026-12-10&amp;meal=snacks" in page
+    assert re.search(r'<img src="/static/img/foods/banana\.webp\?v=[0-9a-f]+" alt=""', page)
     empty = text(browser.get("/food/search"))
     assert "Everyday foods" in empty and "Chicken breast, cooked" in empty
     assert "No foods match" in text(browser.get("/food/search?q=zzzqqq"))
@@ -220,7 +251,7 @@ def test_add_page(browser):
     page = text(browser.get("/food/add/sr-09040?meal=breakfast"))
     assert '<h1 class="page-title">Banana</h1>' in page
     assert "USDA: Bananas, raw" in page
-    assert "selected>1 medium (7&#34; to 7-7/8&#34; long) (118 g)</option>" in page
+    assert "selected>1 medium (118 g)</option>" in page
     assert "data-total-kcal>105<" in page
     assert 'data-nutrient="potassium"' in page and "422" in page
     assert 'id="food-per100"' in page
@@ -230,10 +261,26 @@ def test_add_page(browser):
 
 def test_add_page_from_a_scan(browser):
     page = text(browser.get("/food/add/fndds-72116150?scan=caesar_salad&confidence=82&portion=0"))
-    assert "Scanned: Caesar salad · 82% sure" in page
+    assert "Scanned · 82% sure" in page and '<h1 class="page-title">Caesar salad</h1>' in page
     assert "Without dressing. Log the dressing separately." in page
     assert 'name="scan" value="caesar_salad"' in page
-    assert "Scanned:" not in text(browser.get("/food/add/fndds-72116150?scan=not_a_label"))
+    assert "Scanned" not in text(browser.get("/food/add/fndds-72116150?scan=not_a_label"))
+
+
+def test_add_page_for_a_dish_found_by_name(browser):
+    food_id = foods.dishes()["sushi"].food_id
+    page = text(browser.get(f"/food/add/{food_id}?dish=sushi"))
+    assert '<h1 class="page-title">Sushi</h1>' in page and "Scanned" not in page
+    assert 'name="dish" value="sushi"' in page and 'value="6"' in page  # six pieces to start with
+    response = add(browser, food_id, dish="sushi", portion="0", count="6")
+    assert "Added Sushi to breakfast" in text(browser.get(response.headers["Location"]))
+    assert "Scanned" not in text(browser.get("/food"))
+
+
+def test_add_page_for_a_recipe_says_so(browser):
+    page = text(browser.get(f"/food/add/{foods.dishes()['butter_chicken'].food_id}?dish=butter_chicken"))
+    assert "Worked out from a typical recipe" in page and "USDA:" not in page
+    assert "Photo: <a href=" in page  # the photo's credit
 
 
 def test_unknown_food_is_404(browser):
@@ -248,7 +295,7 @@ def test_saving_a_portion(browser):
     assert response.headers["Location"].endswith(f"/food?day={TODAY.isoformat()}#meal-breakfast")
     page = text(browser.get(response.headers["Location"]))
     assert "Added Banana to breakfast (236 g, 210 kcal)." in page
-    assert "2 × 1 medium" in page
+    assert "2 medium (236 g)" in page
     assert 'class="food-ring__value">210<' in page
     assert page.count("Nothing logged.") == 3
     assert "Percentages are of the US FDA daily values" in page
@@ -303,7 +350,7 @@ def test_scanned_entries_are_marked(browser):
     response = add(browser, "fndds-58151100", scan="sushi", portion="0", count="6")
     page = text(browser.get(response.headers["Location"]))
     assert "Added Sushi to breakfast" in page
-    assert '">Sushi</a>' in page and "Scanned" in page and "6 × 1 piece" in page
+    assert '">Sushi</a>' in page and "Scanned" in page and "6 pieces (180 g)" in page
     add(browser, "sr-09040", scan="sushi")  # a label that doesn't match the food keeps the food's name
     assert '">Banana</a>' in text(browser.get("/food"))
 
@@ -351,32 +398,43 @@ def test_scanner_with_a_model(browser, model_dir):
     response = browser.get("/food/scan?meal=lunch")
     page = text(response)
     assert "Take a photo" in page and 'capture="environment"' in page
-    assert re.search(r'data-model="/food-model/model.onnx\?v=[0-9a-f]+"', page)
-    assert 'data-wasm-path="/runtime/ort/"' in page and 'data-meal="lunch"' in page
-    assert "names the dish right 85% of the time" in page and "top 5 96%" in page
-    assert "It knows 103 dishes and can spot 97 everyday foods" in page and "(11.9 MB)" in page
-    assert "61% mean average precision on FoodSeg103" in page
-    assert "Foods I can see" in page
-    food_choices = json.loads(re.search(r'id="ingredient-choices">(.*?)</script>', page, re.S).group(1))
-    assert "rice" in food_choices and "garlic" not in food_choices
-    choices = json.loads(re.search(r'id="scan-choices">(.*?)</script>', page, re.S).group(1))
-    assert choices["sushi"]["food"] == "fndds-58151100" and choices["my_lunch"]["search"] == "my lunch"
+    for data, name in (("vision", "vision.onnx"), ("numbers", "foods.bin"), ("own", "model.onnx")):
+        assert re.search(rf'data-{data}="/food-model/{name}\?v=[0-9a-f]+"', page), name
+    assert 'data-wasm="/runtime/ort/"' in page and 'data-meal="lunch"' in page
+    assert "It knows 700 foods" in page and "On 7,000 test photos" in page
+    assert "its first guess was right 59% of the time" in page and "in its first five 85% of the time" in page
+    choices = browser.get(re.search(r'data-choices="([^"]+)"', page).group(1))
+    assert "immutable" in choices.headers["Cache-Control"]
+    assert choices.json["sushi"]["food"] == "fndds-58151100" and choices.json["thali"]["name"]
+    assert browser.get(choices.json["pizza"]["picture"]).mimetype == "image/webp"
     assert "script-src 'self' 'wasm-unsafe-eval'" in response.headers["Content-Security-Policy"]
     assert "img-src 'self' data: blob:" in response.headers["Content-Security-Policy"]
     assert "Scan food" in text(browser.get("/food"))
 
 
+@pytest.mark.parametrize("name", ["vision.onnx", "foods.bin", "foods.json", "model.onnx", "labels.json"])
+def test_scanner_needs_all_its_files(browser, model_dir, name):
+    (model_dir / name).unlink()
+    assert "The food scanner isn't set up yet" in text(browser.get("/food/scan"))
+
+
+def test_scanner_files_have_to_agree(browser, model_dir):
+    (model_dir / "labels.json").write_text(json.dumps([*FOOD101, "something_new"]))
+    assert "The food scanner isn't set up yet" in text(browser.get("/food/scan"))
+
+
 def test_scanned_foods_come_back_to_the_scan(browser, model_dir):
-    back = "/food/scan?day=2026-12-11&restore=1&added=ingredient:rice"
-    page = text(browser.get(f"/food/add/sr-20045?scan=ingredient:rice&portion=0&next={back.replace('&', '%26')}"))
-    assert '<h1 class="page-title">Rice</h1>' in page
-    assert 'name="next" value="/food/scan?day=2026-12-11&amp;restore=1&amp;added=ingredient:rice"' in page
+    back = "/food/scan?day=2026-12-11&restore=1&added=white_rice"
+    rice = foods.dishes()["white_rice"].food_id
+    page = text(browser.get(f"/food/add/{rice}?scan=white_rice&next={back.replace('&', '%26')}"))
+    assert '<h1 class="page-title">White rice</h1>' in page
+    assert 'name="next" value="/food/scan?day=2026-12-11&amp;restore=1&amp;added=white_rice"' in page
     assert 'href="/food/scan?day=2026-12-11&amp;restore=1">Back to the scan' in page
-    response = add(browser, "sr-20045", portion="0", scan="ingredient:rice", meal="lunch", next=back)
-    assert response.headers["Location"] == "/food/scan?day=2026-12-11&restore=1&added=ingredient%3Arice&meal=lunch"
+    response = add(browser, rice, portion="0", scan="white_rice", meal="lunch", next=back)
+    assert response.headers["Location"] == "/food/scan?day=2026-12-11&restore=1&added=white_rice&meal=lunch"
     page = text(browser.get(response.headers["Location"]))
-    assert "Added Rice to lunch" in page
-    assert '">Rice</a>' in text(browser.get("/food"))
+    assert "Added White rice to lunch" in page
+    assert '">White rice</a>' in text(browser.get("/food"))
 
 
 def test_only_the_scan_page_is_a_place_to_come_back_to(browser):
@@ -397,37 +455,105 @@ def test_model_files(guest, model_dir):
     assert response.data == b"not a real model"
     assert "immutable" in response.headers["Cache-Control"]
     assert guest.get("/food-model/labels.json").json[0] == "apple_pie"
-    assert guest.get("/food-model/ingredients.json").json[65] == "rice"
     assert guest.get("/food-model/secret.txt").status_code == 404
+    assert guest.get("/food-model/metrics.json").status_code == 404
     assert guest.get("/food-model/..%2Fconfig.py").status_code == 404
 
 
-def test_the_bundled_model():
-    folder = ROOT / "gym_tracker/data/food_model"
-    if not (folder / "model.onnx").exists():
-        pytest.skip("no trained model in this checkout")
-    labels = json.loads((folder / "labels.json").read_text())
-    assert set(FOOD101_LABELS) <= set(labels)
-    metrics = json.loads((folder / "metrics.json").read_text())
-    assert 0.5 < metrics["top1"] <= metrics["top5"] <= 1
-    if (folder / "ingredients.json").exists():
-        assert json.loads((folder / "ingredients.json").read_text()) == list(FOODSEG103_LABELS)
+def test_the_bundled_scanner_matches_the_food_list():
+    info = json.loads((MODEL / "foods.json").read_text())
+    assert info["foods"] == list(foods.dishes())  # run ml/build_scanner.py after changing dishes.csv
+    rows = len(info["foods"]) + info["not_food"]
+    assert len(info["scales"]) == rows
+    assert (MODEL / "foods.bin").stat().st_size == rows * info["size"]
+    assert set(json.loads((MODEL / "labels.json").read_text())) == set(FOOD101)
+    assert 0.5 < info["metrics"]["top1"] <= info["metrics"]["top5"] <= 1 and info["metrics"]["photos"] > 1000
+
+
+def test_the_bundled_models_run():
     ort = pytest.importorskip("onnxruntime")
     import numpy as np
 
-    session = ort.InferenceSession(str(folder / "model.onnx"), providers=["CPUExecutionProvider"])
     image = np.zeros((1, 3, 224, 224), dtype=np.float32)
-    outputs = session.run(None, {session.get_inputs()[0].name: image})
-    assert outputs[0].shape == (1, len(labels))
+    outputs = {}
+    for name in ("vision.onnx", "model.onnx"):
+        session = ort.InferenceSession(str(MODEL / name), providers=["CPUExecutionProvider"])
+        outputs[name] = session.run(None, {session.get_inputs()[0].name: image})[0]
+    assert outputs["model.onnx"].shape == (1, 101)
+    assert outputs["vision.onnx"].shape == (1, 512)
+    assert np.linalg.norm(outputs["vision.onnx"]) == pytest.approx(1, abs=1e-3)
 
 
-def test_scanner_preprocessing_matches_training():
-    script = (ROOT / "gym_tracker/static/js/food-scan.js").read_text()
+def test_the_app_and_the_tests_do_the_same_sums():
+    script = (ROOT / "gym_tracker/static/js/food-model.js").read_text()
+    shrink, test = (ROOT / "ml/shrink_vision.py").read_text(), (ROOT / "ml/test_scanner.py").read_text()
     trainer = (ROOT / "ml/train_food_model.py").read_text()
-    assert "const SIZE = 224;" in script and "IMAGE_SIZE = 224" in trainer
-    assert "[0.485, 0.456, 0.406]" in script and "(0.485, 0.456, 0.406)" in trainer
-    assert "[0.229, 0.224, 0.225]" in script and "(0.229, 0.224, 0.225)" in trainer
-    assert "/ 256" in script and "T.Resize(256)" in trainer
+    assert "const SIZE = 224;" in script and "SIZE = 224" in shrink and "IMAGE_SIZE = 224" in trainer
+    for numbers in ("0.48145466, 0.4578275, 0.40821073", "0.26862954, 0.26130258, 0.27577711"):
+        assert numbers in script and numbers in shrink
+    for numbers in ("0.485, 0.456, 0.406", "0.229, 0.224, 0.225"):
+        assert numbers in script and numbers in test and numbers in trainer
+    assert "224 / 256" in script and "SIZE / 256" in test and "T.Resize(256)" in trainer
+
+
+def test_photos_the_scanner_learned_from_are_licensed():
+    with open(ROOT / "ml/scanner_photos.csv", encoding="utf-8", newline="") as file:
+        rows = list(csv.DictReader(file))
+    assert len(rows) > 200
+    for row in rows:
+        assert re.fullmatch(r"CC0|Public domain|Attribution|CC BY \d\.\d", row["licence"]), row
+        assert row["author"] and row["link"].startswith("https://commons.wikimedia.org/"), row
+        assert not row["food"] or row["food"] in foods.dishes(), row
+
+
+# Meal photos
+
+
+def test_meal_photo_needs_a_meal(browser):
+    page = text(browser.get("/food/photo"))
+    assert "Your first meal photo starts with a meal" in page and "photo-data" not in page
+
+
+def photo_data(page):
+    return json.loads(re.search(r'id="photo-data">(.*?)</script>', page, re.S).group(1))
+
+
+def test_meal_photo(browser):
+    add(browser, "sr-05064", portion="grams", grams="200", meal="lunch")  # chicken breast
+    add(browser, "sr-20045", portion="grams", grams="300", meal="lunch")  # white rice
+    add(browser, "sr-09040", meal="breakfast")
+    page = text(browser.get("/food/photo?meal=lunch"))
+    data = photo_data(page)
+    assert data["kind"] == "meal" and data["title"] == "Lunch" and data["day"] == TODAY.isoformat()
+    assert [food["name"] for food in data["foods"]] == ["White rice", "Chicken breast"]  # most calories first
+    assert data["kcal"] == "720" and data["protein"] == 70
+    assert "Your meal photo: Lunch on" in page and ">Today, lunch</option>" in page
+    assert "/food/photo?day=" + TODAY.isoformat() + "&amp;meal=lunch" in text(browser.get("/food"))
+    # The whole day, and the list to choose from
+    everything = photo_data(text(browser.get(f"/food/photo?of={TODAY.isoformat()}:")))
+    assert everything["title"] == "Day of eating" and len(everything["foods"]) == 3
+    assert photo_data(text(browser.get(f"/food/photo?of={TODAY.isoformat()}:breakfast")))["title"] == "Breakfast"
+    # Anything else falls back to the latest meal
+    for query in ("", "?day=2020-01-01", "?day=nonsense&meal=nonsense", "?of=nonsense:lunch"):
+        assert browser.get("/food/photo" + query).status_code == 200, query
+    assert photo_data(text(browser.get("/food/photo")))["title"] == "Breakfast"
+
+
+def test_photo_pages_link_to_each_other(browser):
+    page = text(browser.get("/photo"))
+    assert re.search(r'href="/food/photo"[^>]*>Meal</a>', page)
+    assert re.search(r'href="/photo" aria-current="page"[^>]*>Workout</a>', page)
+
+
+# Credits
+
+
+def test_credits(guest):
+    page = text(guest.get("/credits"))
+    assert "TinyCLIP" in page and "Food-101" in page and "FoodData Central" in page and "RepDB" in page
+    assert page.count('class="photo-credit"') == len(foods.photo_credits())
+    assert "https://creativecommons.org/licenses/by-sa/4.0/" in page
+    assert 'href="/credits"' in text(guest.get("/app"))  # in the footer
 
 
 # The installable app

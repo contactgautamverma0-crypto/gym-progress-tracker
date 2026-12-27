@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+
+{% block title %}Credits | {% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <h1 class="page-title">Credits</h1>
+  <p class="page-sub">The free data, photos and tools {{ app_name }} is made with. Thank you to everyone who shared them.</p>
+</div>
+
+<ul class="credits-list">
+  <li><strong>Nutrition</strong> <span>USDA <a href="https://fdc.nal.usda.gov" rel="nofollow">FoodData Central</a>, public domain. Dishes USDA doesn't have are worked out from a typical recipe.</span></li>
+  <li><strong>Exercise pictures</strong> <span>Exercise data by <a href="https://repdb.co" rel="nofollow">RepDB (repdb.co)</a>.</span></li>
+  <li><strong>Food scanner</strong> <span><a href="https://github.com/wkcn/TinyCLIP" rel="nofollow">TinyCLIP</a> by Microsoft (MIT License) and a dish model trained for this app on <a href="https://data.vision.ee.ethz.ch/cvl/datasets_extra/food-101/" rel="nofollow">Food-101</a>. It also learned some dishes from <a href="https://github.com/contactgautamverma0-crypto/gym-progress-tracker/blob/main/ml/scanner_photos.csv" rel="nofollow">openly licensed photos</a> on Wikimedia Commons. The models run on your phone with <a href="https://onnxruntime.ai" rel="nofollow">ONNX Runtime</a> (MIT License).</span></li>
+  <li><strong>Food icons</strong> <span><a href="https://github.com/EBf-Studio/ingredient-icons" rel="nofollow">Ingredient Icons</a> (CC0) and Microsoft's <a href="https://github.com/microsoft/fluentui-emoji" rel="nofollow">Fluent emoji</a> (MIT License). Foods without a free photo get one of these.</span></li>
+  <li><strong>App icons</strong> <span><a href="https://lucide.dev" rel="nofollow">Lucide</a> (ISC License).</span></li>
+</ul>
+
+<section class="food-section" id="food-photos" aria-labelledby="food-photos-title">
+  <h2 class="section-title" id="food-photos-title">Food photos</h2>
+  <p class="section-note">{{ photos|length }} real photos, cropped to a square. The ones under CC BY-SA stay under that licence here too.</p>
+  <ul class="photo-credits">
+    {% for photo in photos %}
+    <li class="photo-credit">
+      {{ m.food_pic(photo.picture) }}
+      <div class="photo-credit__text">
+        <a class="photo-credit__name" href="{{ photo.link }}" rel="nofollow">{{ photo.picture|replace("_", " ")|capitalize }}</a>
+        <span class="photo-credit__who">{{ photo.credit }}</span>
+        <span class="photo-credit__licence">{% if photo.licence_link %}<a href="{{ photo.licence_link }}" rel="license nofollow">{{ photo.licence }}</a>{% else %}{{ photo.licence }}{% endif %}</span>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endblock %}

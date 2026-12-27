@@ -1,14 +1,13 @@
 {% extends "base.html" %}
 {% import "_macros.html" as m %}
+{% import "_studio.html" as studio %}
 
 {% block title %}Workout photo | {% endblock %}
 
 {% block head %}{% if day %}<link rel="preload" href="{{ asset('img/gym-rack.webp') }}" as="image">{% endif %}{% endblock %}
 
 {% block content %}
-<div class="page-head page-head--tight page-head--studio">
-  <h1 class="page-title">Workout photo</h1>
-</div>
+{{ studio.head("workout") }}
 
 {% if not day %}
 <div class="quiet quiet--photo">
@@ -17,67 +16,19 @@
 </div>
 {% else %}
 <div class="studio" data-studio>
-  <div class="studio__stage">
-    <canvas class="studio__canvas" width="1080" height="1350" tabindex="0" data-photo-canvas role="img" aria-label="Your workout photo: {{ photo.title }} on {{ photo.date }}, {{ photo.sets }} {{ 'set' if photo.sets == 1 else 'sets' }}, {{ photo.volume|weight }} kg lifted{% if photo.records %}, {{ photo.records|length }} {{ 'record' if photo.records|length == 1 else 'records' }}{% endif %}."></canvas>
-    <p class="studio__hint" data-photo-hint hidden>{{ m.icon("move") }}<span>Drag to move, pinch to zoom</span></p>
-  </div>
+  {% set label %}Your workout photo: {{ photo.title }} on {{ photo.date }}, {{ photo.sets }} {{ 'set' if photo.sets == 1 else 'sets' }}, heaviest {{ photo.top.name|lower }} {{ photo.top.best }}{% if photo.records %}, {{ photo.records|length }} {{ 'record' if photo.records|length == 1 else 'records' }}{% endif %}.{% endset %}
+  {{ studio.stage(label) }}
 
-  <div class="studio__sources" role="group" aria-label="Picture">
-    <label class="source">
-      {{ m.icon("camera") }}<span>Camera</span>
-      <input class="scanner__input" type="file" accept="image/*" capture="environment" data-photo-input>
-    </label>
-    <label class="source">
-      {{ m.icon("image") }}<span>Photos</span>
-      <input class="scanner__input" type="file" accept="image/*" data-photo-input>
-    </label>
-    {% for value, label in [("gym-rack", "rack"), ("gym-neon", "neon sign")] %}
-    <button class="source source--pic{% if loop.first %} is-active{% endif %}" type="button" aria-pressed="{{ 'true' if loop.first else 'false' }}" data-photo-backdrop="{{ asset('img/' ~ value ~ '.webp') }}"><img src="{{ asset('img/' ~ value ~ '-small.webp') }}" alt="" width="108" height="192"><span class="sr-only">Use the {{ label }} picture</span></button>
-    {% endfor %}
-  </div>
+  {{ studio.sources() }}
 
   <div class="studio__side">
     <p class="studio__error" role="alert" data-photo-error hidden></p>
 
-    <fieldset class="studio__group">
-      <legend class="studio__label studio__label--style">Style</legend>
-      <div class="looks" data-photo-styles>
-        {% for value, label in [("clean", "Clean"), ("big", "Big lift"), ("movie", "Movie"), ("receipt", "Receipt"), ("muscles", "Muscles"), ("cover", "Cover"), ("snapshot", "Snapshot")] %}
-        <label class="look">
-          <input class="look__input" type="radio" name="photo-style" value="{{ value }}"{% if loop.first %} checked{% endif %} data-photo-style>
-          <canvas class="look__pic" width="216" height="270" data-photo-thumb="{{ value }}" aria-hidden="true"></canvas>
-          <span class="look__name">{{ label }}</span>
-        </label>
-        {% endfor %}
-      </div>
-    </fieldset>
+    {{ studio.styles([("clean", "Clean"), ("big", "Big lift"), ("movie", "Movie"), ("receipt", "Receipt"), ("muscles", "Muscles"), ("cover", "Cover"), ("snapshot", "Snapshot")]) }}
 
-    <div class="studio__pair">
-      <fieldset class="studio__group">
-        <legend class="studio__label">Shape</legend>
-        <div class="segmented segmented--three">
-          {% for value, label in [("portrait", "Post"), ("story", "Story"), ("square", "Square")] %}
-          <input type="radio" name="photo-shape" id="shape-{{ value }}" value="{{ value }}"{% if loop.first %} checked{% endif %} data-photo-shape>
-          <label for="shape-{{ value }}">{{ label }}</label>
-          {% endfor %}
-        </div>
-      </fieldset>
-      <fieldset class="studio__group">
-        <legend class="studio__label">Colours</legend>
-        <div class="tones">
-          {% for value, label in [("", "Match style"), ("original", "Original"), ("midnight", "Midnight"), ("mono", "Black & white"), ("film", "Film")] %}
-          <input class="sr-only" type="radio" name="photo-look" id="look-{{ value or 'auto' }}" value="{{ value }}"{% if loop.first %} checked{% endif %} data-photo-look>
-          <label class="pill" for="look-{{ value or 'auto' }}">{{ label }}</label>
-          {% endfor %}
-        </div>
-      </fieldset>
-    </div>
+    {{ studio.shape_and_colours() }}
 
-    <div class="studio__save">
-      <button class="button button--primary button--large" type="button" data-photo-share hidden>{{ m.icon("share") }}<span>Share</span></button>
-      <button class="button button--secondary button--large" type="button" data-photo-save>{{ m.icon("download") }}<span>Save</span></button>
-    </div>
-    <p class="studio__private">{{ m.icon("lock") }}<span>Your photo never leaves this device. The picture is made right here.</span></p>
+    {{ studio.save() }}
 
     <section class="studio__details" aria-labelledby="studio-words">
       <h2 class="card-title" id="studio-words">What it says</h2>
@@ -111,13 +62,8 @@
         <label class="photo-check"><input class="check__box" type="checkbox"{% if photo.records %} checked{% else %} disabled{% endif %} data-photo-show="records"><span>Records{% if not photo.records %} <span class="photo-check__none">(none this time)</span>{% endif %}</span></label>
         <label class="photo-check"><input class="check__box" type="checkbox" checked data-photo-show="exercises"><span>Exercises</span></label>
         <label class="photo-check"><input class="check__box" type="checkbox"{% if photo.streak %} checked{% else %} disabled{% endif %} data-photo-show="streak"><span>Streak{% if not photo.streak %} <span class="photo-check__none">(not on one)</span>{% endif %}</span></label>
-        {% if photo.site %}<label class="photo-check"><input class="check__box" type="checkbox" checked data-photo-show="site"><span>Web address</span></label>{% endif %}
       </div>
-      <div class="caption">
-        <label class="field__label" for="photo-caption">Caption to go with it</label>
-        <textarea class="field__input caption__text" id="photo-caption" rows="4" data-photo-caption></textarea>
-        <button class="button button--secondary button--small" type="button" data-photo-copy>{{ m.icon("copy") }}<span>Copy caption</span></button>
-      </div>
+      {{ studio.caption() }}
     </section>
   </div>
 </div>

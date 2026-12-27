@@ -3,7 +3,8 @@
 - /manifest.webmanifest tells phones the app's name, icons and colours.
 - /sw.js is the service worker: it caches the app's files so pages open fast and the app works offline.
 - /app explains how to add the app to your home screen.
-- /runtime/... serves ONNX Runtime Web, gzipped, and /food-model/... the trained model.
+- /credits thanks the people whose photos, data and tools the app uses.
+- /runtime/... serves ONNX Runtime Web, gzipped, and /food-model/... what the food scanner needs.
 
 None of these need you to be logged in.
 """
@@ -11,14 +12,15 @@ None of these need you to be logged in.
 from __future__ import annotations
 
 import gzip
+import hashlib
 import json
 from functools import lru_cache
 from pathlib import Path
-from typing import Optional
+from typing import Optional, Tuple
 
 from flask import Blueprint, Response, abort, current_app, render_template, request, send_file, url_for
 
-from . import APP_NAME, __version__
+from . import APP_NAME, __version__, foods
 from .formatting import asset
 
 bp = Blueprint("pwa", __name__)
@@ -26,7 +28,9 @@ bp = Blueprint("pwa", __name__)
 PACKAGE = Path(__file__).parent
 RUNTIME_DIR = PACKAGE / "runtime" / "ort"
 DEFAULT_MODEL_DIR = PACKAGE / "data" / "food_model"
-MODEL_FILES = ("model.onnx", "labels.json", "ingredients.json", "metrics.json")
+# vision.onnx turns a photo into numbers, foods.bin has the numbers for every food, foods.json says
+# which is which, and model.onnx is this app's own model, which knows the dishes in labels.json best.
+MODEL_FILES = ("vision.onnx", "foods.bin", "foods.json", "model.onnx", "labels.json")
 RUNTIME_TYPES = {".mjs": "text/javascript", ".wasm": "application/wasm"}
 YEAR = 31536000
 APP_START = "/?source=app"
@@ -101,6 +105,28 @@ def get_app():
     return render_template("app.html", page="app")
 
 
+LICENCE_LINKS = {
+    "CC0": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "Unsplash License": "https://unsplash.com/license",
+    "Public domain": "https://unlicense.org",
+    "MIT License": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/LICENSE",
+}
+
+
+def _licence_link(name: str) -> str:
+    """Where to read a photo's licence: "CC BY-SA 4.0" is at creativecommons.org/licenses/by-sa/4.0/."""
+    if name.startswith("CC BY"):
+        kind, version = name[3:].lower().split()
+        return f"https://creativecommons.org/licenses/{kind}/{version}/"
+    return LICENCE_LINKS.get(name, "")
+
+
+@bp.get("/credits")
+def credits():
+    photos = [{**photo, "licence_link": _licence_link(photo["licence"])} for photo in foods.photo_credits().values()]
+    return render_template("credits.html", page="credits", photos=photos)
+
+
 def _send(path: Path, mimetype: str, immutable: bool) -> Response:
     response = send_file(path, mimetype=mimetype, conditional=True, max_age=YEAR if immutable else 0)
     if immutable:
@@ -131,46 +157,60 @@ def runtime(name: str):
 
 
 def model_dir() -> Path:
-    """Where the trained model lives. Tests point FOOD_MODEL_DIR somewhere else."""
+    """Where the scanner's models live. Tests point FOOD_MODEL_DIR somewhere else."""
     return Path(current_app.config.get("FOOD_MODEL_DIR") or DEFAULT_MODEL_DIR)
 
 
 @bp.get("/food-model/<name>")
 def model_file(name: str):
     folder = model_dir()
+    if name == "choices.json":
+        response = Response(_choices(request.script_root)[0], mimetype="application/json")
+        if request.args.get("v"):
+            response.headers["Cache-Control"] = f"public, max-age={YEAR}, immutable"
+        return response
     if name not in MODEL_FILES or not (folder / name).is_file():
         abort(404)
-    mimetype = "application/octet-stream" if name.endswith(".onnx") else "application/json"
+    mimetype = "application/json" if name.endswith(".json") else "application/octet-stream"
     return _send(folder / name, mimetype, immutable=bool(request.args.get("v")))
 
 
 @lru_cache(maxsize=4)
-def _model_info(folder: str, stamp: tuple) -> Optional[dict]:
+def _choices(root: str) -> Tuple[str, str]:
+    """What the scanner shows for each food, as JSON, and a version that changes when it does."""
+    choices = {
+        label: {**choice, "picture": asset(f"img/foods/{choice['picture']}.webp"), "icon": "/" in choice["picture"]}
+        for label, choice in foods.scan_choices().items()
+    }
+    body = json.dumps(choices, separators=(",", ":"), ensure_ascii=False)
+    return body, hashlib.sha256(body.encode()).hexdigest()[:10]
+
+
+@lru_cache(maxsize=4)
+def _model_info(folder: str, stamps: tuple) -> Optional[dict]:
     path = Path(folder)
     try:
-        labels = json.loads((path / "labels.json").read_text())
-    except (OSError, ValueError):
+        labels = json.loads((path / "labels.json").read_text(encoding="utf-8"))
+        scanner = json.loads((path / "foods.json").read_text(encoding="utf-8"))
+        known = scanner["foods"]
+    except (OSError, ValueError, KeyError, TypeError):
         return None
-    try:
-        metrics = json.loads((path / "metrics.json").read_text())
-    except (OSError, ValueError):
-        metrics = {}
-    if not isinstance(labels, list) or not labels or not all(isinstance(label, str) for label in labels):
+    if not all(isinstance(names, list) and names for names in (labels, known)) or not set(labels) <= set(known):
         return None
-    try:  # a model trained with FoodSeg103 also says which foods it can see
-        ingredients = json.loads((path / "ingredients.json").read_text())
-    except (OSError, ValueError):
-        ingredients = []
-    if not isinstance(ingredients, list) or not all(isinstance(label, str) for label in ingredients):
-        ingredients = []
-    return {"labels": labels, "ingredients": ingredients, "metrics": metrics, "version": f"{stamp[0]:x}{stamp[1]:x}"}
+    return {
+        "foods": len(known),
+        "metrics": scanner.get("metrics") or {},
+        "megabytes": sum(size for _, size in stamps) / 1e6,
+        "model_bytes": sum(size for name, (_, size) in zip(MODEL_FILES, stamps) if name.endswith(".onnx")),
+        "versions": {name: hashlib.sha256((path / name).read_bytes()).hexdigest()[:10] for name in MODEL_FILES},
+    }
 
 
 def food_model() -> Optional[dict]:
-    """The trained model's labels, accuracy and version, or None if it hasn't been added yet."""
-    folder = model_dir()
-    model = folder / "model.onnx"
-    if not model.is_file() or not (folder / "labels.json").is_file():
+    """How many foods the scanner knows, its accuracy and its files' versions, or None without a model."""
+    paths = [model_dir() / name for name in MODEL_FILES]
+    if not all(path.is_file() for path in paths):
         return None
-    stat = model.stat()
-    return _model_info(str(folder), (stat.st_mtime_ns, stat.st_size))
+    stats = [path.stat() for path in paths]
+    info = _model_info(str(model_dir()), tuple((stat.st_mtime_ns, stat.st_size) for stat in stats))
+    return info and {**info, "choices_version": _choices(request.script_root)[1]}

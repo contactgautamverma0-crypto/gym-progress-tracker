@@ -1,0 +1,15 @@
+# Photos of anything else. If one of these wins, the scanner says it can't see any food.
+a person; a selfie; people at the gym
+a dog; a cat; an animal
+a car; a street; a building
+a landscape; the sky; a beach
+an empty plate; an empty bowl; an empty table
+a computer screen; a screenshot of a phone; a keyboard
+a document; a page of text; a receipt
+a living room; a bedroom; a floor; a wall
+gym equipment; dumbbells; a barbell
+clothes; shoes; a bag
+a flower; a houseplant; a tree
+a hand; a face
+a bottle of shampoo; medicine; cleaning products
+a blurry dark photo; a black image

@@ -341,3 +341,10 @@ def test_log_page_shows_last_time_and_best(browser):
 def test_log_page_hides_the_facts_for_a_new_lift(browser):
     page = text(browser.get("/log?exercise=Zercher+squat"))
     assert re.search(r'<div class="lift-facts" data-lift-facts aria-live="polite" hidden>', page)
+
+
+def test_the_app_icon_is_a_bright_logo_on_a_dark_background(browser):
+    # iPhones set to dark icons swap a bright background for black, so a dark logo on lime disappears.
+    icon = text(browser.get("/static/favicon.svg"))
+    background, bubble, barbell = re.findall(r'fill="(#[0-9a-f]{6})"', icon)
+    assert background == barbell == "#0b0f14" and bubble == "#c8f53d"

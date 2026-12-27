@@ -106,7 +106,7 @@
       {% else %}
       <p>Only the people you choose can see your workouts.</p>
       {% endif %}
-      <p class="footer__version">{{ app_name }} {{ app_version }}</p>
+      <p class="footer__version"><a href="{{ url_for('pwa.credits') }}">Credits</a> · {{ app_name }} {{ app_version }}</p>
     </div>
   </footer>
 

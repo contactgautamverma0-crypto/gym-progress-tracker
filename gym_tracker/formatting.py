@@ -223,7 +223,7 @@ def asset(filename: str) -> str:
     return _asset_url(request.script_root, folder, filename, changed)
 
 
-@lru_cache(maxsize=1024)
+@lru_cache(maxsize=4096)
 def _asset_url(root: str, folder: str, filename: str, changed: int) -> str:
     try:
         version = hashlib.sha256(Path(folder, filename).read_bytes()).hexdigest()[:10]
