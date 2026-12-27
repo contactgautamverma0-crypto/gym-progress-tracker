@@ -1,5 +1,5 @@
 /*
-  Gym Progress Tracker: the moving parts.
+  Spot Me Bro: the moving parts.
 
   The pages work without this file. It adds the barbell plates, the live
   preview on the log form, count-ups, toasts, the delete confirmation and
@@ -385,7 +385,6 @@
         if (reducedMotion()) pair.dropIn();
         else whenVisible(figure, () => pair.dropIn());
       }
-      // "hero" dumbbells are dropped in by the dashboard sequence.
     });
     document.querySelectorAll("[data-barbell]").forEach((figure) => {
       const bar = new Barbell(figure);
@@ -393,7 +392,6 @@
       const load = loadBar(parseNumber(figure.dataset.weight));
       const sizes = load ? load.perSide : [];
       const mode = figure.dataset.animate;
-      if (mode === "hero") return; // started by the dashboard sequence
       if (mode === "load" && !reducedMotion()) {
         whenVisible(figure, () => bar.show(sizes, { animate: true }));
       } else {
@@ -403,27 +401,7 @@
     return { bars, bells };
   }
 
-  // Hovering "Add sample workouts" loads the empty bar with the sample's best lift.
-  function initBarPreviews(bars) {
-    const figure = document.querySelector(".empty [data-barbell]");
-    const bar = figure ? bars.get(figure) : null;
-    if (!bar) return;
-    const resting = loadBar(parseNumber(figure.dataset.weight));
-    document.querySelectorAll("[data-bar-preview]").forEach((trigger) => {
-      const preview = loadBar(parseNumber(trigger.dataset.barPreview));
-      if (!preview) return;
-      const load = (target) => () => {
-        bar.show(target ? target.perSide : [], { animate: true });
-        bar.describe(target);
-      };
-      trigger.addEventListener("mouseenter", load(preview));
-      trigger.addEventListener("focus", load(preview));
-      trigger.addEventListener("mouseleave", load(resting));
-      trigger.addEventListener("blur", load(resting));
-    });
-  }
-
-  /* ---------- Dashboard: load the bar, count the numbers ---------- */
+  /* ---------- Numbers that count up ---------- */
 
   function countUp(element, delay) {
     const target = parseFloat(element.dataset.countup);
@@ -431,7 +409,7 @@
     if (!Number.isFinite(target) || target <= 0) return;
     const format = new Intl.NumberFormat(LOCALE, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
     const finalText = element.textContent;
-    const duration = 1100;
+    const duration = 700;
     reserveWidth(element);
     element.textContent = format.format(0);
     let start = null;
@@ -445,63 +423,10 @@
     window.requestAnimationFrame(step);
   }
 
-  // Count a weight up from zero, ending on the exact text the page started with.
-  function countWeight(element, duration) {
-    const target = parseNumber(element.dataset.countupWeight);
-    if (!isWeight(target)) return;
-    const finalText = element.textContent;
-    reserveWidth(element);
-    element.textContent = "0";
-    let start = null;
-    const step = (now) => {
-      if (start === null) start = now;
-      const progress = Math.min(1, (now - start) / duration);
-      const eased = 1 - Math.pow(1 - progress, 3);
-      element.textContent = progress >= 1 ? finalText : formatWeight(Math.round(target * eased));
-      if (progress < 1) window.requestAnimationFrame(step);
-    };
-    window.requestAnimationFrame(step);
-  }
-
-  function initDashboard(pictures) {
-    const heroFigure = document.querySelector('[data-barbell][data-animate="hero"]');
-    const heroBells = document.querySelector('[data-dumbbells][data-animate="hero"]');
-    const heroNumber = document.querySelector("[data-hero-number]");
+  function initCounters() {
     const counters = Array.from(document.querySelectorAll("[data-countup]"));
-    if (!heroNumber && counters.length === 0) return;
-
-    whenFontsReady().then(() => {
-      if (heroBells) {
-        const settle = pictures.bells.get(heroBells).dropIn();
-        if (heroNumber && !reducedMotion()) countWeight(heroNumber, settle + 300);
-      } else if (!heroFigure && heroNumber && !reducedMotion()) {
-        countWeight(heroNumber, 900); // a lift with no picture still gets its number counted up
-      }
-      if (heroFigure) {
-        const bar = pictures.bars.get(heroFigure);
-        const load = loadBar(parseNumber(heroFigure.dataset.weight));
-        const sizes = load ? load.perSide : [];
-        if (heroNumber && sizes.length && !reducedMotion()) {
-          // The big number climbs as each pair of plates goes on.
-          const finalText = heroNumber.textContent;
-          reserveWidth(heroNumber);
-          heroNumber.textContent = formatWeight(BAR_WEIGHT);
-          const settle = bar.show(sizes, {
-            animate: true,
-            onLanded: (loaded) => {
-              heroNumber.textContent = formatWeight(loaded);
-              replay(heroNumber, "is-bumped");
-            },
-          });
-          window.setTimeout(() => {
-            heroNumber.textContent = finalText;
-          }, settle + 60);
-        } else {
-          bar.show(sizes, { animate: false });
-        }
-      }
-      if (!reducedMotion()) counters.forEach((element, index) => countUp(element, 150 + index * 70));
-    });
+    if (!counters.length || reducedMotion()) return;
+    whenFontsReady().then(() => counters.forEach((element, index) => countUp(element, 60 + index * 70)));
   }
 
   /* ---------- Log form ---------- */
@@ -777,6 +702,12 @@
     refresh(false);
   }
 
+  // Like pressing the form's own button, so the rest of the page hears about it. Older browsers can't.
+  function submitForm(form) {
+    if (form.requestSubmit) form.requestSubmit();
+    else form.submit();
+  }
+
   /* ---------- Delete confirmation ---------- */
 
   function initConfirm() {
@@ -788,10 +719,11 @@
     // The dialog is worded for deleting a set unless the form says otherwise.
     const wording = { title: title ? title.textContent : "", action: action ? action.textContent : "" };
     let pending = null;
+    let confirmed = null;
 
     document.addEventListener("submit", (event) => {
       const form = event.target;
-      if (!(form instanceof HTMLFormElement) || !form.dataset.confirm) return;
+      if (!(form instanceof HTMLFormElement) || !form.dataset.confirm || form === confirmed) return;
       event.preventDefault();
       pending = form;
       body.textContent = form.dataset.confirm;
@@ -804,7 +736,10 @@
     dialog.addEventListener("close", () => {
       const form = pending;
       pending = null;
-      if (form && dialog.returnValue === "confirm") form.submit();
+      if (!form || dialog.returnValue !== "confirm") return;
+      confirmed = form;
+      submitForm(form);
+      confirmed = null;
     });
 
     // A click on the dimmed backdrop cancels.
@@ -1006,130 +941,7 @@
     window.requestAnimationFrame(frame);
   }
 
-  /* ---------- Start ---------- */
-
-  /* ---------- AI coach ---------- */
-
-  // The answer can take a few seconds, so show that the question was sent.
-  function initCoach() {
-    document.querySelectorAll(".coach-form, .coach-presets").forEach((form) => {
-      form.addEventListener("submit", (event) => {
-        if (form.classList.contains("is-thinking")) {
-          event.preventDefault();
-          return;
-        }
-        form.classList.add("is-thinking");
-        const button = event.submitter || form.querySelector("button[type=submit]");
-        if (button) {
-          const label = button.querySelector("span") || button;
-          label.textContent = "Coach is thinking…";
-          button.setAttribute("aria-busy", "true");
-        }
-      });
-    });
-  }
-
-  /* ---------- Exercise library ---------- */
-
-  // Same rule as name_key() in gym_tracker/exercise_library.py.
-  const libraryKey = (text) => ((text || "").toLowerCase().match(/[a-z0-9]+/g) || []).join(" ");
-
-  // Filters the library as you tap and type, and keeps the address in step
-  // so a filtered page can be bookmarked. Without the script, the same
-  // filters work as links.
-  function initLibrary() {
-    const grid = document.querySelector("[data-library-grid]");
-    const form = document.querySelector("[data-library-filters]");
-    if (!grid || !form) return;
-    const cards = Array.from(grid.querySelectorAll("[data-guide]"));
-    const search = form.querySelector("[data-library-search]");
-    const count = document.querySelector("[data-library-count]");
-    const empty = document.querySelector("[data-library-empty]");
-    const clear = document.querySelector("[data-library-clear]");
-    const links = Array.from(document.querySelectorAll("[data-filter]"));
-    const names = readJson("muscle-names", {});
-    const params = new URLSearchParams(window.location.search);
-    const state = {
-      q: search ? search.value : "",
-      group: params.get("group") || "",
-      muscle: params.get("muscle") || "",
-      equipment: params.get("equipment") || "",
-    };
-    const haystacks = new Map(cards.map((card) => [card, card.dataset.names.split("|").map(libraryKey).join(" ")]));
-    form.querySelectorAll("[data-library-hidden]").forEach((input) => input.remove());
-
-    // Filter by main muscles only, so push-ups don't show up under abs. A muscle that's never a
-    // main one (the soleus) falls back to every muscle an exercise works.
-    function musclesKey() {
-      const anyMain = cards.some((card) => card.dataset.muscles.split(" ").includes(state.muscle));
-      return anyMain ? "muscles" : "musclesAll";
-    }
-
-    function matches(card) {
-      if (state.group && card.dataset.group !== state.group) return false;
-      if (state.equipment && card.dataset.equipment !== state.equipment) return false;
-      if (state.muscle && !card.dataset[musclesKey()].split(" ").includes(state.muscle)) return false;
-      const words = libraryKey(state.q).split(" ").filter(Boolean);
-      const haystack = haystacks.get(card);
-      return words.every((word) => haystack.includes(word));
-    }
-
-    function apply() {
-      let shown = 0;
-      cards.forEach((card) => {
-        const visible = matches(card);
-        card.hidden = !visible;
-        if (visible) shown += 1;
-      });
-      links.forEach((link) => {
-        const active = state[link.dataset.filter] === link.dataset.value;
-        link.classList.toggle("is-active", active);
-        if (link.dataset.filter === "muscle") {
-          if (active) link.setAttribute("aria-current", "true");
-          else link.removeAttribute("aria-current");
-        }
-      });
-      const total = cards.length;
-      const muscle = state.muscle && names[state.muscle] ? ` for ${names[state.muscle].toLowerCase()}` : "";
-      if (count) count.textContent = shown === total ? `All ${total} exercises` : `${shown} of ${total} exercises${muscle}`;
-      if (empty) empty.hidden = shown !== 0;
-      if (clear) clear.hidden = shown === total;
-
-      const query = new URLSearchParams();
-      ["q", "group", "muscle", "equipment"].forEach((name) => {
-        if (state[name]) query.set(name, state[name]);
-      });
-      const text = query.toString();
-      window.history.replaceState(null, "", window.location.pathname + (text ? `?${text}` : ""));
-    }
-
-    links.forEach((link) => {
-      link.addEventListener("click", (event) => {
-        event.preventDefault();
-        const name = link.dataset.filter;
-        state[name] = state[name] === link.dataset.value ? "" : link.dataset.value;
-        apply();
-      });
-    });
-    if (search) {
-      search.addEventListener("input", () => {
-        state.q = search.value;
-        apply();
-      });
-    }
-    form.addEventListener("submit", (event) => {
-      event.preventDefault();
-      if (search) search.blur();
-    });
-    if (clear) {
-      clear.addEventListener("click", (event) => {
-        event.preventDefault();
-        state.q = state.group = state.muscle = state.equipment = "";
-        if (search) search.value = "";
-        apply();
-      });
-    }
-  }
+  /* ---------- Exercise pictures ---------- */
 
   // An exercise's pictures: one big picture that moves between the start and
   // finish positions by itself. Pause it, pick a position, or tap the picture
@@ -1204,7 +1016,7 @@
     const button = box.querySelector("[data-install-button]");
     const installed = () => {
       button.hidden = true;
-      status.textContent = "Installed. Find Gym Progress on your home screen.";
+      status.textContent = "Installed. It's on your home screen now.";
     };
     const standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
     if (standalone) {
@@ -1336,15 +1148,12 @@
   function init() {
     initTabBar();
     const pictures = initPictures();
-    initBarPreviews(pictures.bars);
-    initDashboard(pictures);
+    initCounters();
     initLogForm(pictures);
     initPasswordReveal();
     initAccountMenu();
     initConfirm();
     initToasts();
-    initCoach();
-    initLibrary();
     initViewer();
     initServiceWorker();
     initInstall();

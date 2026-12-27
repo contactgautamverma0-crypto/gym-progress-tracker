@@ -6,7 +6,7 @@ from datetime import date, timedelta
 
 import pytest
 
-from gym_tracker import badges, db
+from gym_tracker import badges, db, google_auth
 from gym_tracker.views import photo_streak, workout_minutes
 
 TODAY = date(2026, 12, 11)  # a Friday
@@ -79,8 +79,8 @@ def test_medal_art_is_on_every_page_once(browser, guest):
 
 def test_small_medals_leave_out_the_emblem_and_unit(browser):
     browser.log(session_date=ago(1))
-    strip = re.search(r'<section class="award-strip".*?</section>', text(browser.get("/")), re.S).group(0)
-    smalls = re.findall(r'<svg class="medal medal--small.*?</svg>', strip, re.S)
+    closest = re.search(r'<section class="progress-badges".*?</section>', text(browser.get("/progress")), re.S).group(0)
+    smalls = re.findall(r'<svg class="medal medal--small.*?</svg>', closest, re.S)
     assert len(smalls) == 3
     for small in smalls:
         assert "medal__unit" not in small and "medal__lock" not in small
@@ -111,7 +111,10 @@ def test_photo_page_shows_the_latest_workout(browser):
     page = text(browser.get("/photo"))
     data = photo_data(page)
     assert data["date"] == "Thu 10 Dec 2026"
-    assert data["title"] == "Back squat, Bench press"
+    assert data["title"] == "Leg day"  # 3 of the 4 sets
+    assert data["name"] == "lifter"
+    assert data["areas"]["main"] == ["chest", "quads", "glutes"]
+    assert "hamstrings" in data["areas"]["helped"] and "chest" not in data["areas"]["helped"]
     assert data["sets"] == 4
     assert data["volume"] == 105 * 5 * 3 + 80 * 5
     assert data["records"] == [{"name": "Back squat", "best": "105 kg \u00d7 5"}]
@@ -161,7 +164,7 @@ def test_photo_time_comes_from_when_sets_were_logged(app, browser):
         ]
     page = text(browser.get("/photo"))
     assert photo_data(page)["minutes"] == 45
-    assert 'value="45"' in page and "Worked out from when you logged your first and last set." in page
+    assert 'value="45"' in page and "worked out from when you logged your first and last set" in page
 
 
 @pytest.mark.parametrize(
@@ -187,13 +190,63 @@ def test_photo_streak():
     assert photo_streak(days, TODAY - timedelta(days=10)) == 0
 
 
-def test_home_screen_links_to_workout_photos(browser):
-    browser.log(exercise="Back squat", session_date=ago(1))
+def share_card(browser):
+    return re.search(r'<a class="share-card".*?</a>', text(browser.get("/")), re.S).group(0)
+
+
+def test_home_offers_a_photo_of_your_latest_workout(browser):
+    browser.log(exercise="Back squat", session_date=ago(9))
+    card = share_card(browser)
+    assert f'href="/photo?day={ago(9)}"' in card and "Share your last workout" in card
+    assert "Back squat, 1 set, 2 Dec" in card
+    browser.log(exercise="Back squat", session_date=ago(1), weight="110")
     page = text(browser.get("/"))
-    assert f'class="recent-photo" href="/photo?day={ago(1)}"' in page
+    assert "Share yesterday\u2019s workout" in page and "1 set and 1 record" in page
+    assert f'<a class="recent-row__photo" href="/photo?day={ago(9)}"' in page  # and every recent one
     browser.log(exercise="Back squat", session_date=TODAY.isoformat())
-    next_up = re.search(r'<section class="next-up.*?</section>', text(browser.get("/")), re.S).group(0)
-    assert f'href="/photo?day={TODAY.isoformat()}"' in next_up and "Share today's workout" in next_up
+    assert "Share today\u2019s workout" in share_card(browser)
+    # The card draws the real photo, from the same facts as the photo page.
+    assert photo_data(text(browser.get("/"))) == photo_data(text(browser.get("/photo")))
+
+
+def test_photos_have_their_own_tab(browser):
+    page = text(browser.get("/photo"))
+    bar = re.search(r'<nav class="tabbar".*?</nav>', page, re.S).group(0)
+    assert re.search(r'<a class="tabbar__item is-current" href="/photo" aria-current="page">', bar)
+
+
+def test_logging_a_set_offers_a_photo_just_once(browser):
+    page = text(browser.log(exercise="Back squat", session_date=ago(1), weight="100"))
+    offer = re.search(r'<a class="post-it".*?</a>', page, re.S).group(0)
+    assert f'href="/photo?day={ago(1)}"' in offer and "Done for the day?" in offer
+    assert "post-it" not in text(browser.get("/exercises/1"))
+    page = text(browser.log(exercise="Back squat", session_date=TODAY.isoformat(), weight="110"))
+    assert "New record. Post the proof" in page
+
+
+def test_the_biggest_record_goes_first_on_the_photo(browser):
+    for days, extra in ((4, 0), (1, 5)):
+        browser.log(exercise="Dumbbell curl", session_date=ago(days), weight=str(15 + extra))
+        browser.log(exercise="Deadlift", session_date=ago(days), weight=str(140 + extra))
+    records = photo_data(text(browser.get("/photo")))["records"]
+    assert [record["name"] for record in records] == ["Deadlift", "Dumbbell curl"]
+
+
+@pytest.mark.parametrize(
+    "public_url, address",
+    [
+        ("https://gautamverma.pythonanywhere.com", "gautamverma.pythonanywhere.com"),
+        ("https://www.example.com", "example.com"),
+        (None, ""),  # localhost is no use to anyone else
+        ("https://192.168.1.20", ""),
+    ],
+)
+def test_photos_carry_the_sites_address(app, browser, public_url, address):
+    app.config["GOOGLE"] = google_auth.Settings("id", "secret", public_url)
+    browser.log(session_date=ago(1))
+    page = text(browser.get("/photo"))
+    assert photo_data(page)["site"] == address
+    assert ('data-photo-show="site"' in page) == bool(address)
 
 
 def test_photo_page_needs_login(guest):

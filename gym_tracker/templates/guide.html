@@ -60,19 +60,31 @@
 </div>
 
 <section class="guide-muscles" aria-labelledby="muscles-title">
-  <h2 class="section-title" id="muscles-title">Muscles it trains</h2>
-  <ul class="muscle-list">
-    {% for key in guide.primary %}<li>{{ m.muscle_tile(key, muscle_names[key], url_for('library.index', muscle=key), role="Main") }}</li>{% endfor %}
-    {% for key in guide.secondary %}<li>{{ m.muscle_tile(key, muscle_names[key], url_for('library.index', muscle=key), role="Also works") }}</li>{% endfor %}
-  </ul>
-  <p class="section-note">Tap a muscle to see other exercises that train it.</p>
+  {% set levels = {} %}
+  {% for area in helped_areas %}{% set _ = levels.update({area: 1}) %}{% endfor %}
+  {% for area in main_areas %}{% set _ = levels.update({area: 4}) %}{% endfor %}
+  <div class="guide-muscles__figures">{{ m.body_figure("front", levels) }}{{ m.body_figure("back", levels) }}</div>
+  <div class="guide-muscles__text">
+    <h2 class="section-title" id="muscles-title">Muscles it trains</h2>
+    <h3 class="guide-muscles__label"><span class="guide-muscles__key" aria-hidden="true"></span>Mainly</h3>
+    <ul class="pills">
+      {% for key in guide.primary %}<li><a class="pill" href="{{ url_for('library.index', muscle=key) }}">{{ muscle_names[key] }}</a></li>{% endfor %}
+    </ul>
+    {% if guide.secondary %}
+    <h3 class="guide-muscles__label"><span class="guide-muscles__key guide-muscles__key--helps" aria-hidden="true"></span>Also works</h3>
+    <ul class="pills">
+      {% for key in guide.secondary %}<li><a class="pill" href="{{ url_for('library.index', muscle=key) }}">{{ muscle_names[key] }}</a></li>{% endfor %}
+    </ul>
+    {% endif %}
+    <p class="section-note">Tap a muscle to see everything that trains it.</p>
+  </div>
 </section>
 
 {% if related %}
 <section class="guide-related" aria-labelledby="related-title">
   <h2 class="section-title" id="related-title">Similar exercises</h2>
-  <ul class="lib-grid lib-grid--related">
-    {% for other in related %}{{ m.guide_card(other, muscle_names) }}{% endfor %}
+  <ul class="ex-list">
+    {% for other in related %}{{ m.exercise_row(other, muscle_names, log_name=yours[other.slug].exercise.name if other.slug in yours) }}{% endfor %}
   </ul>
 </section>
 {% endif %}

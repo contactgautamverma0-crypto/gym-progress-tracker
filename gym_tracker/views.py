@@ -1,4 +1,4 @@
-"""The workout pages: dashboard, logging, exercise history, badges, sample workouts and CSV export.
+"""The workout pages: home, logging, exercise history, photos, badges, sample workouts and CSV export.
 
 Every page here needs an account, and only ever shows the logged-in person's lifts.
 """
@@ -31,7 +31,8 @@ from . import badges, db, nutrition, pwa, streaks
 from . import exercise_library as library
 from .accounts import require_login
 from .analytics import Advice, ExerciseStats, SetRecord, estimated_1rm, summarize, weekly_streak
-from .context import get_db, today
+from .context import get_db, site_name, today
+from .delivery import only_once
 from .formatting import date_long, estimate, relative_day, weight
 from .forms import (
     EQUIPMENT,
@@ -44,7 +45,8 @@ from .forms import (
     parse_entry,
     parse_equipment,
 )
-from .lifts import Lift, load_lifts, totals_for
+from .lifts import Lift, load_lifts
+from .muscles import areas_worked, muscle_week, workout_title
 from .sample_data import EQUIPMENT as SAMPLE_EQUIPMENT
 from .sample_data import sample_rows
 
@@ -52,12 +54,15 @@ bp = Blueprint("main", __name__)
 bp.before_request(require_login)
 
 EPOCH_ORDINAL = date(1970, 1, 1).toordinal()
-RECENT_WORKOUTS = 6
+RECENT_WORKOUTS = 3
+HOME_LIFTS = 4
+VOLUME_WEEKS = 8  # bars in the weekly volume chart
 QUICK_PICKS = 8
 NEXT_UP_WINDOW = 56  # days of training that show how often you do each lift
 ROUTINE_DAYS = 21  # a lift you've done this recently is part of your routine
 PROGRESS_WINDOW = 91  # "in the last 3 months" on the progress page
 PROGRESS_RECORDS = 8
+PHOTO_DAYS = 60  # how far back you can pick a workout for a photo
 FORM_FIELDS = ("exercise", "session_date", "weight", "reps", "sets", "equipment", "equipment_touched")
 # What to put in the weight box for each kind of equipment.
 WEIGHT_HINTS = {
@@ -71,33 +76,56 @@ CSV_FORMULA_STARTS = ("=", "+", "-", "@", "\t", "\r")
 
 
 @dataclass(frozen=True)
-class Hero:
-    kind: str  # "record" or "heaviest"
-    exercise: db.Exercise
-    lift: SetRecord
-
-    @property
-    def has_picture(self) -> bool:
-        return self.exercise.equipment in ("barbell", "dumbbell")
-
-
-@dataclass(frozen=True)
 class Workout:
     day: date
     exercises: Tuple[db.Exercise, ...]  # in the order they were done
     set_count: int
     volume: float
-    has_record: bool
+    records: int
+    title: str  # like "Push day"
 
 
-def pick_hero(lifts: List[Lift]) -> Hero:
-    """The latest personal record, or the heaviest set if there are no records yet."""
+@dataclass(frozen=True)
+class LatestRecord:
+    exercise: db.Exercise
+    lift: SetRecord
+
+
+def latest_record(lifts: List[Lift]) -> Optional[LatestRecord]:
+    """The newest personal record, or the biggest of them if you set a few that day."""
     records = [(lift, lift.stats.latest_record) for lift in lifts if lift.stats.latest_record is not None]
-    if records:
-        lift, best_session = max(records, key=lambda item: (item[1].day, item[1].best_e1rm))
-        return Hero("record", lift.exercise, best_session.best_set)
-    lift = max(lifts, key=lambda item: (item.stats.heaviest_set.weight, item.stats.heaviest_set.reps))
-    return Hero("heaviest", lift.exercise, lift.stats.heaviest_set)
+    if not records:
+        return None
+    lift, session_ = max(records, key=lambda item: (item[1].day, item[1].best_e1rm))
+    return LatestRecord(lift.exercise, session_.best_set)
+
+
+@dataclass(frozen=True)
+class WeekVolume:
+    """The weight lifted each week, Monday to Sunday, ending with this week."""
+
+    weeks: Tuple[float, ...]
+
+    @property
+    def this_week(self) -> float:
+        return self.weeks[-1]
+
+    @property
+    def bars(self) -> List[int]:
+        """Each week as a percentage of the biggest, for a small chart."""
+        most = max(self.weeks)
+        return [round(week / most * 100) if most else 0 for week in self.weeks]
+
+
+def week_volume(lifts: List[Lift], day: date, count: int = VOLUME_WEEKS) -> WeekVolume:
+    monday = day - timedelta(days=day.weekday())
+    weeks = [0.0] * count
+    for lift in lifts:
+        for session_ in lift.stats.sessions:
+            ago = (monday - (session_.day - timedelta(days=session_.day.weekday()))).days // 7
+            if 0 <= ago < count:
+                weeks[count - 1 - ago] += session_.volume
+    return WeekVolume(tuple(weeks))
 
 
 @dataclass(frozen=True)
@@ -164,7 +192,7 @@ def pick_next_up(lifts: List[Lift], day: date) -> Optional[NextUp]:
 
 
 def food_today(conn: sqlite3.Connection, user_id: int, day: date) -> dict:
-    """What the dashboard's food card needs: today's totals, the targets, and whether the scanner works."""
+    """What the food card on Home needs: today's totals, the targets, and whether the scanner works."""
     entries = db.food_entries(conn, user_id, day)
     return {
         "logged": bool(entries),
@@ -222,21 +250,49 @@ def photo_streak(days: List[date], day: date) -> int:
     return length if length >= 2 else 0
 
 
+def photo_data(conn: sqlite3.Connection, lifts: List[Lift], days: List[date], day: date) -> dict:
+    """One day's workout, as static/js/photo-styles.js draws it on a photo."""
+    entries = workout_lifts(lifts, day)
+
+    def best(session_) -> str:
+        top = session_.best_set
+        return f"{weight(top.weight)} kg \u00d7 {top.reps}"
+
+    names = [entry.exercise.name for entry in entries]
+    main, helped = areas_worked(names)
+    # The biggest record goes first: it's the one that gets the big letters.
+    records = sorted((entry for entry in entries if entry.is_record), key=lambda entry: -entry.session.best_e1rm)
+    return {
+        "day": day.isoformat(),
+        "date": date_long(day),
+        "title": workout_title([(entry.exercise.name, len(entry.session.sets)) for entry in entries]),
+        "exercises": [
+            {"name": entry.exercise.name, "sets": len(entry.session.sets), "best": best(entry.session)}
+            for entry in entries
+        ],
+        "sets": sum(len(entry.session.sets) for entry in entries),
+        "volume": round(sum(entry.session.volume for entry in entries), 2),
+        "records": [{"name": entry.exercise.name, "best": best(entry.session)} for entry in records],
+        "streak": photo_streak(days, day),
+        "minutes": workout_minutes(db.set_times(conn, g.user.id, day)),
+        "areas": {"main": main, "helped": helped},
+        "name": g.user.username,
+        "site": site_name(),
+    }
+
+
 def recent_workouts(lifts: List[Lift], limit: int = RECENT_WORKOUTS) -> List[Workout]:
-    by_day: Dict[date, list] = {}
-    for lift in lifts:
-        for session_, is_record in zip(lift.stats.sessions, lift.stats.records):
-            by_day.setdefault(session_.day, []).append((session_.sets[0].id, lift.exercise, session_, is_record))
     workouts = []
-    for day in sorted(by_day, reverse=True)[:limit]:
-        entries = sorted(by_day[day], key=lambda item: item[0])
+    for day in sorted({session_.day for lift in lifts for session_ in lift.stats.sessions}, reverse=True)[:limit]:
+        entries = workout_lifts(lifts, day)
         workouts.append(
             Workout(
                 day=day,
-                exercises=tuple(entry[1] for entry in entries),
-                set_count=sum(len(entry[2].sets) for entry in entries),
-                volume=sum(entry[2].volume for entry in entries),
-                has_record=any(entry[3] for entry in entries),
+                exercises=tuple(entry.exercise for entry in entries),
+                set_count=sum(len(entry.session.sets) for entry in entries),
+                volume=sum(entry.session.volume for entry in entries),
+                records=sum(entry.is_record for entry in entries),
+                title=workout_title([(entry.exercise.name, len(entry.session.sets)) for entry in entries]),
             )
         )
     return workouts
@@ -247,19 +303,25 @@ def dashboard():
     conn = get_db()
     lifts = load_lifts(conn, g.user.id)
     if not lifts:
-        return render_template("dashboard.html", page="dashboard", lifts=[], food=food_today(conn, g.user.id, today()))
+        return render_template("dashboard.html", page="dashboard", lifts=[])
+    days = db.workout_days(conn, g.user.id)
+    # The lifts you train most, as those are the ones you'll look for.
+    favourites = sorted(lifts, key=lambda lift: (-len(lift.stats.sessions), -lift.stats.latest.day.toordinal()))
     return render_template(
         "dashboard.html",
         page="dashboard",
-        lifts=lifts,
-        totals=totals_for(lifts, today()),
-        hero=pick_hero(lifts),
+        lifts=favourites[:HOME_LIFTS],
+        lift_count=len(lifts),
+        record=latest_record(lifts),
         next_up=pick_next_up(lifts, today()),
         food=food_today(conn, g.user.id, today()),
+        photo=photo_data(conn, lifts, days, days[-1]),
         workouts=recent_workouts(lifts),
+        volume=week_volume(lifts, today()),
+        muscles=muscle_week(lifts, today()),
         awards=badges.evaluate(lifts, g.user.bodyweight, today()),
         streak=day_streak(conn),
-        week=streaks.this_week(db.workout_days(conn, g.user.id), today()),
+        week=streaks.this_week(days, today()),
     )
 
 
@@ -299,7 +361,6 @@ def progress():
         gain=gain,
         started=started,
         records=records[:PROGRESS_RECORDS],
-        more_records=max(0, len(records) - PROGRESS_RECORDS),
         awards=badges.evaluate(lifts, g.user.bodyweight, today()),
     )
 
@@ -343,7 +404,7 @@ def celebrate_badges(before: frozenset, after: badges.Collection) -> None:
 
 @bp.get("/photo")
 def workout_photo():
-    """Put a workout's stats on a photo, like Strava. The photo itself never leaves the browser."""
+    """Put a workout's stats on a photo to share. The photo itself never leaves the browser."""
     conn = get_db()
     days = db.workout_days(conn, g.user.id)
     if not days:
@@ -354,33 +415,14 @@ def workout_photo():
         day = days[-1]
     if day not in days:
         day = days[-1]
-    entries = workout_lifts(load_lifts(conn, g.user.id), day)
-    minutes = workout_minutes(db.set_times(conn, g.user.id, day))
-
-    def best(session_) -> str:
-        top = session_.best_set
-        return f"{weight(top.weight)} kg \u00d7 {top.reps}"
-
-    photo = {
-        "date": date_long(day),
-        "title": ", ".join(entry.exercise.name for entry in entries),
-        "exercises": [
-            {"name": entry.exercise.name, "sets": len(entry.session.sets), "best": best(entry.session)}
-            for entry in entries
-        ],
-        "sets": sum(len(entry.session.sets) for entry in entries),
-        "volume": round(sum(entry.session.volume for entry in entries), 2),
-        "records": [{"name": entry.exercise.name, "best": best(entry.session)} for entry in entries if entry.is_record],
-        "streak": photo_streak(days, day),
-        "minutes": minutes,
-    }
+    photo = photo_data(conn, load_lifts(conn, g.user.id), days, day)
     return render_template(
         "workout_photo.html",
         page="photo",
         day=day,
-        days=list(reversed(days))[:60],
+        days=list(reversed(days))[:PHOTO_DAYS],
         photo=photo,
-        minutes=minutes,
+        minutes=photo["minutes"],
     )
 
 
@@ -553,11 +595,14 @@ def exercise(exercise_id: int):
         abort(404)
 
     just_logged = session.pop("just_logged", None) == exercise_id
+    if just_logged:
+        only_once()  # the chart celebrates and the page offers a photo, just this time
     record_set_ids = {s.best_set.id for s, is_record in zip(stats.sessions, stats.records) if is_record}
     history = list(zip(reversed(stats.sessions), reversed(stats.records)))
     return render_template(
         "exercise.html",
         page="exercise",
+        just_logged=just_logged,
         exercise=found,
         stats=stats,
         history=history,
@@ -647,7 +692,7 @@ def export_csv():
             ]
         )
     # Usernames are letters, numbers, dots, dashes and underscores, so they're safe in a filename.
-    filename = f"gym-progress-{g.user.username}-{today().isoformat()}.csv"
+    filename = f"spot-me-bro-{g.user.username}-{today().isoformat()}.csv"
     # The byte-order mark helps Excel read accented names correctly.
     return Response(
         "﻿" + buffer.getvalue(),

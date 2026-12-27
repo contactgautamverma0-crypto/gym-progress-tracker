@@ -1,84 +1,92 @@
-# Gym Progress Tracker
+# Spot Me Bro
 
 [![Tests](https://github.com/contactgautamverma0-crypto/gym-progress-tracker/actions/workflows/tests.yml/badge.svg)](https://github.com/contactgautamverma0-crypto/gym-progress-tracker/actions/workflows/tests.yml)
 
-Log your gym sets and see whether you're getting stronger. The app estimates your one-rep max from every set, charts it over time, celebrates new personal records, spots plateaus, and suggests what to lift at your next workout. Everyone signs in with their Google account, can share their progress with the people they train with, and can see how their lifts compare with the averages for their weight and height.
+A gym log that shows you what to lift next, charts whether you're getting stronger, and turns every workout into a photo worth posting. Sign in with Google, log your sets on your phone, and share your progress with the people you train with.
 
-![The dashboard loads a barbell with the latest record, logging a heavier squat sets off a record celebration, then the lifts are compared side by side with a training partner and against the group averages](docs/demo.gif)
+![On a phone: Home with the next lift, a share card and the muscles trained this week; a workout photo in six styles; then finding back exercises by tapping the muscle, and "triceps cable" by typing](docs/demo.webp)
 
 Built with Python, Flask and SQLite, plus plain JavaScript and Chart.js. Run it on your own computer, or [put it online for free](#put-it-online-for-your-friends) so your friends can use it from their phones.
 
 ## Features
 
-- **Sign in with Google.** No password to make up or forget: Google checks it, along with any sign-in codes, and the tracker never sees them. You choose a username for other people to see, and your email address stays private. Every page shows only your own lifts, and nobody else can see or change them.
-- **What to do next, right on the home screen.** It picks the lift that's due, going by how often you usually train it and leaving out what you've already done today, suggests the weight and reps from your last workout, and logs it in one tap. Beside it: today's calories left and your protein, carbs and fat, with a button to scan your meal.
-- **Made for your phone.** A tab bar along the bottom with a big Log button in the middle, +/− buttons big enough for gym hands, and your last time and best on a lift right under it as you log. The colours are near-black with lime for anything you can tap, so it's easy to read under gym lights.
-- **Sharing and comparing.** Share your progress with someone by entering their username. They see your profile, with your badges and every personal record you've set, and your lifts next to theirs: who's ahead on each lift, your training totals side by side, and both progress lines on one chart. **Your profile** in the account menu shows you what they see. Sharing works one way, and you can stop at any time.
-- **Averages for people your size.** Add your bodyweight and height, and each lift shows the average best of people within 5 kg of your bodyweight, of people in your height class (3-inch bands such as 5′7″–5′9″), and of everyone.
-- **Quick logging.** Log several identical sets at once, pick from your recent lifts, and nudge numbers with +/− buttons. The form shows your estimated max as you type and tells you if the set would be a new record before you save it.
-- **Pictures for your equipment.** Barbell lifts get an animated barbell showing which plates to load on each side of a 20 kg bar. Dumbbell lifts get a pair of dumbbells sized to the weight. Machines, cables and bodyweight moves go without a picture.
-- **Personal records.** Every workout that beats your best estimated max is marked, and a new record gets a burst of plate-coloured confetti.
-- **AI coach.** Ask questions about your own training, like "Plan my next workout" or "Why is my bench stuck?", and get answers from Claude based on your logged lifts, records and plateaus. Only your lifts are sent, never your name, email, bodyweight or height. It's optional: [turn it on](#turn-on-the-ai-coach) with an Anthropic API key.
-- **Day streaks.** A flame in the top bar counts how many days in a row you've kept training. Rest days are fine: up to two in a row, so a Monday, Wednesday, Friday routine keeps it going. The dashboard shows this week's workouts and how far you are from the next milestone, warns you on the last day you can train before the streak ends, and a toast cheers each day it grows. The streak page has your best streak, milestones from 3 to 365 days and a calendar of the last 18 weeks.
-- **Badges.** 46 badges to earn, each drawn as a medal. Its shape and emblem show what it's for: a coin for workouts logged, a flame on a hexagon for day streaks, a rosette for records, a bumper plate for plate milestones, a shield for bodyweight lifts and a tile for tonnes lifted. Its metal shows how hard it is: bronze, silver, gold, then elite, in lime. Earn them for showing up (workouts logged, weekly streaks and day streaks), for records (including breaking a plateau), for plate milestones like a two-plate squat, for lifting a multiple of your bodyweight like a double-bodyweight deadlift, and for total tonnes lifted. Locked medals are dark steel and fill up as you get closer, a new badge gets a toast with its medal and confetti, and the dashboard and Progress page show the next ones to chase. The people you share with see your badges on your profile, apart from bodyweight badges, which only you see.
-- **Workout photos, like Strava.** Take or pick a photo and the app puts the workout on it: the date, what you trained, how long, total lifted, sets, your streak and any personal records, with the app's mark in the corner. Pick a style (stats along the bottom, one big number, or a card in the corner) and a shape (4:5 for posts, 9:16 for stories, or square), then save it or share it straight from your phone. The time comes from when you logged your first and last set, and you can change it. Your photo never leaves your phone.
-- **Exercise library.** 58 of the most common gym exercises, including flat, incline and decline presses and flies, and 20 on machines like the pec deck, hack squat and seated leg curl, each with pictures of a model at the start and finish that play like a short animation, three steps, a tip, and diagrams of the muscles it trains. Cable exercises show the cable column and pulley, machine exercises the machine, and bench exercises the bench. Search, filter by body part or equipment, or tap a muscle to see everything that trains it. Exercises you log link to their guide, and the log form suggests them with the right equipment picked.
-- **Food log.** Log what you eat by searching 13,884 foods from USDA's nutrition database, from a banana to a Big Mac, with everyday gym foods first. Australian words work too, like yoghurt, prawns and capsicum. Pick a portion like "1 medium (118 g)" or type grams, and see calories, protein, carbs, fat, fibre and 21 vitamins and minerals with their % of the daily value, updating as you change the amount. Each day shows your totals against the calorie and macro targets you set, meal by meal, with a protein suggestion from your bodyweight.
-- **Food scanner, with a model you train yourself.** Take a photo of your meal and the app tells you the foods it can see, like rice, chicken and broccoli, even several on one plate, and which dish it looks like, with how sure it is. Add each food, and you come back to the results for the next. The model is EfficientNet-B0 with two heads, fine-tuned on Food-101's 101 dishes and FoodSeg103's 103 everyday foods, and it runs right on your phone with ONNX Runtime Web, so photos are never uploaded and there's no API to pay for. You confirm the food and the portion before anything is logged. The model in this repo names the dish right 87.7% of the time on Food-101's 25,250 test photos, and has it in its top 5 97.7% of the time. Train your own free on Google Colab: see [ml/README.md](ml/README.md).
-- **Install it as an app.** Add it to your home screen on iPhone, Android or a computer, and it opens full screen with its own icon and shortcuts to log a set or scan food. It caches its own files so pages open fast, and shows a friendly page if you're offline. **Get the app** in the account menu shows how. The app and the website are the same thing, so they're always in sync.
-- **Advice for your next workout.** After a record, add weight. Fell short? Keep the weight and add a rep. Stuck for three workouts? Lighten the load and build back up.
-- **Progress charts.** Estimated max, heaviest set and volume on a true time axis, with hover details and a line marking your best. The **Progress** page puts any lift's chart, how much its estimated max has gone up in the last 3 months, your personal records on every lift, newest first, and the badges you're closest to in one place.
-- **Sample workouts and demo lifters.** One click adds ten weeks of example training to your account, so you can try the charts. One command adds twelve demo lifters, so you can try sharing and averages without making several accounts.
+**On the gym floor**
+
+- **Workout photos.** The app puts your workout on your own photo: the date, what you trained, how long, total lifted, your streak and any new records. Pick from seven styles: Clean, Big lift (one record, huge), Movie (a film poster with your lifts as the credits), Receipt (your workout, itemised), Muscles (what you trained, lit up on a body), Cover (a magazine front page) and Snapshot (an instant photo with a handwritten note). Then choose a shape for posts, stories or squares, and send it to Instagram, WhatsApp or anywhere else from your phone's share menu. The app's name and web address are on it, so friends can find it. Your photo never leaves your phone: the picture is made in the browser.
+- **What to do next.** Home picks the lift that's due, going by how often you train it, suggests the weight and reps from last time, says which plates to load, and logs it in one tap.
+- **Find an exercise in seconds.** Tap a muscle, tap your equipment, or type something like "triceps cable" or "db curl". Typos are fine. There are 58 guides with pictures of the start and finish, three steps, a tip and the muscles each one trains, and a button on every one to log it.
+- **Quick logging.** Log several identical sets at once, pick from your recent lifts, and nudge numbers with buttons big enough for gym hands. You see your last time, your best, the plates to load and your estimated max as you type, and whether it'd be a new record before you save it.
+- **Quick everything else.** The pages you're likely to open next load in the background, so tabs open straight away even when the server is on the other side of the world. [How that works](#how-its-built).
+
+**Getting stronger**
+
+- **Records and charts.** Every workout that beats your best estimated max is a record, with confetti. Charts show estimated max, heaviest set and volume on a true time axis, and the Progress page shows how far each lift has come in 3 months.
+- **Advice.** After a record, add weight. Fell short? Keep the weight and add a rep. Stuck for three workouts? Lighten the load and build back up.
+- **Muscles this week.** A body map on Home lights up what the last 7 days trained, brighter for more sets, and names what's still to train, with a link to exercises for it.
+- **Day streaks.** A flame counts how many days in a row you've kept training. Rest days are fine: up to two in a row, so a Monday, Wednesday, Friday routine keeps it going.
+- **46 badges.** Each is drawn as a medal: a coin for workouts logged, a flame on a hexagon for day streaks, a rosette for records, a bumper plate for plate milestones, a shield for bodyweight lifts like a double-bodyweight deadlift, and a tile for tonnes lifted. The harder the badge, the better the metal: bronze, silver, gold, then elite. Locked ones fill up as you get closer.
+
+**Food**
+
+- **Food log.** Search 13,884 foods from USDA's nutrition database, with everyday gym foods first and Australian words like yoghurt, prawns and capsicum. Pick a portion or type grams and see calories, macros and 21 vitamins and minerals, against the targets you set.
+- **Food scanner, with a model you train yourself.** Take a photo of your meal and the app names the foods it can see and the dish it looks like, with how sure it is. The model is EfficientNet-B0 with two heads, fine-tuned on Food-101's 101 dishes and FoodSeg103's 103 everyday foods, and it runs on your phone with ONNX Runtime Web, so photos are never uploaded and there's no API to pay for. The model in this repo names the dish right 87.7% of the time on Food-101's 25,250 test photos, and has it in its top 5 97.7% of the time. Train your own free on Google Colab: see [ml/README.md](ml/README.md).
+
+**With other people**
+
+- **Sharing and comparing.** Share your progress with someone by entering their username. They see your profile, your badges and records, and your lifts next to theirs, with both progress lines on one chart. Sharing works one way, and you can stop at any time.
+- **Averages for people your size.** Add your bodyweight and height, and each lift shows the average best of people within 5 kg of your bodyweight, people in your height class, and everyone. It appears once enough people have joined.
+- **Sign in with Google.** No password to make up or forget. You choose a username for other people to see, your email address stays private, and nobody can see your lifts unless you share them.
+
+**Everywhere**
+
+- **Install it as an app** on iPhone, Android or a computer. It opens full screen with its own icon, and pages you've just seen open even with no signal.
 - **Your data in one file.** Everything is stored in one SQLite database, and you can export your own sets as a CSV file.
-- **Works for everyone.** Responsive down to phone screens, usable with a keyboard, and calm when your system asks for reduced motion. Checked with the axe accessibility engine and the W3C HTML validator.
+- **Works for everyone.** Down to small phones, with just a keyboard, and calm when your system asks for reduced motion. Checked with the axe accessibility engine and the W3C HTML validator.
+- **Sample workouts and demo lifters,** so you can look around before you've logged anything.
 
 ## Screenshots
 
-| Home | Exercise page |
+A workout in all seven photo styles, and the sign on the login page. The gym is a 3D scene made for the app; your own photo goes behind the stats.
+
+![Eight pictures: the same workout as a clean overlay, one huge 157.5 kg deadlift record, a film poster called Full Body, a receipt with records highlighted, a body map of the muscles trained, a magazine cover and an instant photo, then a neon sign saying spot me bro above a loaded barbell](docs/photo.webp)
+
+![On a phone: Home, picking a muscle from fifteen, the exercises for chest, and the photo page with its styles along the bottom](docs/phone.webp)
+
+| Home | Making a photo |
 | --- | --- |
-| ![The home screen: next up is a back squat at 117.5 kg for 5 with a Log this set button, food today with 1,436 kcal left and macro bars, and a 68-day streak](docs/dashboard.png) | ![Deadlift page with totals, advice to add weight, and a chart of estimated max over ten weeks](docs/exercise.png) |
+| ![Home on a computer: next up is a back squat at 117.5 kg for 5, a bright card to share yesterday's workout, food today, a body map of the week, the latest record, weekly volume, the next badge, your lifts and recent workouts](docs/dashboard.webp) | ![The photo page: a black-and-white gym picture with 157.5 kg in huge lime numbers, seven styles to pick from, shapes and colours](docs/photo-page.webp) |
+
+| Finding an exercise | An exercise guide |
+| --- | --- |
+| ![Fifteen muscles and six kinds of equipment to pick from, with five cable and machine exercises for the back](docs/library.webp) | ![The lat pulldown guide: a picture with play, start and finish buttons, three steps, a tip, and a body map with the lats lit up](docs/guide.webp) |
+
+| A lift's page | Badges |
+| --- | --- |
+| ![Deadlift page with totals, advice to add weight, and a chart of estimated max over ten weeks](docs/exercise.webp) | ![The badges page: 20 of 46 earned, a gold 100 tonnes medal, and three shield medals for bodyweight lifts with how many kilograms are left](docs/badges.webp) |
+
+The food log, adding a food, and the day's nutrients:
+
+![The food log with calories left and protein, carbs and fat; adding a cooked chicken breast with live totals; and vitamins and minerals with daily value bars](docs/food.webp)
 
 | Comparing with a training partner | Averages for your weight and height class |
 | --- | --- |
-| ![You and demo-alex: training totals side by side and a pair of bars for each lift you both do](docs/compare.png) | ![Each lift with bars for the average of your weight class, your height class and everyone, and a line marking your best](docs/averages.png) |
-
-| Exercise library | An exercise guide |
-| --- | --- |
-| ![The exercise library: search, body part and equipment filters, a row of muscle diagrams to tap, and exercise cards with pictures](docs/library.png) | ![The lat pulldown guide: a picture of the start position with play, start and finish buttons, three numbered steps and a tip](docs/guide.png) |
-
-The food log, adding a food, and the day's nutrients and targets, on a phone:
-
-![The food log with 1,164 of 2,600 kcal, 1,436 left, and protein, carbs and fat tiles; adding a cooked chicken breast with live totals; and the day's nutrients with daily value bars](docs/food.png)
-
-| Your streak |
-| --- |
-| ![The streak page: a 68-day streak with a flame, best and weekly streaks, ticked milestones, streak badges and a calendar of the last 18 weeks](docs/streak.png) |
+| ![You and demo-alex: training totals side by side and a pair of bars for each lift you both do](docs/compare.webp) | ![Each lift with bars for the average of your weight class, your height class and everyone, and a line marking your best](docs/averages.webp) |
 
 Both progress lines on one chart:
 
-![Back squat progress for you and a training partner on one timeline, with a tooltip on one workout](docs/compare-chart.png)
+![Back squat progress for you and a training partner on one timeline, with a tooltip on one workout](docs/compare-chart.webp)
 
 | Logging a barbell lift | Logging a dumbbell lift |
 | --- | --- |
-| ![Log form with the plates to load and a new record warning](docs/log.png) | ![Log form with a pair of dumbbells and a new record warning](docs/log-dumbbells.png) |
+| ![Log form with the plates to load and a new record warning](docs/log.webp) | ![Log form with a pair of dumbbells and a new record warning](docs/log-dumbbells.webp) |
 
-Badges for showing up, beating your best and strength milestones, with the closest ones to unlock:
-
-![The badges page: 20 of 46 earned, counted as bronze, silver, gold and elite medals; the latest is a gold 100 tonnes medal; and three locked shield medals for bodyweight lifts show how many kilograms are left](docs/badges.png)
-
-A workout on a photo, in each of the three styles:
-
-![The same gym photo three ways: stats along the bottom with time, total lifted, sets and streak and two lime record pills; 4,018 kg lifted as one big number; and a small stats card in the corner](docs/photo.png)
-
-When a lift stalls, the advice changes:
-
-![Advice to lighten the load after a bench press plateau](docs/plateau.png)
-
-| Logging in | Choosing a username the first time |
+| Your streak | When a lift stalls, the advice changes |
 | --- | --- |
-| ![Log in page with a Continue with Google button, a note on what Google shares, and a loaded barbell](docs/login.png) | ![Welcome page showing the Google address, a suggested username and a Create account button](docs/welcome.png) |
+| ![The streak page: a 68-day streak with a flame, best and weekly streaks and ticked milestones](docs/streak.webp) | ![Advice to lighten the load after a bench press plateau](docs/plateau.webp) |
 
-![On a phone: the home screen with what's next and food today, the Progress page with a deadlift chart, and the badges page, each with the tab bar along the bottom](docs/phone.png)
+| The first thing a friend sees | Choosing a username the first time |
+| --- | --- |
+| ![The login page: We got you, bro, a Continue with Google button, and the neon sign](docs/login.webp) | ![Welcome page showing the Google address, a suggested username and a Create account button](docs/welcome.webp) |
 
 ## Run it on your computer
 
@@ -124,7 +132,7 @@ Windows:
 .venv\Scripts\python -m gym_tracker
 ```
 
-**4. Open <http://127.0.0.1:8000> in your browser and type a username.** Until Google sign-in is set up, the tracker lets you in with just a username, and only on this computer. Then choose **Add sample workouts** to look around, or **Log a set** to start for real.
+**4. Open <http://127.0.0.1:8000> in your browser and type a username.** Until Google sign-in is set up, the app lets you in with just a username, and only on this computer. Then choose **Add sample workouts** to look around, or **Log a set** to start for real.
 
 To stop the app, press Ctrl+C in the terminal. Next time, you only need step 3. On Mac or Linux, run `source .venv/bin/activate` first.
 
@@ -157,30 +165,6 @@ python -m gym_tracker --help                       # list every option
 
 Your workouts are saved in `instance/gym.db` inside the project folder, next to a generated `instance/secret_key` and, once you set it up, `instance/google.json`. All three are left out of Git. To back up everything, copy `gym.db`. Each person can also use **Export CSV** in their account menu.
 
-### Turn on the AI coach
-
-The **AI coach** page sends your question and a summary of your lifts to Claude, Anthropic's AI, and shows the answer. It needs an API key:
-
-1. Make an account at [console.anthropic.com](https://console.anthropic.com), add some credit under **Billing**, and create a key under **API keys**. Each question costs about a cent.
-2. Start the tracker with the key.
-
-   Mac or Linux:
-
-   ```bash
-   ANTHROPIC_API_KEY=your-key python -m gym_tracker
-   ```
-
-   Windows (PowerShell):
-
-   ```powershell
-   $env:ANTHROPIC_API_KEY = "your-key"
-   .venv\Scripts\python -m gym_tracker
-   ```
-
-Without a key, the AI coach page explains how to turn it on and everything else works as before. Each account can ask 20 questions a day, so friends on your site can't run up your bill. To change that, edit `DAILY_LIMIT` in `gym_tracker/ai_coach.py`. To use a different Claude model, set `ANTHROPIC_MODEL` as well.
-
-Keep the key out of Git: never paste it into a file you commit.
-
 ### Upgrading from an earlier version
 
 Nothing is lost. The database upgrades itself the first time the new version opens it.
@@ -200,9 +184,9 @@ Sign up for a free **Beginner** account at [pythonanywhere.com](https://www.pyth
 
 ### 2. Get a Google sign-in client
 
-1. Go to [console.cloud.google.com](https://console.cloud.google.com) and sign in with your Google account. Create a project, called something like **Gym Progress Tracker**.
+1. Go to [console.cloud.google.com](https://console.cloud.google.com) and sign in with your Google account. Create a project, called something like **Spot Me Bro**.
 2. Search for **Google Auth Platform** at the top and open it. Press **Get started**, then fill in:
-   - **App name:** Gym Progress Tracker
+   - **App name:** Spot Me Bro (people see this on Google's sign-in page)
    - **User support email:** your email address
    - **Audience:** External
    - **Contact information:** your email address
@@ -254,14 +238,6 @@ If `python3.13` isn't found, use the newest version the **Web** tab offers in th
    application = create_app()
    ```
 
-   To turn on the [AI coach](#turn-on-the-ai-coach), add these two lines above `from gym_tracker.web import create_app`, with your key. This file stays on PythonAnywhere, so the key never goes to GitHub. Free accounts can reach Anthropic's API.
-
-   ```python
-   import os
-
-   os.environ["ANTHROPIC_API_KEY"] = "your-key"
-   ```
-
 4. Back on the **Web** tab, under **Security**, turn on **Force HTTPS**.
 5. Press the green **Reload** button at the top.
 
@@ -290,7 +266,7 @@ pip install -r requirements-dev.txt
 python -m pytest
 ```
 
-There are over 2,400 tests. They cover the maths, form validation, the database and its upgrades, every page, Google sign-in, keeping each person's lifts and email address private, sharing, comparing, averages, CSV export and the command-line tools, plus a sweep that checks every plate load from 20 kg to 500 kg in 0.25 kg steps. The Google sign-in tests use a fake Google that checks the client secret, the redirect address and the PKCE verifier the way the real one does, and they try forged, replayed, expired and tampered sign-ins. GitHub runs the tests on Linux, Windows and macOS for every push.
+There are over 2,700 tests. They cover the maths, form validation, the database and its upgrades, every page, exercise search (in Python and in the browser's JavaScript, which have to agree), what a workout is called, compression and caching, Google sign-in, keeping each person's lifts and email address private, sharing, comparing, averages, CSV export and the command-line tools, plus a sweep that checks every plate load from 20 kg to 500 kg in 0.25 kg steps. The Google sign-in tests use a fake Google that checks the client secret, the redirect address and the PKCE verifier the way the real one does, and they try forged, replayed, expired and tampered sign-ins. GitHub runs the tests on Linux, Windows and macOS for every push.
 
 ## How the numbers work
 
@@ -306,6 +282,9 @@ There are over 2,400 tests. They cover the maths, form validation, the database 
 - **Badges** are worked out from your logged sets every time the page loads, so workouts from before badges existed count, and deleting a set takes back any badge it earned. The date shown is the day you first reached it.
 - **Strength badges** count barbell lifts recognised by name (squat, bench press, deadlift and overhead press), using the heaviest weight lifted for at least one rep, bar included, never the estimated max. Easier variations don't count: Romanian, stiff-leg and trap bar deadlifts, goblet, hack and split squats, decline bench and push press. Plate badges count 20 kg plates on each side of a 20 kg bar, so one plate is 60 kg, two is 100 kg, three is 140 kg and so on. Bodyweight badges use the bodyweight on your account page.
 - **Day streak badges** (7, 30, 100 and 365 days) need a day streak that long at any point. **Weekly streak badges** need that many Monday-to-Sunday weeks in a row with a workout, at any point. **Plateau breaker** needs a record on a lift that was on a plateau just before it.
+- **Workout names** like "Push day" on photos and Home come from the main muscle of each exercise, weighted by sets: three quarters of a workout decides its name, otherwise it's "Upper body" or "Full body". Deadlifts count as a pull on a pull day and as legs otherwise. You can type your own name on the photo page.
+- **The body map** counts sets from the last 7 days towards the muscles each exercise mainly trains. Muscles that only help show faintly. It gets brighter at 5 and 10 sets. Exercises that aren't in the library can't be counted, and Home says so.
+- **How long you trained** is the time between logging your first and last set, plus 5 minutes for the last one. If they're under 10 minutes or over 4 hours apart it's left off, as the sets were probably typed in afterwards. You can change it.
 - **Food numbers** are USDA's values per 100 g, scaled to the grams you ate. Each entry keeps its own numbers, so a later database update never changes your history. Day totals add up the foods that list a nutrient, and the page says when some don't. Daily values are the US FDA's for adults. Portions are USDA's household measures, like "1 medium (118 g)", which is where the grams come from.
 - **The food scanner** lists every food it's at least 30% sure is on the plate, and its top 3 dishes with their probability, putting whichever it's surer of first. Below 35% for the top dish it says it isn't sure. Garnishes like garlic and spring onion are never listed. Each dish maps to one USDA food; where USDA has no exact match, like panna cotta or takoyaki, the app uses the closest and says so.
 - **Comparisons and averages** use each person's best estimated max. Lifts are matched by name, whatever the capitals and spacing, and by equipment, so dumbbell curls are never mixed with barbell curls.
@@ -326,10 +305,12 @@ There are over 2,400 tests. They cover the maths, form validation, the database 
 | `gym_tracker/db.py` | SQLite tables, queries and upgrades from older databases. Every workout query takes an account id |
 | `gym_tracker/lifts.py` | Loads an account's lifts with their stats, totals and record history |
 | `gym_tracker/accounts.py` | Logging in and out, choosing a username, moving old accounts, the account page, and who is logged in |
-| `gym_tracker/views.py` | The workout pages: the home screen and what's next, logging, the progress page, workout photos, exercise history, deleting, sample workouts, CSV export |
+| `gym_tracker/views.py` | The workout pages: Home and what's next, logging, progress, workout photos, exercise history, deleting, sample workouts, CSV export |
 | `gym_tracker/social.py` | Sharing, profiles, the comparison page and averages |
-| `gym_tracker/exercise_library.py` | The exercise guides: names and other names they go by, muscles, steps and pictures, plus search and filters |
-| `gym_tracker/library.py` | The exercise library pages |
+| `gym_tracker/exercise_library.py` | The exercise guides: names and other names they go by, muscles, steps and pictures, plus filters and a search that forgives typos |
+| `gym_tracker/library.py` | The exercise finder and guide pages |
+| `gym_tracker/muscles.py` | The body map's areas, what the last week trained, and naming a workout, as plain functions |
+| `gym_tracker/delivery.py` | Speed: compression, long-lived caching, and pages loaded ahead of time |
 | `gym_tracker/badges.py` | The badge catalogue, each badge's medal, and when each badge was earned, as plain functions |
 | `gym_tracker/foods.py` | The nutrition database: looking up foods, portions and nutrients, and search with everyday foods first |
 | `gym_tracker/food_data.py` | The nutrients and their daily values, the everyday foods, and what each label the food model predicts means |
@@ -338,29 +319,34 @@ There are over 2,400 tests. They cover the maths, form validation, the database 
 | `gym_tracker/data/foods.sqlite` | 13,884 foods from USDA's SR28 and FNDDS 2019-2020 databases, built by `tools/build_food_db.py` |
 | `gym_tracker/static/js/food-scan.js` | The food scanner: prepares the photo, runs the model with ONNX Runtime Web and shows the top guesses |
 | `ml/train_food_model.py` | Trains the two-headed food model on Food-101 and FoodSeg103 and exports it to ONNX, with a Colab notebook beside it |
-| `gym_tracker/ai_coach.py` | The AI coach: a text summary of your lifts, the request to Claude, and the daily question limit |
 | `gym_tracker/demo_people.py` | The demo lifters |
 | `gym_tracker/web.py` | Creates the app and sets security headers and error pages |
 | `gym_tracker/csrf.py` | Protects every form against cross-site request forgery |
 | `gym_tracker/sample_data.py` | The ten weeks of sample workouts |
-| `gym_tracker/templates/` | Jinja templates |
+| `gym_tracker/templates/` | Jinja templates, and `sw.js`, the service worker |
 | `gym_tracker/static/js/app.js` | Barbell and dumbbell animations, live log preview, account menu, toasts, confetti and the confirm dialog |
+| `gym_tracker/static/js/fast-pages.js` | Loads the next pages early and shows a tap has worked straight away |
+| `gym_tracker/static/js/exercise-finder.js` | The exercise finder: filters as you tap and searches as you type, with `exercise-search.js` |
 | `gym_tracker/static/js/progress-chart.js` | Chart.js charts with tabs, tooltips and the draw-in animation |
 | `gym_tracker/static/js/race-chart.js` | The side-by-side chart on the comparison page |
-| `gym_tracker/static/js/workout-photo.js` | Workout photos: draws the stats on your photo on a canvas, then saves or shares it, all in the browser |
+| `gym_tracker/static/js/photo-styles.js` | Draws workout photos on a canvas: the seven styles, the colour looks and the three shapes |
+| `gym_tracker/static/js/workout-photo.js` | The photo page: picking, moving and zooming your photo, then sharing or saving it |
+| `gym_tracker/static/body.svg` | The front and back body map, built by `tools/build_body_map.py` |
 | `gym_tracker/static/css/app.css` | All the styles |
 | `tests/` | The pytest suite |
 
 Design decisions:
 
-- **Look.** A dark "rubber gym floor" theme. Plate colours follow the international competition colour code and are used only for plates, avatars, badges and celebrations. Status colours always come with an icon and a label.
-- **Type.** The Archivo variable font. Its width axis gives condensed numbers and headings from the same family as the body text.
+- **Look.** A gym at midnight: near-black surfaces and one lime light, which marks what you can tap and what you've trained. Plate colours follow the international competition colour code and are used only for plates, avatars, badges and celebrations. Status colours always come with an icon or a label. The logo is a barbell in a speech bubble, with weight plates for the o's.
+- **Type.** The Archivo variable font, tight and heavy for headings and numbers. Workout photos add an instant-film hand, a receipt mono and a magazine serif, all bundled.
+- **The pictures.** The neon sign, the rack and the plates on Home are a 3D gym modelled in Python and path-traced with [Mitsuba](https://www.mitsuba-renderer.org) for this app, so there's no stock photo or licence to worry about. `tools/gym_scene.py` draws them.
+- **Photos in Safari.** Safari can't narrow a variable font or use filters on a canvas, so the tall lettering is its own font file, and the colour looks are built from blend modes. The styles were checked in WebKit as well as Chromium.
+- **Speed.** Hosted for free, the site can be an ocean away, where every round trip costs a quarter of a second or more. So pages are gzipped (the exercise page goes from 104 KB to 12 KB), static files are cached for a year under addresses that change whenever the file does, and a service worker loads the tab bar's pages in the background and any other page as your finger touches its link. Kept pages are shown for 5 minutes at most and thrown away the moment you save something or sign out. The installed app opens on Home as you left it, then brings it up to date a moment later without losing your place. In a test with 280 ms of added delay, going between tabs took about 0.14 seconds, down from 0.44. Loading ahead never touches the session cookie, so it can't swallow a message or undo a sign-out, and form tokens are masked so that compression can't leak them (the BREACH attack).
 - **Motion.** Movement shows what changed: plates slide on while the number climbs, dumbbells drop onto the floor, two avatars roll in like plates before a comparison, bars grow to their values, chart lines draw in, and records burst into confetti. If your system asks for reduced motion, everything appears in its final state instead.
 - **Accounts and privacy.** Every workout query is scoped to one account, so a page can't show someone else's lifts by accident, and a link to another person's exercise just says "Page not found". You only see someone's progress if they share it with you. Email addresses are only ever shown to their owner, and suggested usernames come from your first name, never your address. Bodyweight and height are never shown to anyone, so profiles leave out bodyweight badges, which would give away a bound on your bodyweight next to your heaviest lifts. Averages need at least 2 other people.
 - **Google sign-in.** The server-side OpenID Connect flow, written out in `google_auth.py` with no sign-in library, so every check can be read and tested. Each trip to Google carries a random state, a nonce and a PKCE challenge, kept in the signed session cookie. The code is swapped for an ID token directly with Google over HTTPS using the client secret, which Google's guide says makes the token trustworthy without checking its signature. Its issuer, audience, expiry and nonce are still checked, and people are recognised by Google's account id, which never changes, rather than their email address, which can. The tracker asks only for your name and email.
 - **Security.** Logging in starts a fresh session, and **Log out everywhere else** ends every other one. The login page only ever sends you back to a page on this site. Online, cookies only travel over HTTPS and the site sends HSTS. Forms carry CSRF tokens. A strict Content Security Policy allows only the app's own scripts. Everything is escaped, the SQL uses parameters, and the CSV export stops names from being run as spreadsheet formulas. The username-only sign-in is switched on only by `python -m gym_tracker` listening on this computer's own address, and then pages are only served to addresses that mean this computer, so another website can't reach them through a look-alike domain. Moving an old account checks its password hash (PBKDF2-SHA256, 600,000 rounds) with a limit of five wrong tries in 15 minutes.
-- **AI coach.** The server calls Claude, not your browser, so the API key never reaches a web page and the Content Security Policy stays strict. Nothing is sent until you ask a question, and then only your own lifts: the summary has no username, email, bodyweight or height. Answers are shown as plain text, never as HTML.
-- **Offline.** Chart.js, the font and the icons are bundled, so nothing loads from a CDN. Only the AI coach uses the internet, when you ask it something.
+- **Offline.** Chart.js, the fonts and the icons are bundled, so nothing loads from a CDN.
 
 ## Troubleshooting
 
@@ -386,9 +372,9 @@ Design decisions:
 
 ## Credits
 
-The app bundles [Chart.js](https://www.chartjs.org) (MIT licence), the [Archivo](https://github.com/Omnibus-Type/Archivo) font (SIL Open Font License), icons from [Lucide](https://lucide.dev) (ISC licence) and [ONNX Runtime Web](https://onnxruntime.ai) (MIT licence). See [`gym_tracker/static/vendor/LICENSES.md`](gym_tracker/static/vendor/LICENSES.md).
+The app bundles [Chart.js](https://www.chartjs.org) (MIT licence), the [Archivo](https://github.com/Omnibus-Type/Archivo), [Instrument Serif](https://github.com/Instrument/instrument-serif), [IBM Plex Mono](https://github.com/IBM/plex) and [Covered By Your Grace](https://fonts.google.com/specimen/Covered+By+Your+Grace) fonts (SIL Open Font License), icons from [Lucide](https://lucide.dev) (ISC licence), the body map from [react-native-body-highlighter](https://github.com/HichamELBSI/react-native-body-highlighter) (MIT licence) and [ONNX Runtime Web](https://onnxruntime.ai) (MIT licence). See [`gym_tracker/static/vendor/LICENSES.md`](gym_tracker/static/vendor/LICENSES.md).
 
-Exercise data by [RepDB](https://repdb.co): the exercise pictures and muscle diagrams in `gym_tracker/static/exercises` come from RepDB's free tier, which allows them inside an app with a visible credit. The library and every guide link to RepDB. The licence doesn't allow republishing the pictures as a dataset; see [`gym_tracker/static/exercises/CREDITS.md`](gym_tracker/static/exercises/CREDITS.md). The guides' text is the app's own.
+Exercise data by [RepDB](https://repdb.co): the exercise pictures in `gym_tracker/static/exercises` come from RepDB's free tier, which allows them inside an app with a visible credit. The library and every guide link to RepDB. The licence doesn't allow republishing the pictures as a dataset; see [`gym_tracker/static/exercises/CREDITS.md`](gym_tracker/static/exercises/CREDITS.md). The guides' text is the app's own.
 
 Nutrition data from the U.S. Department of Agriculture: [SR28](https://www.ars.usda.gov/northeast-area/beltsville-md-bhnrc/beltsville-human-nutrition-research-center/methods-and-application-of-food-composition-laboratory/mafcl-site-pages/sr11-sr28/) and [FNDDS 2019-2020](https://fdc.nal.usda.gov) via FoodData Central, which are in the public domain. `tools/build_food_db.py` rebuilds `gym_tracker/data/foods.sqlite` from USDA's files.
 

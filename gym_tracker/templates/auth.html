@@ -4,12 +4,15 @@
 {% block title %}Log in | {% endblock %}
 
 {% block content %}
-<section class="auth auth--login" aria-labelledby="auth-title">
-  <div class="auth__panel">
-    <h1 class="auth__title" id="auth-title">Log in</h1>
-    <p class="auth__lede">Log your sets, watch your records climb, and compare your progress with the people you train with.</p>
+<section class="landing" aria-labelledby="auth-title">
+  <div class="landing__art" aria-hidden="true">
+    <img src="{{ asset('img/gym-neon.webp') }}" alt="" width="1080" height="1920" fetchpriority="high">
+  </div>
+  <div class="landing__panel">
+    <h1 class="landing__title" id="auth-title">We got you, bro</h1>
+    <p class="landing__lede">Log your sets, see what to lift next, and turn every workout into a photo worth posting. It's free.</p>
     {% if unclaimed %}
-    <p class="auth__note">{{ m.icon("history") }}<span>This tracker already has workouts from before accounts were added. They'll move into the first account made here.</span></p>
+    <p class="auth__note">{{ m.icon("history") }}<span>There are already workouts here from before accounts were added. They'll move into the first account made here.</span></p>
     {% endif %}
 
     {% if google_ready %}
@@ -19,7 +22,7 @@
       </a>
       <p class="auth__switch">New here? The same button makes your account, and you'll choose a username next.</p>
     </div>
-    <p class="auth__privacy">{{ m.icon("lock") }}<span>Google checks your password and any sign-in codes, so the tracker never sees them. It only gets your name and email address, and your email is never shown to anyone else.</span></p>
+    <p class="auth__privacy">{{ m.icon("lock") }}<span>Google checks your password, so {{ app_name }} never sees it. It only gets your name and email address, and never shows your email to anyone.</span></p>
 
     {% elif local %}
     <form class="auth__form" method="post" action="{{ url_for('accounts.local_login') }}" novalidate>
@@ -30,19 +33,25 @@
                  autocomplete="username", maxlength=username_max, plain=true) }}
       <button class="button button--primary button--large auth__submit" type="submit">{{ m.icon("log-in") }}<span>Continue</span></button>
     </form>
-    <p class="auth__privacy">{{ m.icon("lock") }}<span>Google sign-in isn't set up, so on this computer a username is all you need. To put the tracker online for friends, set up Google sign-in as the README explains.</span></p>
+    <p class="auth__privacy">{{ m.icon("lock") }}<span>Google sign-in isn't set up, so on this computer a username is all you need. To put the site online for friends, set up Google sign-in as the README explains.</span></p>
 
     {% else %}
     <div class="auth__form">
-      {{ m.form_alert("Google sign-in isn't set up on this tracker yet, so nobody can log in.") }}
-      <p class="auth__switch">Whoever runs the tracker can set it up by running this in its folder:</p>
+      {{ m.form_alert("Google sign-in isn't set up here yet, so nobody can log in.") }}
+      <p class="auth__switch">Whoever runs the site can set it up by running this in its folder:</p>
       <pre class="auth__code"><code>python -m gym_tracker --setup-google</code></pre>
     </div>
     {% endif %}
   </div>
+</section>
 
-  <div class="auth__art">
-    {{ m.barbell("login-bar", weight=140, caption="Your lifts are waiting.", label="A loaded barbell", animate="load") }}
-  </div>
+<section class="samples" aria-labelledby="samples-title">
+  <h2 class="samples__title" id="samples-title">Your workout, ready to post</h2>
+  <p class="samples__text">Put your own photo behind the numbers, pick a style and share it.</p>
+  <ul class="samples__list" tabindex="0" aria-labelledby="samples-title">
+    {% for name, label in [("big", "Big lift"), ("movie", "Movie"), ("receipt", "Receipt"), ("muscles", "Muscles")] %}
+    <li><img src="{{ asset('img/sample-' ~ name ~ '.webp') }}" alt="A workout photo in the {{ label }} style" width="480" height="600" loading="lazy" decoding="async"></li>
+    {% endfor %}
+  </ul>
 </section>
 {% endblock %}

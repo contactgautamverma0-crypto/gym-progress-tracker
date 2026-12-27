@@ -3,92 +3,122 @@
 
 {% block title %}Workout photo | {% endblock %}
 
+{% block head %}{% if day %}<link rel="preload" href="{{ asset('img/gym-rack.webp') }}" as="image">{% endif %}{% endblock %}
+
 {% block content %}
-<div class="page-head">
-  <a class="back-link" href="{{ url_for('main.dashboard') }}">{{ m.icon("chevron-left") }}<span>Home</span></a>
+<div class="page-head page-head--tight page-head--studio">
   <h1 class="page-title">Workout photo</h1>
-  <p class="page-sub">Put a workout's stats on your photo, then save it or share it. The photo stays on your phone: nothing is uploaded.</p>
 </div>
 
 {% if not day %}
-<div class="quiet">
-  <p>Once you've <a href="{{ url_for('main.log_set') }}">logged a workout</a>, you can put its stats on a photo here.</p>
+<div class="quiet quiet--photo">
+  <p class="quiet__title">Your first workout photo starts with a workout</p>
+  <p>Once you've <a href="{{ url_for('main.log_set') }}">logged a workout</a>, you can put its stats on a photo here and share it.</p>
 </div>
 {% else %}
-<div class="photo-maker" data-photo-maker>
-  <div class="photo-maker__stage">
-    <canvas class="photo-maker__canvas" width="1080" height="1350" data-photo-canvas role="img" aria-label="Your workout photo: {{ photo.title }} on {{ photo.date }}, {{ photo.sets }} sets, {{ photo.volume|weight }} kg lifted{% if photo.records %}, {{ photo.records|length }} {{ 'record' if photo.records|length == 1 else 'records' }}{% endif %}."></canvas>
+<div class="studio" data-studio>
+  <div class="studio__stage">
+    <canvas class="studio__canvas" width="1080" height="1350" tabindex="0" data-photo-canvas role="img" aria-label="Your workout photo: {{ photo.title }} on {{ photo.date }}, {{ photo.sets }} {{ 'set' if photo.sets == 1 else 'sets' }}, {{ photo.volume|weight }} kg lifted{% if photo.records %}, {{ photo.records|length }} {{ 'record' if photo.records|length == 1 else 'records' }}{% endif %}."></canvas>
+    <p class="studio__hint" data-photo-hint hidden>{{ m.icon("move") }}<span>Drag to move, pinch to zoom</span></p>
   </div>
 
-  <div class="photo-maker__controls">
-    <form class="photo-day" method="get" action="{{ url_for('main.workout_photo') }}" data-photo-day>
-      <label class="field__label" for="photo-day">Workout</label>
-      <div class="photo-day__row">
-        <select class="field__input photo-day__select" id="photo-day" name="day">
-          {% for item in days %}
-          <option value="{{ item.isoformat() }}"{% if item == day %} selected{% endif %}>{{ item|date_long }}{% if (today - item).days < 2 %} ({{ relative_day(item, today) }}){% endif %}</option>
+  <div class="studio__sources" role="group" aria-label="Picture">
+    <label class="source">
+      {{ m.icon("camera") }}<span>Camera</span>
+      <input class="scanner__input" type="file" accept="image/*" capture="environment" data-photo-input>
+    </label>
+    <label class="source">
+      {{ m.icon("image") }}<span>Photos</span>
+      <input class="scanner__input" type="file" accept="image/*" data-photo-input>
+    </label>
+    {% for value, label in [("gym-rack", "rack"), ("gym-neon", "neon sign")] %}
+    <button class="source source--pic{% if loop.first %} is-active{% endif %}" type="button" aria-pressed="{{ 'true' if loop.first else 'false' }}" data-photo-backdrop="{{ asset('img/' ~ value ~ '.webp') }}"><img src="{{ asset('img/' ~ value ~ '-small.webp') }}" alt="" width="108" height="192"><span class="sr-only">Use the {{ label }} picture</span></button>
+    {% endfor %}
+  </div>
+
+  <div class="studio__side">
+    <p class="studio__error" role="alert" data-photo-error hidden></p>
+
+    <fieldset class="studio__group">
+      <legend class="studio__label studio__label--style">Style</legend>
+      <div class="looks" data-photo-styles>
+        {% for value, label in [("clean", "Clean"), ("big", "Big lift"), ("movie", "Movie"), ("receipt", "Receipt"), ("muscles", "Muscles"), ("cover", "Cover"), ("snapshot", "Snapshot")] %}
+        <label class="look">
+          <input class="look__input" type="radio" name="photo-style" value="{{ value }}"{% if loop.first %} checked{% endif %} data-photo-style>
+          <canvas class="look__pic" width="216" height="270" data-photo-thumb="{{ value }}" aria-hidden="true"></canvas>
+          <span class="look__name">{{ label }}</span>
+        </label>
+        {% endfor %}
+      </div>
+    </fieldset>
+
+    <div class="studio__pair">
+      <fieldset class="studio__group">
+        <legend class="studio__label">Shape</legend>
+        <div class="segmented segmented--three">
+          {% for value, label in [("portrait", "Post"), ("story", "Story"), ("square", "Square")] %}
+          <input type="radio" name="photo-shape" id="shape-{{ value }}" value="{{ value }}"{% if loop.first %} checked{% endif %} data-photo-shape>
+          <label for="shape-{{ value }}">{{ label }}</label>
           {% endfor %}
-        </select>
-        <button class="button button--secondary photo-day__go" type="submit">Show</button>
-      </div>
-    </form>
-
-    <p class="photo-summary">
-      <strong>{{ photo.title }}</strong><br>
-      {{ photo.sets }} {{ "set" if photo.sets == 1 else "sets" }}, {{ photo.volume|weight }} kg lifted{% if photo.records %}, {{ photo.records|length }} {{ "record" if photo.records|length == 1 else "records" }}{% endif %}{% if photo.streak %}, {{ photo.streak }}-day streak{% endif %}.
-    </p>
-
-    <div class="photo-maker__buttons">
-      <label class="button button--primary button--large photo-maker__take">
-        {{ m.icon("camera") }}<span>Take a photo</span>
-        <input class="scanner__input" type="file" accept="image/*" capture="environment" data-photo-input>
-      </label>
-      <label class="button button--secondary button--large photo-maker__pick">
-        {{ m.icon("image") }}<span>Choose a photo</span>
-        <input class="scanner__input" type="file" accept="image/*" data-photo-input>
-      </label>
-    </div>
-    <p class="photo-maker__error" role="alert" data-photo-error hidden></p>
-
-    <fieldset class="photo-option">
-      <legend class="field__label">Style</legend>
-      <div class="segmented segmented--three">
-        {% for value, label in [("stats", "Stats"), ("big", "Big number"), ("corner", "Corner")] %}
-        <input type="radio" name="photo-style" id="style-{{ value }}" value="{{ value }}"{% if loop.first %} checked{% endif %} data-photo-style>
-        <label for="style-{{ value }}">{{ label }}</label>
-        {% endfor %}
-      </div>
-    </fieldset>
-
-    <fieldset class="photo-option">
-      <legend class="field__label">Shape</legend>
-      <div class="segmented segmented--three">
-        {% for value, label in [("portrait", "Portrait"), ("story", "Story"), ("square", "Square")] %}
-        <input type="radio" name="photo-shape" id="shape-{{ value }}" value="{{ value }}"{% if loop.first %} checked{% endif %} data-photo-shape>
-        <label for="shape-{{ value }}">{{ label }}</label>
-        {% endfor %}
-      </div>
-    </fieldset>
-
-    <div class="field photo-option">
-      <label class="field__label" for="photo-minutes">How long you trained <span class="field__unit">(minutes)</span></label>
-      <input class="field__input photo-option__minutes" id="photo-minutes" type="number" inputmode="numeric" min="1" max="600" step="1"{% if minutes %} value="{{ minutes }}"{% endif %} placeholder="Like 60" aria-describedby="photo-minutes-hint" data-photo-minutes>
-      <p class="field__hint" id="photo-minutes-hint">{% if minutes %}Worked out from when you logged your first and last set. Change it if it's off.{% else %}Leave it blank to leave the time off the photo.{% endif %}</p>
+        </div>
+      </fieldset>
+      <fieldset class="studio__group">
+        <legend class="studio__label">Colours</legend>
+        <div class="tones">
+          {% for value, label in [("", "Match style"), ("original", "Original"), ("midnight", "Midnight"), ("mono", "Black & white"), ("film", "Film")] %}
+          <input class="sr-only" type="radio" name="photo-look" id="look-{{ value or 'auto' }}" value="{{ value }}"{% if loop.first %} checked{% endif %} data-photo-look>
+          <label class="pill" for="look-{{ value or 'auto' }}">{{ label }}</label>
+          {% endfor %}
+        </div>
+      </fieldset>
     </div>
 
-    <div class="photo-option photo-option--checks">
-      <p class="field__label" id="photo-show-label">Show</p>
-      <div class="photo-checks" role="group" aria-labelledby="photo-show-label">
+    <div class="studio__save">
+      <button class="button button--primary button--large" type="button" data-photo-share hidden>{{ m.icon("share") }}<span>Share</span></button>
+      <button class="button button--secondary button--large" type="button" data-photo-save>{{ m.icon("download") }}<span>Save</span></button>
+    </div>
+    <p class="studio__private">{{ m.icon("lock") }}<span>Your photo never leaves this device. The picture is made right here.</span></p>
+
+    <section class="studio__details" aria-labelledby="studio-words">
+      <h2 class="card-title" id="studio-words">What it says</h2>
+      <form class="photo-day" method="get" action="{{ url_for('main.workout_photo') }}" data-photo-day>
+        <label class="field__label" for="photo-day">Workout</label>
+        <div class="photo-day__row">
+          <select class="field__input photo-day__select" id="photo-day" name="day">
+            {% for item in days %}
+            <option value="{{ item.isoformat() }}"{% if item == day %} selected{% endif %}>{{ item|date_long }}{% if (today - item).days < 2 %} ({{ relative_day(item, today) }}){% endif %}</option>
+            {% endfor %}
+          </select>
+          <button class="button button--secondary photo-day__go" type="submit">Show</button>
+        </div>
+      </form>
+      <div class="studio__fields">
+        <div class="field">
+          <label class="field__label" for="photo-title">Name</label>
+          <input class="field__input" id="photo-title" type="text" value="{{ photo.title }}" maxlength="40" autocomplete="off" data-photo-title>
+        </div>
+        <div class="field">
+          <label class="field__label" for="photo-minutes">Time <span class="field__unit">(minutes)</span></label>
+          <input class="field__input" id="photo-minutes" type="number" inputmode="numeric" min="1" max="600" step="1"{% if minutes %} value="{{ minutes }}"{% endif %} placeholder="Like 60" aria-describedby="photo-minutes-hint" data-photo-minutes>
+        </div>
+      </div>
+      <p class="field__hint" id="photo-minutes-hint">{% if minutes %}The time is worked out from when you logged your first and last set. Change it if it's off.{% else %}Leave the time blank to leave it off the photo.{% endif %}</p>
+      <div class="field">
+        <label class="field__label" for="photo-spotter">Who spotted you, bro? <span class="field__unit">(optional)</span></label>
+        <input class="field__input" id="photo-spotter" type="text" maxlength="24" placeholder="Their name goes on the photo" autocomplete="off" data-photo-spotter>
+      </div>
+      <div class="photo-checks" role="group" aria-label="Show on the photo">
         <label class="photo-check"><input class="check__box" type="checkbox"{% if photo.records %} checked{% else %} disabled{% endif %} data-photo-show="records"><span>Records{% if not photo.records %} <span class="photo-check__none">(none this time)</span>{% endif %}</span></label>
         <label class="photo-check"><input class="check__box" type="checkbox" checked data-photo-show="exercises"><span>Exercises</span></label>
         <label class="photo-check"><input class="check__box" type="checkbox"{% if photo.streak %} checked{% else %} disabled{% endif %} data-photo-show="streak"><span>Streak{% if not photo.streak %} <span class="photo-check__none">(not on one)</span>{% endif %}</span></label>
+        {% if photo.site %}<label class="photo-check"><input class="check__box" type="checkbox" checked data-photo-show="site"><span>Web address</span></label>{% endif %}
       </div>
-    </div>
-
-    <div class="photo-maker__save">
-      <button class="button button--primary button--large" type="button" data-photo-share hidden>{{ m.icon("share") }}<span>Share</span></button>
-      <button class="button button--secondary button--large" type="button" data-photo-save>{{ m.icon("download") }}<span>Save photo</span></button>
-    </div>
+      <div class="caption">
+        <label class="field__label" for="photo-caption">Caption to go with it</label>
+        <textarea class="field__input caption__text" id="photo-caption" rows="4" data-photo-caption></textarea>
+        <button class="button button--secondary button--small" type="button" data-photo-copy>{{ m.icon("copy") }}<span>Copy caption</span></button>
+      </div>
+    </section>
   </div>
 </div>
 <script type="application/json" id="photo-data">{{ photo|tojson }}</script>
@@ -96,5 +126,8 @@
 {% endblock %}
 
 {% block scripts %}
-{% if day %}<script src="{{ asset('js/workout-photo.js') }}" defer></script>{% endif %}
+{% if day %}
+<script src="{{ asset('js/photo-styles.js') }}" defer></script>
+<script src="{{ asset('js/workout-photo.js') }}" defer data-brand="{{ asset('brand.svg') }}" data-body="{{ asset('body.svg') }}"></script>
+{% endif %}
 {% endblock %}

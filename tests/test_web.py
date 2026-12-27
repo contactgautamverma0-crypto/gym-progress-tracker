@@ -80,15 +80,19 @@ def test_invalid_form_keeps_what_you_typed(browser):
     assert 'aria-invalid="true"' in page
 
 
-def test_dashboard_shows_lifts_records_and_totals(browser):
+def test_home_shows_lifts_records_and_volume(browser):
     browser.log(weight="100", session_date="2026-12-01")
     browser.log(weight="110", session_date="2026-12-08")
     browser.log(exercise="Bench press", weight="70", reps="8", session_date="2026-12-08")
     page = text(browser.get("/"))
-    assert "Latest personal record" in page
+    tile = re.search(r'<a class="tile tile--record".*?</a>', page, re.S).group(0)
+    assert "Latest record" in tile and "110<" in tile and "Back squat, 3 days ago" in tile
+    # 110 x 5 and 70 x 8 this week, 100 x 5 last week.
+    volume = re.search(r'<a class="tile tile--volume".*?</a>', page, re.S).group(0)
+    assert "1.1<" in volume and "tonnes" in volume
+    assert re.findall(r"--share: (\d+)%", volume) == ["0"] * 6 + ["45", "100"]
     assert ">Back squat</a>" in page
     assert ">Bench press</a>" in page
-    assert 'data-countup="2"' in page  # workouts logged
     assert "Recent workouts" in page
     # Every lift has a unique view-transition name for the page animation.
     names = re.findall(r"view-transition-name: (lift-\d+)", page)
@@ -160,8 +164,8 @@ def test_log_form_survives_odd_prefill(browser, weight):
 def test_sample_workouts_can_be_added_and_removed(browser):
     page = text(browser.post("/sample", follow_redirects=True))
     assert "Sample workouts added." in page
-    assert "You're looking at sample workouts" in page
-    assert "Deadlift" in page and "Plateau" in page
+    assert "Sample workouts. Only you see them." in page
+    assert "Deadlift" in page and "New record" in page
 
     page = text(browser.post("/sample", follow_redirects=True))
     assert "only be added when you haven&#39;t logged anything yet" in page
@@ -189,7 +193,7 @@ def test_export_csv(browser):
     browser.log(exercise="=HYPERLINK(1)", weight="60", reps="1")
     response = browser.get("/export.csv")
     assert response.mimetype == "text/csv"
-    assert 'filename="gym-progress-lifter-2026-12-11.csv"' in response.headers["Content-Disposition"]
+    assert 'filename="spot-me-bro-lifter-2026-12-11.csv"' in response.headers["Content-Disposition"]
     rows = list(csv.reader(io.StringIO(response.get_data().decode("utf-8-sig"))))
     assert rows[0] == ["date", "exercise", "equipment", "weight_kg", "reps", "estimated_max_kg"]
     assert rows[1] == ["2026-12-01", "Back squat", "barbell", "102.5", "5", "119.6"]
@@ -384,9 +388,7 @@ def test_dumbbell_lifts_get_dumbbells_and_matching_words(browser):
     assert picture(page) == "dumbbells"
     assert "Try 25 kg dumbbells for 12 reps next time." in page
     assert 'id="settings-equipment-dumbbell" name="equipment" value="dumbbell" checked' in page
-    dashboard = text(browser.get("/"))
-    assert picture(dashboard) == "dumbbells"
-    assert "A pair of 22.5 kg dumbbells." in dashboard
+    assert "A pair of 25 kg dumbbells." in page
 
 
 def test_other_equipment_has_no_picture(browser):
@@ -395,9 +397,6 @@ def test_other_equipment_has_no_picture(browser):
     page = text(browser.get("/exercises/1"))
     assert picture(page) == "none"
     assert "coach--plain" in page
-    dashboard = text(browser.get("/"))
-    assert "hero--plain" in dashboard
-    assert picture(dashboard) == "none"
 
 
 def test_changing_equipment_on_the_exercise_page(browser):

@@ -196,7 +196,7 @@ def google_start():
     if g.user is not None:
         return redirect(next_page or url_for("main.dashboard"))
     if settings is None:
-        flash("Google sign-in isn't set up on this tracker yet.", "error")
+        flash("Google sign-in isn't set up here yet.", "error")
         return redirect(url_for("accounts.login", next=next_page))
     redirect_uri = settings.redirect_uri(request.host_url)
     address, flow = google_auth.start(

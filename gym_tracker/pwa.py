@@ -1,4 +1,4 @@
-"""Make the tracker installable as an app, and serve the food scanner's model and engine.
+"""Make the site installable as an app, and serve the food scanner's model and engine.
 
 - /manifest.webmanifest tells phones the app's name, icons and colours.
 - /sw.js is the service worker: it caches the app's files so pages open fast and the app works offline.
@@ -18,7 +18,8 @@ from typing import Optional
 
 from flask import Blueprint, Response, abort, current_app, render_template, request, send_file, url_for
 
-from . import __version__
+from . import APP_NAME, __version__
+from .formatting import asset
 
 bp = Blueprint("pwa", __name__)
 
@@ -28,20 +29,17 @@ DEFAULT_MODEL_DIR = PACKAGE / "data" / "food_model"
 MODEL_FILES = ("model.onnx", "labels.json", "ingredients.json", "metrics.json")
 RUNTIME_TYPES = {".mjs": "text/javascript", ".wasm": "application/wasm"}
 YEAR = 31536000
-
-
-def asset_url(filename: str) -> str:
-    return url_for("static", filename=filename, v=__version__)
+APP_START = "/?source=app"
 
 
 @bp.get("/manifest.webmanifest")
 def manifest():
     data = {
         "id": "/",
-        "name": "Gym Progress Tracker",
-        "short_name": "Gym Progress",
-        "description": "Log your sets and meals, and see your strength progress.",
-        "start_url": "/?source=app",
+        "name": APP_NAME,
+        "short_name": APP_NAME,
+        "description": "Log your sets and meals, watch your strength grow and share your workouts.",
+        "start_url": APP_START,
         "scope": "/",
         "display": "standalone",
         "orientation": "portrait",
@@ -49,10 +47,10 @@ def manifest():
         "theme_color": "#0b0f14",
         "categories": ["health", "fitness", "sports"],
         "icons": [
-            {"src": asset_url("icons/icon-192.png"), "sizes": "192x192", "type": "image/png"},
-            {"src": asset_url("icons/icon-512.png"), "sizes": "512x512", "type": "image/png"},
+            {"src": asset("icons/icon-192.png"), "sizes": "192x192", "type": "image/png"},
+            {"src": asset("icons/icon-512.png"), "sizes": "512x512", "type": "image/png"},
             {
-                "src": asset_url("icons/icon-maskable-512.png"),
+                "src": asset("icons/icon-maskable-512.png"),
                 "sizes": "512x512",
                 "type": "image/png",
                 "purpose": "maskable",
@@ -60,8 +58,9 @@ def manifest():
         ],
         "shortcuts": [
             {"name": "Log a set", "url": "/log"},
+            {"name": "Workout photo", "url": "/photo"},
+            {"name": "Find an exercise", "url": "/library"},
             {"name": "Scan food", "url": "/food/scan"},
-            {"name": "Food log", "url": "/food"},
         ],
     }
     response = Response(json.dumps(data), mimetype="application/manifest+json")
@@ -73,14 +72,20 @@ def manifest():
 def service_worker():
     precache = [
         url_for("pwa.offline"),
-        asset_url("css/app.css"),
-        asset_url("js/app.js"),
-        asset_url("js/page-transitions.js"),
-        asset_url("favicon.svg"),
-        asset_url("icons/icon-192.png"),
+        asset("css/app.css"),
+        asset("js/app.js"),
+        asset("js/page-transitions.js"),
+        asset("js/fast-pages.js"),
+        asset("favicon.svg"),
+        asset("brand.svg"),
+        asset("icons.svg"),
+        asset("body.svg"),
+        asset("icons/icon-192.png"),
         url_for("static", filename="fonts/archivo-latin-wdth-normal.woff2"),
     ]
-    body = render_template("sw.js", version=__version__, precache=precache, offline=url_for("pwa.offline"))
+    body = render_template(
+        "sw.js", version=__version__, precache=precache, offline=url_for("pwa.offline"), app_start=APP_START
+    )
     response = Response(body, mimetype="text/javascript")
     response.headers["Cache-Control"] = "no-cache"  # so phones notice a new version straight away
     return response

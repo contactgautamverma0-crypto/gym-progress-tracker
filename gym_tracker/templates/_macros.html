@@ -4,6 +4,28 @@
 <svg class="icon {{ cls }}" {% if label %}role="img" aria-label="{{ label }}"{% else %}aria-hidden="true" focusable="false"{% endif %}><use href="{{ asset('icons.svg') }}#i-{{ name }}"></use></svg>
 {%- endmacro %}
 
+{# The logo: a barbell in a speech bubble, then the name with weight plates for its o's. #}
+{% macro brand(cls="") -%}
+<svg class="brand__mark {{ cls }}" viewBox="4 4 40 40" aria-hidden="true" focusable="false"><use href="{{ asset('brand.svg') }}#mark" width="48" height="48"></use></svg><svg class="brand__word" viewBox="0 7 595 92" aria-hidden="true" focusable="false"><use href="{{ asset('brand.svg') }}#word" x="0" y="7" width="595" height="92"></use></svg>
+{%- endmacro %}
+
+{# Today and Progress share the Home tab on phones. #}
+{% macro home_switch(current) -%}
+<nav class="switch" aria-label="Home">
+  {% for key, endpoint, label in [("dashboard", "main.dashboard", "Today"), ("progress", "main.progress", "Progress")] %}
+  <a class="switch__item{% if key == current %} is-current{% endif %}" href="{{ url_for(endpoint) }}"{% if key == current %} aria-current="page"{% endif %}>{{ label }}</a>
+  {% endfor %}
+</nav>
+{%- endmacro %}
+
+{# One side of the body map, with areas lit up. ``levels`` maps an area to how bright it is, 0 to 4. #}
+{% macro body_figure(side, levels, box="44 88 640 1262", cls="") -%}
+<svg class="body-figure {{ cls }}" viewBox="{{ box }}" aria-hidden="true" focusable="false">
+  <use class="body-figure__base" href="{{ asset('body.svg') }}#{{ side }}"></use>
+  {% for area, level in levels.items() if level and area in body_sides[side] %}<use class="body-figure__area body-figure__area--{{ level }}" href="{{ asset('body.svg') }}#{{ side }}-{{ area }}"></use>{% endfor %}
+</svg>
+{%- endmacro %}
+
 {% macro csrf_field() -%}
 <input type="hidden" name="{{ csrf_field_name }}" value="{{ csrf_token() }}">
 {%- endmacro %}
@@ -293,34 +315,24 @@
 </ul>
 {%- endmacro %}
 
-{# An exercise in the library: the finish position, swapping to the start on hover. #}
-{% macro guide_card(guide, muscle_names, logged=false, hidden=false) -%}
-<li class="lib-card" data-guide data-group="{{ guide.group }}" data-equipment="{{ guide.equipment }}" data-muscles="{{ guide.primary|join(' ') }}" data-muscles-all="{{ guide.muscles|join(' ') }}" data-names="{{ ([guide.name] + guide.aliases|list)|join('|')|lower }}"{% if hidden %} hidden{% endif %}>
-  <a class="lib-card__link" href="{{ url_for('library.guide', slug=guide.slug) }}">
-    <span class="lib-card__pics">
-      <img class="lib-card__img" src="{{ asset(guide.cover) }}" alt="" width="512" height="512" loading="lazy" decoding="async">
-      {% if guide.pictures|length > 1 %}<img class="lib-card__img lib-card__img--alt" src="{{ asset(guide.picture(guide.pictures[0])) }}" alt="" width="512" height="512" loading="lazy" decoding="async">{% endif %}
-    </span>
-    <span class="lib-card__body">
-      <span class="lib-card__name">{{ guide.name }}</span>
-      <span class="lib-card__meta">{% for key in guide.primary %}{{ muscle_names[key] }}{% if not loop.last %}, {% endif %}{% endfor %}</span>
-      <span class="lib-card__tags"><span class="lib-tag">{{ guide.equipment_name }}</span>{% if logged %}<span class="lib-tag lib-tag--yours">{{ icon("check") }}You log this</span>{% endif %}</span>
+{# An exercise in the library: its picture and main muscles, linking to its page, with a button to log it.
+   The data attributes are what the page's script searches and filters by. #}
+{% macro exercise_row(guide, muscle_names, log_name=none, hidden=false) -%}
+<li class="ex-row" data-guide="{{ guide.slug }}"{% if hidden %} hidden{% endif %}>
+  <a class="ex-row__link" href="{{ url_for('library.guide', slug=guide.slug) }}">
+    <img class="ex-row__pic" src="{{ asset(guide.cover) }}" alt="" width="512" height="512" loading="lazy" decoding="async">
+    <span class="ex-row__text">
+      <span class="ex-row__name">{{ guide.name }}</span>
+      <span class="ex-row__meta">{% for key in guide.primary %}{{ muscle_names[key] if loop.first else muscle_names[key]|lower }}{% if not loop.last %}, {% endif %}{% endfor %}</span>
+      <span class="ex-row__kit">{{ icon(equipment_icons[guide.equipment]) }}{{ guide.equipment_name }}{% if log_name %}<span class="ex-row__yours">{{ icon("check") }}You log this</span>{% endif %}</span>
     </span>
   </a>
+  <a class="ex-row__log" href="{{ url_for('main.log_set', exercise=log_name or guide.name, equipment=guide.log_equipment) }}" aria-label="Log {{ guide.name }}" title="Log it">{{ icon("plus") }}</a>
 </li>
 {%- endmacro %}
 
-{# A muscle diagram with its name. #}
-{% macro muscle_tile(key, name, href, role="", active=false, filter=false) -%}
-<a class="muscle-tile{% if role == 'Main' %} muscle-tile--main{% endif %}{% if active %} is-active{% endif %}" href="{{ href }}"{% if filter %} data-filter="muscle" data-value="{{ key }}"{% endif %}{% if active %} aria-current="true"{% endif %}>
-  <img class="muscle-tile__img" src="{{ asset('exercises/muscles/' ~ key ~ '.webp') }}" alt="" width="128" height="128" loading="lazy" decoding="async">
-  <span class="muscle-tile__name">{{ name }}</span>
-  {% if role %}<span class="muscle-tile__role">{{ role }}</span>{% endif %}
-</a>
-{%- endmacro %}
-
 {% macro picture_credit() -%}
-<p class="credit">Exercise pictures and muscle diagrams by <a href="https://repdb.co" rel="nofollow">RepDB (repdb.co)</a></p>
+<p class="credit">Exercise pictures by <a href="https://repdb.co" rel="nofollow">RepDB (repdb.co)</a></p>
 {%- endmacro %}
 
 {# A filled flame for streaks. Unlit (grey) when there's no streak going. #}

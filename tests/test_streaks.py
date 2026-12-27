@@ -241,10 +241,9 @@ def test_guests_get_no_streak_chip(guest):
 def test_dashboard_card(browser):
     log_days(browser, 4, end=TODAY - timedelta(days=1))
     page = text(browser.get("/"))
-    assert "streak-card streak-card--resting" in page
-    assert "-day streak" in page and 'data-countup="4"' in page
+    assert '<section class="week week--resting"' in page
+    assert "4-day streak" in page
     assert "Rest day. Train by Sunday to keep it going." in page
-    assert "3 days to 7" in page
     assert page.count("streak-week__day--trained") == 4
     assert "Friday (today): rest day" in page
 

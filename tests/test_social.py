@@ -60,7 +60,7 @@ def test_sample_workouts_are_per_person(browser, make_browser):
     page = text(other.post("/sample", follow_redirects=True))
     assert "Sample workouts added." in page
     other.post("/sample/remove")
-    assert "You're looking at sample workouts" in text(browser.get("/"))
+    assert "Sample workouts. Only you see them." in text(browser.get("/"))
 
 
 def test_csv_export_has_only_your_sets(browser, make_browser):

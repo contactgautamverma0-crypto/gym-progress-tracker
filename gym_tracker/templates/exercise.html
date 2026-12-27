@@ -23,6 +23,14 @@
   </div>
 </div>
 
+{% if just_logged %}
+<a class="post-it" href="{{ url_for('main.workout_photo', day=latest.day.isoformat()) }}">
+  <span class="post-it__icon">{{ m.icon("camera") }}</span>
+  <span class="post-it__text"><strong>{{ "New record. Post the proof" if stats.status == "record" else "Done for the day?" }}</strong><span>Put this workout on a photo and share it.</span></span>
+  {{ m.icon("chevron-right") }}
+</a>
+{% endif %}
+
 <section class="totals totals--four" aria-label="{{ exercise.name }} summary">
   {% set volume = volume_parts(stats.total_volume) %}
   {% set trend_value = trend_parts(stats.trend) %}
@@ -90,7 +98,7 @@
   <div class="howto__text">
     <h2 class="section-title" id="howto-title">How to do it</h2>
     <p class="howto__summary">{{ guide.summary }}</p>
-    <p class="howto__muscles"><span class="howto__label">Trains</span>{% for key in guide.primary %}<a class="lib-tag lib-tag--muscle" href="{{ url_for('library.index', muscle=key) }}">{{ muscle_names[key] }}</a>{% endfor %}</p>
+    <p class="howto__muscles"><span class="howto__label">Trains</span>{% for key in guide.primary %}<a class="pill" href="{{ url_for('library.index', muscle=key) }}">{{ muscle_names[key] }}</a>{% endfor %}</p>
     <a class="button button--secondary howto__link" href="{{ url_for('library.guide', slug=guide.slug) }}"><span>Step-by-step guide</span>{{ m.icon("chevron-right") }}</a>
   </div>
 </section>

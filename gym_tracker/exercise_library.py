@@ -5,16 +5,16 @@ works, and pictures of a model at the start and finish of the movement.
 Guides are matched to logged exercises by name, so "Bench press",
 "Barbell bench press" and "Flat bench" all find the same guide.
 
-The pictures and muscle diagrams in static/exercises are from the free tier
-of RepDB (repdb.co), used with the credit link its license asks for. The
-text here is the app's own.
+The pictures in static/exercises are from the free tier of RepDB (repdb.co),
+used with the credit link its license asks for. The text here is the app's own.
 """
 
 from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from typing import Dict, List, Optional, Tuple
+from functools import cached_property
+from typing import Dict, List, Optional, Sequence, Tuple
 
 
 def name_key(name: str) -> str:
@@ -41,9 +41,16 @@ EQUIPMENT = (
     ("kettlebell", "Kettlebell"),
 )
 EQUIPMENT_NAMES = dict(EQUIPMENT)
+EQUIPMENT_ICONS = {
+    "barbell": "barbell",
+    "dumbbell": "dumbbells",
+    "cable": "cable",
+    "machine": "machine",
+    "bodyweight": "person-standing",
+    "kettlebell": "kettlebell",
+}
 LOG_EQUIPMENT = {"barbell": "barbell", "dumbbell": "dumbbell"}  # everything else logs as "other"
 
-# Each muscle has a diagram in static/exercises/muscles/<key>.webp
 MUSCLES = (
     ("chest", "Chest"),
     ("front_delts", "Front shoulders"),
@@ -70,6 +77,109 @@ MUSCLES = (
     ("soleus", "Soleus"),
 )
 MUSCLE_NAMES = dict(MUSCLES)
+
+# The areas you pick from on the body map, front then back. Each is a shape in static/body.svg.
+AREAS = (
+    ("chest", "Chest"),
+    ("shoulders", "Shoulders"),
+    ("biceps", "Biceps"),
+    ("forearms", "Forearms"),
+    ("abs", "Abs"),
+    ("obliques", "Obliques"),
+    ("quads", "Quads"),
+    ("adductors", "Inner thighs"),
+    ("traps", "Traps"),
+    ("back", "Back"),
+    ("triceps", "Triceps"),
+    ("lower_back", "Lower back"),
+    ("glutes", "Glutes"),
+    ("hamstrings", "Hamstrings"),
+    ("calves", "Calves"),
+)
+AREA_NAMES = dict(AREAS)
+# Which areas you can see from each side.
+BODY_SIDES = {
+    "front": frozenset(AREA_NAMES) - {"back", "lower_back", "glutes", "hamstrings"},
+    "back": frozenset(AREA_NAMES) - {"chest", "biceps", "abs", "obliques", "quads"},
+}
+# The muscle buttons in the finder, most-wanted first: the area, the side it's drawn from, and the part of
+# body.svg to zoom in on.
+PICKER_AREAS = (
+    ("chest", "front", "190 250 350 270"),
+    ("back", "back", "160 250 410 316"),
+    ("shoulders", "front", "150 222 430 332"),
+    ("biceps", "front", "392 342 230 177"),
+    ("triceps", "back", "400 366 230 177"),
+    ("abs", "front", "200 405 330 254"),
+    ("quads", "front", "190 660 350 270"),
+    ("hamstrings", "back", "190 730 350 270"),
+    ("glutes", "back", "190 580 350 270"),
+    ("calves", "back", "180 960 370 285"),
+    ("traps", "back", "180 225 370 285"),
+    ("forearms", "front", "62 512 230 177"),
+    ("obliques", "front", "200 405 330 254"),
+    ("lower_back", "back", "190 470 350 270"),
+    ("adductors", "front", "190 660 350 270"),
+)
+MUSCLE_AREAS = {
+    "chest": "chest",
+    "front_delts": "shoulders",
+    "side_delts": "shoulders",
+    "rear_delts": "shoulders",
+    "traps": "traps",
+    "lats": "back",
+    "upper_back": "back",
+    "lower_back": "lower_back",
+    "biceps": "biceps",
+    "brachialis": "biceps",
+    "triceps": "triceps",
+    "forearms": "forearms",
+    "abs": "abs",
+    "obliques": "obliques",
+    "deep_core": "abs",
+    "hip_flexors": "abs",
+    "glutes": "glutes",
+    "side_glutes": "glutes",
+    "quads": "quads",
+    "hamstrings": "hamstrings",
+    "adductors": "adductors",
+    "calves": "calves",
+    "soleus": "calves",
+}
+
+# What people type for each area and kind of equipment, besides its name.
+AREA_WORDS = {
+    "chest": "pecs pectorals",
+    "shoulders": "delts deltoids",
+    "biceps": "bis guns arms",
+    "forearms": "grip arms",
+    "abs": "core stomach six pack",
+    "obliques": "core sides",
+    "quads": "quadriceps thighs legs",
+    "adductors": "adductors groin legs",
+    "traps": "trapezius",
+    "back": "",
+    "triceps": "tris arms",
+    "lower_back": "erectors spine",
+    "glutes": "butt bum booty hips legs",
+    "hamstrings": "hams legs",
+    "calves": "calf legs",
+}
+EQUIPMENT_WORDS = {
+    "barbell": "bb bar",
+    "dumbbell": "db dbs",
+    "cable": "pulley cables",
+    "machine": "machines",
+    "bodyweight": "calisthenics home none",
+    "kettlebell": "kb",
+}
+# Words that don't narrow a search, like the "for" in "exercises for chest".
+SKIP_WORDS = frozenset(
+    (
+        "a", "an", "and", "at", "best", "day", "do", "exercise", "exercises", "for", "good", "gym", "how", "in", "my",
+        "of", "on", "or", "some", "the", "to", "train", "training", "using", "with", "workout", "workouts",
+    )
+)  # fmt: skip
 
 CREDIT_URL = "https://repdb.co"
 
@@ -104,6 +214,35 @@ class Guide:
     def muscles(self) -> Tuple[str, ...]:
         return self.primary + self.secondary
 
+    @property
+    def areas(self) -> Tuple[str, ...]:
+        """The body-map areas this mainly trains."""
+        return _areas(self.primary)
+
+    @property
+    def helped_areas(self) -> Tuple[str, ...]:
+        """The areas that only help."""
+        return tuple(area for area in _areas(self.secondary) if area not in self.areas)
+
+    @property
+    def names(self) -> Tuple[str, ...]:
+        return (self.name,) + self.aliases
+
+    @cached_property
+    def tags(self) -> str:
+        """Words a search can use besides the name: its areas, main muscles, body part and equipment."""
+        words = [self.group_name, self.equipment_name, self.equipment, EQUIPMENT_WORDS[self.equipment]]
+        words += [MUSCLE_NAMES[muscle] for muscle in self.primary]
+        for area, name in AREAS:
+            if trains(self, area):
+                words += [name, AREA_WORDS[area]]
+        return " ".join(dict.fromkeys(name_key(" ".join(words)).split()))
+
+    @cached_property
+    def fits(self) -> Tuple[str, ...]:
+        """Every muscle and body-map area this counts for in the finder."""
+        return tuple(key for key in dict.fromkeys((*MUSCLE_NAMES, *AREA_NAMES)) if trains(self, key))
+
     def picture(self, which: str) -> str:
         return f"exercises/{self.slug}-{which}.webp"
 
@@ -113,8 +252,8 @@ class Guide:
         return self.picture(self.pictures[-1])
 
 
-def muscle_picture(muscle: str) -> str:
-    return f"exercises/muscles/{muscle}.webp"
+def _areas(muscles: Sequence[str]) -> Tuple[str, ...]:
+    return tuple(dict.fromkeys(MUSCLE_AREAS[muscle] for muscle in muscles))
 
 
 GUIDES: Tuple[Guide, ...] = (
@@ -1095,7 +1234,7 @@ GUIDES: Tuple[Guide, ...] = (
 BY_SLUG: Dict[str, Guide] = {guide.slug: guide for guide in GUIDES}
 _BY_NAME: Dict[str, Guide] = {}
 for _guide in GUIDES:
-    for _name in (_guide.name,) + _guide.aliases:
+    for _name in _guide.names:
         _BY_NAME.setdefault(name_key(_name), _guide)
 
 
@@ -1105,33 +1244,104 @@ def find(name: str) -> Optional[Guide]:
 
 
 def trains(guide: Guide, muscle: str) -> bool:
-    """Whether a guide counts for a muscle filter: it's one of the main muscles.
+    """Whether a guide counts for a muscle, or for an area of the body map: it's one of the main ones.
 
     Muscles that only help, like your abs keeping you straight in a push-up, don't count,
-    unless no exercise has that muscle as a main one (the soleus, say).
+    unless no exercise has that one as a main one (your traps, say).
     """
+    if muscle in AREA_NAMES:
+        if any(muscle in other.areas for other in GUIDES):
+            return muscle in guide.areas
+        return muscle in guide.helped_areas
     if any(muscle in other.primary for other in GUIDES):
         return muscle in guide.primary
     return muscle in guide.muscles
 
 
-def filtered(group: str = "", muscle: str = "", equipment: str = "", query: str = "") -> List[Guide]:
-    """Guides matching every filter given. Searching looks at names and aliases."""
-    words = name_key(query).split()
+def filtered(group: str = "", muscle: str = "", equipment: Sequence[str] = (), query: str = "") -> List[Guide]:
+    """Guides matching every filter given, best match first if there's a search."""
+    kinds = (equipment,) if isinstance(equipment, str) else tuple(equipment)
+    kinds = tuple(kind for kind in kinds if kind)
     out = []
     for guide in GUIDES:
         if group and guide.group != group:
             continue
         if muscle and not trains(guide, muscle):
             continue
-        if equipment and guide.equipment != equipment:
+        if kinds and guide.equipment not in kinds:
             continue
-        if words:
-            haystack = " ".join(name_key(n) for n in (guide.name,) + guide.aliases)
-            if not all(word in haystack for word in words):
-                continue
         out.append(guide)
-    return out
+    if not search_words(query):
+        return out
+    scored = [(match_score(guide, query), guide) for guide in out]
+    return [guide for score, guide in sorted(scored, key=lambda item: -item[0]) if score > 0]
+
+
+# ---------- Search ----------
+#
+# static/js/exercise-search.js does the same thing as you type. tests/test_search.py
+# checks that the two agree.
+
+
+def search_words(query: str) -> List[str]:
+    """The words of a search that matter. If none do, they all count."""
+    words = name_key(query).split()
+    return [word for word in words if word not in SKIP_WORDS] or words
+
+
+def _typo(word: str, other: str) -> bool:
+    """Whether two words are the same but for a slip: one letter wrong, missing, extra or swapped.
+
+    Long words are allowed two. Short ones have to be right, or everything would match.
+    """
+    allowed = 0 if len(word) < 4 else 1 if len(word) < 8 else 2
+    if not allowed or abs(len(word) - len(other)) > allowed:
+        return False
+    previous2: List[int] = []
+    previous = list(range(len(other) + 1))
+    for i, letter in enumerate(word, 1):
+        current = [i]
+        for j, against in enumerate(other, 1):
+            cost = min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + (letter != against))
+            if i > 1 and j > 1 and letter == other[j - 2] and word[i - 2] == against:
+                cost = min(cost, previous2[j - 2] + 1)
+            current.append(cost)
+        previous2, previous = previous, current
+    return previous[-1] <= allowed
+
+
+def _word_score(word: str, name: Sequence[str], aliases: Sequence[str], tags: Sequence[str]) -> int:
+    if word in name:
+        return 10
+    if any(other.startswith(word) for other in name):
+        return 8
+    if word in tags:
+        return 7
+    if word in aliases:
+        return 6
+    if len(word) >= 3 and any(other.startswith(word) for other in tags):
+        return 5
+    if any(other.startswith(word) for other in aliases):
+        return 4
+    if len(word) >= 3 and any(word in other for other in name + aliases):
+        return 3
+    if any(_typo(word, other) for other in name + aliases):
+        return 2
+    return 1 if any(_typo(word, other) for other in tags) else 0
+
+
+def match_score(guide: Guide, query: str) -> int:
+    """How well a guide fits a search, or 0 if any of its words don't fit at all."""
+    words = search_words(query)
+    name = name_key(guide.name).split()
+    aliases = [word for alias in guide.aliases for word in name_key(alias).split()]
+    scores = [_word_score(word, name, aliases, guide.tags.split()) for word in words]
+    if not scores or not all(scores):
+        return 0
+    typed = name_key(query)
+    names = [name_key(each) for each in guide.names]
+    bonus = 20 if typed in names else 10 if any(each.startswith(typed) for each in names) else 0
+    return sum(scores) * 10 // len(scores) + bonus
 
 
 def related(guide: Guide, count: int = 4) -> List[Guide]:

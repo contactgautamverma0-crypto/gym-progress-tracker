@@ -1,7 +1,7 @@
 # Exercise pictures
 
-The exercise pictures and muscle diagrams in this folder are from the free
-tier of RepDB: Exercise data by [RepDB](https://repdb.co).
+The exercise pictures in this folder are from the free tier of RepDB:
+Exercise data by [RepDB](https://repdb.co).
 
 They're used here inside the app, as RepDB's free-tier license allows,
 with a visible credit link on the exercise library and every exercise
