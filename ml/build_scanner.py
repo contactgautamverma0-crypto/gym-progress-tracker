@@ -29,6 +29,8 @@ import torch
 from shrink_vision import HERE, licensed_photos, load_tinyclip, views
 
 DISHES = HERE.parent / "gym_tracker" / "data" / "dishes.csv"
+# The numbers before any teaching, so teach_from_open_images.py can teach from more photos without TinyCLIP.
+NUMBERS = HERE / "scanner_numbers.npz"
 PHRASINGS = (
     "a photo of {}, a type of food.",
     "a photo of {}.",
@@ -110,6 +112,27 @@ def teach(words: np.ndarray, photos: np.ndarray, right: np.ndarray, also: list) 
     return out
 
 
+def write_scanner(foods: np.ndarray, others: np.ndarray, labels: list, folder: Path) -> None:
+    """foods.bin has the numbers, rounded to a byte each, and foods.json says what they are."""
+    numbers = np.concatenate([foods, others])
+    scales = np.abs(numbers).max(1) / 127
+    np.round(numbers / scales[:, None]).astype(np.int8).tofile(folder / "foods.bin")
+    path = folder / "foods.json"
+    metrics = json.loads(path.read_text())["metrics"] if path.exists() else {}
+    scanner = {
+        "size": numbers.shape[1],
+        "sharpness": SHARPNESS,
+        "own_weight": OWN_WEIGHT,
+        "others": OTHERS,
+        "foods": labels,
+        "not_food": len(others),
+        "not_food_lead": NOT_FOOD_LEAD,
+        "scales": [float(f"{scale:.5g}") for scale in scales],
+        "metrics": metrics,  # from test_scanner.py
+    }
+    path.write_text(json.dumps(scanner, separators=(",", ":")) + "\n")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--tinyclip", required=True, help="a copy of github.com/wkcn/TinyCLIP")
@@ -135,26 +158,18 @@ def main() -> None:
     rows = [row for row in licensed_photos(args.photos) if row["food"]]
     photos = photos_to_numbers(args.model_dir / "vision.onnx", [row["path"] for row in rows])
     right = np.array([order[row["food"]] for row in rows])
-    foods = teach(foods, photos, right, [[order[label] for label in row["also"].split()] for row in rows])
+    also = [" ".join(row["also"].split()) for row in rows]
+    np.savez_compressed(
+        NUMBERS,
+        words=foods.astype(np.float16),
+        not_food=others.astype(np.float16),
+        photos=photos.astype(np.float16),
+        right=np.array([row["food"] for row in rows]),
+        also=np.array(also),
+    )
+    foods = teach(foods, photos, right, [[order[label] for label in each.split()] for each in also])
     print(f"{len(np.unique(right))} foods nudged by {len(rows)} openly licensed photos")
-
-    numbers = np.concatenate([foods, others])
-    scales = np.abs(numbers).max(1) / 127
-    np.round(numbers / scales[:, None]).astype(np.int8).tofile(args.model_dir / "foods.bin")
-    path = args.model_dir / "foods.json"
-    metrics = json.loads(path.read_text())["metrics"] if path.exists() else {}
-    scanner = {
-        "size": numbers.shape[1],
-        "sharpness": SHARPNESS,
-        "own_weight": OWN_WEIGHT,
-        "others": OTHERS,
-        "foods": labels,
-        "not_food": len(others),
-        "not_food_lead": NOT_FOOD_LEAD,
-        "scales": [float(f"{scale:.5g}") for scale in scales],
-        "metrics": metrics,  # from test_scanner.py
-    }
-    path.write_text(json.dumps(scanner, separators=(",", ":")) + "\n")
+    write_scanner(foods, others, labels, args.model_dir)
     print(f"Wrote foods.bin and foods.json in {args.model_dir}. Now run test_scanner.py.")
 
 

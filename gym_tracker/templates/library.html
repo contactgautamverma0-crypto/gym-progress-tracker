@@ -4,12 +4,11 @@
 {% block title %}Exercises | {% endblock %}
 
 {#
-  With no filters on, every exercise is listed under its body part. With some on, the matches move
-  into one list, best first. The script moves the same rows between the two as you tap and type;
-  without it, the filters are plain links and the search is a plain form.
+  With no filters on, each body part shows its most common exercises, with a link to the rest. With
+  some on, there's one list of everything that matches, best first. The script does the same as you tap
+  and type; without it, the filters are plain links and the search is a plain form.
 #}
 {% block content %}
-{% set matched = results|map(attribute="slug")|list %}
 <div class="page-head page-head--tight">
   <h1 class="page-title">Exercises</h1>
 </div>
@@ -48,7 +47,7 @@
         {% for key, name in equipment_options %}
         {% set on = key in filters.equipment %}
         <li>
-          <a class="kit-pick{% if on %} is-active{% endif %}" href="{{ link(equipment=key) }}" data-pick="equipment" data-value="{{ key }}"{% if on %} aria-current="true"{% endif %}>
+          <a class="kit-pick{% if on %} is-active{% elif key not in equipment_found %} is-none{% endif %}" href="{{ link(equipment=key) }}" data-pick="equipment" data-value="{{ key }}"{% if on %} aria-current="true"{% endif %}>
             {{ m.icon(equipment_icons[key], cls="kit-pick__icon") }}
             <span class="kit-pick__name">{{ name }}</span>
           </a>
@@ -81,7 +80,7 @@
       {% if lifts %}
       <section class="ex-section" aria-labelledby="ex-yours">
         <h2 class="ex-section__title" id="ex-yours">Your lifts <span class="ex-section__count">{{ lifts|length }}</span></h2>
-        <ul class="ex-list" data-finder-section>
+        <ul class="ex-list">
           {% for lift in lifts %}
           <li class="ex-row ex-row--lift{% if loop.index > section_rows %} is-extra{% endif %}">
             <a class="ex-row__link" href="{{ url_for('main.exercise', exercise_id=lift.exercise.id) }}">
@@ -102,30 +101,20 @@
       {% for key, name, guides in sections %}
       <section class="ex-section" aria-labelledby="ex-{{ key }}">
         <h2 class="ex-section__title" id="ex-{{ key }}">{{ name }} <span class="ex-section__count">{{ guides|length }}</span></h2>
-        <ul class="ex-list" data-finder-section>
-          {% for guide in guides if guide.slug not in matched %}{{ m.exercise_row(guide, muscle_names, log_name=yours[guide.slug].exercise.name if guide.slug in yours) }}{% endfor %}
+        <ul class="ex-list">
+          {% for guide in guides[:section_rows] %}{{ m.exercise_row(guide, muscle_names, log_name=yours[guide.slug].exercise.name if guide.slug in yours) }}{% endfor %}
         </ul>
-        {% if guides|length > section_rows %}<button class="ex-section__more" type="button" data-finder-more hidden>Show all {{ guides|length }}<span class="sr-only"> for {{ name|lower }}</span></button>{% endif %}
+        {% if guides|length > section_rows %}<a class="ex-section__more" href="{{ url_for('library.index', group=key) }}" data-finder-more="{{ key }}">Show all {{ guides|length }}<span class="sr-only"> for {{ name|lower }}</span></a>{% endif %}
       </section>
       {% endfor %}
 
       {% if own %}
       <section class="ex-section" aria-labelledby="ex-own">
         <h2 class="ex-section__title" id="ex-own">Only in your log <span class="ex-section__count">{{ own|length }}</span></h2>
-        <ul class="ex-list" data-finder-section>
-          {% for lift in own %}
-          <li class="ex-row" data-guide="lift-{{ lift.exercise.id }}">
-            <a class="ex-row__link" href="{{ url_for('main.exercise', exercise_id=lift.exercise.id) }}">
-              <span class="ex-row__pic ex-row__pic--own">{{ m.icon({"barbell": "barbell", "dumbbell": "dumbbells"}.get(lift.exercise.equipment, "dumbbell")) }}</span>
-              <span class="ex-row__text">
-                <span class="ex-row__name">{{ lift.exercise.name }}</span>
-                <span class="ex-row__meta">Your own exercise</span>
-              </span>
-            </a>
-            <a class="ex-row__log" href="{{ url_for('main.log_set', exercise=lift.exercise.name) }}" aria-label="Log {{ lift.exercise.name }}" title="Log it">{{ m.icon("plus") }}</a>
-          </li>
-          {% endfor %}
+        <ul class="ex-list">
+          {% for lift in own %}{{ m.own_exercise_row(lift) }}{% endfor %}
         </ul>
+        {% if own|length > section_rows %}<button class="ex-section__more" type="button" data-finder-more hidden>Show all {{ own|length }}<span class="sr-only"> of your own exercises</span></button>{% endif %}
       </section>
       {% endif %}
     </div>

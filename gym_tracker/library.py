@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
+from functools import lru_cache
 from typing import Dict, List, Tuple
 
-from flask import Blueprint, abort, g, render_template, request, url_for
+from flask import Blueprint, Response, abort, current_app, g, render_template, request, url_for
 
 from . import exercise_library as lib
 from .accounts import require_login
 from .context import get_db
+from .delivery import YEAR
 from .lifts import Lift, load_lifts
 
 bp = Blueprint("library", __name__)
@@ -34,28 +38,68 @@ def _choice(name: str, allowed) -> str:
     return value if value in allowed else ""
 
 
-def _finder_index(own: List[Lift]) -> Dict[str, dict]:
-    """What the page's script searches: each exercise's names, tags, muscles, body part and equipment."""
-    index = {
-        guide.slug: {
+# ---------- What the finder's script searches ----------
+#
+# Every exercise is a lot to send with every page, so the page has the first few of each body part
+# and the script asks for the rest. They're the same for everyone, so a browser only needs them once.
+
+
+def _macros():
+    return current_app.jinja_env.get_template("_macros.html").module
+
+
+@lru_cache(maxsize=4)
+def _everything(root: str, debug: bool) -> Tuple[str, str]:
+    """Every exercise in the library, with its row on the page, as JSON. And a version that changes when it does."""
+    row = _macros().exercise_row
+    exercises = [
+        {
+            "id": guide.slug,
             "names": "|".join(guide.names),
-            "tags": guide.tags,
+            "tags": "|".join(guide.tags),
             "fits": guide.fits,
             "group": guide.group,
             "equipment": guide.equipment,
+            "row": str(row(guide, lib.MUSCLE_NAMES)),
         }
         for guide in lib.GUIDES
+    ]
+    body = json.dumps(exercises, separators=(",", ":"), ensure_ascii=False)
+    return body, hashlib.sha256(body.encode()).hexdigest()[:10]
+
+
+@bp.get("/library/exercises.json")
+def exercises():
+    body, version = _everything(request.script_root, current_app.debug)
+    response = Response(body, mimetype="application/json")
+    if request.args.get("v") == version:
+        response.headers["Cache-Control"] = f"public, max-age={YEAR}, immutable"
+    return response
+
+
+def _yours(own: List[Lift], yours: Dict[str, Lift]) -> dict:
+    """The rows only you have: library exercises you log, marked as yours, and exercises the library doesn't have."""
+    macros = _macros()
+    return {
+        "marked": {
+            slug: str(macros.exercise_row(lib.BY_SLUG[slug], lib.MUSCLE_NAMES, log_name=lift.exercise.name))
+            for slug, lift in yours.items()
+        },
+        "own": [
+            {
+                "id": f"lift-{lift.exercise.id}",
+                "names": lift.exercise.name,
+                "tags": lib.name_key(
+                    f"yours mine {lift.exercise.equipment} {lib.EQUIPMENT_WORDS.get(lift.exercise.equipment, '')}"
+                ),
+                "fits": {},
+                "group": "own",
+                "equipment": lift.exercise.equipment,
+                "row": str(macros.own_exercise_row(lift)),
+            }
+            for lift in own
+        ],
     }
-    for lift in own:
-        kind = lift.exercise.equipment
-        index[f"lift-{lift.exercise.id}"] = {
-            "names": lift.exercise.name,
-            "tags": lib.name_key(f"yours mine {kind} {lib.EQUIPMENT_WORDS.get(kind, '')}"),
-            "fits": [],
-            "group": "own",
-            "equipment": kind,
-        }
-    return index
 
 
 @bp.get("/library")
@@ -66,10 +110,12 @@ def index():
     query = request.args.get("q", "")[:60].strip()
     filters = {"group": group, "muscle": muscle, "equipment": equipment, "q": query}
     filtering = any(filters.values())
-    results = lib.filtered(group, muscle, equipment, query) if filtering else []
+    any_equipment = lib.filtered(group, muscle, (), query) if filtering else list(lib.GUIDES)
+    results = [guide for guide in any_equipment if not equipment or guide.equipment in equipment] if filtering else []
 
     lifts = load_lifts(get_db(), g.user.id)
     own = [lift for lift in lifts if lib.find(lift.exercise.name) is None]
+    yours = your_lifts(lifts)
 
     def link(**changes) -> str:
         """This page with some filters changed. Picking one that's already on turns it off."""
@@ -85,7 +131,6 @@ def index():
     sections: List[Tuple[str, str, List[lib.Guide]]] = [
         (key, name, [guide for guide in lib.GUIDES if guide.group == key]) for key, name in lib.GROUPS
     ]
-    index_ = _finder_index(own)
     return render_template(
         "library.html",
         page="library",
@@ -97,15 +142,16 @@ def index():
         section_rows=SECTION_ROWS,
         areas=lib.PICKER_AREAS,
         equipment_options=lib.EQUIPMENT,
+        equipment_found={guide.equipment for guide in any_equipment},
         link=link,
         muscle_names=lib.MUSCLE_NAMES,
         filter_name=FILTER_MUSCLES.get(muscle) or lib.GROUP_NAMES.get(group, ""),
         lifts=lifts,
         own=own,
-        yours=your_lifts(lifts),
+        yours=yours,
         finder={
-            "exercises": index_,
-            "order": list(index_),  # JSON objects come out sorted by key
+            "library": url_for("library.exercises", v=_everything(request.script_root, current_app.debug)[1]),
+            "yours": _yours(own, yours),
             "muscles": FILTER_MUSCLES,
             "groups": lib.GROUP_NAMES,
             "equipment": lib.EQUIPMENT_NAMES,

@@ -35,9 +35,11 @@ def test_the_best_match_comes_first(query, first):
 
 
 def test_searching_by_muscle_and_equipment_together():
-    assert names("triceps cable") == ["Triceps pushdown", "Overhead triceps extension"]
-    assert set(names("db curl")) == {"Hammer curl", "Incline dumbbell curl"}
-    assert set(names("home chest")) == {"Push-up", "Dips"}
+    assert {"Triceps pushdown", "Overhead triceps extension", "V-bar pushdown"} <= set(names("triceps cable"))
+    for query, equipment in (("triceps cable", "cable"), ("db curl", "dumbbell"), ("home chest", "bodyweight")):
+        assert {guide.equipment for guide in lib.filtered(query=query)} == {equipment}
+    assert names("db curl")[0] == "Dumbbell curl"
+    assert {"Push-up", "Dips"} <= set(names("home chest"))
 
 
 def test_every_word_has_to_fit():
@@ -53,12 +55,21 @@ def test_words_that_dont_narrow_it_down_are_skipped():
 def test_muscles_only_find_exercises_that_mainly_train_them():
     assert "Push-up" not in names("abs")
     assert "Face pull" not in names("lats")  # upper back and rear shoulders, not lats
-    assert "Deadlift" in names("traps")  # nothing has traps as a main muscle, so helpers count
+    assert names("traps")[0] == "Barbell shrug" and "Deadlift" not in names("traps")
+    assert names("biceps").index("Chin-up") > names("biceps").index("Concentration curl")  # curls come first
 
 
 def test_search_works_with_the_other_filters():
-    assert names("press", muscle="chest", equipment="machine") == ["Machine chest press"]
-    assert names("curl", equipment=("cable", "machine"), group="arms") == ["Cable curl", "Machine preacher curl"]
+    assert names("press", muscle="chest", equipment="machine") == [
+        "Machine chest press",
+        "Smith machine bench press",
+        "Smith machine decline press",
+    ]
+    assert names("curl", equipment=("cable", "machine"), group="arms") == [
+        "Cable curl",
+        "Machine preacher curl",
+        "Rope hammer curl",
+    ]
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="needs Node to run the browser's version")
@@ -74,7 +85,7 @@ def test_the_browser_finds_the_same_exercises():
       console.log(JSON.stringify(queries.map((query) => items.map((item) => search.score(item, query, words)))));
     """
     data = {
-        "guides": [{"names": "|".join(guide.names), "tags": guide.tags} for guide in lib.GUIDES],
+        "guides": [{"names": "|".join(guide.names), "tags": "|".join(guide.tags)} for guide in lib.GUIDES],
         "queries": queries,
         "skip": sorted(lib.SKIP_WORDS),
     }

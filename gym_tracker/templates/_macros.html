@@ -317,10 +317,10 @@
 
 {# An exercise in the library: its picture and main muscles, linking to its page, with a button to log it.
    The data attributes are what the page's script searches and filters by. #}
-{% macro exercise_row(guide, muscle_names, log_name=none, hidden=false) -%}
-<li class="ex-row" data-guide="{{ guide.slug }}"{% if hidden %} hidden{% endif %}>
+{% macro exercise_row(guide, muscle_names, log_name=none) -%}
+<li class="ex-row" data-guide="{{ guide.slug }}">
   <a class="ex-row__link" href="{{ url_for('library.guide', slug=guide.slug) }}">
-    <img class="ex-row__pic" src="{{ asset(guide.cover) }}" alt="" width="512" height="512" loading="lazy" decoding="async">
+    <img class="ex-row__pic" src="{{ asset(guide.thumbnail) }}" alt="" width="224" height="224" loading="lazy" decoding="async">
     <span class="ex-row__text">
       <span class="ex-row__name">{{ guide.name }}</span>
       <span class="ex-row__meta">{% for key in guide.primary %}{{ muscle_names[key] if loop.first else muscle_names[key]|lower }}{% if not loop.last %}, {% endif %}{% endfor %}</span>
@@ -328,6 +328,20 @@
     </span>
   </a>
   <a class="ex-row__log" href="{{ url_for('main.log_set', exercise=log_name or guide.name, equipment=guide.log_equipment) }}" aria-label="Log {{ guide.name }}" title="Log it">{{ icon("plus") }}</a>
+</li>
+{%- endmacro %}
+
+{# An exercise you log that the library doesn't have. #}
+{% macro own_exercise_row(lift) -%}
+<li class="ex-row" data-guide="lift-{{ lift.exercise.id }}">
+  <a class="ex-row__link" href="{{ url_for('main.exercise', exercise_id=lift.exercise.id) }}">
+    <span class="ex-row__pic ex-row__pic--own">{{ icon({"barbell": "barbell", "dumbbell": "dumbbells"}.get(lift.exercise.equipment, "dumbbell")) }}</span>
+    <span class="ex-row__text">
+      <span class="ex-row__name">{{ lift.exercise.name }}</span>
+      <span class="ex-row__meta">Your own exercise</span>
+    </span>
+  </a>
+  <a class="ex-row__log" href="{{ url_for('main.log_set', exercise=lift.exercise.name) }}" aria-label="Log {{ lift.exercise.name }}" title="Log it">{{ icon("plus") }}</a>
 </li>
 {%- endmacro %}
 
@@ -397,6 +411,25 @@
 {# A food's picture: a real photo where there's a free one, otherwise a 3D icon on a dark tile. #}
 {% macro food_pic(picture, cls="") -%}
 <span class="food-pic{% if '/' in picture %} food-pic--icon{% endif %}{% if cls %} {{ cls }}{% endif %}"><img src="{{ asset('img/foods/' ~ picture ~ '.webp') }}" alt="" width="240" height="240" loading="lazy" decoding="async"></span>
+{%- endmacro %}
+
+{# An example meal: its photo with the name and numbers on it, and a button that logs all of it. #}
+{% macro idea_card(idea, day, meal, meal_name) -%}
+<li class="idea">
+  <a class="idea__link" href="{{ url_for('food.idea', slug=idea.slug, day=day.isoformat(), meal=meal) }}">
+    <img class="idea__photo" src="{{ asset(idea.card) }}" alt="" width="480" height="600" loading="lazy" decoding="async">
+    <span class="idea__text">
+      <span class="idea__name">{{ idea.name }}</span>
+      <span class="idea__nums"><strong>{{ "{:,}".format(idea.kcal) }}</strong> kcal · <strong>{{ idea.protein }}</strong> g protein</span>
+    </span>
+  </a>
+  <form method="post" action="{{ url_for('food.add_idea', slug=idea.slug) }}">
+    {{ csrf_field() }}
+    <input type="hidden" name="day" value="{{ day.isoformat() }}">
+    <input type="hidden" name="meal" value="{{ meal }}">
+    <button class="idea__add" type="submit" aria-label="Add {{ idea.name }} to {{ meal_name|lower }}" title="Add to {{ meal_name|lower }}">{{ icon("plus") }}</button>
+  </form>
+</li>
 {%- endmacro %}
 
 {% macro food_hit(hit, day, meal) -%}

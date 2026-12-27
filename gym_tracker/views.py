@@ -11,6 +11,7 @@ import re
 import sqlite3
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
+from functools import lru_cache
 from statistics import median
 from typing import Dict, List, Optional, Tuple
 
@@ -468,6 +469,15 @@ def library_suggestions(known: List[dict]) -> List[str]:
     return [guide.name for guide in library.GUIDES if guide not in yours]
 
 
+@lru_cache(maxsize=1)
+def library_equipment() -> Dict[str, str]:
+    """What the exercise library's exercises log as, for the log form's script: each kind's names, with | between."""
+    names: Dict[str, List[str]] = {kind: [] for kind in EQUIPMENT}
+    for guide in library.GUIDES:
+        names[guide.log_equipment].extend(library.name_key(name) for name in guide.names)
+    return {kind: "|".join(each) for kind, each in names.items()}
+
+
 def render_log(conn: sqlite3.Connection, form: Dict[str, str], errors: Dict[str, str], status: int = 200):
     form = _input_values(form)
     lifts = load_lifts(conn, g.user.id)
@@ -514,9 +524,7 @@ def render_log(conn: sqlite3.Connection, form: Dict[str, str], errors: Dict[str,
         known=known,
         facts=facts,
         library_names=library_suggestions(known),
-        library_equipment={
-            name_key(name): guide.log_equipment for guide in library.GUIDES for name in (guide.name,) + guide.aliases
-        },
+        library_equipment=library_equipment(),
         quick_picks=lifts[:QUICK_PICKS],
         preview=preview,
         weight_hints=WEIGHT_HINTS,

@@ -23,7 +23,7 @@
   function pageOf(event) {
     if (!(event.target instanceof Element)) return null;
     const link = event.target.closest("a[href]");
-    if (!link || link.target || link.hasAttribute("download") || link.matches("[data-pick], [data-finder-clear]")) return null;
+    if (!link || link.target || link.hasAttribute("download") || link.matches("[data-pick], [data-finder-clear], [data-finder-more]")) return null;
     const url = new URL(link.href, window.location.href);
     if (url.origin !== window.location.origin || skip.test(url.pathname)) return null;
     const here = window.location;

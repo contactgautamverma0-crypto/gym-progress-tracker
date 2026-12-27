@@ -301,6 +301,19 @@ def food_entries(conn: sqlite3.Connection, user_id: int, day: date) -> List[Food
     ]
 
 
+def food_calories(conn: sqlite3.Connection, user_id: int, first: date, last: date) -> Dict[date, float]:
+    """The calories logged on each day that has any food, from the first day to the last."""
+    rows = conn.execute(
+        "SELECT eaten_on, nutrients FROM food_entries WHERE user_id = ? AND eaten_on BETWEEN ? AND ?",
+        (user_id, first.isoformat(), last.isoformat()),
+    )
+    added: Dict[date, float] = {}
+    for row in rows:
+        day = date.fromisoformat(row["eaten_on"])
+        added[day] = added.get(day, 0) + (json.loads(row["nutrients"]).get("kcal") or 0)
+    return added
+
+
 def delete_food_entry(conn: sqlite3.Connection, user_id: int, entry_id: int) -> bool:
     with conn:
         return conn.execute("DELETE FROM food_entries WHERE id = ? AND user_id = ?", (entry_id, user_id)).rowcount == 1

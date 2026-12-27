@@ -13,7 +13,7 @@ from urllib.parse import parse_qsl, urlencode, urlsplit
 
 from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
 
-from . import db, foods, pwa
+from . import db, foods, meals, pwa
 from .accounts import require_login, safe_next
 from .context import get_db, today
 from .food_data import MACROS, NUTRIENTS
@@ -24,6 +24,7 @@ bp.before_request(require_login)
 
 MEAL_NAMES = {"breakfast": "Breakfast", "lunch": "Lunch", "dinner": "Dinner", "snacks": "Snacks"}
 TARGET_LIMITS = {"kcal": (500, 10000), "protein": (0, 600), "carbs": (0, 1500), "fat": (0, 600)}
+COVERS = ("grain_bowl", "shakshuka", "acai_bowl", "rigatoni_ragu", "porridge", "satay", "mixed_nuts")
 WASM_CSP = "script-src 'self' 'wasm-unsafe-eval'"  # ONNX Runtime compiles WebAssembly
 
 
@@ -66,6 +67,34 @@ def suggested_protein(bodyweight: Optional[float]) -> Optional[str]:
     return f"For building muscle, about {low}–{high} g of protein a day suits your bodyweight ({bodyweight:g} kg)."
 
 
+def week_of(day: date, calories: Dict[date, float], target: Optional[int]) -> List[dict]:
+    """Monday to Sunday around a day, for the strip at the top: how full each day's ring is."""
+    monday = day - timedelta(days=day.weekday())
+    out = []
+    for each in (monday + timedelta(days=n) for n in range(7)):
+        kcal = calories.get(each, 0)
+        out.append(
+            {
+                "day": each,
+                "kcal": kcal,
+                "done": min(kcal / target, 1) if target else (1 if kcal else 0),
+                "over": bool(target and kcal > target),
+                "future": each > today(),
+            }
+        )
+    return out
+
+
+def day_photo(entries: List[db.FoodEntry], pictures: Dict[tuple, str], day: date) -> str:
+    """The big photo behind the day's calories: the biggest thing you ate that has one, or a different idea each day."""
+    big = meals.photos()
+    for entry in sorted(entries, key=lambda entry: -(entry.nutrients.get("kcal") or 0)):
+        picture = pictures[(entry.food_id, entry.name)]
+        if picture in big:
+            return big[picture]
+    return big[COVERS[day.toordinal() % len(COVERS)]]
+
+
 @bp.get("")
 def index():
     day = _day(request.args.get("day"))
@@ -73,22 +102,29 @@ def index():
     entries = db.food_entries(conn, g.user.id, day)
     by_meal = {meal: [entry for entry in entries if entry.meal == meal] for meal in MEAL_NAMES}
     day_totals = totals(entries)
+    targets_set = db.food_targets(conn, g.user.id)
+    pictures = foods.pictures((entry.food_id, entry.name) for entry in entries)
+    monday = day - timedelta(days=day.weekday())
+    calories = db.food_calories(conn, g.user.id, monday, monday + timedelta(days=6))
     return render_template(
         "food.html",
+        week=week_of(day, calories, targets_set["kcal"]),
+        week_before=day - timedelta(days=7),
+        week_after=min(day + timedelta(days=7), today()) if monday + timedelta(days=6) < today() else None,
+        cover=day_photo(entries, pictures, day),
+        ideas={meal: meals.ideas(meal) for meal in MEAL_NAMES},
         page="food",
         day=day,
         day_name=day_label(day),
-        previous_day=day - timedelta(days=1),
-        next_day=day + timedelta(days=1) if day < today() else None,
         is_today=day == today(),
         meals=MEAL_NAMES,
         by_meal=by_meal,
         meal_kcal={meal: sum(entry.nutrients.get("kcal") or 0 for entry in items) for meal, items in by_meal.items()},
         totals=day_totals,
-        targets=db.food_targets(conn, g.user.id),
+        targets=targets_set,
         nutrients=NUTRIENTS,
         macros=MACROS,
-        pictures=foods.pictures((entry.food_id, entry.name) for entry in entries),
+        pictures=pictures,
         dish_labels={(dish.food_id, dish.name): dish.label for dish in foods.dishes().values()},
         has_entries=bool(entries),
         missing_values=any(value is None for entry in entries for value in entry.nutrients.values()),
@@ -113,6 +149,66 @@ def search():
         meal_name=MEAL_NAMES.get(meal),
         scanner=pwa.food_model() is not None,
     )
+
+
+@bp.get("/ideas")
+def ideas():
+    """Every example meal, narrowed down to a meal of the day and what you're after."""
+    meal, want = _meal(request.args.get("meal")), request.args.get("want", "")
+    want = want if want in meals.WANTS else ""
+    return render_template(
+        "food_ideas.html",
+        page="food",
+        found=meals.ideas(meal, want),
+        day=_day(request.args.get("day")),
+        meal=meal,
+        want=want,
+        meals=MEAL_NAMES,
+        wants=meals.WANTS,
+    )
+
+
+@bp.get("/ideas/<slug>")
+def idea(slug: str):
+    found = meals.everything().get(slug)
+    if found is None:
+        abort(404)
+    alike = [each for each in meals.ideas(found.meal) if each is not found]
+    return render_template(
+        "food_idea.html",
+        page="food",
+        idea=found,
+        day=_day(request.args.get("day")),
+        meal=_meal(request.args.get("meal")) or found.meal,
+        meals=MEAL_NAMES,
+        wants=meals.WANTS,
+        alike=alike,
+        credit=foods.photo_credits().get(found.picture),
+    )
+
+
+@bp.post("/ideas/<slug>/add")
+def add_idea(slug: str):
+    """Log everything in an example meal at once."""
+    found = meals.everything().get(slug)
+    if found is None:
+        abort(404)
+    day, meal = _day(request.form.get("day")), _meal(request.form.get("meal")) or found.meal
+    conn = get_db()
+    for item in found.items:
+        db.add_food_entry(
+            conn,
+            g.user.id,
+            eaten_on=day,
+            meal=meal,
+            food_id=item.food_id,
+            name=item.name,
+            grams=item.grams,
+            portion=item.portion,
+            nutrients=item.nutrients,
+        )
+    flash(f"Added {found.name} to {MEAL_NAMES[meal].lower()} ({found.kcal:,} kcal).", "success")
+    return redirect(url_for("food.index", day=day.isoformat()) + f"#meal-{meal}", code=303)
 
 
 def meal_photo(entries: List[db.FoodEntry], day: date, title: str) -> dict:
@@ -154,9 +250,9 @@ def photo():
         meal = "" if len(days[day]) > 1 and (day_asked or "day" in request.args) else days[day][0]
     entries = [entry for entry in db.food_entries(conn, g.user.id, day) if not meal or entry.meal == meal]
     choices = []
-    for each, meals in days.items():
-        parts = [(name, MEAL_NAMES[name].lower()) for name in meals]
-        if len(meals) > 1:
+    for each, eaten in days.items():
+        parts = [(name, MEAL_NAMES[name].lower()) for name in eaten]
+        if len(eaten) > 1:
             parts.append(("", "everything"))
         choices += [
             {"value": f"{each.isoformat()}:{name}", "label": f"{day_label(each)}, {words}"} for name, words in parts

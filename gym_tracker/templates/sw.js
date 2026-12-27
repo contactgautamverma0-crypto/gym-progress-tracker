@@ -18,6 +18,7 @@ const PAGES_CACHE = "pages-" + VERSION;
 const SCANNER_CACHE = "scanner-v1";
 const PRECACHE = {{ precache|tojson }};
 const OFFLINE_URL = {{ offline|tojson }};
+const EXERCISES = {{ exercises|tojson }}; // every exercise, for the finder
 
 const SHOW_FOR = 5 * 60 * 1000; // how long a kept page can be shown without asking the server
 const FRESH_FOR = 60 * 1000; // how long before it's worth loading again in the background
@@ -59,6 +60,10 @@ self.addEventListener("fetch", (event) => {
   }
   if (url.pathname.startsWith("/static/")) {
     event.respondWith(cacheFirst(request, STATIC_CACHE, false));
+    return;
+  }
+  if (url.pathname === EXERCISES && url.search) {
+    event.respondWith(cacheFirst(request, STATIC_CACHE, true));
     return;
   }
   if (url.pathname.startsWith("/runtime/") || url.pathname.startsWith("/food-model/")) {
@@ -182,7 +187,7 @@ async function cacheFirst(request, name, replaceOlder) {
   const response = await fetch(request);
   if (response.ok && response.type === "basic") {
     if (replaceOlder) {
-      // A new model or engine has a new ?v=, so drop the old copy of the same file
+      // A new version of the file has a new ?v=, so drop the old copy
       const path = new URL(request.url).pathname;
       for (const key of await cache.keys()) {
         if (new URL(key.url).pathname === path && key.url !== request.url) await cache.delete(key);

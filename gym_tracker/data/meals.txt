@@ -1,0 +1,129 @@
+# Example meals for the Food page, one block per meal. gym_tracker/meals.py reads it.
+#
+#   slug | Name | which meal it's for | its photo, from food_photos.csv
+#   about:   what it is, in a sentence
+#   items:   what's in it: dishes from dishes.csv and how many of the portion they start with
+#            "white_rice x1.5" is one and a half cups. Calories and macros are worked out from these
+#   veggie:  yes, if there's no meat or fish in it
+#
+# After adding one, run tools/build_meal_pictures.py for its photo.
+
+porridge-with-berries | Porridge with berries | breakfast | porridge
+about: Warm oats with berries and almonds. Slow carbs that keep you going all morning.
+items: porridge x1.5; blueberries x0.5; raspberries x0.25; almonds x0.5
+veggie: yes
+
+avocado-toast-and-eggs | Avocado toast and eggs | breakfast | avocado_toast
+about: Smashed avo and boiled eggs on toast. Good fats, and enough protein to start the day.
+items: avocado_toast x0.5; boiled_eggs x1
+veggie: yes
+
+shakshuka-and-sourdough | Shakshuka and sourdough | breakfast | shakshuka
+about: Eggs cooked in spicy tomato sauce, with bread to mop it up.
+items: shakshuka x1; sourdough x1
+veggie: yes
+
+overnight-oats | Overnight oats | breakfast | overnight_oats
+about: Oats, yoghurt and blueberries. Make it before bed and grab it on the way to the gym.
+items: overnight_oats x1
+veggie: yes
+
+acai-bowl | Açaí bowl | breakfast | acai_bowl
+about: Cold, fruity and full of carbs, so it's a good one before training.
+items: acai_bowl x1
+veggie: yes
+
+spanish-omelette | Spanish omelette | breakfast | spanish_omelette
+about: Eggs and potatoes in a pan. Make a big one and you've got breakfast for days.
+items: spanish_omelette x2
+veggie: yes
+
+chicken-rice | Hainanese chicken rice | lunch | chicken_rice
+about: Poached chicken on rice cooked in its stock. Lots of protein, and carbs to train on.
+items: chicken_rice x1; cucumber x0.5
+veggie: no
+
+rainbow-bowl | Rainbow bowl | lunch | grain_bowl
+about: Avocado, chickpeas, grains and every colour of veg you can find.
+items: grain_bowl x1
+veggie: yes
+
+beef-stir-fry-and-noodles | Beef stir-fry and noodles | lunch | beef_stir_fry
+about: Beef and veg from a hot pan over noodles. Quick, with carbs and protein in one bowl.
+items: beef_stir_fry x1.5; noodles x1
+veggie: no
+
+pho | Pho | lunch | pho
+about: Vietnamese noodle soup. A big bowl that fills you up without many calories.
+items: pho x2
+veggie: no
+
+hummus-plate | Hummus plate | lunch | hummus
+about: Hummus with warm pita and chopped salad. No cooking needed.
+items: hummus x1; pita_bread x1.5; garden_salad x1
+veggie: yes
+
+penne-arrabbiata | Tomato pasta | lunch | tomato_pasta
+about: Pasta in tomato sauce. Cheap, quick and plenty of carbs for leg day.
+items: pasta_tomato x1.5; parmesan x1
+veggie: yes
+
+butter-chicken-and-rice | Butter chicken and rice | dinner | butter_chicken
+about: Creamy, mildly spiced chicken with rice. Filling, and high in protein.
+items: butter_chicken x1; white_rice x1
+veggie: no
+
+meatballs-and-grains | Meatballs and brown rice | dinner | meatballs
+about: Beef meatballs in tomato sauce with whole grains. Good for muscle and for meal prep.
+items: meatballs x1; brown_rice x1
+veggie: no
+
+grilled-fish-and-rice | Grilled fish and rice | dinner | grilled_fish
+about: Whole fish off the grill with rice and cucumber. Very high in protein and light on fat.
+items: whole_fish x2; white_rice x1; cucumber x0.5
+veggie: no
+
+rigatoni-ragu | Rigatoni ragù | dinner | rigatoni_ragu
+about: Pasta with slow-cooked meat sauce and parmesan. Proper refuelling after a hard session.
+items: spaghetti_bolognese x1.5; parmesan x1
+veggie: no
+
+chickpea-curry-and-rice | Chickpea curry and rice | dinner | vegetable_curry
+about: Chickpeas and vegetables in a mild curry sauce. Lots of fibre, no meat.
+items: chana_masala x1; white_rice x1
+veggie: yes
+
+satay-and-rice | Satay and rice | dinner | satay
+about: Grilled meat skewers with peanut sauce. Big flavour and big protein.
+items: satay x1.5; white_rice x0.75; cucumber x0.5
+veggie: no
+
+banana-protein-shake | Banana protein shake | snacks | banana_shake
+about: Banana, milk, peanut butter and a scoop of protein. Blend it straight after training.
+items: protein_shake x1; milk x1; banana x1; peanut_butter x1
+veggie: yes
+
+strawberry-smoothie | Strawberry smoothie | snacks | smoothie
+about: Cold, sweet and mostly fruit. A light way to get some carbs in.
+items: smoothie x1
+veggie: yes
+
+apple-and-peanut-butter | Apple and peanut butter | snacks | apple
+about: Crunchy, sweet and salty. Two things you probably have already.
+items: apple x1; peanut_butter x2
+veggie: yes
+
+mango-and-yoghurt | Mango and Greek yoghurt | snacks | mango
+about: Sweet mango with thick yoghurt. Tastes like dessert, with real protein in it.
+items: mango x1; greek_yoghurt x1.5
+veggie: yes
+
+mixed-nuts | Handful of nuts | snacks | mixed_nuts
+about: Good fats that travel well. Small handfuls, as the calories add up quickly.
+items: mixed_nuts x1
+veggie: yes
+
+popcorn | Popcorn | snacks | popcorn
+about: A big bowl for movie night that's lighter than chips.
+items: popcorn x1
+veggie: yes

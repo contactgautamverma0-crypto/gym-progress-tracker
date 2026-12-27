@@ -1,0 +1,452 @@
+food,names
+apple_pie,Apple pie
+baby_back_ribs,Pork ribs;Spare ribs
+baklava,Baklava
+beignets,Beignet
+bibimbap,Bibimbap
+bread_pudding,Bread pudding
+bruschetta,Bruschetta
+caesar_salad,Caesar salad
+cannoli,Cannoli
+caprese_salad,Caprese salad
+carrot_cake,Carrot cake
+ceviche,Ceviche
+cheesecake,Cheesecake
+chicken_curry,Chicken curry
+chicken_quesadilla,Quesadilla
+chicken_wings,Buffalo wing
+chocolate_cake,Chocolate cake
+chocolate_mousse,Chocolate mousse
+churros,Churro
+clam_chowder,Clam chowder
+club_sandwich,Club sandwich
+crab_cakes,Crab cake
+creme_brulee,Crème brûlée
+cup_cakes,Cupcake
+deviled_eggs,Deviled egg
+donuts,Doughnut
+dumplings,Jiaozi;Mandu
+edamame,Edamame
+eggs_benedict,Eggs benedict
+escargots,Escargot
+falafel,Falafel
+fish_and_chips,Fish and chips
+foie_gras,Foie gras
+french_fries,French fries
+french_onion_soup,French onion soup
+french_toast,French toast
+fried_calamari,Fried calamari
+fried_rice,Fried rice
+frozen_yogurt,Frozen yogurt
+garlic_bread,Garlic bread
+gnocchi,Gnocchi
+greek_salad,Greek salad
+grilled_cheese_sandwich,Grilled cheese
+guacamole,Guacamole
+gyoza,Gyoza;Potsticker
+hamburger,Hamburger
+hot_and_sour_soup,Hot and sour soup
+hot_dog,Hot dog
+huevos_rancheros,Huevos rancheros
+hummus,Hummus
+ice_cream,Ice cream
+lasagna,Lasagne;Lasagna
+macaroni_and_cheese,Macaroni and cheese
+macarons,Macaron;Macaroon
+miso_soup,Miso soup
+mussels,Mussel
+nachos,Nachos
+omelette,Omelette
+onion_rings,Onion ring
+oysters,Oyster
+pad_thai,Pad thai
+paella,Paella
+pancakes,Pancake
+panna_cotta,Panna cotta
+peking_duck,Peking duck
+pho,Pho
+pizza,Pizza
+pork_chop,Pork chop
+poutine,Poutine
+ramen,Ramen
+ravioli,Ravioli
+red_velvet_cake,Red velvet cake
+risotto,Risotto
+samosa,Samosa
+sashimi,Sashimi
+spaghetti_bolognese,Bolognese sauce
+spaghetti_carbonara,Carbonara
+spring_rolls,Spring roll
+steak,Steak;Beefsteak;Rib eye steak;Sirloin steak
+sushi,Sushi
+tacos,Taco
+takoyaki,Takoyaki
+tiramisu,Tiramisu
+waffles,Waffle;Belgian waffle
+chicken_tikka_masala,Chicken tikka masala
+tandoori_chicken,Tandoori chicken
+chicken_tikka,Chicken tikka
+chicken_biryani,Hyderabadi biriyani;Biryani
+pulao,Pilaf
+dal,Dal
+chana_masala,Chana masala
+sambar,Sambar
+palak_paneer,Palak paneer;Saag
+pav_bhaji,Pav bhaji
+vada_pav,Vada pav
+pani_puri,Panipuri
+pakora,Pakora
+dosa,Dosa
+idli,Idli
+medu_vada,Vada
+upma,Upma
+poha,Poha
+dhokla,Dhokla
+khichdi,Khichdi
+naan,Naan
+roti,Roti
+paratha,Paratha
+puri,Puri
+papad,Papadum
+raita,Raita
+lassi,Lassi
+masala_chai,Masala chai
+gulab_jamun,Gulab jamun
+jalebi,Jalebi
+rasgulla,Rasgulla;Rasgullas
+kheer,Kheer
+ladoo,Laddu
+momos,Momo
+idiyappam,Idiyappam
+wonton_soup,Wonton
+soup_dumplings,Xiaolongbao
+dim_sum,Dim sum
+bao,Baozi
+char_siu,Char siu
+sweet_and_sour_pork,Sweet and sour pork
+kung_pao_chicken,Kung pao chicken
+orange_chicken,Orange chicken
+mapo_tofu,Mapo tofu
+chow_mein,Chow mein
+instant_noodles,Instant noodles
+congee,Congee
+egg_drop_soup,Egg drop soup
+egg_tart,Egg tart
+mooncake,Mooncake
+fortune_cookie,Fortune cookie
+hot_pot,Hot pot
+onigiri,Onigiri
+udon,Udon
+soba,Soba
+tempura,Tempura
+tonkatsu,Tonkatsu
+karaage,Karaage
+okonomiyaki,Okonomiyaki
+poke_bowl,Poke (fish salad);Poke
+bento,Bento
+mochi,Mochi
+kimchi,Kimchi
+bulgogi,Bulgogi
+tteokbokki,Tteokbokki
+japchae,Japchae
+green_curry,Green curry
+red_curry,Red curry
+tom_yum,Tom yum
+papaya_salad,Green papaya salad
+satay,Satay
+larb,Larb
+banh_mi,Bánh mì;Banh mi
+rice_paper_rolls,Rice paper roll;Summer roll
+laksa,Laksa
+nasi_lemak,Nasi lemak
+mee_goreng,Mie goreng
+char_kway_teow,Char kway teow
+chicken_rice,Hainanese chicken rice
+rendang,Rendang
+gado_gado,Gado-gado
+adobo,Philippine adobo
+nasi_goreng,Nasi goreng
+roti_canai,Roti canai
+curry_puff,Curry puff
+soto_ayam,Soto ayam
+rice_noodle_rolls,Rice noodle roll
+murtabak,Murtabak
+teh_tarik,Teh tarik
+kebab_wrap,Doner kebab;Shawarma;Gyro
+chicken_skewers,Skewer;Shashlik
+kofta,Kofta
+shakshuka,Shakshuka
+baba_ganoush,Baba ganoush
+tabbouleh,Tabbouleh
+fattoush,Fattoush
+halloumi,Halloumi
+stuffed_vine_leaves,Dolma
+pide,Pide;Lahmacun
+spanakopita,Spanakopita
+tzatziki,Tzatziki
+moussaka,Moussaka
+couscous,Couscous
+tagine,Tajine
+pesto_pasta,Pesto pasta
+pasta_salad,Pasta salad
+tortellini,Tortellini
+cannelloni,Cannelloni
+arancini,Arancini
+calzone,Calzone
+focaccia,Focaccia
+minestrone,Minestrone
+antipasto,Antipasto
+prosciutto,Prosciutto
+meatballs,Meatball
+chicken_parmigiana,Chicken parmigiana
+gelato,Gelato
+gazpacho,Gazpacho
+quiche,Quiche
+ratatouille,Ratatouille
+beef_bourguignon,Beef bourguignon
+coq_au_vin,Coq au vin
+crepes,Crêpe;Crepe
+croissant,Croissant
+pain_au_chocolat,Pain au chocolat
+eclair,Éclair
+profiteroles,Profiterole
+fondue,Fondue
+schnitzel,Schnitzel
+bratwurst,Bratwurst
+currywurst,Currywurst
+sauerkraut,Sauerkraut
+goulash,Goulash
+stroganoff,Beef stroganoff
+pierogi,Pierogi
+borscht,Borscht
+cabbage_rolls,Cabbage roll
+swedish_meatballs,Swedish meatball
+apple_strudel,Apple strudel
+meat_pie,Meat pie
+sausage_roll,Sausage roll
+roast_beef,Roast beef
+roast_lamb,Roast lamb
+roast_pork,Roast pork;Porchetta
+roast_chicken,Roast chicken;Rotisserie
+roast_dinner,Sunday roast
+yorkshire_pudding,Yorkshire pudding
+shepherds_pie,Shepherd's pie;Cottage pie
+pot_pie,Pot pie
+big_breakfast,Full breakfast
+corned_beef,Corned beef
+beef_stew,Beef stew
+crumpet,Crumpet
+scone,Scone
+lamington,Lamington
+pavlova,Pavlova
+anzac_biscuit,Anzac biscuit
+sticky_date_pudding,Sticky toffee pudding
+chicken_nuggets,Chicken nugget
+potato_wedges,Potato wedges
+hash_brown,Hash browns;Rösti
+potato_gems,Tater tots
+sweet_potato_fries,Sweet potato fries
+mashed_potato,Mashed potato
+roast_potatoes,Roasted potatoes;Home fries
+baked_potato,Baked potato
+potato_salad,Potato salad
+potato_bake,Gratin
+coleslaw,Coleslaw
+garden_salad,Garden salad
+burrito,Burrito
+enchiladas,Enchiladas
+fajitas,Fajita
+tamales,Tamale
+empanadas,Empanada
+chilli_con_carne,Chili con carne
+refried_beans,Refried beans
+cornbread,Cornbread
+jambalaya,Jambalaya
+gumbo,Gumbo
+biscuits_and_gravy,Biscuits and gravy
+meatloaf,Meatloaf
+beef_brisket,Brisket
+pulled_pork,Pulled pork
+barbecue_chicken,Barbecue chicken
+fried_chicken,Fried chicken
+corn_dog,Corn dog
+mozzarella_sticks,Mozzarella sticks
+cheeseburger,Cheeseburger
+veggie_burger,Veggie burger
+cheesesteak,Cheesesteak
+mushroom_soup,Mushroom soup;Cream of mushroom soup
+tomato_soup,Tomato soup
+pumpkin_soup,Pumpkin soup;Squash soup
+chicken_soup,Chicken soup;Chicken noodle soup
+vegetable_soup,Vegetable soup
+lentil_soup,Lentil soup
+pea_soup,Pea soup
+potato_soup,Potato soup
+stuffed_peppers,Stuffed peppers
+cobb_salad,Cobb salad
+chicken_salad,Chicken salad
+tuna_salad,Tuna salad
+egg_salad,Egg salad
+fruit_salad,Fruit salad
+chilaquiles,Chilaquiles
+pozole,Pozole
+taquitos,Taquito
+tostada,Tostada
+ham_sandwich,Ham and cheese sandwich
+blt,Blt
+sub_sandwich,Submarine sandwich
+reuben,Reuben sandwich
+panini,Panini
+bagel,Bagel
+scrambled_eggs,Scrambled eggs
+fried_eggs,Fried egg
+poached_eggs,Poached egg
+boiled_eggs,Boiled egg
+porridge,Porridge
+granola,Granola
+acai_bowl,Açaí na tigela
+english_muffin,English muffin
+chicken_breast,Chicken breast
+chicken_drumstick,Drumstick
+minced_beef,Ground beef
+beef_patty,Patty
+lamb_chops,Lamb chops;Rack of lamb
+bacon,Bacon
+sausages,Sausage;Breakfast sausage
+chorizo,Chorizo
+salami,Salami
+beef_jerky,Jerky
+smoked_salmon,Smoked salmon
+prawns,Shrimp;Scampi
+tofu,Tofu
+tempeh,Tempeh
+baked_beans,Baked beans
+kidney_beans,Kidney beans
+black_beans,Black turtle bean
+chickpeas,Chickpea
+lentils,Lentil
+white_rice,White rice;Steamed rice
+quinoa,Quinoa
+sourdough,Sourdough
+baguette,Baguette
+pita_bread,Pita
+crackers,Cracker
+rice_cakes,Rice cake;Puffed rice cakes
+broccoli,Broccoli
+cauliflower,Cauliflower
+carrots,Carrot;Baby carrot
+corn,Corn on the cob
+corn_kernels,Corn kernels
+green_beans,Green bean
+spinach,Spinach
+kale,Kale
+lettuce,Lettuce
+bok_choy,Choy sum;Bok choy
+brussels_sprouts,Brussels sprout
+asparagus,Asparagus
+capsicum,Capsicum;Bell pepper
+tomatoes,Tomato;Cherry tomatoes;Plum tomato
+cucumber,Cucumber
+zucchini,Zucchini
+eggplant,Eggplant
+sweet_potato,Sweet potato
+beetroot,Beetroot
+celery,Celery
+radish,Radish
+avocado,Avocado
+chilli,Chili pepper;Jalapeño
+okra,Okra
+snow_peas,Snow peas;Snap pea
+artichoke,Artichoke
+pickles,Pickled cucumber
+salsa,Salsa
+apple,Apple;McIntosh;Granny smith
+banana,Banana
+mandarin,Mandarin orange;Clementine;Tangerine
+grapes,Grape
+strawberries,Strawberry;Strawberries
+blueberries,Blueberry
+raspberries,Raspberry
+blackberries,Blackberry
+cherries,Cherry
+mango,Mango
+pineapple,Pineapple
+watermelon,Watermelon
+rockmelon,Cantaloupe
+kiwi,Kiwi;Kiwifruit
+pear,Pear
+apricot,Apricot
+pomegranate,Pomegranate
+papaya,Papaya
+passionfruit,Passion fruit
+dragon_fruit,Pitaya
+lychee,Lychee
+fig,Fig
+dates,Date palm fruit;Dates
+lemon,Lemon;Meyer lemon
+grapefruit,Grapefruit
+persimmon,Persimmon
+guava,Guava
+jackfruit,Jackfruit
+dried_fruit,Dried fruit
+almonds,Almond
+walnuts,Walnut
+cashews,Cashew
+peanuts,Peanut
+pistachios,Pistachio
+mixed_nuts,Mixed nuts;Nuts & seeds
+trail_mix,Trail mix
+yoghurt,Yogurt
+greek_yoghurt,Strained yogurt
+parmesan,Parmigiano-reggiano;Parmesan
+potato_chips,Potato chip
+corn_chips,Tortilla chip;Corn chip
+popcorn,Popcorn
+pretzels,Pretzel;Soft pretzel
+marshmallows,Marshmallow
+chocolate_chip_cookies,Chocolate chip cookie
+brownie,Chocolate brownie;Brownie
+muffin,Muffin
+banana_bread,Banana bread
+cinnamon_roll,Cinnamon roll
+danish,Danish pastry
+sponge_cake,Sponge cake
+fruit_cake,Fruit cake
+cake_roll,Swiss roll
+black_forest_cake,Black forest cake
+fruit_tart,Fruit tart;Tart
+lemon_meringue_pie,Lemon meringue pie
+pumpkin_pie,Pumpkin pie
+pecan_pie,Pecan pie
+fruit_pie,Blueberry pie;Cherry pie;Rhubarb pie
+fruit_crumble,Crumble;Cobbler
+lava_cake,Molten chocolate cake
+ice_cream_cone,Ice cream cone
+sundae,Sundae
+ice_block,Ice pop
+sorbet,Sorbet
+jelly,Gelatin dessert
+custard,Custard
+creme_caramel,Crème caramel;Flan
+rice_pudding,Rice pudding
+trifle,Trifle
+meringue,Meringue
+muesli_bar,Energy bar;Granola bar
+black_coffee,Americano;Black coffee
+espresso,Espresso
+latte,Latte
+iced_coffee,Iced coffee
+frappe,Frappé coffee
+hot_chocolate,Hot chocolate
+green_tea,Green tea
+iced_tea,Iced tea
+matcha_latte,Matcha
+bubble_tea,Bubble tea
+orange_juice,Orange juice
+apple_juice,Apple juice
+smoothie,Smoothie
+green_smoothie,Green smoothie
+milkshake,Milkshake
+red_wine,Red wine
+cocktail,Cocktail
+kombucha,Kombucha

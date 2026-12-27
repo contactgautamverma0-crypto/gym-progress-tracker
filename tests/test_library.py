@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 from gym_tracker import exercise_library as lib
+from gym_tracker.forms import MAX_NAME_LENGTH
 
 STATIC = Path(__file__).resolve().parent.parent / "gym_tracker" / "static"
 
@@ -23,9 +24,9 @@ def matches(page):
 # --- the catalogue ---
 
 
-def test_there_are_at_least_30_exercises_with_unique_slugs():
+def test_there_are_plenty_of_exercises_with_unique_slugs():
     slugs = [guide.slug for guide in lib.GUIDES]
-    assert len(slugs) >= 30
+    assert len(slugs) >= 250
     assert len(slugs) == len(set(slugs))
 
 
@@ -39,6 +40,8 @@ def test_every_guide_is_complete(guide):
     assert guide.tip
     for picture in guide.pictures:
         assert (STATIC / guide.picture(picture)).is_file()
+    assert (STATIC / guide.thumbnail).is_file()
+    assert len(guide.name) <= MAX_NAME_LENGTH
     for muscle in guide.muscles:
         assert muscle in lib.MUSCLE_NAMES
     assert len(set(guide.muscles)) == len(guide.muscles)
@@ -106,23 +109,50 @@ def test_filters():
     assert lib.filtered(query="lat pull")[0].slug == "lat-pulldown"
     assert {guide.equipment for guide in lib.filtered(equipment=("cable", "machine"))} == {"cable", "machine"}
     assert {guide.slug for guide in lib.filtered(query="curl")} >= {"barbell-curl", "hammer-curl", "cable-curl"}
-    assert lib.filtered(group="legs", equipment="cable") == []
+    assert {guide.slug for guide in lib.filtered(group="legs", equipment="cable")} == {
+        "cable-pull-through",
+        "cable-glute-kickback",
+    }
 
 
 def test_muscle_filter_goes_by_main_muscles():
     abs_slugs = {guide.slug for guide in lib.filtered(muscle="abs")}
-    assert abs_slugs == {"plank", "hanging-leg-raise", "cable-crunch", "machine-crunch"}
+    assert abs_slugs >= {"plank", "hanging-leg-raise", "cable-crunch", "machine-crunch", "crunch", "sit-up"}
+    assert all({"abs", "deep_core", "hip_flexors"} & set(lib.BY_SLUG[slug].primary) for slug in abs_slugs)
     assert "push-up" not in abs_slugs and "goblet-squat" not in abs_slugs
     assert all("triceps" in guide.primary for guide in lib.filtered(muscle="triceps"))
     assert [guide.slug for guide in lib.filtered(muscle="soleus")] == ["seated-calf-raise"]
-    # a muscle that's never a main one falls back to exercises that work it at all
-    assert {guide.slug for guide in lib.filtered(muscle="traps")} >= {"deadlift", "face-pull"}
+    traps = {guide.slug for guide in lib.filtered(muscle="traps")}
+    assert "barbell-shrug" in traps and "deadlift" not in traps
+
+
+@pytest.mark.parametrize(
+    "muscle, first, later",
+    [
+        ("biceps", "barbell-curl", "chin-up"),
+        ("triceps", "triceps-pushdown", "dips"),
+        ("glutes", "hip-thrust", "back-squat"),
+        ("quads", "back-squat", "deadlift"),
+        ("lower_back", "back-extension", "deadlift"),
+        ("rear_delts", "reverse-pec-deck", "face-pull"),
+    ],
+)
+def test_exercises_for_a_muscle_come_before_ones_that_also_train_it(muscle, first, later):
+    slugs = [guide.slug for guide in lib.filtered(muscle=muscle)]
+    assert slugs[0] == first
+    assert later not in slugs or slugs.index(later) > 2
+
+
+def test_only_a_20_kg_barbell_logs_as_one():
+    for name in ("EZ bar curl", "Trap bar deadlift", "T-bar row", "Landmine press", "Preacher curl", "Skull crusher"):
+        assert lib.find(name).log_equipment == "other", name
+    assert lib.find("Sumo deadlift").log_equipment == "barbell"
 
 
 def test_machine_exercises():
     machines = [guide for guide in lib.GUIDES if guide.equipment == "machine"]
     assert len(machines) >= 20
-    assert {guide.group for guide in machines} == {key for key, _ in lib.GROUPS}
+    assert {guide.group for guide in machines} == {key for key, _ in lib.GROUPS} - {"full"}
     for name in (
         "Chest press",
         "Pec deck",
@@ -138,8 +168,8 @@ def test_machine_exercises():
 
 def test_abs_page_has_no_push_ups(browser):
     page = text(browser.get("/library?muscle=abs"))
-    assert matches(page) == ["plank", "hanging-leg-raise", "cable-crunch", "machine-crunch"]
-    assert "4 exercises for abs" in page
+    assert matches(page)[:4] == ["plank", "crunch", "hanging-leg-raise", "cable-crunch"]
+    assert "push-up" not in matches(page) and f"{len(matches(page))} exercises for abs" in page
 
 
 def test_related_exercises_share_a_main_muscle_first():
@@ -157,13 +187,15 @@ def test_the_library_needs_an_account(guest):
     assert guest.get("/library/bench-press").status_code in (302, 303)
 
 
-def test_the_library_lists_every_exercise(browser):
+def test_the_library_starts_with_the_most_common_exercises(browser):
     page = text(browser.get("/library"))
-    for guide in lib.GUIDES:
-        assert page.count(f'data-guide="{guide.slug}"') == 1
-    assert matches(page) == []  # nothing's filtered, so they're all under their body part
-    chest = page.split('id="ex-chest"')[1].split("</section>")[0]
-    assert re.findall(r'data-guide="([^"]+)"', chest) == [g.slug for g in lib.GUIDES if g.group == "chest"]
+    assert matches(page) == []  # nothing's filtered, so they're under their body part
+    for key, _ in lib.GROUPS:
+        section = page.split(f'id="ex-{key}"')[1].split("</section>")[0]
+        slugs = [guide.slug for guide in lib.GUIDES if guide.group == key]
+        assert re.findall(r'data-guide="([^"]+)"', section) == slugs[:4]
+        assert f'href="/library?group={key}" data-finder-more="{key}">Show all {len(slugs)}<' in section
+        assert matches(text(browser.get(f"/library?group={key}"))) == slugs  # where "Show all" goes without a script
     assert 'href="https://repdb.co"' in page
     assert 'href="/library"' in text(browser.get("/"))  # in the menu
 
@@ -171,13 +203,14 @@ def test_the_library_lists_every_exercise(browser):
 def test_filtering_by_muscle_hides_the_rest(browser):
     page = text(browser.get("/library?muscle=triceps"))
     assert "skull-crusher" in matches(page) and "back-squat" not in matches(page)
-    assert "5 exercises for triceps" in page
+    assert f"{len(matches(page))} exercises for triceps" in page
     picked = re.findall(r'<a class="muscle-pick is-active" href="([^"]+)" data-pick="muscle" data-value="(\w+)"', page)
     assert picked == [("/library", "triceps")]  # tapping it again turns it off
     assert 'aria-current="true"' in page
     # One muscle from an exercise's own page, finer than the body map
     page = text(browser.get("/library?muscle=rear_delts"))
-    assert set(matches(page)) == {"face-pull", "reverse-pec-deck"} and "2 exercises for rear shoulders" in page
+    assert {"face-pull", "reverse-pec-deck", "dumbbell-reverse-fly"} <= set(matches(page))
+    assert "exercises for rear shoulders" in page and "overhead-press" not in matches(page)
 
 
 def test_filters_combine_and_ignore_nonsense(browser):
@@ -185,7 +218,8 @@ def test_filters_combine_and_ignore_nonsense(browser):
     assert "goblet-squat" in matches(page)
     assert "leg-press" not in matches(page) and "bench-press" not in matches(page)
     page = text(browser.get("/library?muscle=chest&equipment=cable&equipment=machine"))
-    assert matches(page) == ["cable-fly", "machine-chest-press", "pec-deck"]
+    assert matches(page)[:3] == ["machine-chest-press", "cable-fly", "pec-deck"]
+    assert {lib.BY_SLUG[slug].equipment for slug in matches(page)} == {"cable", "machine"}
     assert page.count('class="kit-pick is-active"') == 2
     assert 'href="/library?muscle=chest&amp;equipment=machine" data-pick="equipment" data-value="cable"' in page
     page = text(browser.get("/library?muscle=ears&group=feet&equipment=spoon"))
@@ -200,13 +234,25 @@ def test_nothing_matching_says_so(browser):
 
 def test_the_finder_gets_everything_it_searches_by(browser):
     browser.log(exercise="Zercher carry", weight="60", reps="10")
-    data = json.loads(re.search(r'id="finder-data">(.*?)</script>', text(browser.get("/library")), re.S).group(1))
-    assert data["order"] == [guide.slug for guide in lib.GUIDES] + ["lift-1"]
-    bench = data["exercises"]["bench-press"]
+    browser.log(exercise="Flat bench", weight="80", reps="5")
+    page = text(browser.get("/library"))
+    data = json.loads(re.search(r'id="finder-data">(.*?)</script>', page, re.S).group(1))
+    response = browser.get(data["library"])
+    assert "immutable" in response.headers["Cache-Control"]  # the address changes when the exercises do
+    assert "immutable" not in browser.get("/library/exercises.json?v=old").headers.get("Cache-Control", "")
+    exercises = response.get_json()
+    assert [each["id"] for each in exercises] == [guide.slug for guide in lib.GUIDES]
+    bench = exercises[0]
     assert bench["names"].startswith("Bench press|Barbell bench press|")
-    assert bench["fits"] == ["chest"] and "pecs" in bench["tags"].split()
-    assert "traps" in data["exercises"]["deadlift"]["fits"]  # nothing trains traps mainly, so helpers count
-    assert data["exercises"]["lift-1"]["names"] == "Zercher carry"  # your own exercises are found too
+    assert bench["fits"] == {"chest": 0} and "pecs" in bench["tags"].split("|")[0].split()
+    assert 'href="/library/bench-press"' in bench["row"] and "You log this" not in bench["row"]
+    assert "You log this" in data["yours"]["marked"]["bench-press"]  # only your page says so
+    (own,) = data["yours"]["own"]  # your own exercises are found too
+    assert own["names"] == "Zercher carry" and 'href="/exercises/1"' in own["row"]
+
+
+def test_the_exercise_list_needs_an_account(guest):
+    assert guest.get("/library/exercises.json").status_code in (302, 303)
 
 
 def test_your_lifts_come_first(browser):
@@ -278,8 +324,8 @@ def test_the_log_form_suggests_library_exercises(browser):
     assert '<option value="Cable fly">' in page
     assert '<option value="Bench press">' not in page  # you log it as Flat bench
     equipment = json.loads(re.search(r'id="library-equipment">(.*?)</script>', page).group(1))
-    assert equipment["cable fly"] == "other"
-    assert equipment["hammer curl"] == "dumbbell"
+    assert "cable fly" in equipment["other"].split("|") and "ez bar curl" in equipment["other"].split("|")
+    assert "hammer curl" in equipment["dumbbell"].split("|")
 
 
 def test_logging_from_a_guide_picks_its_equipment(browser):
