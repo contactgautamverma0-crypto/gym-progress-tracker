@@ -49,7 +49,7 @@
       {% if targets.kcal %}<strong>{{ "{:,.0f}".format(left|abs) }}</strong> kcal {{ "left" if left >= 0 else "over" }}
       {% elif has_entries %}<strong>{{ "{:,.0f}".format(kcal) }}</strong> kcal so far
       {% else %}<strong>What's on your plate?</strong>{% endif %}
-      {% if not targets.kcal %}<a class="plate__target" href="#targets">Set a calorie target</a>{% endif %}
+      {% if not targets.kcal %}<a class="plate__target" href="{{ url_for('accounts.about_you') if current_user.age_given is none else '#targets' }}">{{ "Get" if current_user.age_given is none else "Set" }} a calorie target</a>{% endif %}
     </p>
   </div>
   <dl class="food-macros">
@@ -134,6 +134,13 @@
     <span class="food-targets__now">{% if targets.kcal %}{{ "{:,}".format(targets.kcal) }} kcal{% endif %}{{ m.icon("chevron-down") }}</span>
   </summary>
   <p class="section-note">Set the calories and macros you're aiming for. Leave any blank to just track it.{% if protein_hint %} {{ protein_hint }}{% endif %}</p>
+  {% if plan and plan.targets != targets %}
+  <p class="suggest">{{ m.icon("target") }}<span>Suggested for you: <strong>{{ "{:,}".format(plan.kcal) }} kcal</strong>, {{ plan.protein }} g protein, {{ plan.carbs }} g carbs, {{ plan.fat }} g fat. <a href="{{ url_for('accounts.your_target') }}">See why, or use it</a></span></p>
+  {% elif plan %}
+  <p class="suggest">{{ m.icon("target") }}<span>This is the target suggested for your goal: {{ plan.goal.name|lower }}. <a href="{{ url_for('accounts.your_target') }}">See why</a></span></p>
+  {% elif current_user.age_given is none %}
+  <p class="suggest">{{ m.icon("target") }}<span>Not sure what to aim for? <a href="{{ url_for('accounts.about_you') }}">Tell us your goal</a> and we'll work it out.</span></p>
+  {% endif %}
   <form class="targets-form" method="post" action="{{ url_for('food.targets') }}">
     {{ m.csrf_field() }}
     <input type="hidden" name="day" value="{{ day.isoformat() }}">

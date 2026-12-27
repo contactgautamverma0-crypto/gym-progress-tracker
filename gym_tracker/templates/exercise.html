@@ -111,6 +111,7 @@
       <div class="session__head">
         <h3 class="session__date"><time datetime="{{ workout.day.isoformat() }}">{{ workout.day|date_long }}</time></h3>
         {% if is_record %}<span class="chip chip--record">{{ m.icon("trophy") }}<span>New record</span></span>{% endif %}
+        <a class="session__edit" href="{{ url_for('main.edit_workout', day=workout.day.isoformat(), back=url_for('main.exercise', exercise_id=exercise.id)) }}#lift-{{ exercise.id }}" aria-label="Edit {{ workout.day|date_long }}">{{ m.icon("pencil") }}<span>Edit</span></a>
       </div>
       <dl class="session__totals">
         <div><dt>Estimated max</dt><dd>{{ workout.best_e1rm|estimate }} kg</dd></div>

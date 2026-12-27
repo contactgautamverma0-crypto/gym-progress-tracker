@@ -90,7 +90,7 @@ def test_every_workout_page_needs_an_account(app, guest, make_browser):
 def test_account_pages_need_an_account_too(guest):
     for path in ("/account",):
         assert guest.get(path).headers["Location"].startswith("/login")
-    for path in ("/account/profile", "/account/username", "/account/logout-everywhere", "/account/delete"):
+    for path in ("/about-you", "/account/username", "/account/logout-everywhere", "/account/delete"):
         response = guest.post(path, {"username": "x", "confirm_username": "x"})
         assert response.status_code == 303 and response.headers["Location"].startswith("/login"), path
 
@@ -133,7 +133,8 @@ def test_a_new_google_account_chooses_a_username_and_is_logged_in(app, guest):
     response = guest.post("/welcome", {"username": "Gautam"}, follow_redirects=True)
     page = text(response)
     assert "Welcome, Gautam. Your account is ready." in page
-    assert "Start with your first set" in page
+    assert "What are you training for?" in page  # asked once, and can be skipped
+    assert "Start with your first set" in text(guest.get("/"))
     assert '<span class="account-menu__name">Gautam</span>' in page
     conn = database(app)
     row = conn.execute("SELECT username, google_sub, email, password_hash FROM users").fetchone()
@@ -307,7 +308,8 @@ def test_after_signing_in_you_go_where_you_were_going(browser, make_browser):
     browser.logout()
     assert browser.login(next_page="/averages").headers["Location"] == "/averages"
     newcomer = make_browser()
-    assert newcomer.signup("newcomer", next_page="/sharing").headers["Location"] == "/sharing"
+    assert newcomer.signup("newcomer", next_page="/sharing").headers["Location"] == "/about-you?first=1&next=/sharing"
+    assert '<a class="about-form__skip" href="/sharing">' in text(newcomer.get("/about-you?first=1&next=/sharing"))
 
 
 @pytest.mark.parametrize(
@@ -684,7 +686,10 @@ def test_local_sign_in_doesnt_let_you_in_as_a_demo_lifter(local_app, local):
 def test_local_sign_in_keeps_where_you_were_going(local):
     page = text(local.get("/login?next=/averages"))
     assert '<input type="hidden" name="next" value="/averages">' in page
-    assert local.post("/login/local", {"username": "sam", "next": "/averages"}).headers["Location"] == "/averages"
+    form = {"username": "sam", "next": "/averages"}
+    assert local.post("/login/local", form).headers["Location"] == "/about-you?first=1&next=/averages"
+    local.logout()
+    assert local.post("/login/local", form).headers["Location"] == "/averages"
 
 
 def test_local_sign_in_only_answers_this_computer(local_app):
@@ -719,7 +724,8 @@ def test_account_page(browser):
     page = text(browser.get("/account"))
     assert "Member since 11 Dec." in page
     assert "1 workout and 3 sets logged." in page
-    assert 'name="in_averages" type="checkbox" value="1" checked' in page
+    assert 'href="/about-you"' in page
+    assert 'name="in_averages" type="checkbox" value="1" checked' in text(browser.get("/about-you"))
     assert "You sign in with Google as" in page and google_email("lifter") in page
     assert 'type="password"' not in page
 
@@ -734,12 +740,13 @@ def test_your_email_is_never_shown_to_other_people(app, browser, make_browser):
 def test_saving_bodyweight_and_height(app, browser):
     page = text(
         browser.post(
-            "/account/profile",
+            "/about-you",
             {"bodyweight": "80,5", "height_feet": "5", "height_inches": "9", "in_averages": "1"},
             follow_redirects=True,
         )
     )
-    assert "Saved your details." in page
+    assert "Saved your details." in page and "80.5 kg" in page
+    page = text(browser.get("/about-you"))
     assert (
         'value="80.5"' in page
         and 'name="height_feet" type="number" inputmode="numeric" step="1" min="4" max="7" value="5"' in page
@@ -748,7 +755,7 @@ def test_saving_bodyweight_and_height(app, browser):
     conn = database(app)
     user = db.find_user(conn, "lifter")
     assert (user.bodyweight, user.height, user.in_averages) == (80.5, 69, True)
-    browser.post("/account/profile", {"bodyweight": "", "height_feet": "", "height_inches": ""})
+    browser.post("/about-you", {"bodyweight": "", "height_feet": "", "height_inches": ""})
     user = db.find_user(conn, "lifter")
     assert (user.bodyweight, user.height, user.in_averages) == (None, None, False)
     conn.close()
@@ -768,7 +775,7 @@ def test_saving_bodyweight_and_height(app, browser):
     ],
 )
 def test_profile_problems_are_explained(app, browser, form, message):
-    response = browser.post("/account/profile", form)
+    response = browser.post("/about-you", form)
     page = text(response)
     assert response.status_code == 200
     assert message in page
@@ -878,7 +885,7 @@ def test_the_first_account_gets_the_workouts_from_before_accounts(app, guest, ma
     assert "They'll move into the account you make now." in text(guest.get("/welcome"))
     page = text(guest.post("/welcome", {"username": "Gautam"}, follow_redirects=True))
     assert "The workouts logged before accounts existed are in it." in page
-    assert ">Deadlift</a>" in page
+    assert ">Deadlift</a>" in text(guest.get("/"))
     second = make_browser("second")
     assert "Start with your first set" in text(second.get("/"))
 

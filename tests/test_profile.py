@@ -22,7 +22,7 @@ def make_lift(name, sessions, exercise_id=1, equipment="barbell"):
 
 def set_bodyweight(person, bodyweight):
     form = {"bodyweight": bodyweight, "height_feet": "", "height_inches": "", "in_averages": "1"}
-    assert person.post("/account/profile", form).status_code == 303
+    assert person.post("/about-you", form).status_code == 303
 
 
 # --- record history ---

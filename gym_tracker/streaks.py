@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Iterable, List, Optional, Sequence, Tuple
 
-REST_DAYS = 2  # rest days in a row that don't break a streak
+REST_DAYS = 3  # rest days in a row that don't break a streak
 MILESTONES: Tuple[int, ...] = (3, 7, 14, 30, 50, 100, 200, 365)
 WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 
@@ -127,7 +127,7 @@ class Streak:
             return f"Your {run.days}-day streak ended. Log a workout to start a new one."
         if state == "trained":
             if self.days == 1:
-                return "Day one done. Train again in the next three days to keep it going."
+                return "Day one done. Train again in the next four days to keep it going."
             return "You've trained today. Nice work."
         if state == "last_chance":
             return f"Last chance: train today to keep your {self.days}-day streak."
@@ -222,8 +222,8 @@ def celebration(before: Streak, after: Streak) -> Optional[str]:
     days = after.days
     if days == 1:
         if before.state == "ended":
-            return "New streak started. Train again in the next three days to keep it going."
-        return "Streak started. Train again in the next three days to keep it going."
+            return "New streak started. Train again in the next four days to keep it going."
+        return "Streak started. Train again in the next four days to keep it going."
     if days in MILESTONES:
         return f"{days}-day streak! That's a new milestone."
     if after.is_best and before.best_days < days and len(after.runs) > 1:

@@ -17,9 +17,10 @@ from typing import Dict, Iterable, List, Mapping, Optional, Tuple
 
 from .analytics import SetRecord, estimated_1rm
 from .auth import username_key
-from .forms import EQUIPMENT, MAX_BODYWEIGHT, MAX_HEIGHT, MIN_BODYWEIGHT, MIN_HEIGHT, SetEntry, name_key
+from .forms import EQUIPMENT, MAX_BODYWEIGHT, MAX_HEIGHT, MIN_BODYWEIGHT, MIN_HEIGHT, SetEdit, SetEntry, name_key
+from .targets import Plan, suggest
 
-SCHEMA_VERSION = 7
+SCHEMA_VERSION = 8
 
 # Shared by a new database and the upgrade from version 2, which rebuilds the table.
 EXERCISE_COLUMNS = """(
@@ -47,7 +48,12 @@ SCHEMA = (
         google_sub TEXT,
         email TEXT,
         picture TEXT,
-        seen_tour INTEGER NOT NULL DEFAULT 0
+        seen_tour INTEGER NOT NULL DEFAULT 0,
+        age INTEGER,
+        age_on TEXT,
+        sex TEXT,
+        activity TEXT,
+        goal TEXT
     )
     """,
     "CREATE TABLE IF NOT EXISTS exercises " + EXERCISE_COLUMNS,
@@ -121,7 +127,16 @@ GOOGLE_COLUMNS = ("google_sub", "email")
 GOOGLE_INDEX = "CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google_sub ON users (google_sub)"
 
 # Version 7 added a picture's version, which goes in its address, and whether someone has seen the tour.
-PROFILE_COLUMNS = {"picture": "TEXT", "seen_tour": "INTEGER NOT NULL DEFAULT 0"}
+# Version 8 added what a calorie target is worked out from. An age is kept with the day it was given, so it goes up.
+PROFILE_COLUMNS = {
+    "picture": "TEXT",
+    "seen_tour": "INTEGER NOT NULL DEFAULT 0",
+    "age": "INTEGER",
+    "age_on": "TEXT",
+    "sex": "TEXT",
+    "activity": "TEXT",
+    "goal": "TEXT",
+}
 
 # Version 1 had no equipment column. Exercises from then count as barbell lifts.
 ADD_EQUIPMENT_COLUMN = (
@@ -166,6 +181,29 @@ class User:
     email: Optional[str] = None  # from Google; only ever shown to its owner
     picture: Optional[str] = None  # changes with the picture; None if there isn't one
     seen_tour: bool = False
+    age_given: Optional[int] = None
+    age_on: Optional[date] = None  # the day they gave it
+    sex: Optional[str] = None  # a key of targets.SEXES
+    activity: Optional[str] = None  # a key of targets.ACTIVITIES
+    goal: Optional[str] = None  # a key of targets.GOALS
+
+    def age(self, today: date) -> Optional[int]:
+        """Their age now: the one they gave, plus a year for each that has gone by since."""
+        if self.age_given is None or self.age_on is None:
+            return None
+        years = today.year - self.age_on.year - ((today.month, today.day) < (self.age_on.month, self.age_on.day))
+        return self.age_given + max(0, years)
+
+    def plan(self, today: date) -> Optional[Plan]:
+        """The daily target suggested for them, or None if they haven't said enough."""
+        return suggest(
+            bodyweight=self.bodyweight,
+            height=self.height,
+            age=self.age(today),
+            sex=self.sex,
+            activity=self.activity,
+            goal=self.goal,
+        )
 
 
 @dataclass(frozen=True)
@@ -366,7 +404,8 @@ def set_food_targets(conn: sqlite3.Connection, user_id: int, targets: Dict[str, 
 # ---------- Accounts ----------
 
 USER_COLUMNS = (
-    "id, username, session_key, created_on, bodyweight, height, in_averages, is_demo, email, picture, seen_tour"
+    "id, username, session_key, created_on, bodyweight, height, in_averages, is_demo, email, picture, seen_tour, "
+    "age, age_on, sex, activity, goal"
 )
 
 
@@ -383,6 +422,11 @@ def _to_user(row: sqlite3.Row) -> User:
         email=row["email"],
         picture=row["picture"],
         seen_tour=bool(row["seen_tour"]),
+        age_given=row["age"],
+        age_on=date.fromisoformat(row["age_on"]) if row["age_on"] else None,
+        sex=row["sex"],
+        activity=row["activity"],
+        goal=row["goal"],
     )
 
 
@@ -534,12 +578,33 @@ def set_password(
 
 
 def update_profile(
-    conn: sqlite3.Connection, user_id: int, bodyweight: Optional[float], height: Optional[int], in_averages: bool
+    conn: sqlite3.Connection,
+    user_id: int,
+    bodyweight: Optional[float],
+    height: Optional[int],
+    in_averages: bool,
+    *,
+    age: Optional[int] = None,
+    age_on: Optional[date] = None,
+    sex: Optional[str] = None,
+    activity: Optional[str] = None,
+    goal: Optional[str] = None,
 ) -> Optional[User]:
     with conn:
         conn.execute(
-            "UPDATE users SET bodyweight = ?, height = ?, in_averages = ? WHERE id = ?",
-            (bodyweight, height, int(in_averages), user_id),
+            "UPDATE users SET bodyweight = ?, height = ?, in_averages = ?, age = ?, age_on = ?, sex = ?, "
+            "activity = ?, goal = ? WHERE id = ?",
+            (
+                bodyweight,
+                height,
+                int(in_averages),
+                age,
+                age_on.isoformat() if age is not None and age_on is not None else None,
+                sex,
+                activity,
+                goal,
+                user_id,
+            ),
         )
     return get_user(conn, user_id)
 
@@ -888,6 +953,62 @@ def delete_set(conn: sqlite3.Connection, user_id: int, set_id: int) -> Optional[
         if remaining == 0:
             conn.execute("DELETE FROM exercises WHERE id = ?", (exercise.id,))
     return exercise, remaining > 0
+
+
+def sets_on(conn: sqlite3.Connection, user_id: int, day: date) -> List[Tuple[Exercise, List[SetRecord]]]:
+    """Everything an account logged for one day: each exercise with its sets, in the order they were logged."""
+    rows = conn.execute(
+        "SELECT s.id, s.session_date, s.weight, s.reps, e.id AS exercise_id, e.name, e.equipment "
+        "FROM sets s JOIN exercises e ON e.id = s.exercise_id "
+        "WHERE e.user_id = ? AND s.session_date = ? ORDER BY s.id",
+        (user_id, day.isoformat()),
+    ).fetchall()
+    found: Dict[int, Tuple[Exercise, List[SetRecord]]] = {}
+    for row in rows:
+        exercise = Exercise(row["exercise_id"], row["name"], row["equipment"])
+        found.setdefault(exercise.id, (exercise, []))[1].append(_to_set(row))
+    return list(found.values())
+
+
+def edit_workout(conn: sqlite3.Connection, user_id: int, day: date, edits: Iterable[SetEdit]) -> int:
+    """Change or delete sets from one of an account's workouts, all at once. Returns how many it changed.
+
+    Sets that aren't this account's, or aren't from that day, are left alone.
+    An exercise left with no sets is removed, as when deleting a set.
+    """
+    changed = 0
+    with conn:
+        for edit in edits:
+            row = conn.execute(
+                "SELECT s.exercise_id, s.session_date, s.weight, s.reps, e.key, e.name FROM sets s "
+                "JOIN exercises e ON e.id = s.exercise_id WHERE s.id = ? AND e.user_id = ? AND s.session_date = ?",
+                (edit.set_id, user_id, day.isoformat()),
+            ).fetchone()
+            if row is None:
+                continue
+            if edit.delete:
+                conn.execute("DELETE FROM sets WHERE id = ?", (edit.set_id,))
+                changed += 1
+                continue
+            exercise_id = row["exercise_id"]
+            if name_key(edit.exercise) != row["key"]:
+                exercise_id = _find_or_create_exercise(conn, user_id, edit.exercise, edit.equipment)[0].id
+            elif edit.exercise != row["name"]:  # only its capitals changed
+                conn.execute("UPDATE exercises SET name = ? WHERE id = ?", (edit.exercise, exercise_id))
+                changed += 1
+            new = (exercise_id, edit.day.isoformat(), edit.weight, edit.reps)
+            if new != (row["exercise_id"], row["session_date"], row["weight"], row["reps"]):
+                conn.execute(
+                    "UPDATE sets SET exercise_id = ?, session_date = ?, weight = ?, reps = ? WHERE id = ?",
+                    (*new, edit.set_id),
+                )
+                changed += 1
+        conn.execute(
+            "DELETE FROM exercises WHERE user_id = ? "
+            "AND NOT EXISTS (SELECT 1 FROM sets WHERE exercise_id = exercises.id)",
+            (user_id,),
+        )
+    return changed
 
 
 def has_data(conn: sqlite3.Connection, user_id: int) -> bool:

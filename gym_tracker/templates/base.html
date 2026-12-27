@@ -38,6 +38,8 @@
     <div class="topbar__inner">
       {% if current_user and page in ("dashboard", "progress", "profile") %}
       <a class="topbar__photo" href="{{ url_for('main.workout_photo') }}" aria-label="Make a photo" title="Make a photo" data-soon>{{ m.icon("square-plus") }}</a>
+      {% elif current_user and page == "photo" %}
+      <a class="topbar__photo topbar__close" href="{{ url_for('main.dashboard') }}" aria-label="Close" title="Close">{{ m.icon("x") }}</a>
       {% endif %}
       <a class="brand" href="{{ url_for('main.dashboard') }}">{{ m.brand() }}<span class="sr-only">{{ app_name }}, home</span></a>
       {% if current_user %}
@@ -121,7 +123,7 @@
     {% endif %}
     <a class="tabbar__item{% if page == key or (key == "dashboard" and page == "progress") %} is-current{% endif %}" href="{{ url_for(endpoint) }}"{% if page == key %} aria-current="page"{% endif %}>{{ m.icon(icon_name, cls="tabbar__icon") }}<span class="tabbar__label">{{ label }}</span></a>
     {% endfor %}
-    <a class="tabbar__item{% if page in ("profile", "account", "badges", "sharing", "averages", "person", "app") %} is-current{% endif %}" href="{{ url_for('social.person', username=current_user.username) }}"{% if page == "profile" %} aria-current="page"{% endif %}>{{ m.avatar(current_user, size="tab") }}<span class="tabbar__label">Profile</span></a>
+    <a class="tabbar__item{% if page in ("profile", "about", "target", "account", "badges", "sharing", "averages", "person", "app") %} is-current{% endif %}" href="{{ url_for('social.person', username=current_user.username) }}"{% if page == "profile" %} aria-current="page"{% endif %}>{{ m.avatar(current_user, size="tab") }}<span class="tabbar__label">Profile</span></a>
   </nav>
   {% endif %}
 
@@ -152,6 +154,7 @@
 
   {% block scripts %}{% endblock %}
   <script src="{{ asset('js/app.js') }}" defer></script>
+  {% if current_user and page in ("dashboard", "progress", "profile", "photo") %}<script src="{{ asset('js/swipe-photo.js') }}" defer></script>{% endif %}
   <script src="{{ asset('js/fast-pages.js') }}" defer></script>
 </body>
 </html>

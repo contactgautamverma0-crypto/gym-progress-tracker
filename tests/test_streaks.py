@@ -48,20 +48,21 @@ def test_rest_days_in_between_count():
     assert now.current.workouts == 3
 
 
-def test_two_rest_days_in_a_row_are_fine_but_three_end_it():
-    assert len(runs(days_ago(3, 0))) == 1  # rested 2 days
-    assert len(runs(days_ago(4, 0))) == 2  # rested 3 days
-    assert streak(days_ago(4, 0), TODAY).days == 1
+def test_three_rest_days_in_a_row_are_fine_but_four_end_it():
+    assert len(runs(days_ago(4, 0))) == 1  # rested 3 days
+    assert len(runs(days_ago(5, 0))) == 2  # rested 4 days
+    assert streak(days_ago(5, 0), TODAY).days == 1
 
 
 @pytest.mark.parametrize(
     "rested, state, message",
     [
         (0, "trained", "You've trained today. Nice work."),
-        (1, "resting", "Rest day. Train by Sunday to keep it going."),
-        (2, "resting", "Rest day. Train tomorrow to keep it going."),
-        (3, "last_chance", "Last chance: train today to keep your 4-day streak."),
-        (4, "ended", "Your 4-day streak ended. Log a workout to start a new one."),
+        (1, "resting", "Rest day. Train by Monday to keep it going."),
+        (2, "resting", "Rest day. Train by Sunday to keep it going."),
+        (3, "resting", "Rest day. Train tomorrow to keep it going."),
+        (4, "last_chance", "Last chance: train today to keep your 4-day streak."),
+        (5, "ended", "Your 4-day streak ended. Log a workout to start a new one."),
     ],
 )
 def test_where_the_streak_stands_after_resting(rested, state, message):
@@ -73,10 +74,11 @@ def test_where_the_streak_stands_after_resting(rested, state, message):
 
 
 def test_rest_days_left():
-    assert streak(days_ago(0), TODAY).rest_days_left == 2
-    assert streak(days_ago(1), TODAY).rest_days_left == 2
-    assert streak(days_ago(2), TODAY).rest_days_left == 1
-    assert streak(days_ago(3), TODAY).rest_days_left == 0
+    assert streak(days_ago(0), TODAY).rest_days_left == 3
+    assert streak(days_ago(1), TODAY).rest_days_left == 3
+    assert streak(days_ago(2), TODAY).rest_days_left == 2
+    assert streak(days_ago(3), TODAY).rest_days_left == 1
+    assert streak(days_ago(4), TODAY).rest_days_left == 0
     assert streak(days_ago(9), TODAY).rest_days_left == 0
 
 
@@ -140,7 +142,7 @@ def test_calendar_marks_workouts_and_rest_days_inside_streaks():
 def test_calendar_counts_rest_days_since_the_last_workout_while_the_streak_lasts():
     cells = {cell.day: cell for cell in streaks.this_week(days_ago(2), TODAY)}
     assert cells[TODAY].kind == "rest"
-    gone = {cell.day: cell for cell in streaks.this_week(days_ago(4), TODAY)}
+    gone = {cell.day: cell for cell in streaks.this_week(days_ago(5), TODAY)}
     assert gone[TODAY].kind == "off"
 
 
@@ -218,7 +220,7 @@ def test_streak_page_with_a_streak(browser):
 
 
 def test_last_chance_shows_on_the_page(browser):
-    log_days(browser, 3, end=TODAY - timedelta(days=3))
+    log_days(browser, 3, end=TODAY - timedelta(days=4))
     page = text(browser.get("/streak"))
     assert "Last chance: train today to keep your 3-day streak." in page
     assert "Save your streak" in page
@@ -243,7 +245,7 @@ def test_dashboard_card(browser):
     page = text(browser.get("/"))
     assert '<section class="week week--resting"' in page
     assert "4-day streak" in page
-    assert "Rest day. Train by Sunday to keep it going." in page
+    assert "Rest day. Train by Monday to keep it going." in page
     assert page.count("streak-week__day--trained") == 4
     assert "Friday (today): rest day" in page
 

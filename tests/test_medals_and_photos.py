@@ -183,11 +183,11 @@ def test_workout_minutes(times, minutes):
 
 
 def test_photo_streak():
-    days = [TODAY - timedelta(days=n) for n in (10, 6, 5, 3, 1)]
+    days = [TODAY - timedelta(days=n) for n in (11, 6, 5, 3, 1)]
     assert photo_streak(days, TODAY - timedelta(days=1)) == 6  # 5 Dec to 10 Dec
     assert photo_streak(days, TODAY - timedelta(days=5)) == 2  # 5 and 6 days ago
     assert photo_streak(days, TODAY - timedelta(days=6)) == 0  # one workout on its own isn't a streak
-    assert photo_streak(days, TODAY - timedelta(days=10)) == 0
+    assert photo_streak(days, TODAY - timedelta(days=11)) == 0
 
 
 def share_card(browser):
@@ -212,6 +212,8 @@ def test_home_offers_a_photo_of_your_latest_workout(browser):
 def test_home_and_profile_have_a_plus_for_photos(browser):
     for path in ("/", "/people/lifter"):
         assert re.search(r'<a class="topbar__photo" href="/photo" aria-label="Make a photo"', text(browser.get(path)))
+        assert "js/swipe-photo.js" in text(browser.get(path))
+    assert re.search(r'topbar__close" href="/" aria-label="Close"', text(browser.get("/photo")))
     assert "topbar__photo" not in text(browser.get("/food"))
 
 

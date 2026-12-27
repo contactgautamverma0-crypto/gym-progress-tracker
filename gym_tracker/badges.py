@@ -162,7 +162,7 @@ def _streak(weeks: int, name: str, tier: int) -> Badge:
 
 
 def _day_streak(days: int, name: str, tier: int) -> Badge:
-    requirement = f"Keep a {days}-day streak going: train without resting more than two days in a row."
+    requirement = f"Keep a {days}-day streak going: train without resting more than {streaks.REST_DAYS} days in a row."
     return Badge(
         f"days-{days}", "showing-up", name, requirement, tier, "day_streak", days, label=str(days), unit="days"
     )

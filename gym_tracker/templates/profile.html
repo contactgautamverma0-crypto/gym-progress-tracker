@@ -40,6 +40,27 @@
   </span></p>
 </section>
 
+{% set plan = current_user.plan(today) %}
+{% set age = current_user.age(today) %}
+<section class="goal-card" aria-labelledby="goal-title">
+  <div class="goal-card__head">
+    <h2 class="goal-card__title" id="goal-title">{{ m.icon("target") }}<span>{{ goal_name or "Set your goal" }}</span></h2>
+    <a class="goal-card__edit" href="{{ url_for('accounts.about_you') }}">{{ m.icon("pencil") }}<span>Edit</span><span class="sr-only"> your details</span></a>
+  </div>
+  {% if current_user.bodyweight or current_user.height or age %}
+  <dl class="goal-card__facts">
+    <div><dt>Weight</dt><dd>{% if current_user.bodyweight %}{{ current_user.bodyweight|plain }} kg{% else %}&ndash;{% endif %}</dd></div>
+    <div><dt>Height</dt><dd>{% if current_user.height %}{{ current_user.height|height }}{% else %}&ndash;{% endif %}</dd></div>
+    <div><dt>Age</dt><dd>{{ age or "–" }}</dd></div>
+  </dl>
+  {% endif %}
+  {% if plan %}
+  <a class="goal-card__target" href="{{ url_for('accounts.your_target') }}"><span>Suggested: <strong>{{ "{:,}".format(plan.kcal) }} kcal</strong> a day, {{ plan.protein }} g protein</span>{{ m.icon("chevron-right") }}</a>
+  {% else %}
+  <p class="goal-card__none">Add your goal, weight, height, age and activity to get a daily calorie target. Only you see these.</p>
+  {% endif %}
+</section>
+
 {% if not lifts %}
 <div class="quiet">
   {% if has_sample %}

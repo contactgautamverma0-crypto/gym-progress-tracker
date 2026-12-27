@@ -43,7 +43,7 @@
       <dd class="group__value">{{ weight_range(weight_class[0], weight_class[1]) }}</dd>
       <dd class="group__note">{{ sizes.weight_class|people if sizes.weight_class else "Nobody" }} besides you</dd>
       {% else %}
-      <dd class="group__value group__value--missing"><a href="{{ url_for('accounts.account') }}#profile">Add your bodyweight</a></dd>
+      <dd class="group__value group__value--missing"><a href="{{ url_for('accounts.about_you') }}">Add your bodyweight</a></dd>
       <dd class="group__note">Everyone within 5 kg of you</dd>
       {% endif %}
     </div>
@@ -53,7 +53,7 @@
       <dd class="group__value">{{ height_range(height_class[0], height_class[1]) }}</dd>
       <dd class="group__note">{{ sizes.height_class|people if sizes.height_class else "Nobody" }} besides you</dd>
       {% else %}
-      <dd class="group__value group__value--missing"><a href="{{ url_for('accounts.account') }}#profile">Add your height</a></dd>
+      <dd class="group__value group__value--missing"><a href="{{ url_for('accounts.about_you') }}">Add your height</a></dd>
       <dd class="group__note">3-inch bands, like 5′7″–5′9″</dd>
       {% endif %}
     </div>

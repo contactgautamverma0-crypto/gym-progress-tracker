@@ -203,7 +203,7 @@ def test_food_card_with_nothing_logged(browser):
     browser.log(session_date=ago(1))
     card = section(text(browser.get("/")), "food-card")
     assert "Nothing logged yet today." in card
-    assert "Set a calorie target" in card
+    assert "Get a calorie target" in card
     assert 'href="/food/search"' in card and ">Add<" in card  # no scanner model in the tests
     assert 'class="food-ring__value">0<' in card
 
@@ -215,7 +215,7 @@ def test_food_card_counts_down_to_the_target(browser):
     card = section(text(browser.get("/")), "food-card")
     assert 'class="food-ring__value">2,290<' in card and "kcal left" in card  # 2 bananas: 210 kcal
     assert "<strong>3</strong> / 160 g" in card
-    assert "Nothing logged yet" not in card and "Set a calorie target" not in card
+    assert "Nothing logged yet" not in card and "Get a calorie target" not in card
 
 
 def test_food_card_shows_kcal_over(browser):

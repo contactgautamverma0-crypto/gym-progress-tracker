@@ -18,6 +18,7 @@ from .compare import compare_with_groups, group_sizes, height_band, match_lifts,
 from .context import get_db, today
 from .delivery import YEAR
 from .lifts import load_lifts, record_board, totals_for
+from .targets import GOALS
 
 bp = Blueprint("social", __name__)
 bp.before_request(require_login)
@@ -108,6 +109,7 @@ def render_own_profile():
     return render_template(
         "profile.html",
         page="profile",
+        goal_name=GOALS[g.user.goal].name if g.user.goal in GOALS else None,
         lifts=lifts,
         totals=totals_for(lifts, today()) if lifts else None,
         awards=awards,

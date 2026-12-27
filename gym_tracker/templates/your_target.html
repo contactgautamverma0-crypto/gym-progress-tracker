@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+
+{% block title %}Your daily target | {% endblock %}
+
+{% block content %}
+<div class="page-head about-head">
+  {% if not first %}<a class="back-link" href="{{ url_for('social.person', username=current_user.username) }}">{{ m.icon("chevron-left") }}<span>Profile</span></a>{% endif %}
+  <h1 class="page-title">Your daily target</h1>
+  {% if plan %}<p class="page-sub">{{ plan.goal.name }}. {{ plan.goal.detail }}.</p>{% endif %}
+</div>
+
+<div class="target-page">
+{% if plan %}
+  <section class="target-card" aria-label="Suggested calories and macros">
+    <p class="target-card__kcal"><strong>{{ "{:,}".format(plan.kcal) }}</strong> <span>kcal a day</span></p>
+    <p class="target-card__change">
+      {%- if plan.change > 0 %}{{ plan.change }} more than you use in a day
+      {%- elif plan.change < 0 %}{{ -plan.change }} less than you use in a day
+      {%- else %}About what you use in a day{% endif -%}
+    </p>
+    <dl class="target-card__macros">
+      {% for key, label, grams in [("protein", "Protein", plan.protein), ("carbs", "Carbs", plan.carbs), ("fat", "Fat", plan.fat)] %}
+      <div class="target-macro target-macro--{{ key }}"><dt>{{ label }}</dt><dd>{{ grams }}<span> g</span></dd></div>
+      {% endfor %}
+    </dl>
+  </section>
+
+  {% if plan.underweight %}
+  <p class="target-note">{{ m.icon("circle-alert") }}<span>Your weight is already below the healthy range for your height, so this keeps you where you are. A doctor or dietitian can help with what's right for you.</span></p>
+  {% endif %}
+
+  {% if in_use %}
+  <p class="target-note target-note--good">{{ m.icon("check") }}<span>It's set as your target on the Food page. You can change it there any time.</span></p>
+  {% endif %}
+
+  <div class="target-page__buttons">
+    {% if first %}
+    <a class="button button--primary button--large" href="{{ next_page or url_for('main.dashboard') }}"><span>Start training</span></a>
+    {% elif in_use %}
+    <a class="button button--primary button--large" href="{{ url_for('food.index') }}">{{ m.icon("utensils") }}<span>Go to Food</span></a>
+    {% else %}
+    <form method="post" action="{{ url_for('accounts.your_target') }}">{{ m.csrf_field() }}<button class="button button--primary button--large" type="submit">{{ m.icon("target") }}<span>Use this target</span></button></form>
+    {% endif %}
+    <a class="button button--secondary button--large" href="{{ url_for('accounts.about_you') }}">{{ m.icon("pencil") }}<span>Change my details</span></a>
+  </div>
+
+  <details class="target-how">
+    <summary>How it's worked out{{ m.icon("chevron-down") }}</summary>
+    <ul>
+      <li>At rest, your body uses about {{ "{:,}".format(plan.resting) }} kcal a day. That's from your weight, height, age and sex, using the <a href="https://pubmed.ncbi.nlm.nih.gov/2305711/" rel="nofollow">Mifflin-St Jeor equation</a>.</li>
+      <li>With your activity ({{ activity[:1]|lower }}{{ activity[1:] }}), that's about {{ "{:,}".format(plan.used) }} kcal.</li>
+      <li>Protein is within the 1.4 to 2 g per kg of bodyweight that <a href="https://pubmed.ncbi.nlm.nih.gov/28642676/" rel="nofollow">sports nutrition research</a> suggests for people who train. A quarter of your calories come from fat, and carbs make up the rest.</li>
+    </ul>
+  </details>
+  <p class="target-page__small">This is an estimate for healthy adults, not medical advice. Check your weight after 2 or 3 weeks and adjust. If you're pregnant or breastfeeding, have a health condition, or have had an eating disorder, ask a doctor or dietitian instead.</p>
+{% else %}
+  <p class="target-note">{{ m.icon("lightbulb") }}<span>We only suggest calorie targets for people 18 and over. While you're growing, eat regular meals, and ask a doctor or dietitian if you want a plan for your training.</span></p>
+  <div class="target-page__buttons">
+    <a class="button button--primary button--large" href="{{ (next_page if first else none) or url_for('main.dashboard') }}"><span>{{ "Start training" if first else "Go to Home" }}</span></a>
+  </div>
+{% endif %}
+</div>
+{% endblock %}

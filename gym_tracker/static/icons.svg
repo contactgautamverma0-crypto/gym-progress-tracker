@@ -57,5 +57,7 @@
 <symbol id="i-dumbbells" viewBox="0 0 24 24"><path d="M9 12h6" /><rect x="5" y="6.5" width="4" height="11" rx="1.2" /><rect x="15" y="6.5" width="4" height="11" rx="1.2" /><path d="M2.5 10v4" /><path d="M21.5 10v4" /></symbol>
 <symbol id="i-cable" viewBox="0 0 24 24"><path d="M4 21V3h9" /><circle cx="14.5" cy="5.5" r="2.5" /><path d="M17 5.5v8.5" /><path d="m17 14-3.5 5.5h7z" /></symbol>
 <symbol id="i-machine" viewBox="0 0 24 24"><path d="M4.5 21V3h10v18" /><path d="M4.5 9h10" /><path d="M4.5 13h10" /><path d="M4.5 17h10" /><path d="M14.5 11H20" /><circle cx="20.5" cy="11" r="1" /></symbol>
+<symbol id="i-pencil" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /><path d="m15 5 4 4" /></symbol>
+<symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><circle cx="12" cy="12" r="6" /><circle cx="12" cy="12" r="2" /></symbol>
 <symbol id="i-kettlebell" viewBox="0 0 24 24"><path d="M8.6 9.7 7.6 6A2.4 2.4 0 0 1 9.9 3h4.2a2.4 2.4 0 0 1 2.3 3l-1 3.7" /><path d="M18.5 15.2c0 2.3-1.2 4.2-2.9 5.8H8.4c-1.7-1.6-2.9-3.5-2.9-5.8a6.5 6.5 0 0 1 13 0z" /></symbol>
 </svg>

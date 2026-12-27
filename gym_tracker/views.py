@@ -14,6 +14,7 @@ from datetime import date, datetime, timedelta
 from functools import lru_cache
 from statistics import median
 from typing import Dict, List, Optional, Tuple
+from urllib.parse import urlsplit
 
 from flask import (
     Blueprint,
@@ -30,7 +31,7 @@ from flask import (
 
 from . import badges, db, nutrition, pwa, streaks
 from . import exercise_library as library
-from .accounts import require_login
+from .accounts import require_login, safe_next
 from .analytics import Advice, ExerciseStats, SetRecord, estimated_1rm, summarize, weekly_streak
 from .context import get_db, today
 from .delivery import only_once
@@ -42,9 +43,11 @@ from .forms import (
     MAX_SETS,
     MAX_WEIGHT,
     FormErrors,
+    SetEdit,
     name_key,
     parse_entry,
     parse_equipment,
+    parse_workout,
 )
 from .lifts import Lift, load_lifts
 from .muscles import areas_worked, muscle_week, workout_title
@@ -564,7 +567,7 @@ def log_set():
     form = {
         "equipment": request.args.get("equipment", ""),
         "exercise": request.args.get("exercise", "")[: MAX_NAME_LENGTH * 2],
-        "session_date": today().isoformat(),
+        "session_date": request.args.get("day", "")[:10] or today().isoformat(),
         "weight": request.args.get("weight", "")[:12],
         "reps": request.args.get("reps", "")[:4],
         "sets": request.args.get("sets", "1")[:3],
@@ -651,6 +654,70 @@ def delete_set(set_id: int):
         return redirect(url_for("main.exercise", exercise_id=exercise_.id), code=303)
     flash(f"Set deleted. That was the last set of {exercise_.name}, so it's no longer listed.", "success")
     return redirect(url_for("main.dashboard"), code=303)
+
+
+def render_edit(day: date, found, form: Dict[str, str], errors: Dict[str, str]):
+    body = render_template(
+        "edit_workout.html",
+        page="edit",
+        day=day,
+        found=found,
+        form=form,
+        errors=errors,
+        names=[lift.exercise.name for lift in load_lifts(get_db(), g.user.id)],
+        limits={"weight": MAX_WEIGHT, "reps": MAX_REPS, "name": MAX_NAME_LENGTH},
+    )
+    return body, 200
+
+
+@bp.route("/workouts/<day>/edit", methods=["GET", "POST"])
+def edit_workout(day: str):
+    """Fix a workout: its date, its exercises, and each set's weight and reps."""
+    try:
+        when = date.fromisoformat(day)
+    except ValueError:
+        abort(404)
+    conn = get_db()
+    found = db.sets_on(conn, g.user.id, when)
+    if not found:
+        abort(404)
+    if request.method == "GET":
+        return render_edit(when, found, {}, {})
+
+    logged = {exercise_.id: [(item.id, item.weight, item.reps) for item in sets] for exercise_, sets in found}
+    try:
+        new_day, names, changes = parse_workout(request.form, logged, today())
+    except FormErrors as exc:
+        form = {name: value.strip()[:120] for name, value in request.form.items()}
+        for name, value in form.items():
+            if name.startswith(("weight-", "reps-")):
+                number = value.replace(",", ".")
+                form[name] = number if _HTML_NUMBER.match(number) else ""
+        return render_edit(when, found, form, exc.errors)
+
+    equipment = {}
+    for exercise_, _ in found:
+        guide = library.find(names.get(exercise_.id, ""))
+        equipment[exercise_.id] = guide.log_equipment if guide else exercise_.equipment
+    edits = [
+        SetEdit(set_id, names[exercise_id], equipment[exercise_id], new_day, new_weight, reps, delete)
+        for exercise_id, set_id, new_weight, reps, delete in changes
+    ]
+    earned_before = badge_collection(conn).earned_ids
+    changed = db.edit_workout(conn, g.user.id, when, edits)
+    if not changed:
+        flash("Nothing changed.", "success")
+    elif not db.sets_on(conn, g.user.id, new_day):
+        flash("Workout deleted.", "success")
+    else:
+        flash("Workout updated.", "success")
+        celebrate_badges(earned_before, badge_collection(conn))
+    back = safe_next(request.form.get("back"))
+    if back and urlsplit(back).path.startswith("/exercises/"):
+        exercise_id = back.rsplit("/", 1)[-1]
+        if not (exercise_id.isdigit() and db.get_exercise(conn, g.user.id, int(exercise_id[:9]))):
+            back = None  # that exercise went when its last set did
+    return redirect(back or url_for("main.dashboard"), code=303)
 
 
 @bp.post("/sample")
