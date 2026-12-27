@@ -61,6 +61,7 @@ Each step takes a few minutes on a laptop:
 | --- | --- |
 | `shrink_vision.py` | Shrinks TinyCLIP's photo half from 158 MB to 27 MB, with 4-bit weights (GPTQ), as `vision.onnx` |
 | `build_scanner.py` | Turns the descriptions into numbers and nudges them with the licensed photos: `foods.bin` and `foods.json` |
+| `teach_from_open_images.py` | Teaches it from thousands of openly licensed photos, starting from `scanner_numbers.npz`, which `build_scanner.py` writes |
 | `test_scanner.py` | Measures it on a list of labelled photos of your own, and saves the scores the scan page shows |
 | `train_food_model.py` | Trains this app's own model: `model.onnx` and `labels.json` |
 
@@ -72,6 +73,12 @@ The top of each script has the exact command.
 2. Run `build_scanner.py`.
 
 No photos or GPU needed.
+
+### Teach it from more photos on Google Colab (free)
+
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/contactgautamverma0-crypto/gym-progress-tracker/blob/main/ml/teach_scanner_colab.ipynb)
+
+[`teach_scanner_colab.ipynb`](teach_scanner_colab.ipynb) finds up to 40 photos each of the foods in [`open_images_foods.csv`](open_images_foods.csv) in Google's Open Images, using only ones listed as CC BY. It teaches the scanner from them, tests it on photos by people it hasn't seen, and gives you `scanner.zip`: the new `foods.bin` and `foods.json`, and who took each photo. No GPU needed. Before shipping the result, measure it with `test_scanner.py` and add `photos.csv` to the credits.
 
 ### Train the app's own model on Google Colab (free)
 
