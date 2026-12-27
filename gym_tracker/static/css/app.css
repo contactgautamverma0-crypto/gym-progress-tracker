@@ -2416,7 +2416,7 @@ input {
   width: 22px;
   height: 22px;
   margin: 1px 0 0;
-  accent-color: var(--chalk);
+  accent-color: var(--lime);
   cursor: pointer;
 }
 
@@ -3185,86 +3185,159 @@ a.person-row__name:hover {
 
 /* A badge is a weight plate: the rim is the plate's colour once it's earned,
    and fills up in steel as you get closer before then. */
-.award-plate {
-  --size: 64px;
-  position: relative;
-  display: inline-grid;
+.medal-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+/* Badge medals: see medal() in _macros.html */
+.medal {
+  --size: 68px;
   flex: none;
-  place-content: center;
-  justify-items: center;
   width: var(--size);
   height: var(--size);
-  border-radius: 50%;
-  background: conic-gradient(var(--steel-dim) var(--p, 0%), var(--hairline) 0);
-  color: var(--steel-dim);
-  line-height: 1;
+  overflow: visible;
+  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.5));
+  transition: transform 0.35s var(--ease-clank);
 }
 
-.award-plate::before {
-  content: "";
-  position: absolute;
-  inset: calc(var(--size) * 0.12);
-  border-radius: 50%;
-  background: var(--rubber);
-  box-shadow: inset 0 0 0 1px var(--hairline);
+.medal.is-earned.medal--tier-1 {
+  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 10px rgba(194, 122, 62, 0.3));
 }
 
-.award-plate > * {
-  position: relative;
+.medal.is-earned.medal--tier-2 {
+  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 10px rgba(207, 214, 222, 0.25));
 }
 
-.award-plate.is-earned {
-  background:
-    radial-gradient(circle, transparent 0 58%, rgba(0, 0, 0, 0.22) 59% 61%, transparent 62%),
-    var(--ring);
-  color: var(--chalk);
-  box-shadow:
-    inset 0 0 0 2px rgba(255, 255, 255, 0.16),
-    0 10px 24px -12px var(--ring);
+.medal.is-earned.medal--tier-3 {
+  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 12px rgba(245, 196, 81, 0.35));
 }
 
-.award-plate.is-earned::before {
-  background: radial-gradient(circle at 50% 35%, #1e2631, var(--rubber) 70%);
-  box-shadow:
-    inset 0 0 0 1px rgba(0, 0, 0, 0.35),
-    inset 0 2px 6px rgba(0, 0, 0, 0.45);
+.medal.is-earned.medal--tier-4 {
+  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 14px rgba(200, 245, 61, 0.4));
 }
 
-.award-plate__num {
-  font-size: calc(var(--size) * 0.29);
+.medal--small {
+  --size: 50px;
+}
+
+.medal--medium {
+  --size: 74px;
+}
+
+.toast .medal {
+  --size: 42px;
+  margin: -6px 0;
+}
+
+.medal--large {
+  --size: 116px;
+}
+
+.medal__rim {
+  stroke-width: 4;
+  stroke-linejoin: round;
+}
+
+.medal__empty {
+  fill: #161d26;
+}
+
+.medal__fill {
+  opacity: 0.5;
+}
+
+.medal__num,
+.medal__unit {
+  font-family: var(--font);
+  paint-order: stroke;
+  stroke: rgba(0, 0, 0, 0.32);
+  stroke-linejoin: round;
+}
+
+.medal__num {
+  fill: #ffffff;
+  font-size: 29px;
   font-weight: 800;
-  font-stretch: 70%;
-  letter-spacing: -0.01em;
+  font-stretch: 72%;
+  letter-spacing: -0.5px;
+  stroke-width: 3px;
 }
 
-.award-plate__unit {
-  margin-top: calc(var(--size) * 0.03);
-  font-size: calc(var(--size) * 0.14);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: var(--steel-dim);
+.medal__num--solo {
+  font-size: 34px;
 }
 
-.award-plate.is-earned .award-plate__unit {
-  color: var(--steel);
+.medal__num--4 {
+  font-size: 24px;
 }
 
-.award-plate__icon {
-  width: calc(var(--size) * 0.36);
-  height: calc(var(--size) * 0.36);
+.medal__num--solo.medal__num--4 {
+  font-size: 28px;
 }
 
-.award-plate--small {
-  --size: 46px;
+.medal--small .medal__num {
+  font-size: 36px;
 }
 
-/* Too small to read on a small plate; the badge's name says it anyway. */
-.award-plate--small .award-plate__unit {
-  display: none;
+.medal--small .medal__num--4 {
+  font-size: 29px;
 }
 
-.award-plate--large {
-  --size: 92px;
+.medal__unit {
+  fill: rgba(255, 255, 255, 0.9);
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  stroke-width: 2px;
+}
+
+.medal__emblem {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.medal__emblem--big {
+  stroke-width: 2;
+}
+
+.medal.is-locked {
+  filter: none;
+}
+
+.medal.is-locked .medal__num,
+.medal.is-locked .medal__unit {
+  fill: #9aa5b4;
+  stroke: none;
+}
+
+.medal.is-locked .medal__emblem {
+  stroke: #9aa5b4;
+}
+
+.medal__lock circle {
+  fill: var(--mat-raised);
+  stroke: var(--hairline);
+  stroke-width: 1.5;
+}
+
+.medal__lock use {
+  fill: none;
+  stroke: var(--steel);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.award:hover .medal.is-earned,
+.award-latest:hover .medal.is-earned {
+  transform: rotate(-6deg) scale(1.05);
 }
 
 .award-list {
@@ -3451,10 +3524,37 @@ a.person-row__name:hover {
 }
 
 .award-tiers__dot {
-  width: 12px;
-  height: 12px;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
-  background: var(--ring);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+}
+
+.award-tiers__item--1 .award-tiers__dot {
+  background: linear-gradient(135deg, #f6c79a, #c27a3e 45%, #7a4219);
+}
+
+.award-tiers__item--2 .award-tiers__dot {
+  background: linear-gradient(135deg, #ffffff, #cfd6de 45%, #7e8894);
+}
+
+.award-tiers__item--3 .award-tiers__dot {
+  background: linear-gradient(135deg, #fff4bf, #f5c451 45%, #a8740f);
+}
+
+.award-tiers__item--4 .award-tiers__dot {
+  background: linear-gradient(135deg, #f6ffd9, #c8f53d 45%, #5e7a0e);
+}
+
+.page-note {
+  max-width: 62ch;
+  margin-top: 10px;
+  color: var(--steel);
+  font-size: 17px;
+}
+
+.page-note a {
+  color: var(--chalk);
 }
 
 .award-latest {
@@ -3587,8 +3687,8 @@ a.person-row__name:hover {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .award.is-fresh .award-plate {
-    animation: plate-drop 0.9s var(--ease-clank) 0.2s both;
+  .award.is-fresh .medal {
+    animation: medal-drop 0.9s var(--ease-clank) 0.2s both;
   }
 
   .award.is-fresh {
@@ -3596,10 +3696,10 @@ a.person-row__name:hover {
   }
 }
 
-@keyframes plate-drop {
+@keyframes medal-drop {
   from {
     opacity: 0;
-    transform: translateY(-24px) rotate(-160deg) scale(0.6);
+    transform: translateY(-24px) rotate(-40deg) scale(0.6);
   }
 }
 
@@ -3622,12 +3722,12 @@ a.person-row__name:hover {
     padding: 12px 14px;
   }
 
-  .award-plate:not(.award-plate--small):not(.award-plate--large) {
-    --size: 56px;
+  .medal--medium {
+    --size: 60px;
   }
 
-  .award-plate--large {
-    --size: 76px;
+  .medal--large {
+    --size: 92px;
   }
 }
 
@@ -3713,7 +3813,7 @@ a.person-row__name:hover {
   text-align: center;
 }
 
-.award-shelf__item .award-plate {
+.award-shelf__item .medal {
   margin-bottom: 8px;
 }
 
@@ -6880,6 +6980,13 @@ a.pr-row__lift:hover {
   margin-top: 18px;
 }
 
+.next-up__actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 10px;
+  margin-top: 18px;
+}
+
 .food-card {
   display: grid;
   align-content: start;
@@ -7281,5 +7388,165 @@ a.pr-row__lift:hover {
 @media (max-width: 560px) {
   .progress-summary__open {
     width: 100%;
+  }
+}
+
+/* ---------- Workout photo ---------- */
+
+.photo-maker {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 24px clamp(24px, 4vw, 48px);
+}
+
+.photo-maker__stage {
+  position: sticky;
+  top: 90px;
+  display: grid;
+  place-items: center;
+  padding: 14px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-panel);
+  background: var(--mat);
+}
+
+.photo-maker__canvas {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: calc(100vh - 150px);
+  border-radius: 12px;
+  background: var(--rubber);
+  box-shadow: 0 16px 40px -18px rgba(0, 0, 0, 0.8);
+}
+
+.photo-maker__controls {
+  display: grid;
+  gap: 18px;
+}
+
+.photo-day__row {
+  display: flex;
+  gap: 8px;
+}
+
+.photo-day__select {
+  flex: 1;
+  min-width: 0;
+}
+
+.photo-summary {
+  color: var(--steel);
+}
+
+.photo-summary strong {
+  color: var(--chalk);
+  font-size: 18px;
+}
+
+.photo-maker__buttons,
+.photo-maker__save {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.photo-maker__buttons .button,
+.photo-maker__save .button {
+  position: relative;
+  overflow: hidden;
+}
+
+/* Without sharing, saving takes the whole row. */
+.photo-maker__save [hidden] + .button {
+  grid-column: 1 / -1;
+}
+
+.photo-maker__error {
+  color: #f39a9b;
+}
+
+.photo-maker [hidden] {
+  display: none;
+}
+
+.photo-option {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.segmented--three {
+  display: flex;
+  width: 100%;
+}
+
+.segmented--three label {
+  flex: 1;
+  padding-inline: 8px;
+  text-align: center;
+}
+
+.photo-option__minutes {
+  max-width: 200px;
+}
+
+.photo-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+
+.photo-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.photo-check:has(input:disabled) {
+  color: var(--steel-dim);
+  cursor: default;
+}
+
+.photo-check__none {
+  font-weight: 500;
+}
+
+.recent-photo {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 8px;
+  color: var(--lime-text);
+  font-size: 14px;
+  font-weight: 650;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.recent-photo:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 860px) {
+  .photo-maker {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .photo-maker__stage {
+    position: static;
+    padding: 10px;
+  }
+
+  .photo-maker__canvas {
+    max-height: none;
   }
 }

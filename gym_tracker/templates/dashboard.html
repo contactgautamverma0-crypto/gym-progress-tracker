@@ -52,7 +52,10 @@
       <p class="next-up__kicker">Today</p>
       <h2 class="next-up__lift" id="next-up-title">Every lift done</h2>
       <p class="next-up__why">You've trained everything you usually do. Nice work.</p>
-      <a class="button button--secondary button--large next-up__log" href="{{ url_for('main.log_set') }}">{{ m.icon("plus") }}<span>Log another set</span></a>
+      <div class="next-up__actions">
+        <a class="button button--primary button--large" href="{{ url_for('main.workout_photo', day=today.isoformat()) }}">{{ m.icon("camera") }}<span>Share today's workout</span></a>
+        <a class="button button--secondary button--large" href="{{ url_for('main.log_set') }}">{{ m.icon("plus") }}<span>Log another set</span></a>
+      </div>
     </div>
   </section>
   {% endif %}
@@ -222,6 +225,7 @@
         <p class="timeline__totals">
           {{ workout.set_count }} {{ "set" if workout.set_count == 1 else "sets" }}, {{ workout.volume|weight }} kg moved
           {% if workout.has_record %}<span class="badge">{{ m.icon("trophy") }}Record</span>{% endif %}
+          <a class="recent-photo" href="{{ url_for('main.workout_photo', day=workout.day.isoformat()) }}">{{ m.icon("camera") }}<span>Photo<span class="sr-only"> of this workout</span></span></a>
         </p>
       </li>
       {% endfor %}

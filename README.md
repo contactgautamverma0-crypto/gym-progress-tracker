@@ -20,7 +20,8 @@ Built with Python, Flask and SQLite, plus plain JavaScript and Chart.js. Run it 
 - **Personal records.** Every workout that beats your best estimated max is marked, and a new record gets a burst of plate-coloured confetti.
 - **AI coach.** Ask questions about your own training, like "Plan my next workout" or "Why is my bench stuck?", and get answers from Claude based on your logged lifts, records and plateaus. Only your lifts are sent, never your name, email, bodyweight or height. It's optional: [turn it on](#turn-on-the-ai-coach) with an Anthropic API key.
 - **Day streaks.** A flame in the top bar counts how many days in a row you've kept training. Rest days are fine: up to two in a row, so a Monday, Wednesday, Friday routine keeps it going. The dashboard shows this week's workouts and how far you are from the next milestone, warns you on the last day you can train before the streak ends, and a toast cheers each day it grows. The streak page has your best streak, milestones from 3 to 365 days and a calendar of the last 18 weeks.
-- **Badges.** 46 badges to earn, each drawn as a weight plate that gets heavier as the badge gets harder: green, yellow, blue, then red. Earn them for showing up (workouts logged, weekly streaks and day streaks), for records (including breaking a plateau), for plate milestones like a two-plate squat, for lifting a multiple of your bodyweight like a double-bodyweight deadlift, and for total tonnes lifted. A new badge gets a toast and confetti, locked badges show how close you are, and the dashboard shows the next ones to chase. The people you share with see your badges on your profile, apart from bodyweight badges, which only you see.
+- **Badges.** 46 badges to earn, each drawn as a medal. Its shape and emblem show what it's for: a coin for workouts logged, a flame on a hexagon for day streaks, a rosette for records, a bumper plate for plate milestones, a shield for bodyweight lifts and a tile for tonnes lifted. Its metal shows how hard it is: bronze, silver, gold, then elite, in lime. Earn them for showing up (workouts logged, weekly streaks and day streaks), for records (including breaking a plateau), for plate milestones like a two-plate squat, for lifting a multiple of your bodyweight like a double-bodyweight deadlift, and for total tonnes lifted. Locked medals are dark steel and fill up as you get closer, a new badge gets a toast with its medal and confetti, and the dashboard and Progress page show the next ones to chase. The people you share with see your badges on your profile, apart from bodyweight badges, which only you see.
+- **Workout photos, like Strava.** Take or pick a photo and the app puts the workout on it: the date, what you trained, how long, total lifted, sets, your streak and any personal records, with the app's mark in the corner. Pick a style (stats along the bottom, one big number, or a card in the corner) and a shape (4:5 for posts, 9:16 for stories, or square), then save it or share it straight from your phone. The time comes from when you logged your first and last set, and you can change it. Your photo never leaves your phone.
 - **Exercise library.** 58 of the most common gym exercises, including flat, incline and decline presses and flies, and 20 on machines like the pec deck, hack squat and seated leg curl, each with pictures of a model at the start and finish that play like a short animation, three steps, a tip, and diagrams of the muscles it trains. Cable exercises show the cable column and pulley, machine exercises the machine, and bench exercises the bench. Search, filter by body part or equipment, or tap a muscle to see everything that trains it. Exercises you log link to their guide, and the log form suggests them with the right equipment picked.
 - **Food log.** Log what you eat by searching 13,884 foods from USDA's nutrition database, from a banana to a Big Mac, with everyday gym foods first. Australian words work too, like yoghurt, prawns and capsicum. Pick a portion like "1 medium (118 g)" or type grams, and see calories, protein, carbs, fat, fibre and 21 vitamins and minerals with their % of the daily value, updating as you change the amount. Each day shows your totals against the calorie and macro targets you set, meal by meal, with a protein suggestion from your bodyweight.
 - **Food scanner, with a model you train yourself.** Take a photo of your meal and the app tells you the foods it can see, like rice, chicken and broccoli, even several on one plate, and which dish it looks like, with how sure it is. Add each food, and you come back to the results for the next. The model is EfficientNet-B0 with two heads, fine-tuned on Food-101's 101 dishes and FoodSeg103's 103 everyday foods, and it runs right on your phone with ONNX Runtime Web, so photos are never uploaded and there's no API to pay for. You confirm the food and the portion before anything is logged. The model in this repo names the dish right 87.7% of the time on Food-101's 25,250 test photos, and has it in its top 5 97.7% of the time. Train your own free on Google Colab: see [ml/README.md](ml/README.md).
@@ -33,9 +34,9 @@ Built with Python, Flask and SQLite, plus plain JavaScript and Chart.js. Run it 
 
 ## Screenshots
 
-| Dashboard | Exercise page |
+| Home | Exercise page |
 | --- | --- |
-| ![Dashboard with the latest record on a loaded barbell, training totals, a board of lifts and recent workouts](docs/dashboard.png) | ![Deadlift page with totals, advice to add weight, and a chart of estimated max over ten weeks](docs/exercise.png) |
+| ![The home screen: next up is a back squat at 117.5 kg for 5 with a Log this set button, food today with 1,436 kcal left and macro bars, and a 68-day streak](docs/dashboard.png) | ![Deadlift page with totals, advice to add weight, and a chart of estimated max over ten weeks](docs/exercise.png) |
 
 | Comparing with a training partner | Averages for your weight and height class |
 | --- | --- |
@@ -47,11 +48,11 @@ Built with Python, Flask and SQLite, plus plain JavaScript and Chart.js. Run it 
 
 The food log, adding a food, and the day's nutrients and targets, on a phone:
 
-![The food log with 1,333 of 2,600 kcal and protein, carbs and fat bars; adding a cooked chicken breast with live totals; and the day's vitamins with daily value bars and the targets form](docs/food.png)
+![The food log with 1,164 of 2,600 kcal, 1,436 left, and protein, carbs and fat tiles; adding a cooked chicken breast with live totals; and the day's nutrients with daily value bars](docs/food.png)
 
 | Your streak |
 | --- |
-| ![The streak page: a 69-day streak with a flame, best and weekly streaks, ticked milestones, streak badges and a calendar of the last 18 weeks](docs/streak.png) |
+| ![The streak page: a 68-day streak with a flame, best and weekly streaks, ticked milestones, streak badges and a calendar of the last 18 weeks](docs/streak.png) |
 
 Both progress lines on one chart:
 
@@ -63,7 +64,11 @@ Both progress lines on one chart:
 
 Badges for showing up, beating your best and strength milestones, with the closest ones to unlock:
 
-![The badges page: 19 of 42 earned, the latest badge is a double-bodyweight deadlift on a blue plate, and the three badges closest to unlocking show how many kilograms are left](docs/badges.png)
+![The badges page: 20 of 46 earned, counted as bronze, silver, gold and elite medals; the latest is a gold 100 tonnes medal; and three locked shield medals for bodyweight lifts show how many kilograms are left](docs/badges.png)
+
+A workout on a photo, in each of the three styles:
+
+![The same gym photo three ways: stats along the bottom with time, total lifted, sets and streak and two lime record pills; 4,018 kg lifted as one big number; and a small stats card in the corner](docs/photo.png)
 
 When a lift stalls, the advice changes:
 
@@ -73,7 +78,7 @@ When a lift stalls, the advice changes:
 | --- | --- |
 | ![Log in page with a Continue with Google button, a note on what Google shares, and a loaded barbell](docs/login.png) | ![Welcome page showing the Google address, a suggested username and a Create account button](docs/welcome.png) |
 
-![The dashboard, a comparison and the averages on a phone](docs/phone.png)
+![On a phone: the home screen with what's next and food today, the Progress page with a deadlift chart, and the badges page, each with the tab bar along the bottom](docs/phone.png)
 
 ## Run it on your computer
 
@@ -321,11 +326,11 @@ There are over 2,400 tests. They cover the maths, form validation, the database 
 | `gym_tracker/db.py` | SQLite tables, queries and upgrades from older databases. Every workout query takes an account id |
 | `gym_tracker/lifts.py` | Loads an account's lifts with their stats, totals and record history |
 | `gym_tracker/accounts.py` | Logging in and out, choosing a username, moving old accounts, the account page, and who is logged in |
-| `gym_tracker/views.py` | The workout pages: the home screen and what's next, logging, the progress page, exercise history, deleting, sample workouts, CSV export |
+| `gym_tracker/views.py` | The workout pages: the home screen and what's next, logging, the progress page, workout photos, exercise history, deleting, sample workouts, CSV export |
 | `gym_tracker/social.py` | Sharing, profiles, the comparison page and averages |
 | `gym_tracker/exercise_library.py` | The exercise guides: names and other names they go by, muscles, steps and pictures, plus search and filters |
 | `gym_tracker/library.py` | The exercise library pages |
-| `gym_tracker/badges.py` | The badge catalogue and when each badge was earned, as plain functions |
+| `gym_tracker/badges.py` | The badge catalogue, each badge's medal, and when each badge was earned, as plain functions |
 | `gym_tracker/foods.py` | The nutrition database: looking up foods, portions and nutrients, and search with everyday foods first |
 | `gym_tracker/food_data.py` | The nutrients and their daily values, the everyday foods, and what each label the food model predicts means |
 | `gym_tracker/nutrition.py` | The food log pages: each day, search, adding a food, targets, and the scanner page |
@@ -342,6 +347,7 @@ There are over 2,400 tests. They cover the maths, form validation, the database 
 | `gym_tracker/static/js/app.js` | Barbell and dumbbell animations, live log preview, account menu, toasts, confetti and the confirm dialog |
 | `gym_tracker/static/js/progress-chart.js` | Chart.js charts with tabs, tooltips and the draw-in animation |
 | `gym_tracker/static/js/race-chart.js` | The side-by-side chart on the comparison page |
+| `gym_tracker/static/js/workout-photo.js` | Workout photos: draws the stats on your photo on a canvas, then saves or shares it, all in the browser |
 | `gym_tracker/static/css/app.css` | All the styles |
 | `tests/` | The pytest suite |
 
