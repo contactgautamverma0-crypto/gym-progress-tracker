@@ -23,7 +23,7 @@ Built with Python, Flask and SQLite, plus plain JavaScript and Chart.js. Run it 
 - **Records and charts.** Every workout that beats your best estimated max is a record, with confetti. Charts show estimated max, heaviest set and volume on a true time axis, and the Progress page shows how far each lift has come in 3 months.
 - **Advice.** After a record, add weight. Fell short? Keep the weight and add a rep. Stuck for three workouts? Lighten the load and build back up.
 - **Muscles this week.** A body map on Home lights up what the last 7 days trained, brighter for more sets, and names what's still to train, with a link to exercises for it.
-- **Day streaks.** A flame counts how many days in a row you've kept training. Rest days are fine: up to two in a row, so a Monday, Wednesday, Friday routine keeps it going.
+- **Day streaks.** A flame counts how many days in a row you've kept training. Rest days are fine: up to three in a row, so a Monday, Wednesday, Friday routine keeps it going.
 - **46 badges.** Each is drawn as a medal: a coin for workouts logged, a flame on a hexagon for day streaks, a rosette for records, a bumper plate for plate milestones, a shield for bodyweight lifts like a double-bodyweight deadlift, and a tile for tonnes lifted. The harder the badge, the better the metal: bronze, silver, gold, then elite. Locked ones fill up as you get closer.
 
 **Food**
@@ -36,6 +36,7 @@ Built with Python, Flask and SQLite, plus plain JavaScript and Chart.js. Run it 
 **With other people**
 
 - **Your profile.** Add a picture, and see your streak, records and best badges together. The browser cuts the picture to a small square before sending it, so the file's other details, like where it was taken, never leave your phone. Only you and people you share with can see it.
+- **Photos are a swipe away.** Swipe Home sideways, or tap the plus at the top left, and the photo page slides in like a camera. Swipe again or tap the cross to go back.
 - **A quick tour.** Five short cards show a new person what the app does, once. Profile has a button to see them again.
 - **Sharing and comparing.** Share your progress with someone by entering their username. They see your profile, your badges and records, and your lifts next to theirs, with both progress lines on one chart. Sharing works one way, and you can stop at any time.
 - **Averages for people your size.** Add your bodyweight and height, and each lift shows the average best of people within 5 kg of your bodyweight, people in your height class, and everyone. It appears once enough people have joined.
@@ -281,7 +282,7 @@ There are over 3,000 tests. They cover the maths, form validation, the database 
 - **Weights** for barbell lifts are the total, including the 20 kg bar. For dumbbells, log the weight of one dumbbell.
 - **Next-workout advice** starts from the best set of your last workout. After a record, or matching your best, add 2.5 kg (1 kg for lifts under 20 kg, or dumbbells under 10 kg, to match a typical dumbbell rack). On a plateau, drop to about 90%, rounded to a weight you can load. Otherwise keep the weight and add a rep.
 - **Plates** are the fewest per side on a 20 kg bar, from 25, 20, 15, 10, 5, 2.5, 1.25, 0.5 and 0.25 kg. The Python and JavaScript versions use the same method, counted in whole quarter-kilograms so rounding can't creep in.
-- **The day streak** is a run of workouts with no more than two rest days in a row between them. It counts every day from the run's first workout to its latest, rest days included. Rest days after your latest workout count once you train again; rest a third day and the streak ends. Logging a missed workout with its real date fills the gap.
+- **The day streak** is a run of workouts with no more than three rest days in a row between them. It counts every day from the run's first workout to its latest, rest days included. Rest days after your latest workout count once you train again; rest a fourth day and the streak ends. Logging a missed workout with its real date fills the gap.
 - **The weekly streak** counts Monday-to-Sunday weeks in a row with at least one workout. The current week only breaks it once the week is over.
 - **Badges** are worked out from your logged sets every time the page loads, so workouts from before badges existed count, and deleting a set takes back any badge it earned. The date shown is the day you first reached it.
 - **Strength badges** count barbell lifts recognised by name (squat, bench press, deadlift and overhead press), using the heaviest weight lifted for at least one rep, bar included, never the estimated max. Easier variations don't count: Romanian, stiff-leg and trap bar deadlifts, goblet, hack and split squats, decline bench and push press. Plate badges count 20 kg plates on each side of a 20 kg bar, so one plate is 60 kg, two is 100 kg, three is 140 kg and so on. Bodyweight badges use the bodyweight on your account page.

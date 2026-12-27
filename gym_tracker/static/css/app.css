@@ -6032,6 +6032,32 @@ a.pr-row__lift:hover {
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
+/* ---------- Sliding over to photos ---------- */
+
+.photo-panel {
+  position: fixed;
+  z-index: 55;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--rubber);
+  color: var(--lime);
+  box-shadow: 0 0 60px rgba(0, 0, 0, 0.8);
+  pointer-events: none;
+  will-change: transform;
+}
+
+.photo-panel .icon {
+  width: 62px;
+  height: 62px;
+  stroke-width: 1.5;
+}
+
+/* Up and down still scrolls; sideways is ours. */
+.can-swipe {
+  touch-action: pan-y pinch-zoom;
+}
+
 /* ---------- Phone tab bar ---------- */
 
 .tabbar,

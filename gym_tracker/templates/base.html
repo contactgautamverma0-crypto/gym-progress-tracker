@@ -38,6 +38,8 @@
     <div class="topbar__inner">
       {% if current_user and page in ("dashboard", "progress", "profile") %}
       <a class="topbar__photo" href="{{ url_for('main.workout_photo') }}" aria-label="Make a photo" title="Make a photo" data-soon>{{ m.icon("square-plus") }}</a>
+      {% elif current_user and page == "photo" %}
+      <a class="topbar__photo topbar__close" href="{{ url_for('main.dashboard') }}" aria-label="Close" title="Close">{{ m.icon("x") }}</a>
       {% endif %}
       <a class="brand" href="{{ url_for('main.dashboard') }}">{{ m.brand() }}<span class="sr-only">{{ app_name }}, home</span></a>
       {% if current_user %}
@@ -152,6 +154,7 @@
 
   {% block scripts %}{% endblock %}
   <script src="{{ asset('js/app.js') }}" defer></script>
+  {% if current_user and page in ("dashboard", "progress", "profile", "photo") %}<script src="{{ asset('js/swipe-photo.js') }}" defer></script>{% endif %}
   <script src="{{ asset('js/fast-pages.js') }}" defer></script>
 </body>
 </html>
