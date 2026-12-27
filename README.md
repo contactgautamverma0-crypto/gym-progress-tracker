@@ -29,12 +29,14 @@ Built with Python, Flask and SQLite, plus plain JavaScript and Chart.js. Run it 
 **Food**
 
 - **Meal ideas.** 24 example meals with big photos, from shakshuka to satay, that log everything in them in one tap. Narrow them down to high protein, under 400 kcal or veggie. Their numbers are added up from the same foods as the rest of the log.
-- **Food log.** The day's calories and macros sit on a photo of what you ate, under a week of rings that fill as you eat. Search 14,047 foods, each with a picture: everything in USDA's nutrition databases, plus 163 dishes they don't have, like butter chicken, laksa and meat pies, worked out from typical recipes. Everyday gym foods come first, and Australian words like yoghurt, prawns and capsicum work. Pick a portion or type grams and see calories, macros and 21 vitamins and minerals, against the targets you set.
+- **Food log.** The day's calories and macros sit on a photo of what you ate, under a week of rings that fill as you eat. Search 14,047 foods, each with a picture: everything in USDA's nutrition databases, plus 163 dishes they don't have, like butter chicken, laksa and meat pies, worked out from typical recipes. Everyday gym foods come first, and Australian words like yoghurt, prawns and capsicum work. Pick a portion or type grams and see calories, macros and fats, against the targets you set.
 - **Food scanner.** Take a photo and the app names the food, from 700 it knows. It runs on your phone, so photos are never uploaded and there's no API to pay for. Two models work together: TinyCLIP matches your photo against a written description of each food, and an EfficientNet-B0 trained for this app on Food-101 has a say on the 101 dishes it knows. On 7,001 test photos the right food was the first guess 59% of the time and in the first five 85% of the time. Tap one part of the photo to scan just that food, and it gets better at the meals you log. How it's built, tested and extended: [ml/README.md](ml/README.md).
 - **Meal photos.** Any meal you've logged can go on a photo too, with its calories, protein, carbs and fat, in six of the same styles. If you scanned it, your photo's already there.
 
 **With other people**
 
+- **Your profile.** Add a picture, and see your streak, records and best badges together. The browser cuts the picture to a small square before sending it, so the file's other details, like where it was taken, never leave your phone. Only you and people you share with can see it.
+- **A quick tour.** Five short cards show a new person what the app does, once. Profile has a button to see them again.
 - **Sharing and comparing.** Share your progress with someone by entering their username. They see your profile, your badges and records, and your lifts next to theirs, with both progress lines on one chart. Sharing works one way, and you can stop at any time.
 - **Averages for people your size.** Add your bodyweight and height, and each lift shows the average best of people within 5 kg of your bodyweight, people in your height class, and everyone. It appears once enough people have joined.
 - **Sign in with Google.** No password to make up or forget. You choose a username for other people to see, your email address stays private, and nobody can see your lifts unless you share them.
@@ -165,7 +167,7 @@ python -m gym_tracker --reset-password USERNAME    # for an account from before 
 python -m gym_tracker --help                       # list every option
 ```
 
-Your workouts are saved in `instance/gym.db` inside the project folder, next to a generated `instance/secret_key` and, once you set it up, `instance/google.json`. All three are left out of Git. To back up everything, copy `gym.db`. Each person can also use **Export CSV** in their account menu.
+Your workouts are saved in `instance/gym.db` inside the project folder, next to a generated `instance/secret_key` and, once you set it up, `instance/google.json`. All three are left out of Git. To back up everything, copy `gym.db`. Each person can also use **Export CSV** on their profile.
 
 ### Upgrading from an earlier version
 
@@ -309,7 +311,8 @@ There are over 3,000 tests. They cover the maths, form validation, the database 
 | `gym_tracker/lifts.py` | Loads an account's lifts with their stats, totals and record history |
 | `gym_tracker/accounts.py` | Logging in and out, choosing a username, moving old accounts, the account page, and who is logged in |
 | `gym_tracker/views.py` | The workout pages: Home and what's next, logging, progress, workout photos, exercise history, deleting, sample workouts, CSV export |
-| `gym_tracker/social.py` | Sharing, profiles, the comparison page and averages |
+| `gym_tracker/pictures.py` | Checks a profile picture really is a small square JPEG |
+| `gym_tracker/social.py` | Sharing, profiles and their pictures, the comparison page and averages |
 | `gym_tracker/data/exercises.txt` | The 259 exercise guides: names and other names they go by, muscles, steps and pictures. Add one here, then run `tools/copy_exercise_pictures.py` |
 | `gym_tracker/exercise_library.py` | Reads the exercise guides, filters them, and searches them with typos forgiven |
 | `gym_tracker/library.py` | The exercise finder and guide pages |

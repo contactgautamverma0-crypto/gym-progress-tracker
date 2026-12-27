@@ -459,6 +459,9 @@ def test_version_3_databases_get_google_sign_in_and_keep_everything(tmp_path):
     assert len(db.sets_for_exercise(upgraded, gautam.id, 1)) == 1
     assert len(db.people_sharing_with_me(upgraded, gautam.id)) == 1
     assert db.has_password_accounts(upgraded)
+    assert gautam.picture is None and not gautam.seen_tour  # version 7's columns
+    db.set_picture(upgraded, gautam.id, b"jpeg")
+    assert db.picture(upgraded, gautam.id) == b"jpeg" and db.get_user(upgraded, gautam.id).picture
 
     linked = db.link_google(upgraded, gautam.id, "g-1", "gautam@example.com")
     assert linked.email == "gautam@example.com" and linked.session_key != "key-1"

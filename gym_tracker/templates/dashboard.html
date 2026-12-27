@@ -216,6 +216,10 @@
 {% endblock %}
 
 {% block scripts %}
+{% if not current_user.seen_tour or request.args.get("tour") %}
+{% include "_tour.html" %}
+<script src="{{ asset('js/tour.js') }}" defer></script>
+{% endif %}
 {% if lifts %}
 <script src="{{ asset('js/photo-styles.js') }}" defer></script>
 <script src="{{ asset('js/share-card.js') }}" defer data-brand="{{ asset('brand.svg') }}" data-backdrop="{{ asset('img/gym-rack.webp') }}"></script>

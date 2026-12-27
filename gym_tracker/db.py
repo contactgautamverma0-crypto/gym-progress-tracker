@@ -6,6 +6,7 @@ the account's id, so one person's lifts can never show up in another's pages.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import secrets
 import sqlite3
@@ -18,7 +19,7 @@ from .analytics import SetRecord, estimated_1rm
 from .auth import username_key
 from .forms import EQUIPMENT, MAX_BODYWEIGHT, MAX_HEIGHT, MIN_BODYWEIGHT, MIN_HEIGHT, SetEntry, name_key
 
-SCHEMA_VERSION = 6
+SCHEMA_VERSION = 7
 
 # Shared by a new database and the upgrade from version 2, which rebuilds the table.
 EXERCISE_COLUMNS = """(
@@ -44,7 +45,9 @@ SCHEMA = (
         in_averages INTEGER NOT NULL DEFAULT 1 CHECK (in_averages IN (0, 1)),
         is_demo INTEGER NOT NULL DEFAULT 0 CHECK (is_demo IN (0, 1)),
         google_sub TEXT,
-        email TEXT
+        email TEXT,
+        picture TEXT,
+        seen_tour INTEGER NOT NULL DEFAULT 0
     )
     """,
     "CREATE TABLE IF NOT EXISTS exercises " + EXERCISE_COLUMNS,
@@ -104,11 +107,21 @@ SCHEMA = (
         fat INTEGER
     )
     """,
+    # Version 7 added profile pictures. They're apart from users so that looking up an account stays quick.
+    """
+    CREATE TABLE IF NOT EXISTS pictures (
+        user_id INTEGER PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
+        jpeg BLOB NOT NULL
+    )
+    """,
 )
 
 # Version 4 added Google sign-in. Each Google account can belong to one account here.
 GOOGLE_COLUMNS = ("google_sub", "email")
 GOOGLE_INDEX = "CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google_sub ON users (google_sub)"
+
+# Version 7 added a picture's version, which goes in its address, and whether someone has seen the tour.
+PROFILE_COLUMNS = {"picture": "TEXT", "seen_tour": "INTEGER NOT NULL DEFAULT 0"}
 
 # Version 1 had no equipment column. Exercises from then count as barbell lifts.
 ADD_EQUIPMENT_COLUMN = (
@@ -151,6 +164,8 @@ class User:
     in_averages: bool = True
     is_demo: bool = False
     email: Optional[str] = None  # from Google; only ever shown to its owner
+    picture: Optional[str] = None  # changes with the picture; None if there isn't one
+    seen_tour: bool = False
 
 
 @dataclass(frozen=True)
@@ -223,6 +238,9 @@ def _upgrade(conn: sqlite3.Connection) -> None:
                 if column not in user_columns:
                     conn.execute(f"ALTER TABLE users ADD COLUMN {column} TEXT")
             conn.execute(GOOGLE_INDEX)
+            for column, kind in PROFILE_COLUMNS.items():
+                if column not in user_columns:
+                    conn.execute(f"ALTER TABLE users ADD COLUMN {column} {kind}")
             conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
         conn.commit()
     except BaseException:
@@ -347,7 +365,9 @@ def set_food_targets(conn: sqlite3.Connection, user_id: int, targets: Dict[str, 
 
 # ---------- Accounts ----------
 
-USER_COLUMNS = "id, username, session_key, created_on, bodyweight, height, in_averages, is_demo, email"
+USER_COLUMNS = (
+    "id, username, session_key, created_on, bodyweight, height, in_averages, is_demo, email, picture, seen_tour"
+)
 
 
 def _to_user(row: sqlite3.Row) -> User:
@@ -361,6 +381,8 @@ def _to_user(row: sqlite3.Row) -> User:
         in_averages=bool(row["in_averages"]),
         is_demo=bool(row["is_demo"]),
         email=row["email"],
+        picture=row["picture"],
+        seen_tour=bool(row["seen_tour"]),
     )
 
 
@@ -520,6 +542,27 @@ def update_profile(
             (bodyweight, height, int(in_averages), user_id),
         )
     return get_user(conn, user_id)
+
+
+def set_picture(conn: sqlite3.Connection, user_id: int, jpeg: Optional[bytes]) -> None:
+    """Keep a new profile picture, or take the old one away."""
+    version = hashlib.sha256(jpeg).hexdigest()[:10] if jpeg else None
+    with conn:
+        if jpeg:
+            conn.execute("INSERT OR REPLACE INTO pictures (user_id, jpeg) VALUES (?, ?)", (user_id, jpeg))
+        else:
+            conn.execute("DELETE FROM pictures WHERE user_id = ?", (user_id,))
+        conn.execute("UPDATE users SET picture = ? WHERE id = ?", (version, user_id))
+
+
+def picture(conn: sqlite3.Connection, user_id: int) -> Optional[bytes]:
+    row = conn.execute("SELECT jpeg FROM pictures WHERE user_id = ?", (user_id,)).fetchone()
+    return row["jpeg"] if row else None
+
+
+def tour_seen(conn: sqlite3.Connection, user_id: int) -> None:
+    with conn:
+        conn.execute("UPDATE users SET seen_tour = 1 WHERE id = ?", (user_id,))
 
 
 def delete_user(conn: sqlite3.Connection, user_id: int) -> bool:

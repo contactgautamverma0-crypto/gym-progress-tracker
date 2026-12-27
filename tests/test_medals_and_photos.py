@@ -209,10 +209,10 @@ def test_home_offers_a_photo_of_your_latest_workout(browser):
     assert photo_data(text(browser.get("/"))) == photo_data(text(browser.get("/photo")))
 
 
-def test_photos_have_their_own_tab(browser):
-    page = text(browser.get("/photo"))
-    bar = re.search(r'<nav class="tabbar".*?</nav>', page, re.S).group(0)
-    assert re.search(r'<a class="tabbar__item is-current" href="/photo" aria-current="page">', bar)
+def test_home_and_profile_have_a_plus_for_photos(browser):
+    for path in ("/", "/people/lifter"):
+        assert re.search(r'<a class="topbar__photo" href="/photo" aria-label="Make a photo"', text(browser.get(path)))
+    assert "topbar__photo" not in text(browser.get("/food"))
 
 
 def test_logging_a_set_offers_a_photo_just_once(browser):

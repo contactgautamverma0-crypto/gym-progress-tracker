@@ -36,11 +36,14 @@
 
   <header class="topbar">
     <div class="topbar__inner">
+      {% if current_user and page in ("dashboard", "progress", "profile") %}
+      <a class="topbar__photo" href="{{ url_for('main.workout_photo') }}" aria-label="Make a photo" title="Make a photo" data-soon>{{ m.icon("square-plus") }}</a>
+      {% endif %}
       <a class="brand" href="{{ url_for('main.dashboard') }}">{{ m.brand() }}<span class="sr-only">{{ app_name }}, home</span></a>
       {% if current_user %}
-      {# The phone tab bar shows the first four, with the log button in the middle; the rest live in the account menu there. #}
+      {# The phone tab bar shows three of these, the log button and your profile, which has links to the rest. #}
       {% set nav = [("dashboard", "main.dashboard", "Home", "house"), ("library", "library.index", "Exercises", "dumbbell"), ("food", "food.index", "Food", "utensils"), ("photo", "main.workout_photo", "Photo", "camera"), ("progress", "main.progress", "Progress", "trending-up"), ("badges", "main.badges", "Badges", "award")] %}
-      {% set tabbed = ("dashboard", "library", "food", "photo") %}
+      {% set tabbed = ("dashboard", "library", "food") %}
       {% set more = [("sharing", "social.sharing", "Sharing", "users")] %}
       {% if has_averages() %}{% set more = [("averages", "social.averages", "Averages", "chart-no-axes-column")] + more %}{% endif %}
       <nav class="topnav" aria-label="Main">
@@ -60,7 +63,7 @@
             <p class="account-menu__who">Logged in as <strong>{{ current_user.username }}</strong></p>
             <ul class="account-menu__list">
               {% for key, endpoint, label, icon_name in nav %}
-              <li class="account-menu__narrow{% if key in tabbed %} account-menu__tabbed{% endif %}"><a class="account-menu__item" href="{{ url_for(endpoint) }}"{% if page == key %} aria-current="page"{% endif %}>{{ m.icon(icon_name) }}<span>{{ label }}</span></a></li>
+              <li class="account-menu__narrow"><a class="account-menu__item" href="{{ url_for(endpoint) }}"{% if page == key %} aria-current="page"{% endif %}>{{ m.icon(icon_name) }}<span>{{ label }}</span></a></li>
               {% endfor %}
               {% for key, endpoint, label, icon_name in more %}
               <li><a class="account-menu__item" href="{{ url_for(endpoint) }}"{% if page == key %} aria-current="page"{% endif %}>{{ m.icon(icon_name) }}<span>{{ label }}</span></a></li>
@@ -118,6 +121,7 @@
     {% endif %}
     <a class="tabbar__item{% if page == key or (key == "dashboard" and page == "progress") %} is-current{% endif %}" href="{{ url_for(endpoint) }}"{% if page == key %} aria-current="page"{% endif %}>{{ m.icon(icon_name, cls="tabbar__icon") }}<span class="tabbar__label">{{ label }}</span></a>
     {% endfor %}
+    <a class="tabbar__item{% if page in ("profile", "account", "badges", "sharing", "averages", "person", "app") %} is-current{% endif %}" href="{{ url_for('social.person', username=current_user.username) }}"{% if page == "profile" %} aria-current="page"{% endif %}>{{ m.avatar(current_user, size="tab") }}<span class="tabbar__label">Profile</span></a>
   </nav>
   {% endif %}
 

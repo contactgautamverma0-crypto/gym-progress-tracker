@@ -4,21 +4,41 @@
 {% block title %}Your profile | {% endblock %}
 
 {% block content %}
-<div class="page-head profile-head">
-  {{ m.avatar(current_user, size="large") }}
-  <div class="profile-head__text">
-    <p class="profile-head__kicker">Your profile</p>
-    <h1 class="page-title">{{ current_user.username }}</h1>
-    <p class="page-sub">Member since {{ current_user.created_on|date_short(today) }}. This is what the people you share with see when they compare with you. Sample workouts and bodyweight badges stay private.</p>
-  </div>
-</div>
+{% set volume = volume_parts(totals.volume) if totals else none %}
+<section class="me" aria-labelledby="me-name">
+  <img class="me__cover" src="{{ asset('img/gym-rack.webp') }}" alt="" width="1080" height="1920">
+  <form class="me__photo" method="post" action="{{ url_for('accounts.change_picture') }}" enctype="multipart/form-data" data-picture-form>
+    {{ m.csrf_field() }}
+    <label class="me__pick">
+      {{ m.avatar(current_user, size="huge") }}
+      <span class="me__camera">{{ m.icon("camera") }}</span>
+      <span class="sr-only">{{ "Change" if current_user.picture else "Add" }} your profile picture</span>
+      <input class="scanner__input" id="picture-file" type="file" name="picture" accept="image/*" data-picture-input>
+    </label>
+  </form>
+  <h1 class="me__name" id="me-name">{{ current_user.username }}</h1>
+  <p class="me__since">Training here since {{ current_user.created_on|date_short(today) }}</p>
+  <p class="me__error" role="alert" data-picture-error hidden></p>
 
-{% if sharing_with %}
-{% set names = sharing_with|map(attribute="user.username")|list %}
-<p class="profile-note">{{ m.icon("users") }}<span>Shared with {% if names|length <= 3 %}{{ names[:-1]|join(", ") }}{% if names|length > 1 %} and {% endif %}{{ names[-1] }}{% else %}{{ names[:2]|join(", ") }} and {{ names|length - 2 }} more{% endif %}. <a href="{{ url_for('social.sharing') }}">Change who</a></span></p>
-{% else %}
-<p class="profile-note">{{ m.icon("lock") }}<span>Only you can see this for now. <a href="{{ url_for('social.sharing') }}">Share your progress</a> with the people you train with.</span></p>
-{% endif %}
+  <dl class="me__stats">
+    <div><dt>Workouts</dt><dd>{{ (totals.workouts if totals else 0)|integer }}</dd></div>
+    <div><dt>Records</dt><dd>{{ (totals.records if totals else 0)|integer }}</dd></div>
+    <div><dt>Badges</dt><dd>{{ awards.count }}</dd></div>
+  </dl>
+
+  <div class="me__actions">
+    <label class="button button--secondary" for="picture-file">{{ m.icon("image") }}<span>{{ "Change picture" if current_user.picture else "Add a picture" }}</span></label>
+    <a class="button button--secondary" href="{{ url_for('social.sharing') }}">{{ m.icon("users") }}<span>Share progress</span></a>
+  </div>
+  <p class="me__who">{{ m.icon("users" if sharing_with else "lock") }}<span>
+    {%- if sharing_with -%}
+    {% set names = sharing_with|map(attribute="user.username")|list %}
+    Shared with {% if names|length <= 3 %}{{ names[:-1]|join(", ") }}{% if names|length > 1 %} and {% endif %}{{ names[-1] }}{% else %}{{ names[:2]|join(", ") }} and {{ names|length - 2 }} more{% endif %}. <a href="{{ url_for('social.sharing') }}">Change who</a>
+    {%- else -%}
+    Only you can see this for now. People you share with see your picture, badges and records.
+    {%- endif -%}
+  </span></p>
+</section>
 
 {% if not lifts %}
 <div class="quiet">
@@ -30,35 +50,11 @@
 </div>
 {% else %}
 
-<section class="totals totals--six" aria-label="Training totals">
-  {% set volume = volume_parts(totals.volume) %}
-  <dl class="totals__list">
-    <div class="total">
-      <dt>Workouts logged</dt>
-      <dd><span class="total__value">{{ totals.workouts|integer }}</span></dd>
-    </div>
-    <div class="total">
-      <dt>Day streak</dt>
-      <dd><span class="total__value">{{ totals.day_streak|integer }}</span><span class="total__unit">{{ "day" if totals.day_streak == 1 else "days" }}</span></dd>
-    </div>
-    <div class="total">
-      <dt>Weekly streak</dt>
-      <dd><span class="total__value">{{ totals.streak|integer }}</span><span class="total__unit">{{ "week" if totals.streak == 1 else "weeks" }}</span></dd>
-    </div>
-    <div class="total">
-      <dt>Records set</dt>
-      <dd><span class="total__value">{{ totals.records|integer }}</span></dd>
-    </div>
-    <div class="total">
-      <dt>Total lifted</dt>
-      <dd><span class="total__value">{{ volume.value }}</span><span class="total__unit">{{ volume.unit }}</span></dd>
-    </div>
-    <div class="total">
-      <dt>Badges</dt>
-      <dd><span class="total__value">{{ awards.count }}</span><span class="total__unit">of {{ awards.total }}</span></dd>
-    </div>
-  </dl>
-</section>
+<ul class="me-tiles" aria-label="Training totals">
+  <li class="me-tile me-tile--streak"><a href="{{ url_for('main.streak') }}">{{ m.flame(lit=totals.day_streak > 0) }}<strong>{{ totals.day_streak|integer }}</strong><span>day streak</span></a></li>
+  <li class="me-tile"><a href="{{ url_for('main.progress') }}">{{ m.icon("calendar") }}<strong>{{ totals.streak|integer }}</strong><span>{{ "week" if totals.streak == 1 else "weeks" }} in a row</span></a></li>
+  <li class="me-tile"><a href="{{ url_for('main.progress') }}">{{ m.icon("barbell") }}<strong>{{ volume.value }}</strong><span>{{ volume.unit }} lifted</span></a></li>
+</ul>
 
 <section class="profile-section" aria-labelledby="profile-badges-title">
   <div class="profile-section__head">
@@ -66,7 +62,7 @@
     <a class="profile-section__link" href="{{ url_for('main.badges') }}"><span>All your badges</span>{{ m.icon("chevron-right") }}</a>
   </div>
   {% if showcase %}
-  {{ m.badge_shelf(showcase, today) }}
+  {{ m.badge_shelf(showcase[:6], today) }}
   {% else %}
   <p class="quiet-line">No badges yet. Keep logging and they'll show up here.</p>
   {% endif %}
@@ -80,4 +76,23 @@
   {{ m.record_board(records, today, own=true) }}
 </section>
 {% endif %}
+
+<section class="profile-section" aria-labelledby="profile-more-title">
+  <h2 class="section-title" id="profile-more-title">More</h2>
+  <ul class="me-links">
+    {% set links = [("main.progress", "Progress", "trending-up"), ("main.badges", "Badges", "award"), ("social.sharing", "Sharing", "users")] %}
+    {% if has_averages() %}{% set links = links + [("social.averages", "Averages", "chart-no-axes-column")] %}{% endif %}
+    {% for endpoint, label, icon_name in links + [("accounts.account", "Account settings", "settings"), ("pwa.get_app", "Get the app", "smartphone")] %}
+    <li><a href="{{ url_for(endpoint) }}">{{ m.icon(icon_name) }}<span>{{ label }}</span>{{ m.icon("chevron-right", cls="me-links__go") }}</a></li>
+    {% endfor %}
+    <li><a href="{{ url_for('main.dashboard', tour=1) }}">{{ m.icon("lightbulb") }}<span>Take the tour again</span>{{ m.icon("chevron-right", cls="me-links__go") }}</a></li>
+    <li><a href="{{ url_for('main.export_csv') }}">{{ m.icon("download") }}<span>Export CSV</span></a></li>
+    {% if current_user.picture %}
+    <li><form method="post" action="{{ url_for('accounts.change_picture') }}">{{ m.csrf_field() }}<button type="submit" name="remove" value="1">{{ m.icon("trash-2") }}<span>Remove your picture</span></button></form></li>
+    {% endif %}
+    <li><form method="post" action="{{ url_for('accounts.logout') }}">{{ m.csrf_field() }}<button type="submit">{{ m.icon("log-out") }}<span>Log out</span></button></form></li>
+  </ul>
+</section>
 {% endblock %}
+
+{% block scripts %}<script src="{{ asset('js/profile.js') }}" defer></script>{% endblock %}

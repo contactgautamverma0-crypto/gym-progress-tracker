@@ -118,13 +118,13 @@
 </section>
 {% endfor %}
 
-<section class="food-section" aria-labelledby="micros-title">
-  <h2 class="section-title" id="micros-title">Nutrients</h2>
+<section class="food-section" aria-labelledby="macros-title">
+  <h2 class="section-title" id="macros-title">Macros and fats</h2>
   {% if has_entries %}
   <p class="section-note">Percentages are of the US FDA daily values for adults.{% if missing_values %} Some foods don't list every nutrient, so a few totals may be a little low.{% endif %}</p>
   {{ m.nutrient_table(totals, nutrients, format_amount) }}
   {% else %}
-  <p class="section-note">Log something to see your fibre, vitamins and minerals for the day.</p>
+  <p class="section-note">Log something to see your protein, carbs, fibre and fats for the day.</p>
   {% endif %}
 </section>
 

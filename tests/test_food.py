@@ -88,7 +88,7 @@ def test_amounts_scale_with_grams():
     assert banana.starting_portion.label.startswith("1 medium")
     amounts = banana.amounts(118)
     assert round(amounts["kcal"]) == 105
-    assert round(amounts["potassium"]) == 422
+    assert round(amounts["fibre"], 1) == 3.1
     assert banana.portion_choices[-1].label == "100 g"
 
 
@@ -215,8 +215,8 @@ def test_search_edge_cases():
 def test_format_amount():
     assert foods.format_amount("kcal", 1234.4) == "1,234"
     assert foods.format_amount("protein", 31.02) == "31.0"
-    assert foods.format_amount("sodium", 0.4) == "0.4"
-    assert foods.format_amount("vit_d", None) == "–"
+    assert foods.format_amount("cholesterol", 0.4) == "0.4"
+    assert foods.format_amount("mono_fat", None) == "–"
 
 
 # Pages
@@ -234,7 +234,7 @@ def test_empty_day(browser):
     assert 'placeholder="Search foods"' in page
     assert "Scan food" not in page  # no model yet
     assert 'href="/food"' in page  # in the menu
-    assert "Log something to see your fibre" in page
+    assert "Log something to see your protein" in page
 
 
 def test_search_page(browser):
@@ -254,7 +254,9 @@ def test_add_page(browser):
     assert "USDA: Bananas, raw" in page
     assert "selected>1 medium (118 g)</option>" in page
     assert "data-total-kcal>105<" in page
-    assert 'data-nutrient="potassium"' in page and "422" in page
+    shown = re.findall(r'data-nutrient="([a-z_]+)"', page)
+    assert shown == ["protein", "carbs", "fat", "fibre", "sugars", "sat_fat", "mono_fat", "poly_fat", "cholesterol"]
+    assert "Vitamins" not in page and "Minerals" not in page  # only macros and fats
     assert 'id="food-per100"' in page
     assert "data-meal-auto" not in page  # the meal was given
     assert "data-meal-auto" in text(browser.get("/food/add/sr-09040"))

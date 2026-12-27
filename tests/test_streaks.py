@@ -268,7 +268,7 @@ def test_a_week_long_streak_earns_a_badge(browser):
 def test_profile_and_friends_see_the_day_streak(browser, make_browser):
     friend = make_browser("friend")
     log_days(browser, 3)
-    assert "Day streak" in text(browser.get("/people/lifter"))
+    assert "<strong>3</strong><span>day streak</span>" in text(browser.get("/people/lifter"))
     browser.post("/sharing", {"username": "friend"})
     friend.log(exercise="Back squat", weight="80", reps="5", session_date=TODAY.isoformat())
     friend.post("/sharing", {"username": "lifter"})
