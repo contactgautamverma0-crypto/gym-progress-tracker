@@ -37,6 +37,26 @@
     muscle: allowed(data.muscles, params.get("muscle")),
     equipment: new Set(params.getAll("equipment").filter((key) => allowed(data.equipment, key))),
   };
+  // Coming back to the plain page picks up the muscle and equipment you had on last time.
+  const KEPT = "spot-me-bro-finder";
+  let restored = false;
+  if (![...params.keys()].length && !state.q) {
+    try {
+      const kept = JSON.parse(window.localStorage.getItem(KEPT) || "{}");
+      state.muscle = allowed(data.muscles, kept.muscle);
+      (kept.equipment || []).filter((key) => allowed(data.equipment, key)).forEach((key) => state.equipment.add(key));
+      restored = Boolean(state.muscle || state.equipment.size);
+    } catch (error) {
+      // Storage can be turned off. Then every visit starts fresh.
+    }
+  }
+  function keep() {
+    try {
+      window.localStorage.setItem(KEPT, JSON.stringify({ muscle: state.muscle, equipment: [...state.equipment] }));
+    } catch (error) {
+      // Then it's just not remembered.
+    }
+  }
   form.querySelectorAll("[data-finder-hidden]").forEach((input) => input.remove());
 
   // ---------- Every exercise ----------
@@ -158,6 +178,7 @@
 
   // What you tapped lights up at once. The matches follow as soon as the exercises are here.
   function apply() {
+    keep();
     markPicks();
     if (exercises) {
       show();
@@ -243,7 +264,11 @@
       apply();
     }
   });
-  // Get everything while you're still looking, so the first tap has it.
-  const soon = window.requestIdleCallback || ((job) => window.setTimeout(job, 300));
-  soon(() => load().catch(() => {}));
+  if (restored) {
+    apply();
+  } else {
+    // Get everything while you're still looking, so the first tap has it.
+    const soon = window.requestIdleCallback || ((job) => window.setTimeout(job, 300));
+    soon(() => load().catch(() => {}));
+  }
 })();

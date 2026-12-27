@@ -30,9 +30,10 @@
 <input type="hidden" name="{{ csrf_field_name }}" value="{{ csrf_token() }}">
 {%- endmacro %}
 
-{# A round avatar in a plate colour, with the first letter of the username. #}
+{# Someone's picture, or a round plate in their colour with the first letter of their username. #}
 {% macro avatar(user, size="small") -%}
-<span class="avatar avatar--{{ size }} avatar--plate-{{ avatar_plate(user.username) }}" aria-hidden="true">{{ avatar_letter(user.username) }}</span>
+{% if user.picture %}<img class="avatar avatar--{{ size }} avatar--photo" src="{{ url_for('social.picture', username=user.username, v=user.picture) }}" alt="" width="64" height="64">
+{%- else %}<span class="avatar avatar--{{ size }} avatar--plate-{{ avatar_plate(user.username) }}" aria-hidden="true">{{ avatar_letter(user.username) }}</span>{% endif %}
 {%- endmacro %}
 
 {#
@@ -372,8 +373,8 @@
 {%- endmacro %}
 
 {# Nutrients with their % of the daily value. With live=true, the add page's script updates the numbers. #}
-{% macro nutrient_table(values, nutrients, format_amount, groups=("macro", "fat", "mineral", "vitamin", "other"), live=false, caption="") -%}
-{% set group_names = {"energy": "Energy", "macro": "Macros", "fat": "Fats", "mineral": "Minerals", "vitamin": "Vitamins", "other": "Other"} %}
+{% macro nutrient_table(values, nutrients, format_amount, groups=("macro", "fat"), live=false, caption="") -%}
+{% set group_names = {"energy": "Energy", "macro": "Macros", "fat": "Fats"} %}
 <div class="nutrients"{% if live %} data-nutrients{% endif %}>
   {% for group in groups %}
   {% set rows = nutrients|selectattr("group", "equalto", group)|list %}

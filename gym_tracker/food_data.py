@@ -18,7 +18,7 @@ class Nutrient:
     number: str  # USDA nutrient number
     label: str
     unit: str
-    group: str  # energy, macro, fat, mineral, vitamin, other
+    group: str  # energy, macro or fat
     daily_value: Optional[float] = None  # US FDA daily value for adults, in the same unit
 
     @property
@@ -41,29 +41,6 @@ NUTRIENTS: Tuple[Nutrient, ...] = (
     Nutrient("mono_fat", "645", "Monounsaturated fat", "g", "fat"),
     Nutrient("poly_fat", "646", "Polyunsaturated fat", "g", "fat"),
     Nutrient("cholesterol", "601", "Cholesterol", "mg", "fat", 300),
-    Nutrient("sodium", "307", "Sodium", "mg", "mineral", 2300),
-    Nutrient("potassium", "306", "Potassium", "mg", "mineral", 4700),
-    Nutrient("calcium", "301", "Calcium", "mg", "mineral", 1300),
-    Nutrient("iron", "303", "Iron", "mg", "mineral", 18),
-    Nutrient("magnesium", "304", "Magnesium", "mg", "mineral", 420),
-    Nutrient("phosphorus", "305", "Phosphorus", "mg", "mineral", 1250),
-    Nutrient("zinc", "309", "Zinc", "mg", "mineral", 11),
-    Nutrient("selenium", "317", "Selenium", "µg", "mineral", 55),
-    Nutrient("copper", "312", "Copper", "mg", "mineral", 0.9),
-    Nutrient("vit_a", "320", "Vitamin A", "µg", "vitamin", 900),
-    Nutrient("vit_c", "401", "Vitamin C", "mg", "vitamin", 90),
-    Nutrient("vit_d", "328", "Vitamin D", "µg", "vitamin", 20),
-    Nutrient("vit_e", "323", "Vitamin E", "mg", "vitamin", 15),
-    Nutrient("vit_k", "430", "Vitamin K", "µg", "vitamin", 120),
-    Nutrient("thiamin", "404", "Thiamin (B1)", "mg", "vitamin", 1.2),
-    Nutrient("riboflavin", "405", "Riboflavin (B2)", "mg", "vitamin", 1.3),
-    Nutrient("niacin", "406", "Niacin (B3)", "mg", "vitamin", 16),
-    Nutrient("vit_b6", "415", "Vitamin B6", "mg", "vitamin", 1.7),
-    Nutrient("folate", "435", "Folate", "µg", "vitamin", 400),
-    Nutrient("vit_b12", "418", "Vitamin B12", "µg", "vitamin", 2.4),
-    Nutrient("choline", "421", "Choline", "mg", "vitamin", 550),
-    Nutrient("caffeine", "262", "Caffeine", "mg", "other"),
-    Nutrient("alcohol", "221", "Alcohol", "g", "other"),
 )
 BY_KEY = {nutrient.key: nutrient for nutrient in NUTRIENTS}
 MACROS = ("protein", "carbs", "fat")

@@ -10,12 +10,13 @@ from __future__ import annotations
 
 from typing import Dict, Optional
 
-from flask import Blueprint, abort, current_app, flash, g, redirect, render_template, request, url_for
+from flask import Blueprint, Response, abort, current_app, flash, g, redirect, render_template, request, url_for
 
 from . import auth, badges, db
 from .accounts import require_login
 from .compare import compare_with_groups, group_sizes, height_band, match_lifts, race_data, weight_range
 from .context import get_db, today
+from .delivery import YEAR
 from .lifts import load_lifts, record_board, totals_for
 
 bp = Blueprint("social", __name__)
@@ -158,6 +159,24 @@ def person(username: str):
         their_showcase=badges.showcase(their_awards),
         their_records=record_board(theirs),
     )
+
+
+@bp.get("/people/<username>/picture")
+def picture(username: str):
+    """Someone's profile picture: your own, or of anyone you share with, either way round."""
+    conn = get_db()
+    other = _find(username)
+    if other is not None and other.id != g.user.id:
+        ways = ((other.id, g.user.id), (g.user.id, other.id))
+        if all(db.shared_since(conn, *way) is None for way in ways):
+            other = None
+    jpeg = db.picture(conn, other.id) if other is not None else None
+    if jpeg is None:
+        abort(404)
+    response = Response(jpeg, mimetype="image/jpeg")
+    # Its address changes when the picture does. Private, so only that person's own browser keeps it.
+    response.headers["Cache-Control"] = f"private, max-age={YEAR}, immutable"
+    return response
 
 
 # ---------- Averages ----------

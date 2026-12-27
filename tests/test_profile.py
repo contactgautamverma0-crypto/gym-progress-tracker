@@ -1,5 +1,9 @@
+import io
+import re
 from datetime import date
+from pathlib import Path
 
+import pytest
 from conftest import TODAY
 
 from gym_tracker import badges, db
@@ -80,7 +84,7 @@ def test_your_profile_shows_your_badges_and_records(browser):
     response = browser.get("/people/lifter")
     page = text(response)
     assert response.status_code == 200
-    assert "Your profile" in page
+    assert '<h1 class="me__name" id="me-name">lifter</h1>' in page
     assert "Two-plate squat" in page
     assert "First PR" in page
     assert "Back squat" in page
@@ -103,7 +107,7 @@ def test_your_profile_leaves_out_bodyweight_badges_and_sample_workouts(browser, 
     page = text(browser.get("/people/lifter"))
     assert "Three-plate deadlift" in page
     assert "2× bodyweight deadlift" not in page
-    assert "of 38" in page
+    assert re.search(r"<dt>Badges</dt><dd>\d+</dd>", page)
     assert "2× bodyweight deadlift" in text(browser.get("/badges"))  # still yours to see
 
     sampler = make_browser("sampler")
@@ -139,3 +143,71 @@ def test_friends_see_your_badges_and_records(browser, make_browser):
 
 def test_sharing_says_badges_are_shared(browser):
     assert "They'll see your lifts, records, badges and progress charts." in text(browser.get("/sharing"))
+
+
+# --- profile pictures ---
+
+
+def jpeg(width=400, height=400, extra=0):
+    """The parts of a JPEG that matter here: what it is and how big."""
+    size = height.to_bytes(2, "big") + width.to_bytes(2, "big")
+    start = b"\xff\xd8\xff\xe0\x00\x10JFIF" + bytes(10)
+    return start + b"\xff\xc0\x00\x11\x08" + size + bytes(10 + extra) + b"\xff\xd9"
+
+
+def upload(browser, data):
+    form = {"picture": (io.BytesIO(data), "me.jpg")}
+    return browser.post("/account/picture", form, content_type="multipart/form-data")
+
+
+def test_a_picture_shows_everywhere_and_can_be_removed(browser):
+    assert "avatar--photo" not in text(browser.get("/"))
+    response = upload(browser, jpeg())
+    page = text(browser.get(response.headers["Location"]))
+    assert "your new picture" in page and "avatar--photo" in page and "Change picture" in page
+    address = re.search(r'src="(/people/lifter/picture\?v=\w+)"', page).group(1)
+    picture = browser.get(address)
+    assert picture.data == jpeg() and picture.mimetype == "image/jpeg"
+    assert "private" in picture.headers["Cache-Control"] and "immutable" in picture.headers["Cache-Control"]
+    upload(browser, jpeg(320, 320))
+    assert address not in text(browser.get("/people/lifter"))  # a new picture has a new address
+    browser.post("/account/picture", {"remove": "1"})
+    assert "avatar--photo" not in text(browser.get("/people/lifter"))
+    assert browser.get(address).status_code == 404
+
+
+@pytest.mark.parametrize(
+    "data",
+    [b"", b"<svg onload=alert(1)>", b"\xff\xd8\xff", jpeg(4000, 4000), jpeg(400, 300), jpeg(extra=60 * 1024)],
+    ids=["nothing", "svg", "cut short", "huge", "not square", "too many bytes"],
+)
+def test_only_small_square_jpegs_are_kept(browser, data):
+    response = upload(browser, data)
+    assert "avatar--photo" not in text(browser.get(response.headers["Location"]))
+    assert browser.get("/people/lifter/picture").status_code == 404
+
+
+def test_pictures_are_only_for_people_you_share_with(browser, make_browser):
+    upload(browser, jpeg())
+    friend, stranger = make_browser("friend"), make_browser("stranger")
+    assert friend.get("/people/lifter/picture").status_code == 404
+    browser.post("/sharing", {"username": "friend"})
+    assert friend.get("/people/lifter/picture").status_code == 200
+    assert "/people/lifter/picture?v=" in text(friend.get("/people/lifter"))
+    assert stranger.get("/people/lifter/picture").status_code == 404
+    assert make_browser().get("/people/lifter/picture").status_code in (302, 303)
+
+
+# --- the tour ---
+
+
+def test_the_tour_shows_until_its_closed(browser, make_browser):
+    page = text(browser.get("/"))
+    assert 'data-tour="/tour/done"' in page and page.count('class="tour__slide"') == 5
+    for name in re.findall(r'data-src="/static/(img/tour/\w+\.webp)', page):
+        assert (Path(db.__file__).parent / "static" / name).is_file()
+    assert "data-tour" not in text(browser.get("/food"))  # only on Home
+    assert browser.post("/tour/done").status_code == 204
+    assert "data-tour" not in text(browser.get("/"))
+    assert "data-tour" in text(browser.get("/?tour=1"))  # to see it again
+    assert "data-tour" in text(make_browser("newcomer").get("/"))

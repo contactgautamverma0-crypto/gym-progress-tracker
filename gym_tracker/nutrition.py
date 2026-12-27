@@ -1,4 +1,4 @@
-"""The food log: what you ate each day, with calories, macros and micronutrients.
+"""The food log: what you ate each day, with calories, macros and fats.
 
 Foods come from USDA's database (see foods.py). You can search for them, or take a photo
 and let the food scanner's model guess the dish, right on your phone.

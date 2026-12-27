@@ -18,7 +18,7 @@
   let lastTold = "";
 
   // Pages that change something, download a file or belong to another part of the site.
-  const skip = /^\/(login|logout|welcome|signup|export|static|runtime|food-model)/;
+  const skip = /^\/(login|logout|welcome|signup|export|static|runtime|food-model|tour)/;
 
   function pageOf(event) {
     if (!(event.target instanceof Element)) return null;

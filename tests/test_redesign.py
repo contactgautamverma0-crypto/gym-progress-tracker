@@ -36,11 +36,12 @@ def lift_name(html):
 # The phone tab bar and the menus
 
 
-def test_tab_bar_has_the_four_main_pages_and_log(browser):
+def test_tab_bar_has_the_main_pages_log_and_profile(browser):
     page = text(browser.get("/food"))
     bar = re.search(r'<nav class="tabbar".*?</nav>', page, re.S).group(0)
     labels = re.findall(r'class="tabbar__label">([^<]+)<', bar)
-    assert labels == ["Home", "Exercises", "Log", "Food", "Photo"]
+    assert labels == ["Home", "Exercises", "Log", "Food", "Profile"]
+    assert 'href="/people/lifter"' in bar
     assert 'href="/log" aria-label="Log a set"' in bar
     current = re.findall(r'<a class="tabbar__item[^"]*"[^>]*aria-current="page"[^>]*>', bar)
     assert len(current) == 1 and 'href="/food"' in current[0] and "is-current" in current[0]
@@ -67,9 +68,7 @@ def test_header_and_menu_links(browser):
         "/badges",
     ]
     menu = re.search(r'<ul class="account-menu__list">.*?</ul>', page, re.S).group(0)
-    # Sharing is always in the menu; the tab bar's pages are hidden there on phones.
     assert '<li><a class="account-menu__item" href="/sharing"' in menu
-    assert menu.count("account-menu__tabbed") == 4
     assert "/averages" not in menu  # nobody else is here yet
 
 

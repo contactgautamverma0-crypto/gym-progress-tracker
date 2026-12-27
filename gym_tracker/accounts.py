@@ -27,7 +27,7 @@ from urllib.parse import urlsplit
 
 from flask import Blueprint, abort, current_app, flash, g, redirect, render_template, request, session, url_for
 
-from . import auth, badges, db, google_auth
+from . import auth, badges, db, google_auth, pictures
 from .context import get_db, today
 from .csrf import same_site_path
 from .formatting import plain_number
@@ -510,6 +510,29 @@ def update_profile():
             flash(badges.unlocked_message(fresh), "badge")
             session["new_badges"] = [status.badge.id for status in fresh]
     return redirect(url_for("accounts.account"), code=303)
+
+
+@bp.post("/account/picture")
+@login_required
+def change_picture():
+    file = request.files.get("picture")
+    data = file.read(pictures.MOST_BYTES + 1) if file else b""
+    if request.form.get("remove"):
+        db.set_picture(get_db(), g.user.id, None)
+        flash("Removed your picture.", "success")
+    elif pictures.acceptable(data):
+        db.set_picture(get_db(), g.user.id, data)
+        flash("That's your new picture.", "success")
+    else:
+        flash("That picture didn't work. Try another photo.", "error")
+    return redirect(url_for("social.person", username=g.user.username), code=303)
+
+
+@bp.post("/tour/done")
+@login_required
+def finish_tour():
+    db.tour_seen(get_db(), g.user.id)
+    return "", 204
 
 
 @bp.post("/account/username")
