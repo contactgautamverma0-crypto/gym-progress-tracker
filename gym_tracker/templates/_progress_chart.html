@@ -1,0 +1,27 @@
+{# The progress chart for one lift. Needs `stats` and `chart`, and progress-chart.js on the page. #}
+<section class="panel chart-panel" aria-labelledby="chart-title">
+  <div class="chart-panel__head">
+    <h2 class="section-title" id="chart-title">Progress</h2>
+    <div class="tabs" role="tablist" aria-label="What the chart shows" data-tabs>
+      <button class="tab" type="button" role="tab" id="tab-e1rm" aria-selected="true" aria-controls="chart-box" data-metric="e1rm">Estimated max</button>
+      <button class="tab" type="button" role="tab" id="tab-top" aria-selected="false" aria-controls="chart-box" tabindex="-1" data-metric="top">Heaviest set</button>
+      <button class="tab" type="button" role="tab" id="tab-volume" aria-selected="false" aria-controls="chart-box" tabindex="-1" data-metric="volume">Volume</button>
+      <span class="tabs__indicator" aria-hidden="true"></span>
+    </div>
+  </div>
+  <div class="chart-box" id="chart-box" role="tabpanel" aria-labelledby="tab-e1rm">
+    <canvas id="progress-chart" role="img" aria-label="Chart of your best estimated max at each workout.{% if history_below %} The same numbers are listed in the history below.{% else %} Every workout is listed on the lift's own page.{% endif %}"></canvas>
+    <span class="chart-pulse" data-chart-pulse hidden></span>
+  </div>
+  <div class="chart-panel__foot">
+    <p class="chart-caption" data-chart-caption>Your best estimated one-rep max at each workout, using the Epley formula.</p>
+    <p class="chart-key" data-chart-key>
+      <svg class="chart-key__mark" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><rect x="3" y="3" width="8" height="8" transform="rotate(45 7 7)"></rect></svg>
+      <span>New record</span>
+    </p>
+  </div>
+  {% if stats.sessions|length == 1 %}
+  <p class="chart-hint">Log another workout to see your progress line.</p>
+  {% endif %}
+  <script type="application/json" id="chart-data">{{ chart|tojson }}</script>
+</section>

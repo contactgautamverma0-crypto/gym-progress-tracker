@@ -20,13 +20,113 @@
 </section>
 {% else %}
 
+<div class="dash-head">
+  <p class="dash-head__date">{{ today.strftime("%A") }} {{ today.day }} {{ today.strftime("%B") }}</p>
+  <h1 class="dash-head__title">Hi, {{ current_user.username }}</h1>
+</div>
+
+<div class="today-grid">
+  {% if next_up %}
+  {% set advice = next_up.advice %}
+  {% set equipment = next_up.lift.exercise.equipment %}
+  <section class="next-up{% if equipment not in ('barbell', 'dumbbell') %} next-up--plain{% endif %}" aria-labelledby="next-up-title">
+    <div class="next-up__text">
+      <p class="next-up__kicker">Next up</p>
+      <h2 class="next-up__lift" id="next-up-title"><a href="{{ url_for('main.exercise', exercise_id=next_up.lift.exercise.id) }}">{{ next_up.lift.exercise.name }}</a></h2>
+      <p class="next-up__why">
+        {{ {"add_weight": "Time to add weight.", "add_rep": "Same weight, one more rep.", "repeat": "Repeat it and add a rep.", "deload": "Go lighter to break the plateau."}[advice.kind] }}
+        Last time {{ next_up.last.weight|weight }} kg &times;&nbsp;{{ next_up.last.reps }}, {{ relative_day(next_up.last.day, today) }}.
+      </p>
+      <p class="next-up__figure">
+        <span class="next-up__number">{{ advice.weight|weight }}</span>
+        <span class="next-up__unit">kg{% if equipment == "dumbbell" %} each{% endif %} &times;&nbsp;{{ advice.reps }}</span>
+        <span class="next-up__change next-up__change--{{ advice.kind }}">{{ next_up.change }}</span>
+      </p>
+      <a class="button button--primary button--large next-up__log" href="{{ url_for('main.log_set', exercise=next_up.lift.exercise.name, weight=advice.weight|plain, reps=advice.reps) }}">{{ m.icon("plus") }}<span>Log this set</span></a>
+    </div>
+    {{ m.lift_picture("next-up-picture", equipment, advice.weight, size="small", animate="load") }}
+  </section>
+  {% else %}
+  <section class="next-up next-up--plain next-up--done" aria-labelledby="next-up-title">
+    <div class="next-up__text">
+      <p class="next-up__kicker">Today</p>
+      <h2 class="next-up__lift" id="next-up-title">Every lift done</h2>
+      <p class="next-up__why">You've trained everything you usually do. Nice work.</p>
+      <a class="button button--secondary button--large next-up__log" href="{{ url_for('main.log_set') }}">{{ m.icon("plus") }}<span>Log another set</span></a>
+    </div>
+  </section>
+  {% endif %}
+
+  {% set kcal = food.totals.kcal or 0 %}
+  {% set kcal_target = food.targets.kcal %}
+  <section class="food-card" aria-labelledby="food-card-title">
+    <div class="food-card__head">
+      <h2 class="food-card__title" id="food-card-title"><a href="{{ url_for('food.index') }}">Food today</a></h2>
+      {% if food.scanner %}
+      <a class="food-card__action" href="{{ url_for('food.scan') }}">{{ m.icon("camera") }}<span>Scan</span></a>
+      {% else %}
+      <a class="food-card__action" href="{{ url_for('food.search') }}">{{ m.icon("plus") }}<span>Add</span></a>
+      {% endif %}
+    </div>
+    <div class="food-card__body">
+      {% set share = (kcal / kcal_target) if kcal_target else 0 %}
+      {% set over = kcal_target and kcal > kcal_target %}
+      <div class="food-ring food-ring--small{% if over %} is-over{% endif %}" style="--done: {{ [share, 1]|min|round(3) }}">
+        <div class="food-ring__inner">
+          {% if kcal_target %}
+          <span class="food-ring__value">{{ "{:,.0f}".format((kcal_target - kcal)|abs) }}</span>
+          <span class="food-ring__unit">{{ "kcal over" if over else "kcal left" }}</span>
+          {% else %}
+          <span class="food-ring__value">{{ "{:,.0f}".format(kcal) }}</span>
+          <span class="food-ring__unit">kcal</span>
+          {% endif %}
+        </div>
+      </div>
+      <dl class="food-card__macros">
+        {% for key, label in [("protein", "Protein"), ("carbs", "Carbs"), ("fat", "Fat")] %}
+        {% set value = food.totals[key] or 0 %}
+        {% set target = food.targets[key] %}
+        <div class="food-macro food-macro--{{ key }}">
+          <dt class="food-macro__name">{{ label }}</dt>
+          <dd class="food-macro__value"><strong>{{ value|round|int }}</strong>{% if target %} / {{ target }}{% endif %} g</dd>
+          <dd class="food-macro__bar" aria-hidden="true"><span style="width: {{ ([value / target, 1]|min * 100)|round(1) if target else 0 }}%"></span></dd>
+        </div>
+        {% endfor %}
+      </dl>
+    </div>
+    {% if not food.logged %}
+    <p class="food-card__note">Nothing logged yet today.{% if not kcal_target %} <a href="{{ url_for('food.index') }}#targets">Set a calorie target</a> to see what's left.{% endif %}</p>
+    {% elif not kcal_target %}
+    <p class="food-card__note"><a href="{{ url_for('food.index') }}#targets">Set a calorie target</a> to see what's left.</p>
+    {% endif %}
+  </section>
+</div>
+
+<section class="streak-card streak-card--{{ streak.state }}" aria-labelledby="streak-card-title">
+  <a class="streak-card__main" href="{{ url_for('main.streak') }}">
+    {{ m.flame(cls="streak-card__flame", lit=streak.days > 0) }}
+    <span class="streak-card__text">
+      <span class="streak-card__title" id="streak-card-title">{% if streak.days %}<span class="streak-card__num" data-countup="{{ streak.days }}">{{ streak.days }}</span>-day streak{% else %}{{ streak.headline }}{% endif %}</span>
+      <span class="streak-card__msg">{{ streak.message }}</span>
+      {% if streak.days and streak.next_milestone %}
+      <span class="streak-card__next">
+        <span class="streak-card__bar" aria-hidden="true"><span style="width: {{ (streak.progress * 100)|round(1) }}%"></span></span>
+        <span>{{ streak.next_milestone - streak.days }} {{ "day" if streak.next_milestone - streak.days == 1 else "days" }} to {{ streak.next_milestone }}{% if streak.best_days > streak.days %} &middot; Best {{ streak.best_days }}{% endif %}</span>
+      </span>
+      {% elif streak.best_days %}<span class="streak-card__next"><span>Best: {{ streak.best_days }} {{ "day" if streak.best_days == 1 else "days" }}</span></span>{% endif %}
+    </span>
+    {{ m.icon("chevron-right", cls="streak-card__chevron") }}
+  </a>
+  {{ m.streak_week(week) }}
+</section>
+
 <section class="hero{% if not hero.has_picture %} hero--plain{% endif %}" aria-labelledby="hero-title">
   <div class="hero__text">
     <p class="hero__kicker">
       {% if hero.kind == "record" %}{{ m.icon("trophy", cls="hero__kicker-icon") }}<span>Latest personal record</span>
       {% else %}{{ m.icon("dumbbell", cls="hero__kicker-icon") }}<span>Heaviest set so far</span>{% endif %}
     </p>
-    <h1 class="hero__lift" id="hero-title"><a href="{{ url_for('main.exercise', exercise_id=hero.exercise.id) }}">{{ hero.exercise.name }}</a></h1>
+    <h2 class="hero__lift" id="hero-title"><a href="{{ url_for('main.exercise', exercise_id=hero.exercise.id) }}">{{ hero.exercise.name }}</a></h2>
     <p class="hero__figure">
       <span class="hero__number" data-hero-number data-countup-weight="{{ hero.lift.weight|plain }}">{{ hero.lift.weight|weight }}</span><span class="hero__unit">kg</span>
       <span class="hero__reps">&times;&nbsp;{{ hero.lift.reps }}</span>
@@ -65,23 +165,6 @@
   </dl>
 </section>
 
-<section class="streak-card streak-card--{{ streak.state }}" aria-labelledby="streak-card-title">
-  <a class="streak-card__main" href="{{ url_for('main.streak') }}">
-    {{ m.flame(cls="streak-card__flame", lit=streak.days > 0) }}
-    <span class="streak-card__text">
-      <span class="streak-card__title" id="streak-card-title">{% if streak.days %}<span class="streak-card__num" data-countup="{{ streak.days }}">{{ streak.days }}</span>-day streak{% else %}{{ streak.headline }}{% endif %}</span>
-      <span class="streak-card__msg">{{ streak.message }}</span>
-      {% if streak.days and streak.next_milestone %}
-      <span class="streak-card__next">
-        <span class="streak-card__bar" aria-hidden="true"><span style="width: {{ (streak.progress * 100)|round(1) }}%"></span></span>
-        <span>{{ streak.next_milestone - streak.days }} {{ "day" if streak.next_milestone - streak.days == 1 else "days" }} to {{ streak.next_milestone }}{% if streak.best_days > streak.days %} &middot; Best {{ streak.best_days }}{% endif %}</span>
-      </span>
-      {% elif streak.best_days %}<span class="streak-card__next"><span>Best: {{ streak.best_days }} {{ "day" if streak.best_days == 1 else "days" }}</span></span>{% endif %}
-    </span>
-    {{ m.icon("chevron-right", cls="streak-card__chevron") }}
-  </a>
-  {{ m.streak_week(week) }}
-</section>
 
 <section class="award-strip" aria-labelledby="award-strip-title">
   <div class="award-strip__head">

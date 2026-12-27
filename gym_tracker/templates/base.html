@@ -5,7 +5,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#15181b">
+  <meta name="theme-color" content="#0b0f14">
   <meta name="description" content="Log your sets, see your strength progress over time and compare it with the people you train with.">
   <title>{% block title %}{% endblock %}Gym Progress Tracker</title>
   <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
@@ -36,9 +36,12 @@
         <span class="brand__name">Gym Progress</span>
       </a>
       {% if current_user %}
-      {% set nav = [("dashboard", "main.dashboard", "Dashboard"), ("library", "library.index", "Exercises"), ("food", "food.index", "Food"), ("badges", "main.badges", "Badges"), ("averages", "social.averages", "Averages"), ("sharing", "social.sharing", "Sharing"), ("coach", "coach.coach", "AI coach")] %}
+      {# The phone tab bar shows the first four; the rest live in the account menu there. #}
+      {% set nav = [("dashboard", "main.dashboard", "Home", "house"), ("library", "library.index", "Exercises", "dumbbell"), ("food", "food.index", "Food", "utensils"), ("progress", "main.progress", "Progress", "trending-up"), ("badges", "main.badges", "Badges", "award"), ("coach", "coach.coach", "AI coach", "sparkles")] %}
+      {% set tabbed = ("dashboard", "library", "food", "progress") %}
+      {% set more = [("averages", "social.averages", "Averages", "chart-no-axes-column"), ("sharing", "social.sharing", "Sharing", "users")] %}
       <nav class="topnav" aria-label="Main">
-        {% for key, endpoint, label in nav %}
+        {% for key, endpoint, label, icon_name in nav %}
         <a class="topnav__link topnav__link--wide{% if page == key %} is-current{% endif %}" href="{{ url_for(endpoint) }}"{% if page == key %} aria-current="page"{% endif %}>{{ label }}</a>
         {% endfor %}
         {% set top_streak = header_streak() %}
@@ -53,8 +56,11 @@
           <div class="account-menu__panel">
             <p class="account-menu__who">Logged in as <strong>{{ current_user.username }}</strong></p>
             <ul class="account-menu__list">
-              {% for key, endpoint, label in nav %}
-              <li class="account-menu__narrow"><a class="account-menu__item" href="{{ url_for(endpoint) }}"{% if page == key %} aria-current="page"{% endif %}>{{ m.icon({"dashboard": "chart-line", "averages": "chart-no-axes-column", "sharing": "users", "coach": "sparkles", "badges": "award", "library": "dumbbell", "food": "utensils"}[key]) }}<span>{{ label }}</span></a></li>
+              {% for key, endpoint, label, icon_name in nav %}
+              <li class="account-menu__narrow{% if key in tabbed %} account-menu__tabbed{% endif %}"><a class="account-menu__item" href="{{ url_for(endpoint) }}"{% if page == key %} aria-current="page"{% endif %}>{{ m.icon(icon_name) }}<span>{{ label }}</span></a></li>
+              {% endfor %}
+              {% for key, endpoint, label, icon_name in more %}
+              <li><a class="account-menu__item" href="{{ url_for(endpoint) }}"{% if page == key %} aria-current="page"{% endif %}>{{ m.icon(icon_name) }}<span>{{ label }}</span></a></li>
               {% endfor %}
               <li><a class="account-menu__item" href="{{ url_for('social.person', username=current_user.username) }}"{% if page == 'profile' %} aria-current="page"{% endif %}>{{ m.icon("user") }}<span>Your profile</span></a></li>
               <li><a class="account-menu__item" href="{{ url_for('pwa.get_app') }}"{% if page == 'app' %} aria-current="page"{% endif %}>{{ m.icon("smartphone") }}<span>Get the app</span></a></li>
@@ -100,6 +106,17 @@
       <p class="footer__version">Version {{ app_version }}</p>
     </div>
   </footer>
+
+  {% if current_user %}
+  <nav class="tabbar" aria-label="Sections">
+    {% for key, endpoint, label, icon_name in nav if key in tabbed %}
+    {% if loop.index == 3 %}
+    <a class="tabbar__item tabbar__item--log" href="{{ url_for('main.log_set') }}" aria-label="Log a set"{% if page == 'log' %} aria-current="page"{% endif %}><span class="tabbar__log">{{ m.icon("plus") }}</span><span class="tabbar__label">Log</span></a>
+    {% endif %}
+    <a class="tabbar__item{% if page == key %} is-current{% endif %}" href="{{ url_for(endpoint) }}"{% if page == key %} aria-current="page"{% endif %}>{{ m.icon(icon_name, cls="tabbar__icon") }}<span class="tabbar__label">{{ label }}</span></a>
+    {% endfor %}
+  </nav>
+  {% endif %}
 
   <section class="toasts-region" aria-label="Notifications">
   <div class="toasts" data-toasts role="status" aria-live="polite">

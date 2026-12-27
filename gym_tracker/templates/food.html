@@ -23,31 +23,33 @@
 {% set kcal = totals.kcal or 0 %}
 <section class="food-summary" aria-label="{{ day_name }}'s totals">
   {% set share = (kcal / targets.kcal) if targets.kcal else 0 %}
-  <div class="food-ring{% if targets.kcal and kcal > targets.kcal %} is-over{% endif %}" style="--done: {{ [share, 1]|min|round(3) }}">
-    <div class="food-ring__inner">
-      <span class="food-ring__value">{{ "{:,.0f}".format(kcal) }}</span>
-      <span class="food-ring__unit">kcal</span>
-      {% if targets.kcal %}<span class="food-ring__target">of {{ "{:,}".format(targets.kcal) }}</span>{% endif %}
+  <div class="food-summary__main">
+    <div class="food-ring{% if targets.kcal and kcal > targets.kcal %} is-over{% endif %}" style="--done: {{ [share, 1]|min|round(3) }}">
+      <div class="food-ring__inner">
+        <span class="food-ring__value">{{ "{:,.0f}".format(kcal) }}</span>
+        <span class="food-ring__unit">kcal</span>
+        {% if targets.kcal %}<span class="food-ring__target">of {{ "{:,}".format(targets.kcal) }}</span>{% endif %}
+      </div>
     </div>
-  </div>
-  <div class="food-summary__side">
     {% if targets.kcal %}
     {% set left = targets.kcal - kcal %}
-    <p class="food-summary__left">{% if left >= 0 %}<strong>{{ "{:,.0f}".format(left) }}</strong> kcal left{% else %}<strong>{{ "{:,.0f}".format(-left) }}</strong> kcal over{% endif %}</p>
+    <p class="food-summary__left{% if left < 0 %} is-over{% endif %}">{% if left >= 0 %}<strong>{{ "{:,.0f}".format(left) }}</strong> kcal left{% else %}<strong>{{ "{:,.0f}".format(-left) }}</strong> kcal over{% endif %}</p>
+    {% else %}
+    <p class="food-summary__left"><a href="#targets">Set a calorie target</a> to see what's left.</p>
     {% endif %}
-    <dl class="food-macros">
-      {% for key in macros %}
-      {% set n = nutrients|selectattr("key", "equalto", key)|first %}
-      {% set value = totals[key] or 0 %}
-      {% set target = targets[key] %}
-      <div class="food-macro food-macro--{{ key }}">
-        <dt class="food-macro__name">{{ n.label }}</dt>
-        <dd class="food-macro__value"><strong>{{ value|round|int }}</strong>{% if target %} / {{ target }}{% endif %} g</dd>
-        <dd class="food-macro__bar" aria-hidden="true"><span style="width: {{ ([value / target, 1]|min * 100)|round(1) if target else 0 }}%"></span></dd>
-      </div>
-      {% endfor %}
-    </dl>
   </div>
+  <dl class="food-macros">
+    {% for key in macros %}
+    {% set n = nutrients|selectattr("key", "equalto", key)|first %}
+    {% set value = totals[key] or 0 %}
+    {% set target = targets[key] %}
+    <div class="food-macro food-macro--{{ key }}">
+      <dt class="food-macro__name">{{ {"protein": "Protein", "carbs": "Carbs", "fat": "Fat"}.get(key, n.label) }}</dt>
+      <dd class="food-macro__value"><strong>{{ value|round|int }}</strong><span class="food-macro__of">{% if target %} / {{ target }}{% endif %} g</span></dd>
+      <dd class="food-macro__bar" aria-hidden="true"><span style="width: {{ ([value / target, 1]|min * 100)|round(1) if target else 0 }}%"></span></dd>
+    </div>
+    {% endfor %}
+  </dl>
 </section>
 
 <div class="food-actions">

@@ -661,6 +661,19 @@
       picks.forEach((pick) => pick.classList.toggle("is-active", key !== "" && keyOf(pick.dataset.name) === key));
     }
 
+    // Last time and your best, for a lift you've done before.
+    const facts = form.querySelector("[data-lift-facts]");
+    function updateFacts() {
+      if (!facts) return;
+      const match = byKey.get(keyOf(fields.exercise.value));
+      if (match) {
+        facts.querySelector("[data-fact-when]").textContent = match.when ? ` · ${match.when}` : "";
+        facts.querySelector("[data-fact-last]").textContent = `${formatWeight(match.weight)} kg × ${match.reps}`;
+        facts.querySelector("[data-fact-best]").textContent = `${formatWeight(match.bestWeight)} kg × ${match.bestReps}`;
+      }
+      if (facts.hidden === Boolean(match)) facts.hidden = !match;
+    }
+
     function refresh(animate) {
       updatePictures(animate);
       updateEstimate();
@@ -727,6 +740,7 @@
     fields.exercise.addEventListener("input", () => {
       markPick();
       nameChanged();
+      updateFacts();
       updateEstimate();
     });
     fields.exercise.addEventListener("change", () => {
@@ -750,6 +764,7 @@
         fields.reps.value = pick.dataset.reps;
         markPick();
         nameChanged();
+        updateFacts();
         replay(fields.weight, "is-bumped");
         replay(fields.reps, "is-bumped");
         refresh(true);
@@ -758,6 +773,7 @@
 
     applyEquipment();
     markPick();
+    updateFacts();
     refresh(false);
   }
 
@@ -1301,7 +1317,24 @@
     update();
   }
 
+  // On a phone, the tab bar hides while you type so it doesn't sit on top of the box.
+  function initTabBar() {
+    const bar = document.querySelector(".tabbar");
+    if (!bar) return;
+    const typing = (target) =>
+      target instanceof HTMLElement &&
+      (target.matches("textarea, select, [contenteditable]") ||
+        (target.matches("input") && !target.matches('[type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="file"]')));
+    document.addEventListener("focusin", (event) => {
+      if (typing(event.target)) document.body.classList.add("is-typing");
+    });
+    document.addEventListener("focusout", (event) => {
+      if (typing(event.target) && !typing(event.relatedTarget)) document.body.classList.remove("is-typing");
+    });
+  }
+
   function init() {
+    initTabBar();
     const pictures = initPictures();
     initBarPreviews(pictures.bars);
     initDashboard(pictures);

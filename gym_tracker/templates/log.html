@@ -28,6 +28,16 @@
         {% for name in library_names %}<option value="{{ name }}"></option>{% endfor %}
       </datalist>
       {% if errors.exercise %}<p class="field__error" id="exercise-error">{{ m.icon("circle-alert") }}<span>{{ errors.exercise }}</span></p>{% endif %}
+      <div class="lift-facts" data-lift-facts aria-live="polite"{% if not facts %} hidden{% endif %}>
+        <p class="lift-fact">
+          <span class="lift-fact__label">Last time<span data-fact-when>{% if facts %} · {{ facts.when }}{% endif %}</span></span>
+          <span class="lift-fact__value" data-fact-last>{% if facts %}{{ facts.weight|weight }} kg &times; {{ facts.reps }}{% endif %}</span>
+        </p>
+        <p class="lift-fact">
+          <span class="lift-fact__label">Your best</span>
+          <span class="lift-fact__value" data-fact-best>{% if facts %}{{ facts.bestWeight|weight }} kg &times; {{ facts.bestReps }}{% endif %}</span>
+        </p>
+      </div>
       {% if quick_picks %}
       <div class="picks">
         <p class="picks__label" id="picks-label">Your lifts</p>

@@ -10,8 +10,9 @@ import io
 import re
 import sqlite3
 from dataclasses import dataclass
-from datetime import date
-from typing import Dict, List, Tuple
+from datetime import date, timedelta
+from statistics import median
+from typing import Dict, List, Optional, Tuple
 
 from flask import (
     Blueprint,
@@ -26,12 +27,12 @@ from flask import (
     url_for,
 )
 
-from . import badges, db, streaks
+from . import badges, db, nutrition, pwa, streaks
 from . import exercise_library as library
 from .accounts import require_login
-from .analytics import ExerciseStats, SetRecord, estimated_1rm, summarize, weekly_streak
+from .analytics import Advice, ExerciseStats, SetRecord, estimated_1rm, summarize, weekly_streak
 from .context import get_db, today
-from .formatting import date_long, estimate
+from .formatting import date_long, estimate, relative_day, weight
 from .forms import (
     EQUIPMENT,
     MAX_NAME_LENGTH,
@@ -53,6 +54,10 @@ bp.before_request(require_login)
 EPOCH_ORDINAL = date(1970, 1, 1).toordinal()
 RECENT_WORKOUTS = 6
 QUICK_PICKS = 8
+NEXT_UP_WINDOW = 56  # days of training that show how often you do each lift
+ROUTINE_DAYS = 21  # a lift you've done this recently is part of your routine
+PROGRESS_WINDOW = 91  # "in the last 3 months" on the progress page
+PROGRESS_RECORDS = 8
 FORM_FIELDS = ("exercise", "session_date", "weight", "reps", "sets", "equipment", "equipment_touched")
 # What to put in the weight box for each kind of equipment.
 WEIGHT_HINTS = {
@@ -95,6 +100,80 @@ def pick_hero(lifts: List[Lift]) -> Hero:
     return Hero("heaviest", lift.exercise, lift.stats.heaviest_set)
 
 
+@dataclass(frozen=True)
+class NextUp:
+    """The lift to do next, and what to try on it."""
+
+    lift: Lift
+
+    @property
+    def advice(self) -> Advice:
+        return self.lift.stats.advice
+
+    @property
+    def last(self) -> SetRecord:
+        """The best set of the latest workout, which the advice builds on."""
+        return self.lift.stats.latest.best_set
+
+    @property
+    def change(self) -> str:
+        """How the suggestion differs from last time, like "+2.5 kg" or "+1 rep"."""
+        advice, last = self.advice, self.last
+        if advice.weight > last.weight:
+            return f"+{weight(advice.weight - last.weight)} kg"
+        if advice.weight < last.weight:
+            return f"\u2212{weight(last.weight - advice.weight)} kg"
+        extra = advice.reps - last.reps
+        if extra > 0:
+            return f"+{extra} rep" if extra == 1 else f"+{extra} reps"
+        return "Same again"
+
+
+def usual_gap(sessions, day: date) -> float:
+    """How many days you usually leave between workouts of one lift, lately. A week if it's not clear yet."""
+    recent = [s.day for s in sessions if (day - s.day).days <= NEXT_UP_WINDOW]
+    gaps = [(later - earlier).days for earlier, later in zip(recent, recent[1:])]
+    return float(median(gaps)) if gaps else 7.0
+
+
+def pick_next_up(lifts: List[Lift], day: date) -> Optional[NextUp]:
+    """The lift that's most due, going by how often you usually train it.
+
+    Only lifts from your current routine count: ones you've done in the last
+    ``ROUTINE_DAYS`` days, but not today. A lift you do twice a week is due again
+    after three or four days, one you do weekly after seven. When two are just as
+    due, it's the one you did first last time. If you haven't trained lately,
+    it's the lift you've done most.
+    """
+    routine, older = [], []
+    for lift in lifts:
+        sessions = lift.stats.sessions
+        latest = sessions[-1]
+        since = (day - latest.day).days
+        if since <= 0:
+            continue
+        first_set = -min(s.id for s in latest.sets)
+        if since <= ROUTINE_DAYS:
+            routine.append(((since / usual_gap(sessions, day), len(sessions), first_set), lift))
+        else:
+            older.append(((len(sessions), latest.day.toordinal(), first_set), lift))
+    pool = routine or older
+    if not pool:
+        return None
+    return NextUp(max(pool, key=lambda item: item[0])[1])
+
+
+def food_today(conn: sqlite3.Connection, user_id: int, day: date) -> dict:
+    """What the dashboard's food card needs: today's totals, the targets, and whether the scanner works."""
+    entries = db.food_entries(conn, user_id, day)
+    return {
+        "logged": bool(entries),
+        "totals": nutrition.totals(entries),
+        "targets": db.food_targets(conn, user_id),
+        "scanner": pwa.food_model() is not None,
+    }
+
+
 def recent_workouts(lifts: List[Lift], limit: int = RECENT_WORKOUTS) -> List[Workout]:
     by_day: Dict[date, list] = {}
     for lift in lifts:
@@ -117,19 +196,63 @@ def recent_workouts(lifts: List[Lift], limit: int = RECENT_WORKOUTS) -> List[Wor
 
 @bp.get("/")
 def dashboard():
-    lifts = load_lifts(get_db(), g.user.id)
+    conn = get_db()
+    lifts = load_lifts(conn, g.user.id)
     if not lifts:
-        return render_template("dashboard.html", page="dashboard", lifts=[])
+        return render_template("dashboard.html", page="dashboard", lifts=[], food=food_today(conn, g.user.id, today()))
     return render_template(
         "dashboard.html",
         page="dashboard",
         lifts=lifts,
         totals=totals_for(lifts, today()),
         hero=pick_hero(lifts),
+        next_up=pick_next_up(lifts, today()),
+        food=food_today(conn, g.user.id, today()),
         workouts=recent_workouts(lifts),
         awards=badges.evaluate(lifts, g.user.bodyweight, today()),
-        streak=day_streak(get_db()),
-        week=streaks.this_week(db.workout_days(get_db(), g.user.id), today()),
+        streak=day_streak(conn),
+        week=streaks.this_week(db.workout_days(conn, g.user.id), today()),
+    )
+
+
+def progress_gain(stats: ExerciseStats, day: date) -> Tuple[float, Optional[date]]:
+    """How much your best estimated max has gone up lately.
+
+    Compared with your best as it stood ``PROGRESS_WINDOW`` days ago. For a lift
+    you started more recently, it's since your first workout, whose date comes
+    back too.
+    """
+    since = day - timedelta(days=PROGRESS_WINDOW)
+    before = [s.best_e1rm for s in stats.sessions if s.day <= since]
+    if before:
+        return stats.best_e1rm - max(before), None
+    return stats.best_e1rm - stats.first.best_e1rm, stats.first.day
+
+
+@bp.get("/progress")
+def progress():
+    """One lift's progress chart, every lift's best, and the next badges to earn."""
+    conn = get_db()
+    lifts = load_lifts(conn, g.user.id)
+    if not lifts:
+        return render_template("progress.html", page="progress", lifts=[])
+    # Most-trained first: they're the lifts you're likeliest to want to check.
+    ordered = sorted(lifts, key=lambda lift: (-len(lift.stats.sessions), -lift.stats.latest.day.toordinal()))
+    chosen = next((lift for lift in ordered if lift.exercise.id == request.args.get("lift", type=int)), ordered[0])
+    gain, started = progress_gain(chosen.stats, today())
+    records = sorted(lifts, key=lambda lift: (lift.stats.best_session.day, lift.stats.best_e1rm), reverse=True)
+    return render_template(
+        "progress.html",
+        page="progress",
+        lifts=ordered,
+        chosen=chosen,
+        stats=chosen.stats,
+        chart=chart_data(chosen.stats, False),
+        gain=gain,
+        started=started,
+        records=records[:PROGRESS_RECORDS],
+        more_records=max(0, len(records) - PROGRESS_RECORDS),
+        awards=badges.evaluate(lifts, g.user.bodyweight, today()),
     )
 
 
@@ -223,9 +346,13 @@ def render_log(conn: sqlite3.Connection, form: Dict[str, str], errors: Dict[str,
             "best": lift.stats.best_e1rm,
             "weight": lift.stats.latest.best_set.weight,
             "reps": lift.stats.latest.best_set.reps,
+            "when": relative_day(lift.stats.latest.day, today()),
+            "bestWeight": lift.stats.best_session.best_set.weight,
+            "bestReps": lift.stats.best_session.best_set.reps,
         }
         for lift in lifts
     ]
+    facts = next((item for item in known if item["key"] == name_key(form.get("exercise", ""))), None)
 
     # Show the equipment you chose, else what a known exercise uses, else what the
     # exercise library says, else a barbell.
@@ -251,6 +378,7 @@ def render_log(conn: sqlite3.Connection, form: Dict[str, str], errors: Dict[str,
         form=form,
         errors=errors,
         known=known,
+        facts=facts,
         library_names=library_suggestions(known),
         library_equipment={
             name_key(name): guide.log_equipment for guide in library.GUIDES for name in (guide.name,) + guide.aliases
