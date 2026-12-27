@@ -12,7 +12,7 @@
   {% set detail = "Go back and try again." %}
 {% else %}
   {% set heading = "Something went wrong" %}
-  {% set detail = "The tracker hit an unexpected problem and nothing was changed. The details are in the terminal window running the app." %}
+  {% set detail = "Something broke on our side and nothing was changed. Try again in a moment." %}
 {% endif %}
 
 {% block title %}{{ heading }} | {% endblock %}
@@ -22,6 +22,6 @@
   <p class="error-page__code" aria-hidden="true">{{ code }}</p>
   <h1 class="page-title">{{ heading }}</h1>
   <p class="page-sub">{{ detail }}</p>
-  <a class="button button--primary" href="{{ url_for('main.dashboard') }}">Go to the dashboard</a>
+  <a class="button button--primary" href="{{ url_for('main.dashboard') }}">Go to Home</a>
 </section>
 {% endblock %}

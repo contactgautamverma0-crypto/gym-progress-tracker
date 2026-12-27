@@ -4,9 +4,10 @@
 {% block title %}Progress | {% endblock %}
 
 {% block content %}
-<div class="page-head">
+{{ m.home_switch("progress") }}
+
+<div class="page-head page-head--tight">
   <h1 class="page-title">Progress</h1>
-  <p class="page-sub">How each lift is going, your best on every one, and the badges you're closest to.</p>
 </div>
 
 {% if not lifts %}
@@ -61,8 +62,8 @@
       </li>
       {% endfor %}
     </ul>
-    {% if more_records %}
-    <p class="section-note">And {{ more_records }} more under <a href="{{ url_for('main.dashboard') }}#board-title">Your lifts</a> on the home page.</p>
+    {% if lifts|length > records|length %}
+    <p class="section-note"><a href="{{ url_for('library.index') }}#ex-yours">All {{ lifts|length }} lifts</a> are on the Exercises page.</p>
     {% endif %}
   </section>
 

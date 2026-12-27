@@ -11,7 +11,7 @@ from typing import Callable, Dict, List, Optional
 
 from flask import Flask
 
-from . import __version__, auth, db, google_auth
+from . import APP_NAME, __version__, auth, db, google_auth
 from .demo_people import DEMO_PEOPLE, add_demo_people
 from .web import create_app
 
@@ -22,7 +22,7 @@ LOOPBACK = ("127.0.0.1", "localhost", "::1")
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="python -m gym_tracker",
-        description="Run the Gym Progress Tracker in your browser.",
+        description=f"Run {APP_NAME} in your browser.",
     )
     parser.add_argument("--port", type=int, default=DEFAULT_PORT, help="port to use (default: %(default)s)")
     parser.add_argument(
@@ -191,7 +191,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     if ":" in shown_host:
         shown_host = f"[{shown_host}]"
     address = f"http://{shown_host}:{args.port}"
-    print(f"\nGym Progress Tracker is running at {address}")
+    print(f"\n{APP_NAME} is running at {address}")
     print("Open that address in your browser. Press Ctrl+C here to stop.")
     if settings is not None:
         print(f"Google sign-in is on. Google sends people back to {settings.redirect_uri(address)}")

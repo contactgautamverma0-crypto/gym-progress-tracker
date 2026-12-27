@@ -6,6 +6,11 @@ This app bundles a few open-source files so it works offline, with no CDN. Their
 | --- | --- | --- |
 | `static/vendor/chart.umd.min.js` | [Chart.js](https://www.chartjs.org) 4.6.3 | MIT |
 | `static/fonts/archivo-*.woff2` | [Archivo](https://github.com/Omnibus-Type/Archivo) variable font, via Fontsource 5.3.1 | SIL Open Font License 1.1 |
+| `static/fonts/photo-tall.woff2` | Archivo again, cut down to its narrow width for workout photos | SIL Open Font License 1.1 |
+| `static/fonts/photo-serif*.woff2` | [Instrument Serif](https://github.com/Instrument/instrument-serif), via Fontsource, for workout photos | SIL Open Font License 1.1 |
+| `static/fonts/photo-mono.woff2` | A renamed cut of [IBM Plex Mono](https://github.com/IBM/plex), via Fontsource, for workout photos | SIL Open Font License 1.1 |
+| `static/fonts/photo-hand.woff2` | [Covered By Your Grace](https://fonts.google.com/specimen/Covered+By+Your+Grace), via Fontsource, for workout photos | SIL Open Font License 1.1 |
+| `static/body.svg` | The body map, from [react-native-body-highlighter](https://github.com/HichamELBSI/react-native-body-highlighter) 3.2.0 | MIT |
 | `static/icons.svg` | Icons from [Lucide](https://lucide.dev) 1.89.0 | ISC (some icons MIT, from Feather) |
 | `runtime/ort/*` | [ONNX Runtime Web](https://onnxruntime.ai) 1.31.1, the WebAssembly build. The `.wasm` file is stored gzipped. | MIT |
 
@@ -24,10 +29,13 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ```
 
-## Archivo (SIL Open Font License 1.1)
+## Fonts (SIL Open Font License 1.1)
 
 ```
-Copyright 2020 The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo) Archivo-Italic[wdth,wght].ttf: Copyright 2020 The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo)
+Archivo: Copyright 2020 The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo) Archivo-Italic[wdth,wght].ttf: Copyright 2020 The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo)
+Instrument Serif: Copyright 2022 The Instrument Serif Project Authors (https://github.com/Instrument/instrument-serif)
+IBM Plex Mono: Copyright © 2017 IBM Corp. with Reserved Font Name "Plex"
+Covered By Your Grace: Copyright (c) 2010, Kimberly Geswein (kimberlygeswein.com)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
@@ -123,6 +131,32 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 ```
 
+## react-native-body-highlighter (MIT)
+
+```
+MIT License
+
+Copyright (c) 2022 ELABBASSI Hicham
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
 ## Lucide (ISC)
 
 ```
@@ -195,3 +229,7 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+## The gym pictures
+
+The pictures in `static/img` and the logo in `static/brand.svg` were made for this app. The neon sign's lettering is set in [Tilt Neon](https://github.com/googlefonts/tilt-fonts) (SIL Open Font License 1.1).

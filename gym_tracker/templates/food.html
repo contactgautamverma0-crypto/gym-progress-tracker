@@ -58,10 +58,10 @@
   {% endif %}
   <form class="food-actions__search" action="{{ url_for('food.search') }}" method="get" role="search">
     <input type="hidden" name="day" value="{{ day.isoformat() }}">
-    <div class="lib-search">
-      {{ m.icon("search", cls="lib-search__icon") }}
+    <div class="search">
+      {{ m.icon("search", cls="search__icon") }}
       <label class="sr-only" for="food-q">Search foods</label>
-      <input class="field__input lib-search__input" id="food-q" name="q" type="search" placeholder="Search foods, like chicken breast" autocomplete="off" enterkeyhint="search">
+      <input class="field__input search__input" id="food-q" name="q" type="search" placeholder="Search foods, like chicken breast" autocomplete="off" enterkeyhint="search">
     </div>
   </form>
 </div>

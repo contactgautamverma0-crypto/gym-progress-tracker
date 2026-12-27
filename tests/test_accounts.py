@@ -6,7 +6,7 @@ from urllib.parse import parse_qs, urlencode, urlsplit
 import pytest
 from conftest import CLIENT_ID, CLIENT_SECRET, FAST_HASH, PASSWORD, TODAY, Browser, google_email
 
-from gym_tracker import accounts, auth, db, google_auth
+from gym_tracker import accounts, auth, csrf, db, google_auth
 from gym_tracker.web import create_app, is_loopback_host
 
 
@@ -54,7 +54,7 @@ def test_the_login_page_offers_google_and_asks_for_no_password(guest):
     page = text(guest.get("/login"))
     assert 'href="/login/google"' in page and "Continue with Google" in page
     assert "New here? The same button makes your account" in page
-    assert "your email is never shown to anyone else" in page
+    assert "never shows your email to anyone" in page
     assert 'type="password"' not in page and "<form" not in page.split("<main", 1)[1].split("</main>")[0]
 
 
@@ -516,15 +516,15 @@ def test_without_google_set_up_nobody_can_log_in(tmp_path):
     app = make_app(tmp_path, GOOGLE=None)
     client = app.test_client()
     page = text(client.get("/login"))
-    assert "Google sign-in isn&#39;t set up on this tracker yet, so nobody can log in." in page
+    assert "Google sign-in isn&#39;t set up here yet, so nobody can log in." in page
     assert "python -m gym_tracker --setup-google" in page
     response = client.get("/login/google")
     assert response.headers["Location"] == "/login"
-    assert "isn&#39;t set up on this tracker yet" in text(client.get("/login"))
+    assert "isn&#39;t set up here yet." in text(client.get("/login"))
     assert client.get("/login/google/callback?state=x&code=y").status_code == 404
     with client.session_transaction() as session:
         session["_csrf_token"] = "t"
-    assert client.post("/login/local", data={"csrf_token": "t", "username": "sam"}).status_code == 404
+    assert client.post("/login/local", data={"csrf_token": csrf.mask_token("t"), "username": "sam"}).status_code == 404
 
 
 def test_local_sign_in_is_off_when_google_is_set_up(guest):
@@ -873,7 +873,7 @@ def test_the_first_account_gets_the_workouts_from_before_accounts(app, guest, ma
         """
     )
     old.close()
-    assert "This tracker already has workouts from before accounts were added." in text(guest.get("/login"))
+    assert "There are already workouts here from before accounts were added." in text(guest.get("/login"))
     guest.google_login("g-first", "first@example.com")
     assert "They'll move into the account you make now." in text(guest.get("/welcome"))
     page = text(guest.post("/welcome", {"username": "Gautam"}, follow_redirects=True))

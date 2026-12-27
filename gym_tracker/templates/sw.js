@@ -1,15 +1,30 @@
-/* Gym Progress service worker, version {{ version }}.
+/* The {{ app_name }} service worker, version {{ version }}.
  *
- * Pages always come from the network, so they're never out of date or someone else's.
- * The app's own files are cached, so pages open fast, and if you're offline you get
- * a friendly page instead of the browser's error. The food scanner's engine and model
- * are big, so they're kept across app updates and only replaced when they change.
+ * It makes pages open quickly. While you look at one page it loads the others in the tab bar, and
+ * touching a link starts loading that page before you've let go. A page loaded this way is shown for
+ * a few minutes at most, and every one is thrown away as soon as you save something or sign out, so
+ * you never see old numbers or someone else's.
+ *
+ * Opening the installed app shows Home as you left it straight away, then swaps in today's as soon
+ * as it arrives.
+ *
+ * The app's own files are kept too. If you're offline, pages you've just seen still open, and anything
+ * else gets a friendly page instead of the browser's error. The food scanner's engine and model are
+ * big, so they're kept across app updates and only replaced when they change.
  */
 const VERSION = {{ version|tojson }};
 const STATIC_CACHE = "static-" + VERSION;
+const PAGES_CACHE = "pages-" + VERSION;
 const SCANNER_CACHE = "scanner-v1";
 const PRECACHE = {{ precache|tojson }};
 const OFFLINE_URL = {{ offline|tojson }};
+
+const SHOW_FOR = 5 * 60 * 1000; // how long a kept page can be shown without asking the server
+const FRESH_FOR = 60 * 1000; // how long before it's worth loading again in the background
+const START_WITH = 24 * 60 * 60 * 1000; // how old Home can be for the moment the app opens
+const APP_START = {{ app_start|tojson }}; // the address the installed app opens at
+const MOST_PAGES = 40;
+const SIGN_IN = /^\/(login|logout|welcome|signup)/;
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -23,7 +38,7 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys()
       .then((keys) => Promise.all(keys
-        .filter((key) => key.startsWith("static-") && key !== STATIC_CACHE)
+        .filter((key) => /^(static|pages)-/.test(key) && key !== STATIC_CACHE && key !== PAGES_CACHE)
         .map((key) => caches.delete(key))))
       .then(() => self.clients.claim())
   );
@@ -31,12 +46,15 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   const request = event.request;
-  if (request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
+  if (request.method !== "GET" || SIGN_IN.test(url.pathname)) {
+    event.waitUntil(forgetPages());
+    return;
+  }
   if (request.mode === "navigate") {
-    event.respondWith(fetch(request).catch(() => caches.match(OFFLINE_URL)));
+    event.respondWith(openPage(request, url.pathname + url.search));
     return;
   }
   if (url.pathname.startsWith("/static/")) {
@@ -47,6 +65,110 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(cacheFirst(request, SCANNER_CACHE, true));
   }
 });
+
+self.addEventListener("message", (event) => {
+  const { type, pages, page } = event.data || {};
+  if (type === "preload" && Array.isArray(pages)) event.waitUntil(preload(pages));
+  if (type === "started" && page) event.waitUntil(bringUpToDate(page, event.source));
+});
+
+// ---------- Pages ----------
+
+let saves = 0; // goes up each time something is saved, so a page asked for earlier isn't kept
+let forgetting = Promise.resolve();
+const onTheWay = new Map(); // pages being loaded ahead of time right now
+
+function forgetPages() {
+  saves += 1;
+  onTheWay.clear();
+  forgetting = caches.delete(PAGES_CACHE);
+  return forgetting;
+}
+
+async function openPage(request, address) {
+  await forgetting;
+  const starting = address === APP_START;
+  if (starting) address = "/";
+  if (onTheWay.has(address)) await onTheWay.get(address);
+  // Reloading means you want it from the server.
+  const reloading = request.isReloadNavigation || request.cache === "reload" || request.cache === "no-cache";
+  const kept = reloading ? null : await keptPage(address, starting ? START_WITH : SHOW_FOR);
+  if (kept) return kept;
+  const before = saves;
+  try {
+    const response = await fetch(request);
+    if (worthKeeping(response)) keep(address, response.clone(), before).catch(() => {});
+    return response;
+  } catch (error) {
+    return (await keptPage(address, Infinity)) || caches.match(OFFLINE_URL);
+  }
+}
+
+async function preload(pages) {
+  const before = saves;
+  // One at a time, so they never hold up a page you've actually asked for.
+  for (const page of pages) {
+    if (before !== saves) return;
+    const url = new URL(page, self.location.origin);
+    if (url.origin === self.location.origin) await load(url.pathname + url.search);
+  }
+}
+
+async function load(address) {
+  if (onTheWay.has(address)) return onTheWay.get(address);
+  if (await keptPage(address, FRESH_FOR)) return null;
+  const before = saves;
+  const job = fetch(address, { credentials: "same-origin", redirect: "error", headers: { "X-Preload": "1" } })
+    .then((response) => (worthKeeping(response) ? keep(address, response, before) : null))
+    .catch(() => null)
+    .finally(() => {
+      if (onTheWay.get(address) === job) onTheWay.delete(address);
+    });
+  onTheWay.set(address, job);
+  return job;
+}
+
+// The app has just opened on a kept page. Fetch it again, and say so if anything on it has changed.
+async function bringUpToDate(address, client) {
+  const words = async () => {
+    const page = await keptPage(address, Infinity);
+    return page ? (await page.text()).replace(/(name="csrf_token" value=")[^"]*/g, "$1") : null;
+  };
+  const shown = await words();
+  await load(address);
+  const now = await words();
+  if (client && shown && now && shown !== now) client.postMessage({ type: "changed", page: address });
+}
+
+function worthKeeping(response) {
+  return response.status === 200
+    && response.type === "basic"
+    && !response.redirected
+    && !response.headers.has("X-One-Time")
+    && (response.headers.get("Content-Type") || "").startsWith("text/html");
+}
+
+async function keep(address, response, before) {
+  const headers = new Headers(response.headers);
+  headers.delete("Content-Encoding"); // it's been unpacked by now
+  headers.delete("Content-Length");
+  headers.set("X-Kept-At", String(Date.now()));
+  const body = await response.blob();
+  if (before !== saves) return;
+  const cache = await caches.open(PAGES_CACHE);
+  await cache.put(address, new Response(body, { status: 200, headers }));
+  const keys = await cache.keys();
+  await Promise.all(keys.slice(0, Math.max(0, keys.length - MOST_PAGES)).map((key) => cache.delete(key)));
+}
+
+async function keptPage(address, within) {
+  const cache = await caches.open(PAGES_CACHE);
+  const response = await cache.match(address);
+  if (!response) return null;
+  return Date.now() - Number(response.headers.get("X-Kept-At")) < within ? response : null;
+}
+
+// ---------- Files ----------
 
 async function cacheFirst(request, name, replaceOlder) {
   const cache = await caches.open(name);

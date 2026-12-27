@@ -78,15 +78,6 @@ SCHEMA = (
     )
     """,
     "CREATE INDEX IF NOT EXISTS idx_login_failures_key ON login_failures (username_key, failed_at)",
-    # Version 5 added the AI coach. Each question asked is counted, for the daily limit.
-    """
-    CREATE TABLE IF NOT EXISTS coach_questions (
-        id INTEGER PRIMARY KEY,
-        user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
-        asked_at REAL NOT NULL
-    )
-    """,
-    "CREATE INDEX IF NOT EXISTS idx_coach_questions_user ON coach_questions (user_id, asked_at)",
     # Version 6 added the food log. Each entry keeps its own nutrients, so it never changes later.
     """
     CREATE TABLE IF NOT EXISTS food_entries (
@@ -336,27 +327,6 @@ def set_food_targets(conn: sqlite3.Connection, user_id: int, targets: Dict[str, 
             "ON CONFLICT (user_id) DO UPDATE SET kcal = excluded.kcal, protein = excluded.protein, "
             "carbs = excluded.carbs, fat = excluded.fat",
             (user_id, targets.get("kcal"), targets.get("protein"), targets.get("carbs"), targets.get("fat")),
-        )
-
-
-# ---------- AI coach ----------
-
-
-def coach_questions_since(conn: sqlite3.Connection, user_id: int, since: float) -> int:
-    """How many questions an account has asked the AI coach since a Unix time."""
-    row = conn.execute(
-        "SELECT COUNT(*) FROM coach_questions WHERE user_id = ? AND asked_at >= ?", (user_id, since)
-    ).fetchone()
-    return row[0]
-
-
-def record_coach_question(conn: sqlite3.Connection, user_id: int, at: float, *, forget_before_days: int = 2) -> None:
-    """Count one question, and forget ones old enough not to matter for the daily limit."""
-    with conn:
-        conn.execute("INSERT INTO coach_questions (user_id, asked_at) VALUES (?, ?)", (user_id, at))
-        conn.execute(
-            "DELETE FROM coach_questions WHERE user_id = ? AND asked_at < ?",
-            (user_id, at - forget_before_days * 86400),
         )
 
 

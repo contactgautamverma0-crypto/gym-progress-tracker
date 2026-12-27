@@ -1,5 +1,5 @@
-"""The new look: the phone tab bar, the home screen's next lift and food card,
-the progress page, and last time on the log page."""
+"""The frame and Home: the phone tab bar, menus, the next lift, food, muscles, the progress page,
+and last time on the log page."""
 
 import json
 import re
@@ -40,7 +40,7 @@ def test_tab_bar_has_the_four_main_pages_and_log(browser):
     page = text(browser.get("/food"))
     bar = re.search(r'<nav class="tabbar".*?</nav>', page, re.S).group(0)
     labels = re.findall(r'class="tabbar__label">([^<]+)<', bar)
-    assert labels == ["Home", "Exercises", "Log", "Food", "Progress"]
+    assert labels == ["Home", "Exercises", "Log", "Food", "Photo"]
     assert 'href="/log" aria-label="Log a set"' in bar
     current = re.findall(r'<a class="tabbar__item[^"]*"[^>]*aria-current="page"[^>]*>', bar)
     assert len(current) == 1 and 'href="/food"' in current[0] and "is-current" in current[0]
@@ -62,15 +62,54 @@ def test_header_and_menu_links(browser):
         "/",
         "/library",
         "/food",
+        "/photo",
         "/progress",
         "/badges",
-        "/coach",
     ]
     menu = re.search(r'<ul class="account-menu__list">.*?</ul>', page, re.S).group(0)
-    # Averages and Sharing are always in the menu; the tab bar's pages are hidden there on phones.
-    assert '<li><a class="account-menu__item" href="/averages"' in menu
+    # Sharing is always in the menu; the tab bar's pages are hidden there on phones.
     assert '<li><a class="account-menu__item" href="/sharing"' in menu
     assert menu.count("account-menu__tabbed") == 4
+    assert "/averages" not in menu  # nobody else is here yet
+
+
+def test_averages_show_up_once_there_are_people_to_average(browser, make_browser):
+    make_browser("friend")
+    assert 'href="/averages"' not in text(browser.get("/"))
+    make_browser("another")
+    assert '<li><a class="account-menu__item" href="/averages"' in text(browser.get("/"))
+
+
+def test_the_ai_coach_is_gone(browser):
+    assert browser.get("/coach").status_code == 404
+    assert "coach" not in text(browser.get("/")).lower()
+
+
+def test_today_and_progress_share_the_home_tab(browser):
+    browser.log(session_date=ago(1))
+    for path, here in (("/", "Today"), ("/progress", "Progress")):
+        page = text(browser.get(path))
+        switch = re.search(r'<nav class="switch".*?</nav>', page, re.S).group(0)
+        assert re.findall(r'aria-current="page">([^<]+)<', switch) == [here]
+        bar = re.search(r'<nav class="tabbar".*?</nav>', page, re.S).group(0)
+        assert re.search(r'<a class="tabbar__item is-current" href="/"', bar)
+
+
+def test_the_name_is_spot_me_bro_everywhere(browser):
+    for path in ("/", "/library", "/photo", "/app"):
+        page = text(browser.get(path))
+        assert "Spot Me Bro</title>" in page
+        assert "Gym Progress" not in page
+    manifest = browser.get("/manifest.webmanifest").get_json()
+    assert manifest["name"] == manifest["short_name"] == "Spot Me Bro"
+    assert {"name": "Workout photo", "url": "/photo"} in manifest["shortcuts"]
+
+
+def test_shared_links_have_a_picture(guest):
+    page = text(guest.get("/login"))
+    picture = re.search(r'<meta property="og:image" content="([^"]+)">', page).group(1)
+    assert picture.startswith("http://localhost/static/img/share.jpg")
+    assert guest.get(picture[len("http://localhost") :]).mimetype == "image/jpeg"
 
 
 def test_theme_colour_is_midnight(browser):
@@ -87,7 +126,7 @@ def test_greets_you_by_name(browser):
     assert "Hi, lifter" not in page  # nothing logged yet: the welcome screen instead
     browser.log(session_date=ago(1))
     page = text(browser.get("/"))
-    assert '<h1 class="dash-head__title">Hi, lifter</h1>' in page
+    assert '<h1 class="hello__title">Hi, Lifter</h1>' in page
     assert "Friday 11 December" in page
 
 
@@ -135,7 +174,7 @@ def test_next_up_shows_the_advice_and_prefills_the_log(browser):
     assert '<span class="next-up__number">107.5</span>' in html
     assert ">+2.5 kg</span>" in html
     assert 'href="/log?exercise=Back+squat&amp;weight=107.5&amp;reps=5"' in html
-    assert "data-barbell" in html  # a picture of the bar, loaded with the suggestion
+    assert "Each side: 25 + 15 + 2.5 + 1.25 kg." in html  # what to load
 
 
 @pytest.mark.parametrize(
@@ -155,7 +194,7 @@ def test_next_up_for_dumbbells_says_each(browser):
     browser.log(exercise="Dumbbell curl", equipment="dumbbell", session_date=ago(3), weight="12.5")
     html = next_up(browser)
     assert "kg each &times;&nbsp;6" in html
-    assert "data-dumbbells" in html
+    assert "Each side" not in html
 
 
 # Home: food today
@@ -186,6 +225,24 @@ def test_food_card_shows_kcal_over(browser):
     browser.post("/food/add/sr-04053", {"portion": "grams", "grams": "100", "meal": "lunch", "day": TODAY.isoformat()})
     card = section(text(browser.get("/")), "food-card")
     assert "is-over" in card and "kcal over" in card
+
+
+# Home: muscles
+
+
+def test_home_shows_what_the_last_week_trained(browser):
+    browser.log(exercise="Bench press", session_date=ago(8), weight="80", sets="4")  # too long ago to count
+    browser.log(exercise="Back squat", session_date=ago(6), sets="5")
+    browser.log(exercise="Zercher carry", session_date=ago(1))
+    card = section(text(browser.get("/")), "muscle-card")
+    assert re.findall(r"<li><span>([^<]+)</span><strong>([^<]+)</strong></li>", card) == [
+        ("Quads", "5 sets"),
+        ("Glutes", "5 sets"),
+    ]
+    assert 'class="body-figure__area body-figure__area--3" href="/static/body.svg?v=' in card  # 5 sets: bright
+    assert 'body-figure__area--1" href' in card  # hamstrings only helped
+    assert 'href="/library?muscle=chest">Chest</a>' in card  # still to train, with a way to find something
+    assert "count Zercher carry" in card
 
 
 # Progress

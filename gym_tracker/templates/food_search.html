@@ -16,10 +16,10 @@
   <form class="food-actions__search" action="{{ url_for('food.search') }}" method="get" role="search">
     <input type="hidden" name="day" value="{{ day.isoformat() }}">
     {% if meal %}<input type="hidden" name="meal" value="{{ meal }}">{% endif %}
-    <div class="lib-search">
-      {{ m.icon("search", cls="lib-search__icon") }}
+    <div class="search">
+      {{ m.icon("search", cls="search__icon") }}
       <label class="sr-only" for="food-q">Search foods</label>
-      <input class="field__input lib-search__input" id="food-q" name="q" type="search" value="{{ query }}" placeholder="Search foods, like chicken breast" autocomplete="off" enterkeyhint="search"{% if not query %} autofocus{% endif %}>
+      <input class="field__input search__input" id="food-q" name="q" type="search" value="{{ query }}" placeholder="Search foods, like chicken breast" autocomplete="off" enterkeyhint="search"{% if not query %} autofocus{% endif %}>
     </div>
   </form>
 </div>

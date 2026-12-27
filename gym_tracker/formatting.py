@@ -9,7 +9,7 @@ from typing import Dict, Optional, Sequence
 
 from flask import Flask, url_for
 
-from . import __version__
+from . import APP_NAME, __version__
 from .plates import BAR_WEIGHT, BarLoad, load_bar
 
 MINUS = "\u2212"  # a true minus sign, wider than a hyphen
@@ -242,3 +242,4 @@ def register_template_helpers(app: Flask) -> None:
     app.add_template_global(avatar_plate)
     app.add_template_global(avatar_letter)
     app.add_template_global(__version__, "app_version")
+    app.add_template_global(APP_NAME, "app_name")

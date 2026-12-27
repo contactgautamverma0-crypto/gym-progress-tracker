@@ -10,7 +10,7 @@
     <h1 class="auth__title" id="auth-title">{% if name %}Welcome, {{ name }}{% else %}Welcome{% endif %}</h1>
     <p class="auth__lede">You've signed in with Google as <strong class="auth__email">{{ email }}</strong>. Choose a username: it's what people see when you share your progress. Your email address stays private.</p>
     {% if unclaimed %}
-    <p class="auth__note">{{ m.icon("history") }}<span>This tracker already has workouts from before accounts were added. They'll move into the account you make now.</span></p>
+    <p class="auth__note">{{ m.icon("history") }}<span>There are already workouts here from before accounts were added. They'll move into the account you make now.</span></p>
     {% endif %}
 
     <form class="auth__form" method="post" action="{{ url_for('accounts.welcome') }}" novalidate>
@@ -38,8 +38,6 @@
     <p class="auth__switch">Not you? <a href="{{ url_for('accounts.google_start') }}">Use a different Google account</a></p>
   </div>
 
-  <div class="auth__art">
-    {{ m.barbell("welcome-bar", weight=60, caption="A fresh bar, ready to load.", label="A barbell with a light load", animate="load") }}
-  </div>
+  <div class="auth__art" aria-hidden="true"><img src="{{ asset('img/gym-neon.webp') }}" alt="" width="1080" height="1920"></div>
 </section>
 {% endblock %}

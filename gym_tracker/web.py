@@ -14,7 +14,21 @@ from typing import Any, Mapping, Optional
 from flask import Flask, abort, current_app, g, render_template, request, session
 from werkzeug.exceptions import HTTPException
 
-from . import accounts, ai_coach, badges, context, db, google_auth, library, nutrition, pwa, social, streaks, views
+from . import (
+    accounts,
+    badges,
+    context,
+    db,
+    delivery,
+    exercise_library,
+    google_auth,
+    library,
+    nutrition,
+    pwa,
+    social,
+    streaks,
+    views,
+)
 from .auth import HASH_METHOD
 from .compare import MIN_PEOPLE
 from .csrf import init_csrf
@@ -60,8 +74,7 @@ def create_app(config: Optional[Mapping[str, Any]] = None, instance_path: Option
     ``config`` can set DATABASE (path to the SQLite file), SECRET_KEY, TODAY
     (a fixed date, used by the tests), PASSWORD_HASH_METHOD,
     AVERAGE_MIN_PEOPLE, GOOGLE (a google_auth.Settings, or None to turn
-    Google sign-in off), LOCAL_SIGN_IN, and AI_API_KEY and AI_MODEL for the
-    AI coach (otherwise read from ANTHROPIC_API_KEY and ANTHROPIC_MODEL). Without them, the database, a
+    Google sign-in off) and LOCAL_SIGN_IN. Without them, the database, a
     generated secret key and the Google settings are kept in the ``instance``
     folder, next to the ``gym_tracker`` folder unless ``instance_path`` says
     otherwise.
@@ -111,12 +124,15 @@ def create_app(config: Optional[Mapping[str, Any]] = None, instance_path: Option
             abort(400)
 
     context.init_app(app)
+    delivery.init_app(app)
     init_csrf(app)  # before the blueprints, so a forged form is turned away first
     register_template_helpers(app)
+    app.add_template_global(exercise_library.BODY_SIDES, "body_sides")
+    app.add_template_global(exercise_library.EQUIPMENT_ICONS, "equipment_icons")
+    app.add_template_global(exercise_library.AREA_NAMES, "area_names")
     app.register_blueprint(accounts.bp)
     app.register_blueprint(views.bp)
     app.register_blueprint(social.bp)
-    app.register_blueprint(ai_coach.bp)
     app.register_blueprint(library.bp)
     app.register_blueprint(nutrition.bp)
     app.register_blueprint(pwa.bp)
@@ -127,8 +143,10 @@ def create_app(config: Optional[Mapping[str, Any]] = None, instance_path: Option
             "today": current_app.config.get("TODAY") or date.today(),
             "current_user": g.get("user"),
             "has_sample_workouts": _has_sample_workouts,
+            "has_averages": _has_averages,
             "header_streak": _header_streak,
             "new_badge": _new_badge,
+            "site_url": context.site_url,
         }
 
     # Also used for unexpected crashes, which Flask turns into a 500 error
@@ -179,6 +197,18 @@ def _new_badge() -> Optional[badges.Status]:
     if not fresh:
         return None
     return badges.Status(max(fresh, key=lambda badge: badge.tier), earned_on=context.today())
+
+
+def _has_averages() -> bool:
+    """Whether enough other people count in averages for the page to have anything on it."""
+    user = g.get("user")
+    if user is None:
+        return False
+    try:
+        others = db.averages_people(context.get_db(), user.id)
+    except sqlite3.Error:  # an error page shouldn't fail because of the menu
+        return False
+    return len(others) >= current_app.config["AVERAGE_MIN_PEOPLE"]
 
 
 def _has_sample_workouts() -> bool:

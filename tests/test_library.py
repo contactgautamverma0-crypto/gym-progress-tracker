@@ -13,11 +13,11 @@ def text(response):
     return response.get_data(as_text=True)
 
 
-def card(page, slug):
-    """The opening tag of one exercise's card on the library page."""
-    match = re.search(r'<li class="lib-card"[^>]*>\s*<a class="lib-card__link" href="/library/' + slug + '"', page)
-    assert match, slug
-    return match.group(0)
+def matches(page):
+    """The exercises listed as matching the filters, in order."""
+    found = re.search(r'<ul class="ex-list" data-finder-matches( hidden)?>(.*?)</ul>', page, re.S)
+    assert found
+    return [] if found.group(1) else re.findall(r'data-guide="([^"]+)"', found.group(2))
 
 
 # --- the catalogue ---
@@ -41,7 +41,6 @@ def test_every_guide_is_complete(guide):
         assert (STATIC / guide.picture(picture)).is_file()
     for muscle in guide.muscles:
         assert muscle in lib.MUSCLE_NAMES
-        assert (STATIC / lib.muscle_picture(muscle)).is_file()
     assert len(set(guide.muscles)) == len(guide.muscles)
 
 
@@ -53,9 +52,22 @@ def test_names_and_aliases_never_point_at_two_guides():
             assert seen.setdefault(key, guide.slug) == guide.slug, name
 
 
-def test_every_muscle_diagram_is_used():
+def test_every_muscle_is_used_and_has_a_place_on_the_body_map():
     used = {muscle for guide in lib.GUIDES for muscle in guide.muscles}
-    assert used == set(lib.MUSCLE_NAMES)
+    assert used == set(lib.MUSCLE_NAMES) == set(lib.MUSCLE_AREAS)
+    drawing = (STATIC / "body.svg").read_text()
+    for side, areas in lib.BODY_SIDES.items():
+        assert f'<g id="{side}">' in drawing
+        for area in areas:
+            assert f'id="{side}-{area}"' in drawing
+    assert lib.BODY_SIDES["front"] | lib.BODY_SIDES["back"] == set(lib.AREA_NAMES)
+
+
+def test_every_area_can_be_picked_and_finds_something():
+    assert {key for key, _, _ in lib.PICKER_AREAS} == set(lib.AREA_NAMES)
+    for key, side, box in lib.PICKER_AREAS:
+        assert key in lib.BODY_SIDES[side] and len(box.split()) == 4
+        assert lib.filtered(muscle=key), key
 
 
 def test_pictures_carry_their_credit():
@@ -91,7 +103,8 @@ def test_filters():
     assert all("triceps" in guide.muscles for guide in triceps)
     assert "skull-crusher" in {guide.slug for guide in triceps}
     assert {guide.equipment for guide in lib.filtered(equipment="cable")} == {"cable"}
-    assert [guide.slug for guide in lib.filtered(query="lat pull")] == ["lat-pulldown"]
+    assert lib.filtered(query="lat pull")[0].slug == "lat-pulldown"
+    assert {guide.equipment for guide in lib.filtered(equipment=("cable", "machine"))} == {"cable", "machine"}
     assert {guide.slug for guide in lib.filtered(query="curl")} >= {"barbell-curl", "hammer-curl", "cable-curl"}
     assert lib.filtered(group="legs", equipment="cable") == []
 
@@ -124,10 +137,9 @@ def test_machine_exercises():
 
 
 def test_abs_page_has_no_push_ups(browser):
-    page = browser.get("/library?muscle=abs").get_data(as_text=True)
-    push_up = page.split('data-guide data-group="chest" data-equipment="bodyweight"')[1].split("</li>")[0]
-    assert "hidden" in push_up.split(">")[0]
-    assert f"4 of {len(lib.GUIDES)} exercises for" in page
+    page = text(browser.get("/library?muscle=abs"))
+    assert matches(page) == ["plank", "hanging-leg-raise", "cable-crunch", "machine-crunch"]
+    assert "4 exercises for abs" in page
 
 
 def test_related_exercises_share_a_main_muscle_first():
@@ -148,33 +160,64 @@ def test_the_library_needs_an_account(guest):
 def test_the_library_lists_every_exercise(browser):
     page = text(browser.get("/library"))
     for guide in lib.GUIDES:
-        assert guide.name in page
-    assert f"All {len(lib.GUIDES)} exercises" in page
+        assert page.count(f'data-guide="{guide.slug}"') == 1
+    assert matches(page) == []  # nothing's filtered, so they're all under their body part
+    chest = page.split('id="ex-chest"')[1].split("</section>")[0]
+    assert re.findall(r'data-guide="([^"]+)"', chest) == [g.slug for g in lib.GUIDES if g.group == "chest"]
     assert 'href="https://repdb.co"' in page
     assert 'href="/library"' in text(browser.get("/"))  # in the menu
-    assert "hidden" not in card(page, "bench-press")
 
 
 def test_filtering_by_muscle_hides_the_rest(browser):
     page = text(browser.get("/library?muscle=triceps"))
-    assert "hidden" not in card(page, "skull-crusher")
-    assert "hidden" in card(page, "back-squat")
-    assert "for triceps" in page
+    assert "skull-crusher" in matches(page) and "back-squat" not in matches(page)
+    assert "5 exercises for triceps" in page
+    picked = re.findall(r'<a class="muscle-pick is-active" href="([^"]+)" data-pick="muscle" data-value="(\w+)"', page)
+    assert picked == [("/library", "triceps")]  # tapping it again turns it off
     assert 'aria-current="true"' in page
+    # One muscle from an exercise's own page, finer than the body map
+    page = text(browser.get("/library?muscle=rear_delts"))
+    assert set(matches(page)) == {"face-pull", "reverse-pec-deck"} and "2 exercises for rear shoulders" in page
 
 
 def test_filters_combine_and_ignore_nonsense(browser):
     page = text(browser.get("/library?group=legs&q=squat"))
-    assert "hidden" not in card(page, "goblet-squat")
-    assert "hidden" in card(page, "leg-press")
-    assert "hidden" in card(page, "bench-press")
+    assert "goblet-squat" in matches(page)
+    assert "leg-press" not in matches(page) and "bench-press" not in matches(page)
+    page = text(browser.get("/library?muscle=chest&equipment=cable&equipment=machine"))
+    assert matches(page) == ["cable-fly", "machine-chest-press", "pec-deck"]
+    assert page.count('class="kit-pick is-active"') == 2
+    assert 'href="/library?muscle=chest&amp;equipment=machine" data-pick="equipment" data-value="cable"' in page
     page = text(browser.get("/library?muscle=ears&group=feet&equipment=spoon"))
-    assert f"All {len(lib.GUIDES)} exercises" in page
+    assert matches(page) == [] and re.search(r'class="finder__status" hidden', page)
 
 
 def test_nothing_matching_says_so(browser):
     page = text(browser.get("/library?q=underwater+basket"))
-    assert re.search(r'<p class="lib-empty" data-library-empty>', page)
+    assert re.search(r'<div class="finder__empty" data-finder-empty>', page)
+    assert 'href="/log?exercise=underwater+basket"' in page  # so log it as your own
+
+
+def test_the_finder_gets_everything_it_searches_by(browser):
+    browser.log(exercise="Zercher carry", weight="60", reps="10")
+    data = json.loads(re.search(r'id="finder-data">(.*?)</script>', text(browser.get("/library")), re.S).group(1))
+    assert data["order"] == [guide.slug for guide in lib.GUIDES] + ["lift-1"]
+    bench = data["exercises"]["bench-press"]
+    assert bench["names"].startswith("Bench press|Barbell bench press|")
+    assert bench["fits"] == ["chest"] and "pecs" in bench["tags"].split()
+    assert "traps" in data["exercises"]["deadlift"]["fits"]  # nothing trains traps mainly, so helpers count
+    assert data["exercises"]["lift-1"]["names"] == "Zercher carry"  # your own exercises are found too
+
+
+def test_your_lifts_come_first(browser):
+    assert "Your lifts" not in text(browser.get("/library"))
+    browser.log(exercise="Zercher carry", weight="60", reps="10")
+    page = text(browser.get("/library"))
+    yours = page.split('id="ex-yours"')[1].split("</section>")[0]
+    assert 'href="/exercises/1"' in yours and "80.0</strong> kg max" in yours
+    assert 'href="/log?exercise=Zercher+carry"' in yours
+    own = page.split('id="ex-own"')[1].split("</section>")[0]
+    assert "Your own exercise" in own
 
 
 def test_the_library_marks_exercises_you_log(browser):
@@ -193,8 +236,9 @@ def test_a_guide_page(browser):
     assert guide.tip in page
     assert "/static/exercises/bench-press-start.webp" in page
     assert "/static/exercises/bench-press-peak.webp" in page
-    assert "/static/exercises/muscles/chest.webp" in page
-    assert 'href="/library?muscle=chest"' in page
+    assert re.search(r'body-figure__area--4" href="/static/body.svg\?v=[^"]+#front-chest"', page)
+    assert re.search(r'body-figure__area--1" href="/static/body.svg\?v=[^"]+#back-triceps"', page)
+    assert 'href="/library?muscle=chest"' in page and 'href="/library?muscle=front_delts"' in page
     assert "/log?exercise=Bench+press&amp;equipment=barbell" in page
     assert "Similar exercises" in page
     assert 'href="https://repdb.co"' in page

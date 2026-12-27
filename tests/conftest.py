@@ -7,7 +7,7 @@ from urllib.parse import parse_qs, urlencode, urlsplit
 
 import pytest
 
-from gym_tracker import accounts, google_auth
+from gym_tracker import accounts, csrf, google_auth
 from gym_tracker.web import create_app
 
 TODAY = date(2026, 12, 11)  # a Friday
@@ -158,7 +158,7 @@ class Browser:
                 # token the next form would get is put in the session directly.
                 with self.client.session_transaction() as session:
                     session.setdefault("_csrf_token", secrets.token_urlsafe(16))
-                    self._token = session["_csrf_token"]
+                    self._token = csrf.mask_token(session["_csrf_token"])
         return self._token
 
     def get(self, path, **kwargs):
