@@ -7,7 +7,7 @@ import mimetypes
 import os
 import secrets
 import sqlite3
-from datetime import date, timedelta
+from datetime import timedelta
 from pathlib import Path
 from typing import Any, Mapping, Optional
 
@@ -144,7 +144,7 @@ def create_app(config: Optional[Mapping[str, Any]] = None, instance_path: Option
     @app.context_processor
     def inject_globals():
         return {
-            "today": current_app.config.get("TODAY") or date.today(),
+            "today": context.today(),
             "current_user": g.get("user"),
             "has_sample_workouts": _has_sample_workouts,
             "header_streak": _header_streak,

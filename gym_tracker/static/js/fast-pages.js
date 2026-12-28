@@ -87,6 +87,7 @@
     [/^\/food$/, "title tall row row row row"],
     [/^\/people\//, "round title pair pair wide row row row"],
     [/^\/(food\/)?photo$/, "field photo tile tile tile tile button"],
+    [/^\/cardio$/, "title line tile tile tile tile tile tile tile tile"],
     [/^\/(log|about-you|cardio|plan\/\d|workouts\/)/, "title field field field pair pair button"],
     [/^\/(today|plan|sharing|account)/, "title wide wide wide wide"],
     [/./, "title line tall row row row"],

@@ -134,8 +134,21 @@ def _cardio_cards(day: week.PlanDay) -> list:
     cards = []
     for kind in day.cardio_kinds:
         same = [item for item in sessions if item.kind == kind.key]
-        cards.append({"kind": kind, "done": [i for i in same if i.day == today()], "last": same[0] if same else None})
+        last, done = same[0] if same else None, [item for item in same if item.day == today()]
+        cards.append({"kind": kind, "done": done, "last": last, "form": {} if done else cardio.remembered(last)})
     return cards
+
+
+@bp.app_context_processor
+def cardio_words():
+    """How a cardio session reads, for any page that shows one."""
+    return {
+        "cardio_kind": cardio.BY_KEY.get,
+        "cardio_time": cardio.described,
+        "cardio_details": cardio.details,
+        "cardio_summary": cardio.summary,
+        "cardio_worked_out": cardio.worked_out,
+    }
 
 
 def _render_today(day: Optional[week.PlanDay], errors: Dict[str, str], typed: Dict[str, str]):
@@ -198,46 +211,46 @@ def workout():
 
 @bp.route("/cardio", methods=["GET", "POST"])
 def cardio_log():
+    """Choose what you did, then answer what that machine shows."""
     conn = get_db()
     errors: Dict[str, str] = {}
     chosen = cardio.BY_KEY.get(request.values.get("kind", ""))
-    form = {"minutes": "", "km": "", "session_date": today().isoformat()}
+    sessions = [item for item in db.cardio_sessions(conn, g.user.id) if item.kind in cardio.BY_KEY]
+    last = next((item for item in sessions if chosen and item.kind == chosen.key), None)
+    form = {"session_date": today().isoformat(), **cardio.remembered(last)}
+    weekday = request.form.get("day", type=int)
     if request.method == "POST":
         try:
             entry = cardio.parse(request.form, today())
         except FormErrors as exc:
             errors = exc.errors
-            for name in ("minutes", "km"):
+            for name in ("minutes", *(ask.key for ask in chosen.asks)) if chosen else ():
                 typed = request.form.get(name, "").strip().replace(",", ".")
                 form[name] = typed if typed.replace(".", "", 1).isdigit() else ""
         else:
             earned_before, streak_before = badge_collection(conn).earned_ids, day_streak(conn)
-            db.add_cardio(conn, g.user.id, entry.kind.key, entry.day, entry.minutes, entry.km)
-            flash(f"Logged {entry.kind.name.lower()}: {cardio.described(entry.minutes, entry.km)}.", "success")
+            db.add_cardio(conn, g.user.id, entry)
+            flash(f"Logged {cardio.BY_KEY[entry.kind].name.lower()}: {cardio.summary(entry)}.", "success")
             celebrate(conn, earned_before, streak_before)
-            weekday = request.form.get("day", type=int)
             if weekday is not None:
                 return redirect(url_for("training.workout", day=weekday, _anchor="after-lifts"), code=303)
             return redirect(url_for("training.cardio_log"), code=303)
-    sessions = [item for item in db.cardio_sessions(conn, g.user.id) if item.kind in cardio.BY_KEY]
     monday = today() - timedelta(days=today().weekday())
     this_week = [item for item in sessions if item.day >= monday]
-    body = render_template(
+    return render_template(
         "cardio.html",
         page="cardio",
         kinds=cardio.KINDS,
-        by_key=cardio.BY_KEY,
         chosen=chosen,
+        last=last,
         form=form,
         errors=errors,
+        weekday=weekday,
         sessions=sessions[:RECENT_CARDIO],
-        total=len(sessions),
         week_minutes=sum(item.minutes for item in this_week),
-        week_km=round(sum(item.km or 0 for item in this_week), 1),
-        described=cardio.described,
+        week_km=round(sum(cardio.distance(item) or 0 for item in this_week), 1),
         most_minutes=cardio.MAX_MINUTES,
     )
-    return body, 200
 
 
 @bp.post("/cardio/<int:session_id>/delete")
@@ -251,10 +264,14 @@ def delete_cardio(session_id: int):
 def export_cardio():
     buffer = io.StringIO()
     writer = csv.writer(buffer)
-    writer.writerow(["date", "cardio", "minutes", "km"])
+    writer.writerow(["date", "cardio", "minutes", "km", "speed_kmh", "incline_percent", "level", "floors", "jumps"])
     for item in reversed(db.cardio_sessions(get_db(), g.user.id)):
         kind = cardio.BY_KEY.get(item.kind)
-        writer.writerow([item.day.isoformat(), kind.name if kind else item.kind, item.minutes, item.km or ""])
+        answers = [cardio.distance(item), item.speed, item.incline, item.level, item.floors, item.jumps]
+        writer.writerow(
+            [item.day.isoformat(), kind.name if kind else item.kind, item.minutes]
+            + ["" if value is None else f"{value:g}" for value in answers]
+        )
     return Response(
         buffer.getvalue(),
         mimetype="text/csv",

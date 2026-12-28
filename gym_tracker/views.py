@@ -295,7 +295,7 @@ def recent_workouts(
     ran = {}
     for item in reversed(sessions):
         if item.kind in cardio.BY_KEY:
-            line = f"{cardio.BY_KEY[item.kind].name} {cardio.described(item.minutes, item.km)}"
+            line = f"{cardio.BY_KEY[item.kind].name} {cardio.summary(item)}"
             ran.setdefault(item.day, []).append(line)
     lifted = {session_.day for lift in lifts for session_ in lift.stats.sessions}
     for day in sorted(lifted | set(ran), reverse=True)[:limit]:

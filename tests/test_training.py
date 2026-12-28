@@ -2,6 +2,7 @@
 
 import json
 import re
+import sqlite3
 from datetime import timedelta
 
 import pytest
@@ -170,20 +171,99 @@ def test_cardio_by_any_name(name, key):
     assert (found.key if found else None) == key
 
 
-def test_how_cardio_reads():
-    assert cardio.described(30, 5.0) == "30 min, 5 km"
-    assert cardio.described(60, None) == "1 h" and cardio.described(95, 12.5) == "1 h 35 min, 12.5 km"
+def entry(kind, minutes, **answers):
+    return cardio.CardioEntry(kind, TODAY, minutes, **answers)
+
+
+@pytest.mark.parametrize(
+    "item, summary, worked_out",
+    [
+        (entry("treadmill", 30, speed=10.0, incline=2.0), "30 min, 10 km/h, 2% incline", "about 5 km"),
+        (entry("treadmill", 25, km=3.2), "25 min, 3.2 km", ""),  # logged before speeds were asked for
+        (entry("treadmill", 25, speed=9.5, incline=0.0), "25 min, 9.5 km/h", "about 4 km"),
+        (entry("run", 27, km=5.0), "27 min, 5 km", "5:24 per km"),
+        (entry("run", 60), "1 h", ""),
+        (entry("stairs", 15, level=8, floors=62), "15 min, level 8, 62 floors", ""),
+        (entry("bike", 95, level=12, km=40.5), "1 h 35 min, level 12, 40.5 km", ""),
+        (entry("cycle", 90, km=36.0), "1 h 30 min, 36 km", "24 km/h on average"),
+        (entry("rower", 20, level=5, km=5.0), "20 min, level 5, 5,000 m", "2:00 per 500 m"),
+        (entry("rope", 10, jumps=1200), "10 min, 1,200 jumps", ""),
+    ],
+)
+def test_how_cardio_reads(item, summary, worked_out):
+    assert cardio.summary(item) == summary
+    assert cardio.worked_out(item) == worked_out
+
+
+def test_each_machine_asks_its_own_questions(browser):
+    asked = {
+        "treadmill": {"speed", "incline"},
+        "incline-walk": {"speed", "incline"},
+        "stairs": {"level", "floors"},
+        "bike": {"level", "km"},
+        "elliptical": {"level", "km"},
+        "rower": {"level", "metres"},
+        "rope": {"jumps"},
+        **{key: {"km"} for key in ("run", "jog", "walk", "cycle")},
+    }
+    assert set(asked) == set(cardio.BY_KEY)
+    for key, boxes in asked.items():
+        page = text(browser.get(f"/cardio?kind={key}"))
+        named = set(re.findall(r'<input class="field__input[^>]*? name="(\w+)"', page))
+        assert named == {"minutes", "session_date", *boxes}, key
+    page = text(browser.get("/cardio"))
+    assert 'name="minutes"' not in page and page.count('class="cardio-kind"') == len(cardio.KINDS)
 
 
 def test_logging_and_deleting_cardio(browser, make_browser):
-    form = {"kind": "treadmill", "minutes": "25", "km": "3,2", "session_date": TODAY.isoformat()}
-    page = text(browser.post("/cardio", form, follow_redirects=True))
-    assert "Logged treadmill: 25 min, 3.2 km." in page and "This week: 25 min, 3.2 km." in page
-    assert "Treadmill,25,3.2" in text(browser.get("/cardio.csv"))
+    form = {"kind": "treadmill", "minutes": "30", "speed": "10,5", "incline": "2", "session_date": TODAY.isoformat()}
+    page = text(browser.post("/cardio", {**form, "km": "99"}, follow_redirects=True))  # it doesn't ask for km
+    assert "Logged treadmill: 30 min, 10.5 km/h, 2% incline." in page and "This week: 30 min, 5.2 km." in page
+    assert "10.5 km/h, 2% incline, about 5.2 km" in page
+    assert "Treadmill,30,5.25,10.5,2,,," in text(browser.get("/cardio.csv"))
     make_browser("other").post("/cardio/1/delete")
-    assert "Treadmill,25" in text(browser.get("/cardio.csv"))
+    assert "Treadmill,30" in text(browser.get("/cardio.csv"))
     assert "Cardio deleted." in text(browser.post("/cardio/1/delete", follow_redirects=True))
-    assert "Treadmill,25" not in text(browser.get("/cardio.csv"))
+    assert "Treadmill,30" not in text(browser.get("/cardio.csv"))
+
+
+def test_the_machine_is_set_like_last_time(browser):
+    day = {"session_date": TODAY.isoformat()}
+    browser.post("/cardio", {"kind": "stairs", "minutes": "15", "level": "8", "floors": "62", **day})
+    page = text(browser.get("/cardio?kind=stairs"))
+    assert "Last time: 15 min, level 8, 62 floors" in page
+    values = dict(re.findall(r'name="(\w+)" type="number"[^>]*? value="([^"]*)"', page))
+    assert values == {"minutes": "15", "level": "8", "floors": ""}  # how far you got is new each time
+    assert "Last time" not in text(browser.get("/cardio?kind=bike"))
+
+
+def test_planned_cardio_asks_the_same_questions(browser):
+    browser.post(f"/plan/{TODAY.weekday()}", {"parts": ["cardio"], "cardio": ["treadmill", "rope"]})
+    page = text(browser.get("/today"))
+    for name in ("minutes", "speed", "incline", "jumps"):
+        assert f'name="{name}"' in page
+    form = {"kind": "treadmill", "minutes": "20", "speed": "6", "incline": "12", "session_date": TODAY.isoformat()}
+    answer = browser.post("/cardio", {**form, "day": str(TODAY.weekday())})
+    assert answer.headers["Location"].endswith("#after-lifts")
+    page = text(browser.post("/cardio", {**form, "speed": "99", "day": str(TODAY.weekday())}))
+    assert "The speed needs to be from 0.5 to 30 km/h." in page
+    assert f'name="day" value="{TODAY.weekday()}"' in page  # so it still goes back to the plan
+
+
+@pytest.mark.skipif(sqlite3.sqlite_version_info < (3, 35), reason="this SQLite can't drop columns")
+def test_a_version_11_database_gains_the_machine_settings(tmp_path):
+    path = tmp_path / "gym.db"
+    conn = db.connect(path)
+    user, _ = db.create_user(conn, "lifter", "x", TODAY)
+    for column in db.CARDIO_COLUMNS:
+        conn.execute(f"ALTER TABLE cardio DROP COLUMN {column}")
+    conn.execute("INSERT INTO cardio (user_id, kind, done_on, minutes, km) VALUES (1, 'run', '2026-12-01', 30, 5)")
+    conn.execute("PRAGMA user_version = 11")
+    conn.commit()
+    conn.close()
+    conn = db.connect(path)
+    db.add_cardio(conn, user.id, entry("stairs", 10, level=6))
+    assert [cardio.summary(item) for item in db.cardio_sessions(conn, user.id)] == ["10 min, level 6", "30 min, 5 km"]
 
 
 @pytest.mark.parametrize(
@@ -191,7 +271,9 @@ def test_logging_and_deleting_cardio(browser, make_browser):
     [
         ({"kind": ""}, "Choose what you did."),
         ({"minutes": "0"}, "Enter the time in whole minutes"),
-        ({"km": "nan"}, "Enter the distance in km"),
+        ({"km": "nan"}, "The distance needs to be from 0.01 to 300 km."),
+        ({"kind": "stairs", "level": "2.5"}, "The speed level needs to be a whole number from 1 to 25."),
+        ({"kind": "rower", "metres": "5"}, "The distance needs to be a whole number from 10 to 100,000 metres."),
         ({"session_date": str(TODAY + timedelta(days=1))}, "in the future"),
     ],
 )
