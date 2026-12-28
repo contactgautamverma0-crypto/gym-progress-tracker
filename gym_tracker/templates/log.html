@@ -4,9 +4,9 @@
 {% block title %}Log a set | {% endblock %}
 
 {% block content %}
-{{ m.log_tabs("weights") }}
-{% if plan_today and not plan_today.rest %}
-<a class="plan-strip" href="{{ url_for('training.workout') }}">{{ m.icon("calendar") }}<span><strong>{{ plan_today.title }}</strong><span>Log today's plan, {{ plan_today.count }} {{ "exercise" if plan_today.count == 1 else "exercises" }}</span></span>{{ m.icon("chevron-right") }}</a>
+{{ m.log_tabs("weights", has_plan_days()) }}
+{% if not has_plan_days() %}
+<a class="plan-strip" href="{{ url_for('training.index') }}">{{ m.icon("calendar") }}<span><strong>Plan your week</strong><span>Then your day's exercises are lined up here</span></span>{{ m.icon("chevron-right") }}</a>
 {% endif %}
 <div class="page-head">
   <h1 class="page-title">Log a set</h1>
