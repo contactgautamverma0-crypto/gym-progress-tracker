@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+
+{% block title %}Privacy policy | {% endblock %}
+
+{% block content %}
+<article class="legal">
+<header class="page-head">
+  <h1 class="page-title">Privacy policy</h1>
+  <p class="page-sub">Last updated 28 December 2026</p>
+</header>
+
+<p>{{ app_name }} stores what you log so it can show you your progress. It has no ads or tracking, and your information is never sold.</p>
+<p>The app is run by Gautam Verma in Perth, Western Australia. "I" and "me" on this page mean him.</p>
+
+<h2>What the app stores</h2>
+<ul>
+  <li><strong>Your sign-in:</strong> your email address and an account number from Google. Google also sends your first name, which is only used to suggest a username. The app never sees your Google password.</li>
+  <li><strong>Your profile:</strong> your username and, if you add them, a profile picture, age, sex, height, weight, activity level, goal and how long you've been lifting.</li>
+  <li><strong>Your training:</strong> your sets, cardio and weekly plan.</li>
+  <li><strong>Your food:</strong> what you log, and your daily targets.</li>
+  <li><strong>Your sharing:</strong> the people you share your progress with.</li>
+</ul>
+<p>Your weight, height, food and training can count as health information. Your body details are optional. The app works without them, but some targets, badges and averages won't show.</p>
+
+<h2>What stays on your phone</h2>
+<ul>
+  <li><strong>Food scanner photos:</strong> the scanner runs on your phone, so the photo is never sent to the app. Your phone keeps a list of numbers that describes a meal you add, so it can recognise it next time.</li>
+  <li><strong>Workout and meal photos:</strong> these are made on your phone. They only go somewhere if you share or save them.</li>
+  <li><strong>Settings and recent pages:</strong> your phone keeps your filters, your photo layout and copies of recent pages, so the app opens quickly.</li>
+</ul>
+
+<h2>Cookies</h2>
+<p>The app uses one cookie. It keeps you signed in for up to 30 days and protects the forms you send. There are no advertising or tracking cookies.</p>
+
+<h2>What it's used for</h2>
+<p>Your information is used to run the app: to sign you in, and to show your log, records, streaks, badges, targets and suggestions. Targets and suggestions are worked out with set formulas. No person reviews them, and they don't decide whether you can use the app.</p>
+
+<h2>Who can see it</h2>
+<ul>
+  <li><strong>People you share with</strong> see your username, picture, lifts, records, badges, streaks and progress charts. You can stop sharing at any time. They never see your email, age, height, weight or food.</li>
+  <li><strong>Averages</strong> include your best lifts, without your name, and use your height and weight to group you. They only appear when at least 2 other people are in them. You can turn this off under <strong>About you</strong>.</li>
+  <li><strong>I</strong> can reach the database because I run the app. I only look at it to fix a problem, keep the app safe or answer a request from you.</li>
+  <li><strong>Google</strong> handles signing in, under its own privacy policy.</li>
+  <li><strong>PythonAnywhere</strong> hosts the app and its database. It also keeps ordinary website logs, such as your IP address and the pages you open.</li>
+</ul>
+<p>Your information isn't given to anyone else, unless the law requires it.</p>
+
+<h2>Where it's kept</h2>
+<p>PythonAnywhere's servers for this app are in the United States, and Google may handle your sign-in in the United States and other countries. So your information is stored outside Australia.</p>
+
+<h2>How it's protected</h2>
+<p>The website is encrypted, every page checks who you are before showing anything private, and Google looks after your password. No website is perfectly safe, though. If a data breach is likely to cause you serious harm, I'll email you and tell you what to do.</p>
+
+<h2>How long it's kept</h2>
+<p>Your information is kept until you delete it or your account. Deleting your account, under <strong>Account settings</strong>, removes everything in it from the app's database straight away, and it can't be undone. Backup copies and website logs held by the hosting company may last a little longer.</p>
+
+<h2>Seeing, fixing or downloading it</h2>
+<p>You can see and change your details in the app, and download your sets as a CSV file from your profile. For a copy of anything else, or to fix something you can't change yourself, contact me. I'll reply within 30 days, and it's free.</p>
+
+<h2>Age</h2>
+<p>You need to be at least 13 to use {{ app_name }}. If you're under 18, check with a parent or guardian first. If you think a younger child has an account, contact me and I'll delete it.</p>
+
+<h2>Questions and complaints</h2>
+<p>Contact me through the <a href="{{ contact_url }}">{{ app_name }} page on GitHub</a>. Posts there are public, so leave out anything private and I'll arrange a private way to talk. I'll look into a complaint and reply within 30 days.</p>
+<p>If you aren't happy with the answer, you can complain to the <a href="https://www.oaic.gov.au/privacy/privacy-complaints">Office of the Australian Information Commissioner</a>.</p>
+
+<h2>Changes</h2>
+<p>If this policy changes, the date at the top changes too. If the change is a big one, the app will tell you before it starts.</p>
+
+<p>See also the <a href="{{ url_for('pwa.terms') }}">terms of use</a>.</p>
+</article>
+{% endblock %}

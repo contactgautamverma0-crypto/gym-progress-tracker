@@ -7342,6 +7342,42 @@ a.pr-row__lift:hover {
 
 /* Who made what */
 
+.legal {
+  max-width: 68ch;
+  color: var(--steel);
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.legal > p,
+.legal > ul {
+  margin: 0 0 14px;
+}
+
+.legal > ul {
+  display: grid;
+  gap: 10px;
+  padding-left: 20px;
+  list-style: disc;
+}
+
+.legal .page-title {
+  color: var(--chalk);
+}
+
+.legal > h2 {
+  margin: 34px 0 10px;
+  color: var(--chalk);
+  font-size: 20px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+
+.legal strong,
+.legal a {
+  color: var(--chalk);
+}
+
 .credits-list,
 .photo-credits {
   display: grid;

@@ -4,6 +4,7 @@
 - /sw.js is the service worker: it caches the app's files so pages open fast and the app works offline.
 - /app explains how to add the app to your home screen.
 - /credits thanks the people whose photos, data and tools the app uses.
+- /privacy and /terms are the privacy policy and the terms of use.
 - /runtime/... serves ONNX Runtime Web, gzipped, and /food-model/... what the food scanner needs.
 
 None of these need you to be logged in.
@@ -110,6 +111,9 @@ def get_app():
     return render_template("app.html", page="app")
 
 
+# Where people can ask about their privacy or the terms.
+CONTACT_URL = "https://github.com/contactgautamverma0-crypto/gym-progress-tracker/issues"
+
 LICENCE_LINKS = {
     "CC0": "https://creativecommons.org/publicdomain/zero/1.0/",
     "Unsplash License": "https://unsplash.com/license",
@@ -130,6 +134,16 @@ def _licence_link(name: str) -> str:
 def credits():
     photos = [{**photo, "licence_link": _licence_link(photo["licence"])} for photo in foods.photo_credits().values()]
     return render_template("credits.html", page="credits", photos=photos)
+
+
+@bp.get("/privacy")
+def privacy():
+    return render_template("privacy.html", page="privacy", contact_url=CONTACT_URL)
+
+
+@bp.get("/terms")
+def terms():
+    return render_template("terms.html", page="terms", contact_url=CONTACT_URL)
 
 
 def _send(path: Path, mimetype: str, immutable: bool) -> Response:

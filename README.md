@@ -1,5 +1,7 @@
 # Spot Me Bro
 
+![Spot Me Bro on three phones: Monday's workout ready to log, a 157.5 kg deadlift on a photo, and the food log](docs/cover.webp)
+
 [![Tests](https://github.com/contactgautamverma0-crypto/gym-progress-tracker/actions/workflows/tests.yml/badge.svg)](https://github.com/contactgautamverma0-crypto/gym-progress-tracker/actions/workflows/tests.yml)
 
 A gym log that shows you what to lift next, charts whether you're getting stronger, scans your food, and turns workouts and meals into photos worth posting. Sign in with Google, log your sets on your phone, and share your progress with the people you train with.
@@ -393,6 +395,12 @@ Design decisions:
 - Track bodyweight over time, and strength relative to bodyweight.
 - Share requests that the other person accepts, instead of sharing by username.
 - More sign-in choices, such as Apple or Microsoft accounts.
+
+## Licence
+
+Copyright © 2026 Gautam Verma. All rights reserved. You're welcome to read the code and run it on your own computer to try it out, but not to reuse it: see [`LICENSE`](LICENSE). Parts made by other people keep their own licences, listed in [`THIRD_PARTY.md`](THIRD_PARTY.md).
+
+The app has a [privacy policy](https://gautamverma.pythonanywhere.com/privacy) and [terms of use](https://gautamverma.pythonanywhere.com/terms).
 
 ## Credits
 

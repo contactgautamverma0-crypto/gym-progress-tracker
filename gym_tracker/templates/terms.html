@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block title %}Terms of use | {% endblock %}
+
+{% block content %}
+<article class="legal">
+<header class="page-head">
+  <h1 class="page-title">Terms of use</h1>
+  <p class="page-sub">Last updated 28 December 2026</p>
+</header>
+
+<p>These are the rules for using {{ app_name }}, which is run by Gautam Verma in Perth, Western Australia. By making an account, you agree to them. If you don't agree, please don't use the app.</p>
+
+<h2>Your health comes first</h2>
+<p>{{ app_name }} gives general information. It isn't medical, nutrition or coaching advice, and it doesn't know your health or injuries.</p>
+<ul>
+  <li>Talk to a doctor before starting a new exercise or eating plan, especially if you're pregnant, have a health condition or an injury, or have had an eating disorder.</li>
+  <li>Stop if something hurts, or if you feel faint or unwell.</li>
+  <li>Lift weights you can control, and use a spotter or safety bars for heavy lifts.</li>
+</ul>
+
+<h2>The numbers are estimates</h2>
+<ul>
+  <li>Calorie targets, estimated maxes, suggested weights and averages come from formulas and may not suit you.</li>
+  <li>The food scanner often gets it wrong. Check its guess and the portion before you save.</li>
+  <li><strong>Never use the scanner or the food list to check for allergens</strong>, or to work out a dose of medicine such as insulin.</li>
+</ul>
+
+<h2>Your account</h2>
+<ul>
+  <li>You need to be at least 13. If you're under 18, a parent or guardian needs to agree to these terms with you.</li>
+  <li>Keep your Google account safe, because it opens your account here.</li>
+  <li>You can delete your account at any time under <strong>Account settings</strong>.</li>
+</ul>
+
+<h2>What you add</h2>
+<p>Your workouts, food log and pictures stay yours. You let the app store them and show them, only so it can work for you and for the people you share with.</p>
+<p>Only add pictures you have the right to use. Don't add anything illegal, hateful or sexual, or anything that harasses someone.</p>
+
+<h2>Playing fair</h2>
+<p>Please don't:</p>
+<ul>
+  <li>try to get into someone else's account or information</li>
+  <li>attack or overload the app, or copy its content in bulk</li>
+  <li>pretend to be someone else.</li>
+</ul>
+<p>Accounts that break these rules can be paused or removed. Where it's fair to, I'll tell you first and give you a chance to download your workouts.</p>
+
+<h2>Who owns the app</h2>
+<p>The app's code, design and name belong to Gautam Verma. Some pictures, data, fonts and tools belong to other people, who are thanked on the <a href="{{ url_for('pwa.credits') }}">Credits</a> page and whose own licences apply.</p>
+
+<h2>Cost and changes</h2>
+<p>{{ app_name }} is free. If paid features are ever added, you'll see the price first, and you won't be charged unless you choose to pay.</p>
+<p>The app may change, break or close. If it's going to close, I'll try to give you at least 30 days to download your workouts.</p>
+<p>If these terms change, the date at the top changes too. If the change is a big one, the app will tell you before it starts.</p>
+
+<h2>If something goes wrong</h2>
+<p>You may have rights under the Australian Consumer Law that can't be taken away. <strong>Nothing in these terms limits those rights.</strong></p>
+<p>Apart from those rights, the app is provided as it is, with no promise that it will always work or always be right. As far as the law allows, Gautam Verma isn't responsible for loss or injury that comes from using the app, or for lost workouts.</p>
+
+<h2>The law that applies</h2>
+<p>These terms follow the laws of Western Australia, and its courts can decide any dispute. If there's a problem, please <a href="{{ contact_url }}">get in touch</a> first so we can try to sort it out.</p>
+
+<p>See also the <a href="{{ url_for('pwa.privacy') }}">privacy policy</a>.</p>
+</article>
+{% endblock %}
