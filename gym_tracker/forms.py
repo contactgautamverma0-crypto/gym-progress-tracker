@@ -14,6 +14,7 @@ MAX_NAME_LENGTH = 60
 MAX_WEIGHT = 1000.0
 MAX_REPS = 100
 MAX_SETS = 20
+MAX_DROPS = 3  # after one set
 
 # Bodyweight in kg and height in feet and inches, for the averages page.
 MIN_BODYWEIGHT = 30.0
@@ -46,6 +47,7 @@ class SetEntry:
     sets: int
     equipment: Optional[str] = None  # None when the form didn't say
     equipment_chosen: bool = False  # True when you picked it yourself, rather than a default
+    drops: Tuple[Tuple[float, int], ...] = ()  # (weight, reps) of each drop after the last set
 
 
 def clean_name(raw: object) -> str:
@@ -58,7 +60,7 @@ def name_key(name: str) -> str:
     return clean_name(name).lower()
 
 
-def parse_entry(form: Mapping[str, object], today: date) -> SetEntry:
+def parse_entry(form: Mapping[str, object], today: date, drops: Sequence[Tuple[str, str]] = ()) -> SetEntry:
     """Validate the log form. Raises FormErrors listing every problem at once."""
     errors: Dict[str, str] = {}
 
@@ -73,6 +75,7 @@ def parse_entry(form: Mapping[str, object], today: date) -> SetEntry:
     reps = _parse_count(form.get("reps"), "reps", 1, MAX_REPS, errors)
     sets = _parse_count(form.get("sets", "1"), "sets", 1, MAX_SETS, errors)
     equipment = parse_equipment(form.get("equipment"), errors)
+    dropped = _parse_drops(drops, weight, errors)
 
     if errors:
         raise FormErrors(errors)
@@ -85,7 +88,30 @@ def parse_entry(form: Mapping[str, object], today: date) -> SetEntry:
         sets=sets,
         equipment=equipment,
         equipment_chosen=equipment is not None and str(form.get("equipment_touched", "")) == "1",
+        drops=dropped,
     )
+
+
+def _parse_drops(
+    drops: Sequence[Tuple[str, str]], weight: Optional[float], errors: Dict[str, str]
+) -> Tuple[Tuple[float, int], ...]:
+    """The drops after a set, each lighter than what came before it. Empty rows are skipped."""
+    found: List[Tuple[float, int]] = []
+    before = weight
+    for raw_weight, raw_reps in drops[:MAX_DROPS]:
+        if not raw_weight and not raw_reps:
+            continue
+        problems: Dict[str, str] = {}
+        lighter = _parse_weight(raw_weight, problems)
+        reps = _parse_count(raw_reps, "reps", 1, MAX_REPS, problems)
+        if lighter is not None and before is not None and lighter >= before:
+            problems["weight"] = "A drop has to be lighter than the weight before it."
+        if problems:
+            errors["drops"] = "Drop set: " + " ".join(problems.values())
+            break
+        found.append((lighter, reps))
+        before = lighter
+    return tuple(found)
 
 
 def parse_equipment(raw: object, errors: Dict[str, str]) -> Optional[str]:
@@ -153,30 +179,37 @@ class SetEdit:
     weight: float
     reps: int
     delete: bool = False
+    drop: bool = False
 
 
 def parse_workout(
     form: Mapping[str, object], sets: Mapping[int, Sequence[Tuple[int, float, int]]], today: date
-) -> Tuple[Optional[date], Dict[int, str], List[Tuple[int, int, float, int, bool]]]:
+) -> Tuple[Optional[date], Dict[int, str], List[Tuple[int, int, float, int, bool, bool]]]:
     """Validate the form that edits a workout.
 
     ``sets`` maps each exercise id to its sets as (id, weight, reps). Sets the
     form didn't have, say because they were logged after it opened, are left
     out. Returns the date, each exercise's name, and each set as (exercise id,
-    set id, weight, reps, delete). Raises FormErrors with every problem.
+    set id, weight, reps, delete, drop). Raises FormErrors with every problem.
+
+    A drop needs a set to follow, so the first set you keep is never one, and
+    deleting a set makes its first drop a set of its own.
     """
     errors: Dict[str, str] = {}
     day = _parse_day(form.get("session_date"), today, errors)
     names: Dict[int, str] = {}
-    changes: List[Tuple[int, int, float, int, bool]] = []
+    changes: List[Tuple[int, int, float, int, bool, bool]] = []
     for exercise_id, rows in sets.items():
         sent = [row for row in rows if f"weight-{row[0]}" in form]
         if not sent:
             continue
         keeping = False
+        alone = True  # nothing to be a drop of yet
         for set_id, old_weight, old_reps in sent:
+            drop = str(form.get(f"drop-{set_id}", "")) == "1"
             if str(form.get(f"delete-{set_id}", "")) == "1":
-                changes.append((exercise_id, set_id, old_weight, old_reps, True))
+                changes.append((exercise_id, set_id, old_weight, old_reps, True, drop))
+                alone = alone or not drop
                 continue
             keeping = True
             problems: Dict[str, str] = {}
@@ -184,7 +217,8 @@ def parse_workout(
             new_reps = _parse_count(form.get(f"reps-{set_id}"), "reps", 1, MAX_REPS, problems)
             errors.update({f"{field}-{set_id}": message for field, message in problems.items()})
             if new_weight is not None and new_reps is not None:
-                changes.append((exercise_id, set_id, new_weight, new_reps, False))
+                changes.append((exercise_id, set_id, new_weight, new_reps, False, drop and not alone))
+            alone = False
         name = clean_name(form.get(f"exercise-{exercise_id}"))
         names[exercise_id] = name
         if keeping and not name:

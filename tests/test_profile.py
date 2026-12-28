@@ -211,3 +211,38 @@ def test_the_tour_shows_until_its_closed(browser, make_browser):
     assert "data-tour" not in text(browser.get("/"))
     assert "data-tour" in text(browser.get("/?tour=1"))  # to see it again
     assert "data-tour" in text(make_browser("newcomer").get("/"))
+
+
+# --- banners ---
+
+
+def upload_banner(browser, data):
+    return browser.post("/account/banner", {"banner": (io.BytesIO(data), "b.jpg")}, content_type="multipart/form-data")
+
+
+def test_a_banner_replaces_the_usual_background_until_removed(browser):
+    page = text(browser.get("/people/lifter"))
+    assert "gym-rack" in page and "Add banner" in page
+    page = text(browser.get(upload_banner(browser, jpeg(1200, 600, extra=90 * 1024)).headers["Location"]))
+    assert "gym-rack" not in page and "Change banner" in page
+    address = re.search(r'src="(/people/lifter/banner\?v=\w+)"', page).group(1)
+    assert browser.get(address).mimetype == "image/jpeg"
+    browser.post("/account/banner", {"remove": "1"})
+    assert "gym-rack" in text(browser.get("/people/lifter"))
+    assert browser.get(address).status_code == 404
+
+
+@pytest.mark.parametrize("data", [b"", b"<svg>", jpeg(600, 600), jpeg(4000, 2000), jpeg(1200, 600, extra=130 * 1024)])
+def test_only_small_wide_jpegs_become_banners(browser, data):
+    upload_banner(browser, data)
+    assert browser.get("/people/lifter/banner").status_code == 404
+
+
+def test_banners_are_only_for_people_you_share_with(browser, make_browser):
+    upload_banner(browser, jpeg(1200, 600))
+    friend, stranger = make_browser("friend"), make_browser("stranger")
+    assert friend.get("/people/lifter/banner").status_code == 404
+    browser.post("/sharing", {"username": "friend"})
+    assert friend.get("/people/lifter/banner").status_code == 200
+    assert "/people/lifter/banner?v=" in text(friend.get("/people/lifter"))
+    assert stranger.get("/people/lifter/banner").status_code == 404

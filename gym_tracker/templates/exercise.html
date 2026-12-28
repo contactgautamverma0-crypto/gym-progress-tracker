@@ -134,15 +134,18 @@
         <tr><th scope="col">Set</th><th scope="col">Weight and reps</th><th scope="col">Estimated max</th><th scope="col">Delete</th></tr>
       </thead>
       <tbody>
+        {% set count = namespace(sets=0) %}
         {% for item in workout.sets %}
-        <tr{% if item.id in record_set_ids %} class="is-record"{% endif %}>
-          <th class="sets__number" scope="row">Set {{ loop.index }}</th>
+        {% if not item.drop %}{% set count.sets = count.sets + 1 %}{% endif %}
+        {% set called = "Drop" if item.drop else "Set " ~ count.sets %}
+        <tr{% if item.id in record_set_ids %} class="is-record"{% elif item.drop %} class="is-drop"{% endif %}>
+          <th class="sets__number" scope="row">{{ called }}</th>
           <td class="sets__lift">{{ item.weight|weight }} kg &times; {{ item.reps }}</td>
-          <td class="sets__estimate">{{ item.e1rm|estimate }} kg</td>
+          <td class="sets__estimate">{% if not item.drop %}{{ item.e1rm|estimate }} kg{% endif %}</td>
           <td class="sets__actions">
-            <form method="post" action="{{ url_for('main.delete_set', set_id=item.id) }}" data-confirm="Set {{ loop.index }} from {{ workout.day|date_long }}, {{ item.weight|weight }} kg &times; {{ item.reps }}, will be deleted. This can't be undone.">
+            <form method="post" action="{{ url_for('main.delete_set', set_id=item.id) }}" data-confirm="{{ called }} from {{ workout.day|date_long }}, {{ item.weight|weight }} kg &times; {{ item.reps }}, will be deleted. This can't be undone.">
               {{ m.csrf_field() }}
-              <button class="icon-button" type="submit" aria-label="Delete set {{ loop.index }} from {{ workout.day|date_long }}">{{ m.icon("trash-2") }}</button>
+              <button class="icon-button" type="submit" aria-label="Delete {{ called|lower }}, {{ item.weight|weight }} kg &times; {{ item.reps }}, from {{ workout.day|date_long }}">{{ m.icon("trash-2") }}</button>
             </form>
           </td>
         </tr>

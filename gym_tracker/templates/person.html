@@ -23,7 +23,8 @@
 {% block content %}
 <div class="page-head person-head">
   <a class="back-link" href="{{ url_for('social.sharing') }}">{{ m.icon("chevron-left") }}<span>Sharing</span></a>
-  <div class="versus" aria-hidden="true">
+  {% if other.banner %}<img class="person-head__banner" src="{{ url_for('social.banner', username=other.username, v=other.banner) }}" alt="" width="1200" height="600">{% endif %}
+  <div class="versus{% if other.banner %} versus--banner{% endif %}" aria-hidden="true">
     {{ m.avatar(current_user, size="large") }}
     <span class="versus__vs">vs</span>
     {{ m.avatar(other, size="large") }}

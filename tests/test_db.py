@@ -118,7 +118,7 @@ def test_sets_by_exercise_and_export_rows_are_in_date_order(conn, me):
     assert sorted(len(sets) for sets in grouped.values()) == [1, 1]
     rows = db.export_rows(conn, me.id)
     assert [row[0] for row in rows] == ["Back squat", "Deadlift"]
-    assert rows[0] == ("Back squat", "barbell", date(2026, 12, 1), 100.0, 5)
+    assert rows[0] == ("Back squat", "barbell", date(2026, 12, 1), 100.0, 5, False)
 
 
 def test_new_exercises_take_the_equipment_from_the_form(conn, me):

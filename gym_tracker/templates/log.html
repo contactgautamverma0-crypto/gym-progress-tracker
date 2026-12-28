@@ -75,6 +75,7 @@
       {{ m.stepper("reps", "Reps", form.reps, error=errors.reps, max=limits.reps) }}
       {{ m.stepper("sets", "Sets", form.sets, error=errors.sets, max=limits.sets) }}
     </div>
+    {{ m.drop_fields(drops, limits, error=errors.drops) }}
   </div>
 
   <div class="log-form__preview" aria-live="polite" data-preview="{{ form.equipment }}">

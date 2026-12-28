@@ -78,7 +78,7 @@ def muscle_week(lifts: Sequence[Lift], today: date) -> MuscleWeek:
     helped: Dict[str, int] = {}
     unknown = []
     for lift in lifts:
-        done = sum(len(session.sets) for session in lift.stats.sessions if since <= session.day <= today)
+        done = sum(session.set_count for session in lift.stats.sessions if since <= session.day <= today)
         if not done:
             continue
         guide = library.find(lift.exercise.name)

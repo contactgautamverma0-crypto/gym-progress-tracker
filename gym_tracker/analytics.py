@@ -48,6 +48,7 @@ class SetRecord:
     day: date
     weight: float
     reps: int
+    drop: bool = False  # done straight after the set before it, with less weight
 
     @property
     def e1rm(self) -> float:
@@ -66,9 +67,19 @@ class Session:
     sets: Tuple[SetRecord, ...]
 
     @property
+    def main_sets(self) -> Tuple[SetRecord, ...]:
+        """The sets without their drops. A drop is done tired, so it says little about your max."""
+        return tuple(s for s in self.sets if not s.drop) or self.sets
+
+    @property
+    def set_count(self) -> int:
+        """How many sets you did. A set and its drops count as one."""
+        return len(self.main_sets)
+
+    @property
     def best_set(self) -> SetRecord:
-        """The set with the highest estimated max. The earliest set wins a tie."""
-        return max(self.sets, key=lambda s: (s.e1rm, -s.id))
+        """The set with the highest estimated max, leaving out drops. The earliest set wins a tie."""
+        return max(self.main_sets, key=lambda s: (s.e1rm, -s.id))
 
     @property
     def best_e1rm(self) -> float:
@@ -265,7 +276,7 @@ class ExerciseStats:
 
     @property
     def total_sets(self) -> int:
-        return sum(len(session.sets) for session in self.sessions)
+        return sum(session.set_count for session in self.sessions)
 
     @property
     def record_count(self) -> int:

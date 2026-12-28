@@ -17,7 +17,7 @@ Built with Python, Flask and SQLite, plus plain JavaScript and Chart.js. Run it 
 - **Workout photos.** The app puts your workout on your own photo: the date, what you trained, your heaviest set, how long you trained, your streak and any new records. Pick from seven styles: Clean, Big lift (one record, huge), Movie (a film poster with your lifts as the credits), Receipt (your workout, itemised), Muscles (what you trained, lit up on a body), Cover (a magazine front page) and Snapshot (an instant photo with a handwritten note). Then choose a shape for posts, stories or squares, and send it to Instagram, WhatsApp or anywhere else from your phone's share menu. Your photo never leaves your phone: the picture is made in the browser.
 - **What to do next.** Home picks the lift that's due, going by how often you train it, suggests the weight and reps from last time, says which plates to load, and logs it in one tap.
 - **Find an exercise in seconds.** Tap a muscle, tap your equipment, or type something like "triceps cable" or "db curl". Typos are fine. There are 259 guides, from bench press to Turkish get-up, with pictures of the start and finish, three steps, a tip and the muscles each one trains, and a button on every one to log it.
-- **Quick logging.** Log several identical sets at once, pick from your recent lifts, and nudge numbers with buttons big enough for gym hands. You see your last time, your best, the plates to load and your estimated max as you type, and whether it'd be a new record before you save it.
+- **Quick logging.** Log several identical sets at once, add drop sets, pick from your recent lifts, and nudge numbers with buttons big enough for gym hands. You see your last time, your best, the plates to load and your estimated max as you type, and whether it'd be a new record before you save it.
 - **Quick everything else.** The pages you're likely to open next load in the background, so tabs open straight away even when the server is on the other side of the world. [How that works](#how-its-built).
 
 **Getting stronger**
@@ -38,7 +38,7 @@ Built with Python, Flask and SQLite, plus plain JavaScript and Chart.js. Run it 
 **With other people**
 
 - **Your profile.** Add a picture, and see your streak, records and best badges together. The browser cuts the picture to a small square before sending it, so the file's other details, like where it was taken, never leave your phone. Only you and people you share with can see it.
-- **Crop your picture.** Move and zoom a photo inside the circle before it becomes your profile picture.
+- **Your picture and banner.** Add a profile picture and a banner behind it, and move and zoom each photo to crop it first.
 - **A daily target for your goal.** New accounts are asked for their goal, weight, height, age and activity, and can skip it. The app suggests calories and macros from that, shows how it worked them out, and sets them on the Food page. A target you set yourself is never overwritten. Everything can be changed under Profile.
 - **Plan your week.** Say what you train each day, like back and biceps on Monday. The app suggests the most common exercises, with your own first. On the day they're lined up with last time's weights and what to try next, so logging is one tap each. The plus button opens the day's plan first.
 - **Cardio.** Treadmill, incline walks, running, jogging, walking, stairmaster, bikes, elliptical, rowing and jump rope, logged by time and distance. It counts for streaks.

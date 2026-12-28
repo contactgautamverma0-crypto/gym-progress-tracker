@@ -206,6 +206,26 @@
 </div>
 {%- endmacro %}
 
+{# Drops after a set: the same exercise straight away with less weight. More rows open with the button. #}
+{% macro drop_fields(rows, limits, name=none, error=none, dumbbell=false) -%}
+<details class="drops" data-drops{% if rows|selectattr("weight")|list or rows|selectattr("reps")|list or error %} open{% endif %}>
+  <summary class="drops__toggle">{{ icon("plus") }}<span class="drops__add">Add a drop set</span><span class="drops__remove">Remove drop set</span>{% if name %}<span class="sr-only"> for {{ name }}</span>{% endif %}</summary>
+  <div class="drops__rows">
+    {% for at in range(limits.drops) %}
+    {% set row = rows[at] if rows and at < rows|length else {"weight": "", "reps": ""} %}
+    <div class="drops__row" data-drop-row{% if at and not (row.weight or row.reps) %} hidden{% endif %}>
+      <span class="drops__name">Drop{% if limits.drops > 1 %} {{ at + 1 }}{% endif %}</span>
+      <label class="edit-set__box"><span class="sr-only">Drop {{ at + 1 }} weight in kg</span><input class="field__input" name="drop_weight" type="number" inputmode="decimal" step="any" min="0.25" max="{{ limits.weight|int }}" value="{{ row.weight }}"><span class="height__unit" aria-hidden="true">kg</span></label>
+      <label class="edit-set__box"><span class="sr-only">Drop {{ at + 1 }} reps</span><input class="field__input" name="drop_reps" type="number" inputmode="numeric" step="1" min="1" max="{{ limits.reps }}" value="{{ row.reps }}"><span class="height__unit" aria-hidden="true">reps</span></label>
+    </div>
+    {% endfor %}
+    {% if error %}<p class="field__error">{{ icon("circle-alert") }}<span>{{ error }}</span></p>{% endif %}
+    <button class="drops__more" type="button" data-drop-more>{{ icon("plus") }}<span>Another drop</span></button>
+    <p class="field__hint">Same exercise, no rest, less weight{% if dumbbell %} per dumbbell{% endif %}. It goes after your last set.</p>
+  </div>
+</details>
+{%- endmacro %}
+
 {# A badge drawn as a medal: the shape and emblem show its kind, the face its group, and the rim's metal
    how hard it is. A locked medal is dark steel, with its face filling up as you get closer.
    Uses the shared paint and shapes in _medal_defs.html. #}

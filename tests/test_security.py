@@ -63,7 +63,7 @@ def everything(app, name):
     conn = db.connect(app.config["DATABASE"])
     user = conn.execute("SELECT * FROM users WHERE username = ?", (name,)).fetchone()
     found = {"user": tuple(user)}
-    for table in ("exercises", "food_entries", "food_targets", "pictures", "cardio", "plan_days"):
+    for table in ("exercises", "food_entries", "food_targets", "pictures", "banners", "cardio", "plan_days"):
         rows = conn.execute(f"SELECT * FROM {table} WHERE user_id = ?", (user["id"],)).fetchall()
         found[table] = [tuple(row) for row in rows]
     found["sets"] = [

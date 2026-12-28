@@ -1,17 +1,16 @@
 /*
-  Choosing a profile picture. You move and zoom the photo inside a circle, and that part is cut out
-  here, on your phone, so it's quick to send and nothing else in the file goes with it, like where
-  it was taken.
+  Choosing a profile picture or a banner. You move and zoom the photo inside a circle or a wide box,
+  and that part is cut out here, on your phone, so it's quick to send and nothing else in the file
+  goes with it, like where it was taken.
 */
 (() => {
   "use strict";
 
-  const form = document.querySelector("[data-picture-form]");
-  const input = form && form.querySelector("[data-picture-input]");
+  const forms = [...document.querySelectorAll("[data-crop-form]")];
   const problem = document.querySelector("[data-picture-error]");
-  if (!input) return;
-  const SIDE = 400; // pixels
-  const MOST = 52 * 1024; // bytes; the server takes a little more
+  if (!forms.length) return;
+  let form = null; // the one being used, with its size in pixels and the most it may weigh
+  let target = null;
 
   const jpeg = (canvas, quality) => new Promise((done) => canvas.toBlob(done, "image/jpeg", quality));
 
@@ -44,16 +43,17 @@
   const slider = dialog.querySelector("[data-crop-size]");
   const MAX_ZOOM = 4;
   let photo = null;
-  let view = { zoom: 1, x: 0, y: 0 }; // x and y are shares of the circle's width
+  let view = { zoom: 1, x: 0, y: 0 }; // x and y are shares of the box
 
+  // How big the photo is drawn, in shares of the box's width and height.
   function sizes() {
     const width = photo.naturalWidth || photo.width;
     const height = photo.naturalHeight || photo.height;
-    const scale = view.zoom / Math.min(width, height);
-    return [width * scale, height * scale];
+    const scale = view.zoom * Math.max(target.width / width, target.height / height);
+    return [(width * scale) / target.width, (height * scale) / target.height];
   }
 
-  // The photo always fills the circle.
+  // The photo always fills the box.
   function settle() {
     const [width, height] = sizes();
     const within = (value, size) => Math.max(-(size - 1) / 2, Math.min((size - 1) / 2, value));
@@ -62,13 +62,18 @@
   }
 
   function paint(canvas) {
-    const side = canvas.width;
     const [width, height] = sizes();
     const pen = canvas.getContext("2d");
     pen.fillStyle = "#fff"; // behind a see-through picture
-    pen.fillRect(0, 0, side, side);
+    pen.fillRect(0, 0, canvas.width, canvas.height);
     pen.imageSmoothingQuality = "high";
-    pen.drawImage(photo, ((1 - width) / 2 + view.x) * side, ((1 - height) / 2 + view.y) * side, width * side, height * side);
+    pen.drawImage(
+      photo,
+      ((1 - width) / 2 + view.x) * canvas.width,
+      ((1 - height) / 2 + view.y) * canvas.height,
+      width * canvas.width,
+      height * canvas.height,
+    );
   }
 
   function show() {
@@ -97,19 +102,19 @@
 
   async function cut() {
     const canvas = document.createElement("canvas");
-    canvas.width = SIDE;
-    canvas.height = SIDE;
+    canvas.width = target.width;
+    canvas.height = target.height;
     paint(canvas);
-    for (const quality of [0.86, 0.75, 0.6, 0.45, 0.3]) {
+    for (const quality of [0.86, 0.75, 0.6, 0.45, 0.3, 0.2]) {
       const blob = await jpeg(canvas, quality);
-      if (blob && blob.size <= MOST) return blob;
+      if (blob && blob.size <= target.most) return blob;
     }
     throw new Error("too big");
   }
 
   function fail() {
     form.classList.remove("is-busy");
-    input.value = "";
+    target.input.value = "";
     problem.textContent = "That photo didn't open. Try another one.";
     problem.hidden = false;
   }
@@ -120,34 +125,47 @@
       const small = new File([await cut()], "picture.jpg", { type: "image/jpeg" });
       const list = new DataTransfer();
       list.items.add(small);
-      input.files = list.files;
+      target.input.files = list.files;
       form.requestSubmit ? form.requestSubmit() : form.submit();
     } catch (error) {
       fail();
     }
   }
 
-  input.addEventListener("change", async () => {
-    const [file] = input.files;
-    if (!file) return;
-    problem.hidden = true;
-    try {
-      photo = await open(file);
-    } catch (error) {
-      fail();
-      return;
-    }
-    // People are usually near the top of a tall photo, so it starts a bit above the middle.
-    view = { zoom: 1, x: 0, y: 0 };
-    view.y = (sizes()[1] - 1) * 0.15;
-    show();
-    dialog.returnValue = "";
-    if (dialog.showModal) dialog.showModal();
-    else send();
+  forms.forEach((each) => {
+    const input = each.querySelector("[data-crop-input]");
+    input.addEventListener("change", async () => {
+      const [file] = input.files;
+      if (!file) return;
+      form = each;
+      target = {
+        input,
+        width: Number(each.dataset.cropWidth),
+        height: Number(each.dataset.cropHeight),
+        most: Number(each.dataset.cropMost) * 1024,
+      };
+      problem.hidden = true;
+      try {
+        photo = await open(file);
+      } catch (error) {
+        fail();
+        return;
+      }
+      stage.width = Math.max(640, target.width);
+      stage.height = (stage.width * target.height) / target.width;
+      stage.classList.toggle("is-wide", target.width > target.height);
+      // People are usually near the top of a tall photo, so it starts a bit above the middle.
+      view = { zoom: 1, x: 0, y: 0 };
+      view.y = (sizes()[1] - 1) * 0.15;
+      show();
+      dialog.returnValue = "";
+      if (dialog.showModal) dialog.showModal();
+      else send();
+    });
   });
 
   dialog.addEventListener("close", () => {
     if (dialog.returnValue === "save") send();
-    else input.value = "";
+    else target.input.value = "";
   });
 })();

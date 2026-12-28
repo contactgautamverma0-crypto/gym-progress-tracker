@@ -618,6 +618,22 @@ def change_picture():
     return redirect(url_for("social.person", username=g.user.username), code=303)
 
 
+@bp.post("/account/banner")
+@login_required
+def change_banner():
+    file = request.files.get("banner")
+    data = file.read(pictures.BANNER_MOST_BYTES + 1) if file else b""
+    if request.form.get("remove"):
+        db.set_banner(get_db(), g.user.id, None)
+        flash("Removed your banner.", "success")
+    elif pictures.acceptable_banner(data):
+        db.set_banner(get_db(), g.user.id, data)
+        flash("That's your new banner.", "success")
+    else:
+        flash("That banner didn't work. Try another photo.", "error")
+    return redirect(url_for("social.person", username=g.user.username), code=303)
+
+
 @bp.post("/tour/done")
 @login_required
 def finish_tour():
