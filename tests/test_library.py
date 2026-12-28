@@ -241,7 +241,7 @@ def test_the_finder_gets_everything_it_searches_by(browser):
     assert "immutable" in response.headers["Cache-Control"]  # the address changes when the exercises do
     assert "immutable" not in browser.get("/library/exercises.json?v=old").headers.get("Cache-Control", "")
     exercises = response.get_json()
-    assert [each["id"] for each in exercises] == [guide.slug for guide in lib.GUIDES]
+    assert [each["id"] for each in exercises if each["group"] != "cardio"] == [guide.slug for guide in lib.GUIDES]
     bench = exercises[0]
     assert bench["names"].startswith("Bench press|Barbell bench press|")
     assert bench["fits"] == {"chest": 0} and "pecs" in bench["tags"].split("|")[0].split()

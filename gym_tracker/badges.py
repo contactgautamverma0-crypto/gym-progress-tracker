@@ -422,9 +422,14 @@ def _running_totals(family_sets: Dict[str, List[Tuple[date, float]]]) -> List[Tu
     return totals
 
 
-def evaluate(lifts: Sequence[Lift], bodyweight: Optional[float], today: date) -> Collection:
-    """Every badge in the catalogue, with when it was earned or how close it is."""
-    days = sorted({session.day for lift in lifts for session in lift.stats.sessions})
+def evaluate(
+    lifts: Sequence[Lift], bodyweight: Optional[float], today: date, cardio: Iterable[date] = ()
+) -> Collection:
+    """Every badge in the catalogue, with when it was earned or how close it is.
+
+    ``cardio`` is the days with cardio, which count towards workouts and streaks.
+    """
+    days = sorted({session.day for lift in lifts for session in lift.stats.sessions} | set(cardio))
     record_days = sorted(
         (session.day, index)
         for index, lift in enumerate(lifts)
@@ -558,9 +563,9 @@ def evaluate(lifts: Sequence[Lift], bodyweight: Optional[float], today: date) ->
 PRIVATE_GROUPS = ("bodyweight",)
 
 
-def shared_collection(lifts: Sequence[Lift], today: date) -> Collection:
+def shared_collection(lifts: Sequence[Lift], today: date, cardio: Iterable[date] = ()) -> Collection:
     """The badges other people see on someone's profile: everything except bodyweight badges."""
-    collection = evaluate(lifts, None, today)
+    collection = evaluate(lifts, None, today, cardio)
     return Collection(tuple(status for status in collection.statuses if status.badge.group not in PRIVATE_GROUPS))
 
 

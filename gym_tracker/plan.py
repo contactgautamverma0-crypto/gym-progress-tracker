@@ -1,0 +1,59 @@
+"""Your training week: what each day trains, and the exercises you do on it.
+
+A day is made of parts, like back and biceps. Each part suggests its most
+common exercises, in the exercise library's order, with the ones you already
+do first. No database and no Flask here.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Dict, Iterable, List, Sequence, Tuple
+
+from . import exercise_library as library
+from .forms import name_key
+from .lifts import Lift
+from .week import PARTS, Part
+
+MOST = 20  # exercises in a day
+SUGGESTED = 12  # exercises to choose from for each part
+
+
+@dataclass(frozen=True)
+class Option:
+    name: str
+    picture: str
+    yours: bool  # you've logged it before
+
+
+def _trains(guide: library.Guide, part: Part) -> bool:
+    return guide.group == part.group and (not part.muscles or bool(part.muscles & set(guide.primary)))
+
+
+def suggestions(lifts: Sequence[Lift]) -> Dict[str, List[Option]]:
+    """For each part but cardio, what to choose from: your own exercises, most done first, then the common ones."""
+    ordered = sorted(lifts, key=lambda lift: -len(lift.stats.sessions))
+    known = [(lift.exercise.name, library.find(lift.exercise.name)) for lift in ordered]
+    done = {guide.slug for _, guide in known if guide}
+    found: Dict[str, List[Option]] = {}
+    for part in PARTS:
+        if not part.group:
+            continue
+        yours = [Option(name, guide.thumbnail, True) for name, guide in known if guide and _trains(guide, part)]
+        common = [
+            Option(guide.name, guide.thumbnail, False)
+            for guide in library.GUIDES
+            if guide.slug not in done and _trains(guide, part)
+        ]
+        found[part.key] = (yours + common)[:SUGGESTED]
+    return found
+
+
+def clean(names: Iterable[str], longest: int) -> Tuple[str, ...]:
+    """Exercise names without blanks or repeats, in order."""
+    kept: Dict[str, str] = {}
+    for name in names:
+        tidy = " ".join(str(name).split())
+        if tidy and len(tidy) <= longest:
+            kept.setdefault(name_key(tidy), tidy)
+    return tuple(kept.values())[:MOST]

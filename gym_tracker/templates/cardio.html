@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+
+{% block title %}Log cardio | {% endblock %}
+
+{% block content %}
+{{ m.log_tabs("cardio") }}
+<div class="page-head">
+  <h1 class="page-title">Log cardio</h1>
+</div>
+
+<form class="cardio-form" method="post" action="{{ url_for('training.cardio_log') }}" novalidate>
+  {{ m.csrf_field() }}
+  {% if errors %}{{ m.form_alert("Nothing was saved. " ~ errors.values()|join(" ")) }}{% endif %}
+  <fieldset class="cardio-kinds">
+    <legend class="field__label">What did you do?</legend>
+    <div class="cardio-kinds__grid">
+      {% for kind in kinds %}
+      <label class="cardio-kind">
+        <input class="sr-only" type="radio" name="kind" value="{{ kind.key }}"{% if chosen and chosen.key == kind.key %} checked{% endif %}>
+        <img class="cardio-kind__pic" src="{{ asset('cardio/' ~ kind.picture ~ '.webp') }}" alt="" width="224" height="224">
+        <span class="cardio-kind__name">{{ kind.name }}</span>
+      </label>
+      {% endfor %}
+    </div>
+  </fieldset>
+  <div class="about-form__sizes">
+    <div class="field{% if errors.minutes %} has-error{% endif %}">
+      <label class="field__label" for="minutes">Time <span class="field__unit">(minutes)</span></label>
+      <input class="field__input" id="minutes" name="minutes" type="number" inputmode="numeric" step="1" min="1" max="{{ most_minutes }}" value="{{ form.minutes }}"{% if errors.minutes %} aria-invalid="true"{% endif %}>
+    </div>
+    <div class="field{% if errors.km %} has-error{% endif %}">
+      <label class="field__label" for="km">Distance <span class="field__unit">(km, optional)</span></label>
+      <input class="field__input" id="km" name="km" type="number" inputmode="decimal" step="any" min="0.01" max="300" value="{{ form.km }}"{% if errors.km %} aria-invalid="true"{% endif %}>
+    </div>
+  </div>
+  <div class="field">
+    <label class="field__label" for="session_date">Date</label>
+    <input class="field__input field__input--date" id="session_date" name="session_date" type="date" value="{{ form.session_date }}" max="{{ today.isoformat() }}" required>
+  </div>
+  <button class="button button--primary button--large" type="submit">{{ m.icon("check") }}<span>Log cardio</span></button>
+</form>
+
+{% if sessions %}
+<section class="cardio-past" aria-labelledby="cardio-past-title">
+  <h2 class="section-title" id="cardio-past-title">Your cardio</h2>
+  <p class="section-note">{% if week_minutes %}This week: {{ described(week_minutes, week_km or none) }}.{% else %}None yet this week.{% endif %} Cardio counts for your streak. <a href="{{ url_for('training.export_cardio') }}">Export as CSV</a></p>
+  <ul class="cardio-list">
+    {% for item in sessions %}
+    {% set kind = by_key[item.kind] %}
+    <li class="cardio-item">
+      <img class="cardio-item__pic" src="{{ asset('cardio/' ~ kind.picture ~ '.webp') }}" alt="" width="224" height="224" loading="lazy">
+      <span class="cardio-item__text"><strong>{{ kind.name }}</strong><span>{{ item.day|date_short(today) }}</span></span>
+      <span class="cardio-item__amount">{{ described(item.minutes, item.km) }}</span>
+      <form method="post" action="{{ url_for('training.delete_cardio', session_id=item.id) }}" data-confirm="{{ kind.name }}, {{ described(item.minutes, item.km) }} on {{ item.day|date_long }}." data-confirm-title="Delete this cardio?" data-confirm-button="Delete">{{ m.csrf_field() }}<button class="edit-set__delete" type="submit" title="Delete">{{ m.icon("trash-2") }}<span class="sr-only">Delete {{ kind.name }} on {{ item.day|date_long }}</span></button></form>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{{ m.picture_credit() }}
+{% endblock %}

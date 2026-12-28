@@ -36,7 +36,8 @@
 
   <div class="target-page__buttons">
     {% if first %}
-    <a class="button button--primary button--large" href="{{ next_page or url_for('main.dashboard') }}"><span>Start training</span></a>
+    <a class="button button--primary button--large" href="{{ url_for('training.edit_day', weekday=0, setup=1) }}">{{ m.icon("calendar") }}<span>Plan my week</span></a>
+    <a class="button button--secondary button--large" href="{{ next_page or url_for('main.dashboard') }}"><span>Start training</span></a>
     {% elif in_use %}
     <a class="button button--primary button--large" href="{{ url_for('food.index') }}">{{ m.icon("utensils") }}<span>Go to Food</span></a>
     {% else %}

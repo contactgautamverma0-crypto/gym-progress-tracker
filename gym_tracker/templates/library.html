@@ -98,6 +98,14 @@
       </section>
       {% endif %}
 
+      <section class="ex-section" aria-labelledby="ex-cardio">
+        <h2 class="ex-section__title" id="ex-cardio">Cardio <span class="ex-section__count">{{ cardio_kinds|length }}</span></h2>
+        <ul class="ex-list">
+          {% for kind in cardio_kinds[:section_rows] %}{{ m.cardio_row(kind) }}{% endfor %}
+        </ul>
+        <a class="ex-section__more" href="{{ url_for('training.cardio_log') }}" data-finder-more="cardio">Show all {{ cardio_kinds|length }}<span class="sr-only"> kinds of cardio</span></a>
+      </section>
+
       {% for key, name, guides in sections %}
       <section class="ex-section" aria-labelledby="ex-{{ key }}">
         <h2 class="ex-section__title" id="ex-{{ key }}">{{ name }} <span class="ex-section__count">{{ guides|length }}</span></h2>

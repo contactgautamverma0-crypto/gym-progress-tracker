@@ -47,7 +47,7 @@
       {% set nav = [("dashboard", "main.dashboard", "Home", "house"), ("library", "library.index", "Exercises", "dumbbell"), ("food", "food.index", "Food", "utensils"), ("photo", "main.workout_photo", "Photo", "camera"), ("progress", "main.progress", "Progress", "trending-up"), ("badges", "main.badges", "Badges", "award")] %}
       {% set tabbed = ("dashboard", "library", "food") %}
       {% set more = [("sharing", "social.sharing", "Sharing", "users")] %}
-      {% set more = [("averages", "social.averages", "Averages", "chart-no-axes-column")] + more %}
+      {% set more = [("plan", "training.index", "Your week", "calendar"), ("cardio", "training.cardio_log", "Cardio", "flame"), ("averages", "social.averages", "Averages", "chart-no-axes-column")] + more %}
       <nav class="topnav" aria-label="Main">
         {% for key, endpoint, label, icon_name in nav %}
         <a class="topnav__link topnav__link--wide{% if page == key %} is-current{% endif %}" href="{{ url_for(endpoint) }}"{% if page == key %} aria-current="page"{% endif %}>{{ label }}</a>
@@ -123,7 +123,7 @@
     {% endif %}
     <a class="tabbar__item{% if page == key or (key == "dashboard" and page == "progress") %} is-current{% endif %}" href="{{ url_for(endpoint) }}"{% if page == key %} aria-current="page"{% endif %}>{{ m.icon(icon_name, cls="tabbar__icon") }}<span class="tabbar__label">{{ label }}</span></a>
     {% endfor %}
-    <a class="tabbar__item{% if page in ("profile", "about", "target", "account", "badges", "sharing", "averages", "person", "app") %} is-current{% endif %}" href="{{ url_for('social.person', username=current_user.username) }}"{% if page == "profile" %} aria-current="page"{% endif %}>{{ m.avatar(current_user, size="tab") }}<span class="tabbar__label">Profile</span></a>
+    <a class="tabbar__item{% if page in ("profile", "about", "target", "plan", "account", "badges", "sharing", "averages", "person", "app") %} is-current{% endif %}" href="{{ url_for('social.person', username=current_user.username) }}"{% if page == "profile" %} aria-current="page"{% endif %}>{{ m.avatar(current_user, size="tab") }}<span class="tabbar__label">Profile</span></a>
   </nav>
   {% endif %}
 

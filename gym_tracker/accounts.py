@@ -555,9 +555,9 @@ def about_you():
     flash("Saved your details.", "success")
     if profile.bodyweight != user.bodyweight:
         # A new bodyweight moves the targets of the bodyweight badges, which can unlock some.
-        lifts = load_lifts(conn, user.id)
-        before = badges.evaluate(lifts, user.bodyweight, day).earned_ids
-        fresh = badges.newly_earned(before, badges.evaluate(lifts, profile.bodyweight, day))
+        lifts, cardio = load_lifts(conn, user.id), db.cardio_days(conn, user.id)
+        before = badges.evaluate(lifts, user.bodyweight, day, cardio).earned_ids
+        fresh = badges.newly_earned(before, badges.evaluate(lifts, profile.bodyweight, day, cardio))
         if fresh:
             flash(badges.unlocked_message(fresh), "badge")
             session["new_badges"] = [status.badge.id for status in fresh]

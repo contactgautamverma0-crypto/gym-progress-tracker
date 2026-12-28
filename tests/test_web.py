@@ -451,3 +451,12 @@ def test_known_best_is_sent_with_full_precision(browser):
 def test_unknown_equipment_in_the_log_form_is_an_error(browser):
     page = text(browser.log(follow=False, equipment="trampoline"))
     assert "Choose barbell, dumbbells or other." in page
+
+
+def test_choosing_an_exercise_from_the_drop_down(browser):
+    browser.log(exercise="My own curl", session_date=TODAY.isoformat())
+    for path in ("/log", f"/workouts/{TODAY}/edit"):
+        page = browser.get(path).get_data(as_text=True)
+        found = json.loads(re.search(r'id="picker-data">(.*?)</script>', page).group(1))
+        assert found["yours"] == ["My own curl"] and "js/exercise-picker.js" in page, path
+        assert len(browser.get(found["library"]).get_json()) > 250

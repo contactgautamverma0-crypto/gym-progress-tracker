@@ -17,14 +17,17 @@
 {% else %}
 <div class="studio" data-studio>
   {% set label %}Your workout photo: {{ photo.title }} on {{ photo.date }}, {{ photo.sets }} {{ 'set' if photo.sets == 1 else 'sets' }}, heaviest {{ photo.top.name|lower }} {{ photo.top.best }}{% if photo.records %}, {{ photo.records|length }} {{ 'record' if photo.records|length == 1 else 'records' }}{% endif %}.{% endset %}
-  {{ studio.stage(label) }}
+  {% set choices = [("clean", "Clean"), ("big", "Big lift"), ("movie", "Movie"), ("receipt", "Receipt"), ("muscles", "Muscles"), ("cover", "Cover"), ("snapshot", "Snapshot")] %}
+  {{ studio.stage(label, choices) }}
 
   {{ studio.sources() }}
 
   <div class="studio__side">
     <p class="studio__error" role="alert" data-photo-error hidden></p>
 
-    {{ studio.styles([("clean", "Clean"), ("big", "Big lift"), ("movie", "Movie"), ("receipt", "Receipt"), ("muscles", "Muscles"), ("cover", "Cover"), ("snapshot", "Snapshot")]) }}
+    {{ studio.size() }}
+
+    {{ studio.styles(choices) }}
 
     {{ studio.shape_and_colours() }}
 
@@ -74,6 +77,7 @@
 {% block scripts %}
 {% if day %}
 <script src="{{ asset('js/photo-styles.js') }}" defer></script>
+<script src="{{ asset('js/touch-move.js') }}" defer></script>
 <script src="{{ asset('js/workout-photo.js') }}" defer data-brand="{{ asset('brand.svg') }}" data-body="{{ asset('body.svg') }}"></script>
 {% endif %}
 {% endblock %}

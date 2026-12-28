@@ -5,7 +5,7 @@ from __future__ import annotations
 import sqlite3
 from dataclasses import dataclass
 from datetime import date
-from typing import List, Optional, Tuple
+from typing import Iterable, List, Optional, Tuple
 
 from . import db, streaks
 from .analytics import ExerciseStats, SetRecord, summarize, weekly_streak, workouts_this_week
@@ -41,8 +41,9 @@ def load_lifts(conn: sqlite3.Connection, user_id: int, *, include_sample: bool =
     return lifts
 
 
-def totals_for(lifts: List[Lift], today: date) -> Totals:
-    days = [session.day for lift in lifts for session in lift.stats.sessions]
+def totals_for(lifts: List[Lift], today: date, cardio: Iterable[date] = ()) -> Totals:
+    """Training totals. Days with only cardio count as workouts too."""
+    days = [session.day for lift in lifts for session in lift.stats.sessions] + list(cardio)
     days_streak = streaks.streak(days, today)
     return Totals(
         workouts=len(set(days)),

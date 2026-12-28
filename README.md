@@ -36,9 +36,13 @@ Built with Python, Flask and SQLite, plus plain JavaScript and Chart.js. Run it 
 **With other people**
 
 - **Your profile.** Add a picture, and see your streak, records and best badges together. The browser cuts the picture to a small square before sending it, so the file's other details, like where it was taken, never leave your phone. Only you and people you share with can see it.
+- **Crop your picture.** Move and zoom a photo inside the circle before it becomes your profile picture.
 - **A daily target for your goal.** New accounts are asked for their goal, weight, height, age and activity, and can skip it. The app suggests calories and macros from that, shows how it worked them out, and sets them on the Food page. A target you set yourself is never overwritten. Everything can be changed under Profile.
+- **Plan your week.** Say what you train each day, like back and biceps on Monday. The app suggests the most common exercises, with your own first. On the day they're lined up with last time's weights and what to try next, so logging is one tap each.
+- **Cardio.** Treadmill, incline walks, running, jogging, walking, stairmaster, bikes, elliptical, rowing and jump rope, logged by time and distance. It counts for streaks.
 - **Fix any workout.** Tap the pencil on a workout to change its weights, reps, exercises or date, or delete sets. Records, streaks and badges are worked out again.
 - **Photos are a swipe away.** Swipe Home sideways, or tap the plus at the top left, and the photo page slides in like a camera. Swipe again or tap the cross to go back.
+- **Line up the photo first.** The camera shows your stats on the picture live, before you take it. Drag them anywhere, and pinch or use the slider to resize them. Each style remembers where you like it.
 - **A quick tour.** Five short cards show a new person what the app does, once. Profile has a button to see them again.
 - **Sharing and comparing.** Share your progress with someone by entering their username. They see your profile, your badges and records, and your lifts next to theirs, with both progress lines on one chart. Sharing works one way, and you can stop at any time.
 - **Averages for people your size.** Add your bodyweight and height, and each lift shows the average best of people within 5 kg of your bodyweight, people in your height class, people with the same time lifting, and everyone. It appears once enough people have joined.
@@ -310,6 +314,7 @@ There are over 3,000 tests. They cover the maths, form validation, the database 
 | `gym_tracker/streaks.py` | Day streaks: runs of workouts, where the streak stands today, milestones and the calendar, as plain functions |
 | `gym_tracker/targets.py` | The suggested daily calories and macros, as plain functions |
 | `gym_tracker/standards.py` | What people like you usually lift, as plain functions |
+| `gym_tracker/training.py`, `plan.py`, `week.py`, `cardio.py` | The weekly plan, today's workout and cardio |
 | `gym_tracker/compare.py` | Weight and height classes, group averages and matching lifts between two people, as plain functions |
 | `gym_tracker/google_auth.py` | Google sign-in with OpenID Connect: the settings, the trip to Google and back, and checking what Google sends |
 | `gym_tracker/auth.py` | Username rules, and the password checks used when moving an account from before Google sign-in |

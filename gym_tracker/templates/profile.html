@@ -4,7 +4,6 @@
 {% block title %}Your profile | {% endblock %}
 
 {% block content %}
-{% set volume = volume_parts(totals.volume) if totals else none %}
 <section class="me" aria-labelledby="me-name">
   <img class="me__cover" src="{{ asset('img/gym-rack.webp') }}" alt="" width="1080" height="1920">
   <form class="me__photo" method="post" action="{{ url_for('accounts.change_picture') }}" enctype="multipart/form-data" data-picture-form>
@@ -39,6 +38,19 @@
     {%- endif -%}
   </span></p>
 </section>
+
+<dialog class="confirm crop" aria-labelledby="crop-title" data-crop>
+  <form class="confirm__panel" method="dialog">
+    <h2 class="confirm__title" id="crop-title">Move and crop</h2>
+    <p class="confirm__body">Drag the photo to move it. Pinch or use the slider to zoom.</p>
+    <canvas class="crop__canvas" width="640" height="640" tabindex="0" role="img" aria-label="Your picture, cropped to a circle" data-crop-canvas></canvas>
+    <input class="slider" type="range" min="100" max="400" value="100" step="1" aria-label="Zoom" data-crop-size>
+    <div class="confirm__actions">
+      <button class="button button--secondary" type="submit" value="cancel">Cancel</button>
+      <button class="button button--primary" type="submit" value="save">{{ m.icon("check") }}<span>Use this</span></button>
+    </div>
+  </form>
+</dialog>
 
 {% set plan = current_user.plan(today) %}
 {% set age = current_user.age(today) %}
@@ -76,7 +88,6 @@
 <ul class="me-tiles" aria-label="Training totals">
   <li class="me-tile me-tile--streak"><a href="{{ url_for('main.streak') }}">{{ m.flame(lit=totals.day_streak > 0) }}<strong>{{ totals.day_streak|integer }}</strong><span>day streak</span></a></li>
   <li class="me-tile"><a href="{{ url_for('main.progress') }}">{{ m.icon("calendar") }}<strong>{{ totals.streak|integer }}</strong><span>{{ "week" if totals.streak == 1 else "weeks" }} in a row</span></a></li>
-  <li class="me-tile"><a href="{{ url_for('main.progress') }}">{{ m.icon("barbell") }}<strong>{{ volume.value }}</strong><span>{{ volume.unit }} lifted</span></a></li>
 </ul>
 
 <section class="profile-section" aria-labelledby="profile-badges-title">
@@ -103,7 +114,7 @@
 <section class="profile-section" aria-labelledby="profile-more-title">
   <h2 class="section-title" id="profile-more-title">More</h2>
   <ul class="me-links">
-    {% set links = [("main.progress", "Progress", "trending-up"), ("main.badges", "Badges", "award"), ("social.sharing", "Sharing", "users")] %}
+    {% set links = [("training.index", "Your week", "calendar"), ("training.cardio_log", "Cardio", "flame"), ("main.progress", "Progress", "trending-up"), ("main.badges", "Badges", "award"), ("social.sharing", "Sharing", "users")] %}
     {% set links = links + [("social.averages", "Averages", "chart-no-axes-column")] %}
     {% for endpoint, label, icon_name in links + [("accounts.account", "Account settings", "settings"), ("pwa.get_app", "Get the app", "smartphone")] %}
     <li><a href="{{ url_for(endpoint) }}">{{ m.icon(icon_name) }}<span>{{ label }}</span>{{ m.icon("chevron-right", cls="me-links__go") }}</a></li>
@@ -118,4 +129,5 @@
 </section>
 {% endblock %}
 
-{% block scripts %}<script src="{{ asset('js/profile.js') }}" defer></script>{% endblock %}
+{% block scripts %}<script src="{{ asset('js/touch-move.js') }}" defer></script>
+<script src="{{ asset('js/profile.js') }}" defer></script>{% endblock %}
