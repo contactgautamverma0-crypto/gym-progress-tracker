@@ -2,8 +2,8 @@
   The side-by-side chart on someone's page: your best estimated max and
   theirs at each workout, for one lift at a time, on a shared time axis.
 
-  You are a solid chalk line with round points; they are a dashed blue line
-  with square points, so the two never depend on colour alone. Each line is
+  You are the lime line with round points and they are the blue line with
+  square points, so the two never depend on colour alone. Each line is
   labelled at its end, and the bars above the chart list the best of each.
 */
 (() => {
@@ -34,7 +34,8 @@
   const style = window.getComputedStyle(document.documentElement);
   const token = (name, fallback) => style.getPropertyValue(name).trim() || fallback;
   const colours = {
-    series: token("--series", "#4b8df8"),
+    mine: token("--lime", "#c8f53d"),
+    theirs: token("--rival", "#4d9fff"),
     ink: token("--chalk", "#edede7"),
     surface: token("--mat", "#1c2024"),
     grid: token("--grid", "#272d33"),
@@ -156,18 +157,17 @@
   let chart = null;
 
   function dataset(series, label, mine) {
-    const colour = mine ? colours.ink : colours.series;
+    const colour = mine ? colours.mine : colours.theirs;
     return {
       label,
       data: series.map((point) => ({ x: point.day, y: point.e1rm, point })),
       borderColor: colour,
-      borderWidth: 2,
-      borderDash: mine ? [] : [6, 4],
+      borderWidth: 3,
       borderCapStyle: "round",
       borderJoinStyle: "round",
       cubicInterpolationMode: "monotone",
       pointStyle: mine ? "circle" : "rect",
-      pointRadius: mine ? 4 : 4.5,
+      pointRadius: 5,
       pointHoverRadius: 7,
       pointBackgroundColor: colour,
       pointBorderColor: colours.surface,

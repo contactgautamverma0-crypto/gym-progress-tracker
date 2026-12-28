@@ -303,37 +303,82 @@
 </ul>
 {%- endmacro %}
 
-{# Each lift's best estimated max, with every record before it a tap away. Links go to the
-   exercise pages only on your own profile. #}
-{% macro record_board(boards, today, own=false) -%}
-<ul class="pr-board">
-  {% for board in boards %}
-  {% set best = board.best %}
-  <li class="pr-row">
-    <div class="pr-row__head">
-      <div class="pr-row__name">
-        {% if own %}<a class="pr-row__lift" href="{{ url_for('main.exercise', exercise_id=board.lift.exercise.id) }}">{{ board.lift.exercise.name }}</a>
-        {% else %}<span class="pr-row__lift">{{ board.lift.exercise.name }}</span>{% endif %}
-        <span class="pr-row__sub">{{ best.best_set.weight|weight }}&nbsp;kg &times;&nbsp;{{ best.best_set.reps }} on {{ best.day|date_short(today) }}</span>
-      </div>
-      <p class="pr-row__value"><span class="num">{{ best.e1rm|estimate }}</span>&nbsp;<span class="unit">kg</span><span class="pr-row__label">best estimated max</span></p>
-    </div>
-    <details class="pr-row__history">
-      <summary>{{ icon("history") }}<span>{% if board.count %}{{ board.count }} {{ "record" if board.count == 1 else "records" }}{% else %}No records yet{% endif %}</span>{{ icon("chevron-down", cls="pr-row__chevron") }}</summary>
-      <ol class="pr-history">
-        {% for entry in board.history %}
-        <li class="pr-history__item">
-          <time datetime="{{ entry.day.isoformat() }}">{{ entry.day|date_short(today) }}</time>
-          <span class="pr-history__set">{{ entry.best_set.weight|weight }}&nbsp;kg &times;&nbsp;{{ entry.best_set.reps }}</span>
-          <span class="pr-history__max">{{ entry.e1rm|estimate }}&nbsp;kg</span>
-          <span class="pr-history__gain">{% if entry.gain is none %}First workout{% else %}+{{ entry.gain|estimate }}&nbsp;kg{% endif %}</span>
-        </li>
-        {% endfor %}
-      </ol>
-    </details>
-  </li>
-  {% endfor %}
-</ul>
+{# An exercise's picture from the library, or a plain icon for one it doesn't have. #}
+{% macro exercise_pic(guide, equipment, cls="") -%}
+{% if guide %}<img class="lift-pic {{ cls }}" src="{{ asset(guide.thumbnail) }}" alt="" width="224" height="224" loading="lazy" decoding="async">
+{%- else %}<span class="lift-pic lift-pic--own {{ cls }}">{{ icon({"barbell": "barbell", "dumbbell": "dumbbells"}.get(equipment, "dumbbell")) }}</span>{% endif %}
+{%- endmacro %}
+
+{# Personal records: the strongest lift, then a card for each lift that opens to its story. #}
+{% macro record_board(boards, today, own=false, who=none) -%}
+{% set top = strongest(boards) %}
+{% if top and boards|length > 1 %}
+<div class="top-lift">
+  {{ exercise_pic(top.guide, top.lift.exercise.equipment, "top-lift__pic") }}
+  <p class="top-lift__text">
+    <span class="top-lift__label">{{ "Your" if own else who ~ "'s" }} strongest lift</span>
+    <span class="top-lift__name">{{ top.lift.exercise.name }}</span>
+    <span class="top-lift__value">{{ top.best.e1rm|estimate }}<span class="unit"> kg</span></span>
+    <span class="top-lift__sub">{{ top.best.best_set.weight|weight }}&nbsp;kg &times;&nbsp;{{ top.best.best_set.reps }}, {{ relative_day(top.best.day, today) }}</span>
+  </p>
+</div>
+{% endif %}
+<div data-records data-records-first="6">
+  {% set groups = record_groups(boards) %}
+  {% if boards|length > 4 and groups|length > 1 %}
+  <div class="rec-filter" role="group" aria-label="Show records for" data-records-filter hidden>
+    <button class="rec-filter__chip" type="button" value="" aria-pressed="true">All {{ boards|length }}</button>
+    {% for key, name in groups %}<button class="rec-filter__chip" type="button" value="{{ key }}" aria-pressed="false">{{ name }}</button>{% endfor %}
+  </div>
+  {% endif %}
+  <ul class="rec-list">
+    {% for board in boards %}
+    {% set best = board.best %}
+    {% set exercise = board.lift.exercise %}
+    <li class="rec" data-group="{{ board.guide.group if board.guide else "other" }}">
+      <details class="rec__more">
+        <summary class="rec__head">
+          {{ exercise_pic(board.guide, exercise.equipment) }}
+          <span class="rec__text"><span class="rec__name">{{ exercise.name }}</span><span class="rec__sub">{{ best.best_set.weight|weight }}&nbsp;kg &times;&nbsp;{{ best.best_set.reps }}, {{ relative_day(best.day, today) }}</span></span>
+          <span class="rec__right"><span class="rec__value">{{ best.e1rm|estimate }}<span class="unit"> kg</span></span>
+            {% if board.count %}<span class="gain">+{{ board.gain|estimate }} {{ board.gain_days|in_time }}</span>{% else %}<span class="rec__first">First workout</span>{% endif %}</span>
+          {{ icon("chevron-down", cls="rec__chevron") }}
+        </summary>
+        <div class="rec__body">
+          {% set line = record_line(board.lift.stats.sessions, board.lift.stats.records) %}
+          {% if line %}
+          <svg class="rec-line" viewBox="0 0 {{ line.width }} {{ line.height }}" role="img" aria-label="{{ exercise.name }}, estimated max from {{ line.from|date_short(today) }} to {{ line.to|date_short(today) }}">
+            {% for tick in line.ticks %}<path class="rec-line__grid" d="M{{ line.left }} {{ tick.y }}H{{ line.right }}"></path><text class="rec-line__label" x="{{ line.left - 8 }}" y="{{ tick.y + 4 }}" text-anchor="end">{{ tick.value }}</text>{% endfor %}
+            <text class="rec-line__label" x="{{ line.left }}" y="{{ line.height - 5 }}">{{ line.from|date_short(today) }}</text><text class="rec-line__label" x="{{ line.right }}" y="{{ line.height - 5 }}" text-anchor="end">{{ line.to|date_short(today) }}</text>
+            <path class="rec-line__path" d="{{ line.path }}"></path>
+            {% for point in line.points %}<circle class="rec-line__dot{% if not point.record %} rec-line__dot--dim{% endif %}" cx="{{ point.x }}" cy="{{ point.y }}" r="{{ (5 if point.record else 3.5) if line.points|length <= 10 else 3 }}"></circle>{% endfor %}
+            <text class="rec-line__best" x="{{ line.best.x }}" y="{{ line.best.y }}" text-anchor="middle">{{ line.best.value|estimate }}</text>
+          </svg>
+          {% endif %}
+          <ol class="rec-story">
+            {% for entry in board.history %}
+            <li class="rec-story__step">
+              <time datetime="{{ entry.day.isoformat() }}">{{ entry.day|date_short(today) }}</time>
+              <span class="rec-story__set">{{ entry.best_set.weight|weight }}&nbsp;kg &times;&nbsp;{{ entry.best_set.reps }}</span>
+              <span class="rec-story__gain">{% if entry.gain is not none %}<span class="gain">+{{ entry.gain|estimate }}</span>{% else %}First workout{% endif %}</span>
+              <span class="rec-story__max">{{ entry.e1rm|estimate }}&nbsp;kg</span>
+            </li>
+            {% endfor %}
+          </ol>
+          {% if own %}
+          {% set aim = next_record(board) %}
+          <div class="rec__links">
+            {% if aim %}<a class="rec__link rec__link--next" href="{{ url_for('main.log_set', exercise=exercise.name, weight=aim[0]|plain, reps=aim[1], equipment=exercise.equipment) }}">Next record: {{ aim[0]|weight }} kg &times; {{ aim[1] }}</a>{% endif %}
+            <a class="rec__link" href="{{ url_for('main.exercise', exercise_id=exercise.id) }}">All workouts<span class="sr-only"> of {{ exercise.name }}</span></a>
+          </div>
+          {% endif %}
+        </div>
+      </details>
+    </li>
+    {% endfor %}
+  </ul>
+  <button class="rec-all" type="button" data-records-all hidden>Show all {{ boards|length }}</button>
+</div>
 {%- endmacro %}
 
 {# An exercise in the library: its picture and main muscles, linking to its page, with a button to log it.

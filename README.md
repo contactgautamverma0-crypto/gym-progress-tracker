@@ -47,7 +47,8 @@ Built with Python, Flask and SQLite, plus plain JavaScript and Chart.js. Run it 
 - **Photos are a swipe away.** Swipe Home sideways, or tap the plus at the top left, and the photo page slides in like a camera. Swipe again or tap the cross to go back.
 - **Line up the photo first.** The camera shows your stats on the picture live, before you take it. Drag them anywhere, and pinch or use the slider to resize them. Each style remembers where you like it.
 - **A quick tour.** Five short cards show a new person what the app does, once. Profile has a button to see them again.
-- **Sharing and comparing.** Share your progress with someone by entering their username. They see your profile, your badges and records, and your lifts next to theirs, with both progress lines on one chart. Sharing works one way, and you can stop at any time.
+- **Personal records.** Every lift has a card with its best set and how much it has gone up. Tap it for the chart, each record along the way, and the set to aim for next.
+- **Sharing and comparing.** Share your progress with someone by entering their username. They get a head-to-head page: a score, workouts, streaks and badges as bars, every lift you both do with the set that would take the lead, both progress lines on one chart, who trains which muscles, and the last two weeks day by day. Sharing works one way, and you can stop at any time.
 - **Averages for people your size.** Add your bodyweight and height, and each lift shows the average best of people within 5 kg of your bodyweight, people in your height class, people with the same time lifting, and everyone. It appears once enough people have joined.
 - **What people like you usually lift.** Add how long you've been lifting, and the Averages page shows the usual squat, bench press and deadlift for your time, bodyweight and sex, how far you are from it, and what powerlifters your size lift.
 - **Sign in with Google.** No password to make up or forget. You choose a username for other people to see, your email address stays private, and nobody can see your lifts unless you share them.
@@ -85,11 +86,11 @@ Food: the day's log with meal ideas, scanning a photo, and the photo to share:
 
 | Comparing with a training partner | Averages for your weight and height class |
 | --- | --- |
-| ![You and demo-alex: training totals side by side and a pair of bars for each lift you both do](docs/compare.webp) | ![Each lift with bars for the average of your weight class, your height class and everyone, and a line marking your best](docs/averages.webp) |
+| ![You and demo-alex head to head: the score, totals as bars from the middle, and a pair of bars for each lift you both do with the set that would take the lead](docs/compare.webp) | ![Each lift with bars for the average of your weight class, your height class and everyone, and a line marking your best](docs/averages.webp) |
 
 Both progress lines on one chart:
 
-![Back squat progress for you and a training partner on one timeline, with a tooltip on one workout](docs/compare-chart.webp)
+![Deadlift progress for you and a training partner on one timeline](docs/compare-chart.webp)
 
 | Logging a barbell lift | Logging a dumbbell lift |
 | --- | --- |
@@ -319,6 +320,7 @@ There are over 3,000 tests. They cover the maths, form validation, the database 
 | `gym_tracker/standards.py` | What people like you usually lift, as plain functions |
 | `gym_tracker/training.py`, `plan.py`, `week.py`, `cardio.py` | The weekly plan, today's workout and cardio |
 | `gym_tracker/compare.py` | Weight and height classes, group averages and matching lifts between two people, as plain functions |
+| `gym_tracker/versus.py` | The head-to-head page: the score, the set to beat, muscles trained and the last two weeks, as plain functions |
 | `gym_tracker/google_auth.py` | Google sign-in with OpenID Connect: the settings, the trip to Google and back, and checking what Google sends |
 | `gym_tracker/auth.py` | Username rules, and the password checks used when moving an account from before Google sign-in |
 | `gym_tracker/plates.py` | The plate calculator |

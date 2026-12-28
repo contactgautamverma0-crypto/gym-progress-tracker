@@ -114,7 +114,7 @@
   <div class="profile-section__head">
     <h2 class="section-title" id="profile-records-title">Personal records</h2>
   </div>
-  <p class="section-note">Each lift's best estimated max. Open a lift to see every record before it.</p>
+  <p class="section-note">The most you could lift once, worked out from your best set. Tap a lift for its story.</p>
   {{ m.record_board(records, today, own=true) }}
 </section>
 {% endif %}
@@ -141,4 +141,5 @@
 {% endblock %}
 
 {% block scripts %}<script src="{{ asset('js/touch-move.js') }}" defer></script>
-<script src="{{ asset('js/profile.js') }}" defer></script>{% endblock %}
+<script src="{{ asset('js/profile.js') }}" defer></script>
+<script src="{{ asset('js/records.js') }}" defer></script>{% endblock %}
