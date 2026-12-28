@@ -42,6 +42,14 @@ def test_suggestions_are_the_common_exercises_for_that_muscle():
     assert options["biceps"][:3] == ["Barbell curl", "Dumbbell curl", "Hammer curl"]
     assert options["triceps"][0] == "Triceps pushdown"
     assert not set(options["biceps"]) & set(options["triceps"])
+    assert options["legs"][:5] == [
+        "Back squat",
+        "Leg press",
+        "Romanian deadlift",
+        "Walking lunge",
+        "Standing calf raise",  # the fifth of the five that start ticked
+    ]
+    assert "Seated calf raise" in options["legs"]
 
 
 def test_your_own_exercises_are_suggested_first(browser):

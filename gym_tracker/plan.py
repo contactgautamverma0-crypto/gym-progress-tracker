@@ -16,7 +16,8 @@ from .lifts import Lift
 from .week import PARTS, Part
 
 MOST = 20  # exercises in a day
-SUGGESTED = 12  # exercises to choose from for each part
+SUGGESTED = 14  # exercises to choose from for each part
+MOST_ALSO = 4  # of those, for a part's "also" muscles
 
 
 @dataclass(frozen=True)
@@ -45,7 +46,12 @@ def suggestions(lifts: Sequence[Lift]) -> Dict[str, List[Option]]:
             for guide in library.GUIDES
             if guide.slug not in done and _trains(guide, part)
         ]
-        found[part.key] = (yours + common)[:SUGGESTED]
+        options = yours + common
+        # Calves, on a leg day: a few of them go where the first is still ticked.
+        extra = [option for option in options if part.also & set(library.find(option.name).primary)][:MOST_ALSO]
+        rest = [option for option in options if option not in extra]
+        front = part.usual - 1 if extra else part.usual
+        found[part.key] = (rest[:front] + extra + rest[front:])[:SUGGESTED]
     return found
 
 

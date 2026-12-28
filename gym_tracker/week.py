@@ -20,6 +20,7 @@ class Part:
     group: str  # of the exercise library
     usual: int  # how many exercises to tick to begin with
     muscles: FrozenSet[str] = frozenset()  # only the group's exercises that mainly train these
+    also: FrozenSet[str] = frozenset()  # muscles the common exercises would leave out, so one is always ticked
 
 
 PARTS = (
@@ -28,7 +29,7 @@ PARTS = (
     Part("shoulders", "Shoulders", "shoulders", 4),
     Part("biceps", "Biceps", "arms", 3, frozenset({"biceps", "brachialis"})),
     Part("triceps", "Triceps", "arms", 3, frozenset({"triceps"})),
-    Part("legs", "Legs", "legs", 5),
+    Part("legs", "Legs", "legs", 5, also=frozenset({"calves", "soleus"})),
     Part("abs", "Abs", "core", 3),
     Part("full", "Full body", "full", 4),
     Part("cardio", "Cardio", "", 1),
