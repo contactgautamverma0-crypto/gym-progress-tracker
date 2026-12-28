@@ -17,11 +17,12 @@ from typing import Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
 from .analytics import SetRecord, estimated_1rm
 from .auth import username_key
+from .cardio import CardioEntry
 from .forms import EQUIPMENT, MAX_BODYWEIGHT, MAX_HEIGHT, MIN_BODYWEIGHT, MIN_HEIGHT, SetEdit, SetEntry, name_key
 from .targets import Plan, suggest
 from .week import PlanDay
 
-SCHEMA_VERSION = 11
+SCHEMA_VERSION = 12
 
 # Shared by a new database and the upgrade from version 2, which rebuilds the table.
 EXERCISE_COLUMNS = """(
@@ -174,6 +175,9 @@ PROFILE_COLUMNS = {
     "banner": "TEXT",  # version 11: changes with the banner, like picture
 }
 
+# Version 12 added what each kind of cardio is set to and counts, like a treadmill's speed and incline.
+CARDIO_COLUMNS = {"speed": "REAL", "incline": "REAL", "level": "INTEGER", "floors": "INTEGER", "jumps": "INTEGER"}
+
 # Version 1 had no equipment column. Exercises from then count as barbell lifts.
 ADD_EQUIPMENT_COLUMN = (
     "ALTER TABLE exercises ADD COLUMN equipment TEXT NOT NULL DEFAULT 'barbell' "
@@ -320,6 +324,10 @@ def _upgrade(conn: sqlite3.Connection) -> None:
                 conn.execute("ALTER TABLE sets ADD COLUMN is_drop INTEGER NOT NULL DEFAULT 0")
             if "rest" not in _columns(conn, "sets"):
                 conn.execute("ALTER TABLE sets ADD COLUMN rest INTEGER")
+            cardio_columns = _columns(conn, "cardio")
+            for column, kind in CARDIO_COLUMNS.items():
+                if column not in cardio_columns:
+                    conn.execute(f"ALTER TABLE cardio ADD COLUMN {column} {kind}")
             user_columns = _columns(conn, "users")
             for column in GOOGLE_COLUMNS:
                 if column not in user_columns:
@@ -339,29 +347,28 @@ def _upgrade(conn: sqlite3.Connection) -> None:
 
 
 @dataclass(frozen=True)
-class CardioSession:
-    id: int
-    kind: str  # a key of cardio.KINDS
-    day: date
-    minutes: int
-    km: Optional[float]
+class CardioSession(CardioEntry):
+    id: int = 0
 
 
-def add_cardio(conn: sqlite3.Connection, user_id: int, kind: str, day: date, minutes: int, km: Optional[float]) -> int:
+def add_cardio(conn: sqlite3.Connection, user_id: int, entry: CardioEntry) -> int:
+    columns = ("minutes", "km", *CARDIO_COLUMNS)
     with conn:
         return conn.execute(
-            "INSERT INTO cardio (user_id, kind, done_on, minutes, km) VALUES (?, ?, ?, ?, ?)",
-            (user_id, kind, day.isoformat(), minutes, km),
+            f"INSERT INTO cardio (user_id, kind, done_on, {', '.join(columns)}) VALUES (?, ?, ?{', ?' * len(columns)})",
+            (user_id, entry.kind, entry.day.isoformat(), *(getattr(entry, column) for column in columns)),
         ).lastrowid
 
 
 def cardio_sessions(conn: sqlite3.Connection, user_id: int) -> List[CardioSession]:
     """Every cardio session of an account, newest first."""
+    columns = ("id", "kind", "minutes", "km", *CARDIO_COLUMNS)
     rows = conn.execute(
-        "SELECT id, kind, done_on, minutes, km FROM cardio WHERE user_id = ? ORDER BY done_on DESC, id DESC", (user_id,)
+        f"SELECT done_on, {', '.join(columns)} FROM cardio WHERE user_id = ? ORDER BY done_on DESC, id DESC",
+        (user_id,),
     )
     return [
-        CardioSession(row["id"], row["kind"], date.fromisoformat(row["done_on"]), row["minutes"], row["km"])
+        CardioSession(day=date.fromisoformat(row["done_on"]), **{column: row[column] for column in columns})
         for row in rows
     ]
 

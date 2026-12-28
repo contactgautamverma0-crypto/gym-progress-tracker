@@ -2,12 +2,12 @@ import csv
 import io
 import json
 import re
-from datetime import date
+from datetime import date, datetime, timezone
 from html.parser import HTMLParser
 
 import pytest
 
-from gym_tracker import auth, db
+from gym_tracker import auth, context, db
 from gym_tracker.web import create_app
 
 TODAY = date(2026, 12, 11)
@@ -461,3 +461,22 @@ def test_choosing_an_exercise_from_the_drop_down(browser):
         found = json.loads(re.search(r'id="picker-data">(.*?)</script>', page).group(1))
         assert found["yours"] == ["My own curl"] and "js/exercise-picker.js" in page, path
         assert len(browser.get(found["library"]).get_json()) > 250
+
+
+@pytest.mark.parametrize(
+    "offset, day",
+    [
+        ("480", "2026-12-29"),  # 2 am in Perth, while the server is still on the 28th
+        ("0", "2026-12-28"),
+        ("-300", "2026-12-28"),
+        ("99999", "server"),
+        ("soon", "server"),
+        (None, "server"),
+    ],
+)
+def test_today_is_the_visitors_date(app, monkeypatch, offset, day):
+    monkeypatch.setitem(app.config, "TODAY", None)
+    monkeypatch.setattr(context, "now_utc", lambda: datetime(2026, 12, 28, 18, 8, tzinfo=timezone.utc))
+    headers = {"Cookie": f"utc_offset={offset}"} if offset else {}
+    with app.test_request_context("/", headers=headers):
+        assert context.today() == (date.today() if day == "server" else date.fromisoformat(day))

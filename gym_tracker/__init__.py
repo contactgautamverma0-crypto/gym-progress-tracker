@@ -1,4 +1,4 @@
 """Spot Me Bro: log your sets, chart your strength and share your workouts."""
 
-__version__ = "7.12.0"
+__version__ = "7.13.0"
 APP_NAME = "Spot Me Bro"

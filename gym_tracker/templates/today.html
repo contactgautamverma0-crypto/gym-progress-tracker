@@ -70,17 +70,19 @@
       <img class="today-card__pic" src="{{ asset('cardio/' ~ run.kind.picture ~ '.webp') }}" alt="" width="224" height="224" loading="lazy" decoding="async">
       <div class="today-card__text">
         <h2 class="today-card__name">{{ run.kind.name }}</h2>
-        <p class="today-card__note">{% if run.done %}{{ run.done|map(attribute="minutes")|sum }} min done{% elif run.last %}Last time {{ run.last.minutes }} min{% if run.last.km %}, {{ run.last.km|plain }} km{% endif %}{% else %}First time{% endif %}</p>
+        <p class="today-card__note">{% if run.done %}{{ run.done|map(attribute="minutes")|sum }} min done{% elif run.last %}Last time {{ cardio_summary(run.last) }}{% else %}First time{% endif %}</p>
       </div>
       {% if run.done %}<span class="today-card__tick">{{ m.icon("check") }}<span class="sr-only">Done</span></span>{% endif %}
     </div>
-    <form class="today-form today-form--cardio" method="post" action="{{ url_for('training.cardio_log') }}">
+    <form class="today-form{% if run.kind.asks|length < 2 %} today-form--cardio{% endif %}" method="post" action="{{ url_for('training.cardio_log') }}">
       {{ m.csrf_field() }}
       <input type="hidden" name="day" value="{{ day.weekday }}">
       <input type="hidden" name="kind" value="{{ run.kind.key }}">
       <input type="hidden" name="session_date" value="{{ today.isoformat() }}">
-      <label class="today-form__box"><span class="today-form__label">min</span><input class="field__input" name="minutes" type="number" inputmode="numeric" step="1" min="1" max="600" required value="{{ run.last.minutes if run.last and not run.done }}"><span class="sr-only"> of {{ run.kind.name }}</span></label>
-      {% if run.kind.distance %}<label class="today-form__box"><span class="today-form__label">km (optional)</span><input class="field__input" name="km" type="number" inputmode="decimal" step="any" min="0.01" max="300"><span class="sr-only"> of {{ run.kind.name }}</span></label>{% endif %}
+      <label class="today-form__box"><span class="today-form__label">min</span><input class="field__input" name="minutes" type="number" inputmode="numeric" step="1" min="1" max="600" required value="{{ run.form.minutes }}"><span class="sr-only"> of {{ run.kind.name }}</span></label>
+      {% for ask in run.kind.asks %}
+      <label class="today-form__box"><span class="today-form__label">{{ ask.short }}</span><input class="field__input" name="{{ ask.key }}" type="number" inputmode="{{ "numeric" if ask.whole else "decimal" }}" step="{{ "1" if ask.whole else "any" }}" min="{{ ask.least }}" max="{{ ask.most }}" value="{{ run.form[ask.key] }}"><span class="sr-only"> on {{ run.kind.name }}, optional</span></label>
+      {% endfor %}
       <button class="button {{ "button--secondary" if run.done else "button--primary" }} today-form__log" type="submit">{{ m.icon("plus" if run.done else "check") }}<span>{{ "More" if run.done else "Log" }}</span><span class="sr-only"> {{ run.kind.name }}</span></button>
     </form>
   </div>

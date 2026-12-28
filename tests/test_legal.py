@@ -1,5 +1,7 @@
 """The privacy policy and the terms, and that what the policy promises is true."""
 
+import re
+
 import pytest
 
 from gym_tracker import db
@@ -39,11 +41,14 @@ def test_every_table_about_you_is_emptied_with_your_account(browser, app):
     conn.close()
 
 
-def test_only_one_cookie_is_set(browser):
-    """The policy says there's one cookie, and that nothing is loaded from another site."""
+def test_only_the_named_cookies_are_set(browser):
+    """The policy names two cookies, one set by the browser, and says nothing comes from another site."""
     names = set()
     for path in ("/", "/food", "/people/lifter", "/log", "/privacy"):
         page = browser.get(path)
         names |= {value.split("=")[0] for name, value in page.headers if name.lower() == "set-cookie"}
         assert 'src="http' not in page.text
     assert names <= {"session"}
+    script = browser.get("/static/js/page-transitions.js").text
+    assert re.findall(r"document\.cookie = `\$\{(\w+)\}", script) == ["wanted"] and "utc_offset=" in script
+    assert "two cookies" in browser.get("/privacy").text

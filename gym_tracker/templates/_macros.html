@@ -193,12 +193,12 @@
 {% endif %}
 {%- endmacro %}
 
-{% macro stepper(name, label, value, error=none, hint=none, unit=none, step="1", min="1", max="100", inputmode="numeric") -%}
+{% macro stepper(name, label, value, error=none, hint=none, unit=none, step="1", min="1", max="100", inputmode="numeric", required=true, by=none, start=none) -%}
 <div class="field field--stepper{% if error %} has-error{% endif %}">
   <label class="field__label" for="{{ name }}"><span data-label-text>{{ label }}</span>{% if unit %} <span class="field__unit">({{ unit }})</span>{% endif %}</label>
   <div class="stepper" data-stepper>
     <button class="stepper__button" type="button" data-step="down" tabindex="-1" aria-label="Decrease {{ name }}">{{ icon("minus") }}</button>
-    <input class="field__input stepper__input" id="{{ name }}" name="{{ name }}" type="number" inputmode="{{ inputmode }}" step="{{ step }}" min="{{ min }}" max="{{ max }}" value="{{ value }}" required{% if error %} aria-invalid="true" aria-describedby="{{ name }}-error"{% elif hint %} aria-describedby="{{ name }}-hint"{% endif %}>
+    <input class="field__input stepper__input" id="{{ name }}" name="{{ name }}" type="number" inputmode="{{ inputmode }}" step="{{ step }}" min="{{ min }}" max="{{ max }}" value="{{ value }}"{% if required %} required{% endif %}{% if by %} data-by="{{ by }}" data-start="{{ start }}"{% endif %}{% if error %} aria-invalid="true" aria-describedby="{{ name }}-error"{% elif hint %} aria-describedby="{{ name }}-hint"{% endif %}>
     <button class="stepper__button" type="button" data-step="up" tabindex="-1" aria-label="Increase {{ name }}">{{ icon("plus") }}</button>
   </div>
   {% if error %}<p class="field__error" id="{{ name }}-error">{{ icon("circle-alert") }}<span>{{ error }}</span></p>
@@ -546,7 +546,7 @@
     <img class="ex-row__pic" src="{{ asset('cardio/' ~ kind.picture ~ '.webp') }}" alt="" width="224" height="224" loading="lazy" decoding="async">
     <span class="ex-row__text">
       <span class="ex-row__name">{{ kind.name }}</span>
-      <span class="ex-row__meta">Cardio, by {{ "time and distance" if kind.distance else "time" }}</span>
+      <span class="ex-row__meta">Logs {{ kind.asked_about }}</span>
     </span>
   </a>
   <a class="ex-row__log" href="{{ url_for('training.cardio_log', kind=kind.key) }}" aria-label="Log {{ kind.name }}" title="Log it">{{ icon("plus") }}</a>

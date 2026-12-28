@@ -1,4 +1,22 @@
 /*
+  The server may be in another time zone, where it's still yesterday, so it's told how far
+  ahead of UTC this device is. If that's news to it and this page has the wrong date, load
+  the page again. That happens once, as the cookie is only news the first time.
+*/
+(() => {
+  "use strict";
+  const now = new Date();
+  const wanted = `utc_offset=${-now.getTimezoneOffset()}`;
+  const has = () => document.cookie.split("; ").includes(wanted);
+  if (has()) return;
+  const secure = window.location.protocol === "https:" ? "; Secure" : "";
+  document.cookie = `${wanted}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
+  const two = (number) => String(number).padStart(2, "0");
+  const today = `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
+  if (has() && document.documentElement.dataset.today !== today) window.location.reload();
+})();
+
+/*
   Page-to-page transitions are a nice extra in browsers that support them.
   If one is skipped (for example, you click away mid-animation) the browser
   rejects a promise nobody is waiting on, which shows up as a console error.
