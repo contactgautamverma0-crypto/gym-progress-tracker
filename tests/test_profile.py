@@ -166,7 +166,9 @@ def test_a_picture_shows_everywhere_and_can_be_removed(browser):
     assert "avatar--photo" not in text(browser.get("/"))
     response = upload(browser, jpeg())
     page = text(browser.get(response.headers["Location"]))
-    assert "your new picture" in page and "avatar--photo" in page and "Change picture" in page
+    assert (
+        "your new picture" in page and "avatar--photo" in page and page.count("data-crop-input") == 2
+    )  # one for the picture and one for the banner
     address = re.search(r'src="(/people/lifter/picture\?v=\w+)"', page).group(1)
     picture = browser.get(address)
     assert picture.data == jpeg() and picture.mimetype == "image/jpeg"

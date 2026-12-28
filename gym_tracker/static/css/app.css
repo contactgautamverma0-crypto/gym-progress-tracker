@@ -3543,17 +3543,6 @@ a.person-row__name:hover {
   font-variant-numeric: tabular-nums;
 }
 
-.me__actions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-  width: min(100%, 420px);
-}
-
-.me__actions .button {
-  padding-inline: 10px;
-}
-
 .me__who {
   display: inline-flex;
   align-items: flex-start;
@@ -4935,10 +4924,6 @@ a.person-row__name:hover {
   }
 
   /* The short share form comes before what could be a long list of people. */
-  .sharing__mine {
-    order: -1;
-  }
-
   .auth__art {
     height: 260px;
     order: -1;
@@ -7615,10 +7600,18 @@ a.person-row__name:hover {
 .food-card,
 .muscle-card,
 .tiles { grid-column: span 4; }
+.home > .friends-card { grid-column: 1 / -1; }
+
+@media (min-width: 861px) {
+  /* Under the first row, which "Next up" and the photo share. */
+  .home > .friends-card { grid-row: 2; }
+}
+
 .board { grid-column: span 6; }
 .recent { grid-column: span 6; }
 
 .food-card,
+.friends-card,
 .muscle-card,
 .board,
 .recent {
@@ -10799,6 +10792,145 @@ span.picker__pic {
   flex-wrap: wrap;
   gap: 8px;
   margin-top: 12px;
+}
+
+/* ---------- You and your friends ---------- */
+
+.friends-card {
+  display: grid;
+  gap: 14px;
+}
+
+.me + .friends-card {
+  margin-top: 12px;
+}
+
+.face-off {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 6px 8px;
+  color: inherit;
+  text-align: center;
+  text-decoration: none;
+}
+
+.face-off__who {
+  display: grid;
+  justify-items: center;
+  gap: 9px;
+  min-width: 0;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.face-off__who .avatar {
+  width: 64px;
+  height: 64px;
+  font-size: 28px;
+  outline: 3px solid var(--lime);
+  outline-offset: 2px;
+}
+
+.face-off__who--them .avatar {
+  outline-color: var(--rival);
+}
+
+.face-off__middle {
+  display: grid;
+  gap: 4px;
+}
+
+.face-off__points,
+.rival__points {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  color: var(--lime-text);
+  font-size: 46px;
+  letter-spacing: -0.05em;
+  line-height: 1;
+}
+
+.face-off__points strong,
+.rival__points strong {
+  font-weight: 850;
+}
+
+.face-off__points .is-them,
+.rival__points .is-them {
+  color: var(--rival);
+}
+
+.face-off__verdict {
+  font-size: 15px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.face-off__go {
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: min(100%, 420px);
+  margin-top: 12px;
+}
+
+.rivals {
+  display: grid;
+  gap: 8px;
+}
+
+.rival {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 8px 10px 8px 12px;
+  border-radius: 16px;
+  background: var(--mat-raised);
+  color: inherit;
+  text-decoration: none;
+}
+
+.rival .avatar {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  outline: 2px solid var(--rival);
+  outline-offset: 2px;
+}
+
+.rival__text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.rival__text span {
+  color: var(--steel);
+  font-size: 14px;
+}
+
+.rival__points {
+  font-size: 28px;
+}
+
+.rival > .icon {
+  flex: none;
+  color: var(--steel);
+}
+
+.friends-card__how {
+  color: var(--steel);
+  text-wrap: pretty;
+}
+
+.person-row__score {
+  color: var(--chalk);
+  font-weight: 700;
 }
 
 /* ---------- Cardio ---------- */

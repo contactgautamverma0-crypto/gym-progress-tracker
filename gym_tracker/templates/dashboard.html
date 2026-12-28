@@ -82,6 +82,8 @@
   </section>
   {% endif %}
 
+  {{ m.friends_card(friends, current_user) }}
+
   {% set when = relative_day(photo_day, today) %}
   <a class="share-card" href="{{ url_for('main.workout_photo', day=photo.day) }}" data-soon>
     <span class="share-card__text">

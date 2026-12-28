@@ -33,10 +33,6 @@
     <div><dt>Badges</dt><dd>{{ awards.count }}</dd></div>
   </dl>
 
-  <div class="me__actions">
-    <label class="button button--secondary" for="picture-file">{{ m.icon("image") }}<span>{{ "Change picture" if current_user.picture else "Add a picture" }}</span></label>
-    <a class="button button--secondary" href="{{ url_for('social.sharing') }}">{{ m.icon("users") }}<span>Share progress</span></a>
-  </div>
   <p class="me__who">{{ m.icon("users" if sharing_with else "lock") }}<span>
     {%- if sharing_with -%}
     {% set names = sharing_with|map(attribute="user.username")|list %}
@@ -46,6 +42,8 @@
     {%- endif -%}
   </span></p>
 </section>
+
+{{ m.friends_card(friends, current_user) }}
 
 <dialog class="confirm crop" aria-labelledby="crop-title" data-crop>
   <form class="confirm__panel" method="dialog">
@@ -122,7 +120,7 @@
 <section class="profile-section" aria-labelledby="profile-more-title">
   <h2 class="section-title" id="profile-more-title">More</h2>
   <ul class="me-links">
-    {% set links = [("training.index", "Your week", "calendar"), ("training.cardio_log", "Cardio", "flame"), ("main.progress", "Progress", "trending-up"), ("main.badges", "Badges", "award"), ("social.sharing", "Sharing", "users")] %}
+    {% set links = [("training.index", "Your week", "calendar"), ("training.cardio_log", "Cardio", "flame"), ("main.progress", "Progress", "trending-up"), ("main.badges", "Badges", "award")] %}
     {% set links = links + [("social.averages", "Averages", "chart-no-axes-column")] %}
     {% for endpoint, label, icon_name in links + [("accounts.account", "Account settings", "settings"), ("pwa.get_app", "Get the app", "smartphone"), ("pwa.privacy", "Privacy policy", "lock"), ("pwa.terms", "Terms of use", "file-text")] %}
     <li><a href="{{ url_for(endpoint) }}">{{ m.icon(icon_name) }}<span>{{ label }}</span>{{ m.icon("chevron-right", cls="me-links__go") }}</a></li>
