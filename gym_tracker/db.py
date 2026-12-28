@@ -20,7 +20,7 @@ from .auth import username_key
 from .forms import EQUIPMENT, MAX_BODYWEIGHT, MAX_HEIGHT, MIN_BODYWEIGHT, MIN_HEIGHT, SetEdit, SetEntry, name_key
 from .targets import Plan, suggest
 
-SCHEMA_VERSION = 8
+SCHEMA_VERSION = 9
 
 # Shared by a new database and the upgrade from version 2, which rebuilds the table.
 EXERCISE_COLUMNS = """(
@@ -53,7 +53,8 @@ SCHEMA = (
         age_on TEXT,
         sex TEXT,
         activity TEXT,
-        goal TEXT
+        goal TEXT,
+        lifting_since TEXT
     )
     """,
     "CREATE TABLE IF NOT EXISTS exercises " + EXERCISE_COLUMNS,
@@ -136,6 +137,7 @@ PROFILE_COLUMNS = {
     "sex": "TEXT",
     "activity": "TEXT",
     "goal": "TEXT",
+    "lifting_since": "TEXT",  # version 9
 }
 
 # Version 1 had no equipment column. Exercises from then count as barbell lifts.
@@ -186,6 +188,14 @@ class User:
     sex: Optional[str] = None  # a key of targets.SEXES
     activity: Optional[str] = None  # a key of targets.ACTIVITIES
     goal: Optional[str] = None  # a key of targets.GOALS
+    lifting_since: Optional[date] = None  # about when they started, so their time lifting goes up by itself
+
+    def months_lifting(self, today: date) -> Optional[int]:
+        """Whole months since they started lifting."""
+        since = self.lifting_since
+        if since is None:
+            return None
+        return max(0, (today.year - since.year) * 12 + today.month - since.month - (today.day < since.day))
 
     def age(self, today: date) -> Optional[int]:
         """Their age now: the one they gave, plus a year for each that has gone by since."""
@@ -405,7 +415,7 @@ def set_food_targets(conn: sqlite3.Connection, user_id: int, targets: Dict[str, 
 
 USER_COLUMNS = (
     "id, username, session_key, created_on, bodyweight, height, in_averages, is_demo, email, picture, seen_tour, "
-    "age, age_on, sex, activity, goal"
+    "age, age_on, sex, activity, goal, lifting_since"
 )
 
 
@@ -427,6 +437,7 @@ def _to_user(row: sqlite3.Row) -> User:
         sex=row["sex"],
         activity=row["activity"],
         goal=row["goal"],
+        lifting_since=date.fromisoformat(row["lifting_since"]) if row["lifting_since"] else None,
     )
 
 
@@ -589,11 +600,12 @@ def update_profile(
     sex: Optional[str] = None,
     activity: Optional[str] = None,
     goal: Optional[str] = None,
+    lifting_since: Optional[date] = None,
 ) -> Optional[User]:
     with conn:
         conn.execute(
             "UPDATE users SET bodyweight = ?, height = ?, in_averages = ?, age = ?, age_on = ?, sex = ?, "
-            "activity = ?, goal = ? WHERE id = ?",
+            "activity = ?, goal = ?, lifting_since = ? WHERE id = ?",
             (
                 bodyweight,
                 height,
@@ -603,6 +615,7 @@ def update_profile(
                 sex,
                 activity,
                 goal,
+                lifting_since.isoformat() if lifting_since is not None else None,
                 user_id,
             ),
         )

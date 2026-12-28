@@ -22,6 +22,7 @@ import re
 import secrets
 import time
 import unicodedata
+from datetime import date
 from typing import Any, Callable, Dict, Mapping, Optional
 from urllib.parse import urlsplit
 
@@ -495,11 +496,14 @@ def about_you():
     """Size, age, activity and goal. New accounts come here first, and can skip it."""
     user = g.user
     if request.method == "GET":
+        months = user.months_lifting(today())
         details: Dict[str, object] = {
             "bodyweight": plain_number(user.bodyweight) if user.bodyweight is not None else "",
             "height_feet": str(user.height // 12) if user.height is not None else "",
             "height_inches": str(user.height % 12) if user.height is not None else "",
             "age": user.age(today()) or "",
+            "lifting_years": "" if months is None else str(months // 12),
+            "lifting_months": "" if months is None else str(months % 12),
             "sex": user.sex or "",
             "activity": user.activity or "",
             "goal": user.goal or "",
@@ -517,7 +521,7 @@ def about_you():
         details["in_averages"] = request.form.get("in_averages") == "1"
         bodyweight = request.form.get("bodyweight", "").strip().replace(",", ".")
         details["bodyweight"] = bodyweight if _BODYWEIGHT.match(bodyweight) else ""
-        for name in ("height_feet", "height_inches", "age"):
+        for name in ("height_feet", "height_inches", "age", "lifting_years", "lifting_months"):
             typed = request.form.get(name, "").strip()
             details[name] = typed if _WHOLE.match(typed) else ""
         return _render_about(details, exc.errors, first, next_page)
@@ -527,6 +531,9 @@ def about_you():
     # An age that hasn't changed keeps the day it was first given, so birthdays stay about right.
     age_on = user.age_on if profile.age == user.age(day) else day
     age = user.age_given if profile.age == user.age(day) else profile.age
+    since = user.lifting_since
+    if profile.months_lifting != user.months_lifting(day):
+        since = None if profile.months_lifting is None else _months_before(day, profile.months_lifting)
     updated = db.update_profile(
         conn,
         user.id,
@@ -538,6 +545,7 @@ def about_you():
         sex=profile.sex,
         activity=profile.activity,
         goal=profile.goal,
+        lifting_since=since,
     )
     plan = updated.plan(day)
     # The target follows these details until they set their own.
@@ -558,6 +566,12 @@ def about_you():
     if first:
         return redirect(next_page or url_for("main.dashboard"), code=303)
     return redirect(url_for("social.person", username=user.username), code=303)
+
+
+def _months_before(day: date, months: int) -> date:
+    """The same day of the month, that many months earlier (or the 28th, which every month has)."""
+    index = day.year * 12 + day.month - 1 - months
+    return date(index // 12, index % 12 + 1, min(day.day, 28))
 
 
 def _under_age(user: db.User) -> bool:

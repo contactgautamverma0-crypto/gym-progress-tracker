@@ -60,6 +60,22 @@
       </div>
       {% if height_error %}<p class="field__error" id="height-error">{{ m.icon("circle-alert") }}<span>{{ height_error }}</span></p>{% endif %}
     </fieldset>
+    {% set lifting_error = errors.lifting_years or errors.lifting_months %}
+    <fieldset class="field height{% if lifting_error %} has-error{% endif %}" aria-describedby="lifting-hint{% if lifting_error %} lifting-error{% endif %}">
+      <legend class="field__label">How long have you been lifting?</legend>
+      <div class="height__boxes">
+        <label class="height__box">
+          <input class="field__input" name="lifting_years" type="number" inputmode="numeric" step="1" min="0" max="99" value="{{ details.lifting_years }}"{% if errors.lifting_years %} aria-invalid="true"{% endif %}>
+          <span class="height__unit" aria-hidden="true">yrs</span><span class="sr-only">Years</span>
+        </label>
+        <label class="height__box">
+          <input class="field__input" name="lifting_months" type="number" inputmode="numeric" step="1" min="0" max="11" value="{{ details.lifting_months }}"{% if errors.lifting_months %} aria-invalid="true"{% endif %}>
+          <span class="height__unit" aria-hidden="true">mo</span><span class="sr-only">Months</span>
+        </label>
+      </div>
+      {% if lifting_error %}<p class="field__error" id="lifting-error">{{ m.icon("circle-alert") }}<span>{{ lifting_error }}</span></p>{% endif %}
+      <p class="field__hint" id="lifting-hint">Training regularly, without a long break. We'll show what people like you usually lift.</p>
+    </fieldset>
   </div>
 
   <fieldset class="choice">
@@ -70,7 +86,7 @@
       <label for="sex-{{ value or 'none' }}">{{ label }}</label>
       {% endfor %}
     </div>
-    <p class="field__hint" id="sex-hint">Only used to work out your calories.</p>
+    <p class="field__hint" id="sex-hint">Only used to work out your calories and what people like you usually lift.</p>
   </fieldset>
 
   {% set activity_cards = [] %}{% for key, words in activities.items() %}{% set _ = activity_cards.append((key, words[0], words[1])) %}{% endfor %}

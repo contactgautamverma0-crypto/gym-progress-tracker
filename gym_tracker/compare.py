@@ -14,6 +14,7 @@ from .db import Exercise, LiftKey, User
 from .formatting import date_long
 from .forms import name_key
 from .lifts import Lift
+from .standards import level
 
 # Height classes are 3 inches wide and lined up so 5'7" to 5'9" is one of them.
 HEIGHT_BAND = 3
@@ -52,6 +53,11 @@ def in_height_class(me: User, other: User) -> bool:
     return height_band(me.height) == height_band(other.height)
 
 
+def in_time_class(me: User, other: User, today: date) -> bool:
+    mine, theirs = me.months_lifting(today), other.months_lifting(today)
+    return mine is not None and theirs is not None and level(mine) == level(theirs)
+
+
 @dataclass(frozen=True)
 class Average:
     people: int
@@ -66,18 +72,19 @@ def average(values: Sequence[float], min_people: int = MIN_PEOPLE) -> Average:
 
 @dataclass(frozen=True)
 class GroupRow:
-    """One of your lifts next to the average best of three groups of other people."""
+    """One of your lifts next to the average best of four groups of other people."""
 
     exercise: Exercise
     mine: float  # your best estimated max
     weight_class: Optional[Average]  # None until you enter your bodyweight
     height_class: Optional[Average]  # None until you enter your height
     everyone: Average
+    time_class: Optional[Average] = None  # None until you enter how long you've been lifting
 
     @property
     def scale(self) -> float:
         """The biggest number in the row, so its bars share one scale."""
-        groups = (self.weight_class, self.height_class, self.everyone)
+        groups = (self.weight_class, self.height_class, self.time_class, self.everyone)
         return max([self.mine] + [group.value for group in groups if group is not None and group.value is not None])
 
 
@@ -87,9 +94,10 @@ class GroupSizes:
     weight_class: Optional[int]  # None until you enter your bodyweight
     height_class: Optional[int]  # None until you enter your height
     demo: int  # how many of everyone are demo lifters
+    time_class: Optional[int] = None  # None until you enter how long you've been lifting
 
 
-def group_sizes(me: User, people: Mapping[int, User]) -> GroupSizes:
+def group_sizes(me: User, people: Mapping[int, User], today: date) -> GroupSizes:
     """How many other people are in each group, lifts or not."""
     others = list(people.values())
     return GroupSizes(
@@ -97,6 +105,7 @@ def group_sizes(me: User, people: Mapping[int, User]) -> GroupSizes:
         weight_class=sum(in_weight_class(me, other) for other in others) if me.bodyweight is not None else None,
         height_class=sum(in_height_class(me, other) for other in others) if me.height is not None else None,
         demo=sum(other.is_demo for other in others),
+        time_class=sum(in_time_class(me, other, today) for other in others) if me.lifting_since is not None else None,
     )
 
 
@@ -105,6 +114,7 @@ def compare_with_groups(
     lifts: Sequence[Lift],
     people: Mapping[int, User],
     bests: Mapping[LiftKey, Mapping[int, float]],
+    today: date,
     min_people: int = MIN_PEOPLE,
 ) -> List[GroupRow]:
     """Each of your lifts with the averages of people who do the same lift.
@@ -119,7 +129,7 @@ def compare_with_groups(
             for person_id, value in bests.get(lift_key(lift.exercise), {}).items()
             if person_id in people
         }
-        weight_class = height_class = None
+        weight_class = height_class = time_class = None
         if me.bodyweight is not None:
             weight_class = average(
                 [value for person_id, value in others.items() if in_weight_class(me, people[person_id])], min_people
@@ -128,6 +138,11 @@ def compare_with_groups(
             height_class = average(
                 [value for person_id, value in others.items() if in_height_class(me, people[person_id])], min_people
             )
+        if me.lifting_since is not None:
+            time_class = average(
+                [value for person_id, value in others.items() if in_time_class(me, people[person_id], today)],
+                min_people,
+            )
         rows.append(
             GroupRow(
                 exercise=lift.exercise,
@@ -135,6 +150,7 @@ def compare_with_groups(
                 weight_class=weight_class,
                 height_class=height_class,
                 everyone=average(list(others.values()), min_people),
+                time_class=time_class,
             )
         )
     return rows

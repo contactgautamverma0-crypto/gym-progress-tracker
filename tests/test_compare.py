@@ -1,3 +1,4 @@
+from dataclasses import replace
 from datetime import date, timedelta
 
 import pytest
@@ -89,7 +90,7 @@ def test_compare_with_groups():
         ("curl", "dumbbell"): {2: 20.0},
     }
     mine = [lift(1, "Back Squat", [100.0, 110.0]), lift(2, "Curl", [15.0], equipment="dumbbell")]
-    squat, curl = compare_with_groups(me, mine, people, bests)
+    squat, curl = compare_with_groups(me, mine, people, bests, TODAY)
 
     assert squat.mine == pytest.approx(110 * (1 + 5 / 30))
     assert squat.weight_class.value == pytest.approx(125.0) and squat.weight_class.people == 2
@@ -107,6 +108,7 @@ def test_without_bodyweight_or_height_only_everyone_is_compared():
         [lift(1, "Deadlift", [140.0])],
         {2: person(2), 3: person(3)},
         {("deadlift", "barbell"): {2: 150.0, 3: 170.0}},
+        TODAY,
     )
     assert rows[0].weight_class is None and rows[0].height_class is None
     assert rows[0].everyone.value == pytest.approx(160.0)
@@ -118,16 +120,30 @@ def test_lifts_with_other_equipment_are_not_compared():
         [lift(1, "Curl", [15.0], equipment="dumbbell")],
         {2: person(2), 3: person(3)},
         {("curl", "barbell"): {2: 40.0, 3: 45.0}},
+        TODAY,
     )
     assert rows[0].everyone.people == 0
 
 
 def test_group_sizes():
     me = person(1, bodyweight=80.0, height=68)
-    sizes = group_sizes(me, {2: person(2, 78.0, 68, demo=True), 3: person(3, 90.0, 60), 4: person(4)})
+    sizes = group_sizes(me, {2: person(2, 78.0, 68, demo=True), 3: person(3, 90.0, 60), 4: person(4)}, TODAY)
     assert (sizes.everyone, sizes.weight_class, sizes.height_class, sizes.demo) == (3, 1, 1, 1)
-    sizes = group_sizes(person(1), {2: person(2, 78.0, 68)})
+    sizes = group_sizes(person(1), {2: person(2, 78.0, 68)}, TODAY)
     assert sizes.weight_class is None and sizes.height_class is None
+
+
+def test_people_with_the_same_time_lifting():
+    def lifter(user_id, months):
+        return replace(person(user_id), lifting_since=TODAY - timedelta(days=round(months * 30.5)))
+
+    me = lifter(1, 24)
+    people = {2: lifter(2, 14), 3: lifter(3, 34), 4: lifter(4, 60), 5: person(5)}
+    bests = {("deadlift", "barbell"): {2: 150.0, 3: 170.0, 4: 250.0, 5: 100.0}}
+    row = compare_with_groups(me, [lift(1, "Deadlift", [140.0])], people, bests, TODAY)[0]
+    assert row.time_class.value == pytest.approx(160.0)  # the two others in their first to third year
+    assert group_sizes(me, people, TODAY).time_class == 2
+    assert compare_with_groups(person(1), [lift(1, "Deadlift", [140.0])], people, bests, TODAY)[0].time_class is None
 
 
 def test_match_lifts_by_name_and_equipment():

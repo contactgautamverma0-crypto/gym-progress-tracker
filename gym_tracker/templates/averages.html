@@ -32,9 +32,59 @@
 {% block content %}
 <div class="page-head">
   <h1 class="page-title">Averages</h1>
-  <p class="page-sub">How your best estimated max for each lift compares with other people who log the same lift. You're never counted in an average, and each one needs at least {{ min_people }} people, so nobody's numbers can be picked out.</p>
+  <p class="page-sub">What people like you usually lift, and where you are now.</p>
 </div>
 
+<section class="usual" id="usual" aria-labelledby="usual-title">
+  <h2 class="section-title" id="usual-title">For your size and time lifting</h2>
+  {% if typical %}
+  <p class="section-note">For {{ time_class }} of lifting at {{ current_user.bodyweight|plain }} kg. One rep, against your best estimated max.</p>
+  <ul class="usual__list">
+    {% for row in typical %}
+    {% set low = row.low|round|int %}{% set high = row.high|round|int if row.high is not none else none %}
+    {% set top = row.scale %}
+    <li class="usual-lift">
+      <div class="usual-lift__head">
+        <h3 class="usual-lift__name">{{ lift_names[row.lift]|capitalize }}</h3>
+        <p class="usual-lift__range">{% if not low %}Up to <strong>{{ high }}</strong> kg{% elif high is none %}<strong>{{ low }}</strong> kg and up{% else %}<strong>{{ low }}&ndash;{{ high }}</strong> kg{% endif %}</p>
+      </div>
+      <div class="usual-lift__track" aria-hidden="true">
+        <span class="usual-lift__band{% if high is none %} usual-lift__band--open{% endif %}" style="--from: {{ (row.low / top)|round(4) }}; --to: {{ ((row.high if row.high is not none else top) / top)|round(4) }}"></span>
+        {% if row.competitors %}<span class="usual-lift__comp" style="--at: {{ (row.competitors / top)|round(4) }}"></span>{% endif %}
+        {% if row.mine %}<span class="usual-lift__you" style="--at: {{ (row.mine / top)|round(4) }}"></span>{% endif %}
+      </div>
+      <p class="usual-lift__you-text">
+        {%- if row.mine is none %}<a href="{{ url_for('main.log_set', exercise={'squat': 'Back squat', 'bench': 'Bench press', 'deadlift': 'Deadlift'}[row.lift]) }}">Log one</a> to see where you are.
+        {%- elif row.gap <= -0.5 %}You: <strong>{{ row.mine|estimate }} kg</strong>. {{ (-row.gap)|estimate }} kg to go to get there.
+        {%- elif row.gap >= 0.5 %}You: <strong>{{ row.mine|estimate }} kg</strong>. {{ row.gap|estimate }} kg above it. Strong!
+        {%- else %}You: <strong>{{ row.mine|estimate }} kg</strong>. Right where you should be.{% endif -%}
+      </p>
+      {% if row.competitors %}<p class="usual-lift__comp-text"><span class="usual-lift__dot" aria-hidden="true"></span>Powerlifters who compete at your size: about {{ row.competitors|round|int }} kg</p>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  <details class="target-how">
+    <summary>Where these come from{{ m.icon("chevron-down") }}</summary>
+    <ul>
+      <li>The range is from a <a href="https://www.researchgate.net/publication/349287497_Classification_and_Determination_Model_of_Resistance_Training_Status" rel="nofollow">2021 paper</a> that sorts lifters by time training and by how much they lift for their bodyweight. It's a guide by the researchers, not a survey, and it only covers these three lifts.</li>
+      <li>The powerlifters are the middle result of people your sex, age group and bodyweight, from 290,000 lifters in <a href="https://www.openpowerlifting.org" rel="nofollow">OpenPowerlifting</a>. They train for these lifts, so it's normal to be below them.</li>
+      <li>Nobody publishes numbers like these by height, so your height is only used so that extra weight doesn't push your range up unfairly.</li>
+    </ul>
+  </details>
+  {% elif under_age %}
+  <p class="target-note">{{ m.icon("lightbulb") }}<span>These numbers are for adults, so they show up once you're 18. For now, good form and steady progress matter more than the weight.</span></p>
+  {% else %}
+  <p class="target-note">{{ m.icon("target") }}<span>Add your {{ missing[:-1]|join(", ") ~ " and " ~ missing[-1] if missing|length > 1 else missing[0] }} to see what people like you usually squat, bench press and deadlift.</span></p>
+  <a class="button button--primary button--large usual__add" href="{{ url_for('accounts.about_you') }}">{{ m.icon("pencil") }}<span>Add your details</span></a>
+  {% endif %}
+</section>
+
+<div class="usual__people">
+  <h2 class="section-title">People on {{ app_name }}</h2>
+  <p class="section-note">How your best estimated max for each lift compares with other people who log the same lift. You're never counted in an average, and each one needs at least {{ min_people }} people, so nobody's numbers can be picked out.</p>
+</div>
+
+{% if sizes.everyone %}
 <section class="groups" aria-label="Your groups">
   <dl class="groups__list">
     <div class="group">
@@ -58,12 +108,23 @@
       {% endif %}
     </div>
     <div class="group">
+      <dt class="group__label">{{ m.icon("history") }}<span>Your time lifting</span></dt>
+      {% if time_class %}
+      <dd class="group__value">{{ time_class|capitalize }}</dd>
+      <dd class="group__note">{{ sizes.time_class|people if sizes.time_class else "Nobody" }} besides you</dd>
+      {% else %}
+      <dd class="group__value group__value--missing"><a href="{{ url_for('accounts.about_you') }}">Add your time lifting</a></dd>
+      <dd class="group__note">Like 1 to 3 years</dd>
+      {% endif %}
+    </div>
+    <div class="group">
       <dt class="group__label">{{ m.icon("users") }}<span>Everyone</span></dt>
       <dd class="group__value">{{ sizes.everyone|people if sizes.everyone else "Nobody yet" }}</dd>
       <dd class="group__note">{% if sizes.demo %}Including {{ sizes.demo }} demo {{ "lifter" if sizes.demo == 1 else "lifters" }}{% else %}Besides you{% endif %}</dd>
     </div>
   </dl>
 </section>
+{% endif %}
 
 {% if not rows %}
 <div class="quiet">
@@ -83,12 +144,13 @@
   {% for row in rows %}
   <li class="avg" style="--i: {{ loop.index0 }}">
     <div class="avg__head">
-      <h2 class="avg__lift"><a href="{{ url_for('main.exercise', exercise_id=row.exercise.id) }}">{{ row.exercise.name }}</a></h2>
+      <h3 class="avg__lift"><a href="{{ url_for('main.exercise', exercise_id=row.exercise.id) }}">{{ row.exercise.name }}</a></h3>
       <p class="avg__mine">You <strong>{{ row.mine|estimate }}</strong>&nbsp;kg</p>
     </div>
     <dl class="avg__groups">
       {% if row.weight_class %}{{ group_line("Weight class", row.weight_class, row) }}{% endif %}
       {% if row.height_class %}{{ group_line("Height class", row.height_class, row) }}{% endif %}
+      {% if row.time_class %}{{ group_line("Time lifting", row.time_class, row) }}{% endif %}
       {{ group_line("Everyone", row.everyone, row) }}
     </dl>
   </li>
