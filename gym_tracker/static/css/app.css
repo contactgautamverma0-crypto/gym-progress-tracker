@@ -11627,3 +11627,212 @@ span.picker__pic {
   position: relative;
   margin-top: -48px;
 }
+
+/* ---------- Moving workouts between days ---------- */
+
+.plan-day {
+  position: relative;
+}
+
+.plan-day.has-grip .plan-row {
+  padding-right: 60px;
+}
+
+.plan-day.has-grip .plan-row__edit {
+  display: none;
+}
+
+.plan-day__grip {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  padding: 0;
+  border: 0;
+  border-radius: 0 18px 18px 0;
+  background: none;
+  color: var(--steel);
+  cursor: grab;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.plan-day__grip[hidden] {
+  display: none;
+}
+
+.plan-day__grip .icon {
+  width: 24px;
+  height: 24px;
+}
+
+.plan-day__grip:focus-visible {
+  outline-offset: -3px;
+}
+
+.plan-day.is-moving {
+  z-index: 5;
+}
+
+.plan-day.is-moving .plan-row {
+  background: var(--mat-raised);
+  box-shadow: 0 0 0 2px var(--lime), 0 18px 40px rgba(0, 0, 0, 0.55);
+}
+
+.plan-day.is-moving .plan-day__grip {
+  color: var(--lime-text);
+  cursor: grabbing;
+}
+
+/* ---------- Rest timer ---------- */
+
+.rest {
+  position: fixed;
+  z-index: 39;
+  bottom: calc(var(--tabbar-space) + 10px);
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(440px, calc(100vw - 24px));
+  padding: 8px 6px 8px 14px;
+  border: 1px solid var(--hairline);
+  border-radius: 22px;
+  background: var(--mat-raised);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
+  transform: translateX(-50%);
+}
+
+.rest[hidden],
+.rest__goal[hidden],
+.rest-start[hidden] {
+  display: none;
+}
+
+.has-rest .main {
+  padding-bottom: 80px;
+}
+
+body.is-typing .rest {
+  display: none;
+}
+
+.rest__clock {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.rest__clock .icon {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  color: var(--lime-text);
+}
+
+.rest__words {
+  display: grid;
+  min-width: 0;
+}
+
+.rest__time {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.rest__note {
+  color: var(--steel);
+  font-size: 13px;
+}
+
+.rest.is-over {
+  border-color: var(--lime);
+}
+
+.rest.is-over .rest__time,
+.rest.is-over .rest__note {
+  color: var(--lime-text);
+}
+
+.rest__goal select {
+  height: 44px;
+  padding: 0 8px;
+  border: 1px solid var(--axis);
+  border-radius: 12px;
+  background: var(--mat);
+  color: var(--chalk);
+  font: inherit;
+  font-size: 16px;
+}
+
+.rest__stop {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--lime);
+  color: var(--ink-on-lime);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.rest__close {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--steel);
+  cursor: pointer;
+}
+
+.rest__close .icon {
+  width: 18px;
+  height: 18px;
+}
+
+.rest-start {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 8px;
+  min-height: 44px;
+  margin-bottom: 12px;
+  padding: 0 16px 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--mat-raised);
+  color: var(--chalk);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.rest-start .icon {
+  width: 20px;
+  height: 20px;
+  color: var(--lime-text);
+}
+
+.sets__rest {
+  display: block;
+  color: var(--steel);
+  font-size: 13px;
+  font-weight: 500;
+}

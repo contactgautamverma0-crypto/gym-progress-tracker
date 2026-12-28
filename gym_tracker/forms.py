@@ -15,6 +15,7 @@ MAX_WEIGHT = 1000.0
 MAX_REPS = 100
 MAX_SETS = 20
 MAX_DROPS = 3  # after one set
+MAX_REST = 30 * 60  # seconds; longer than that and it's another workout
 
 # Bodyweight in kg and height in feet and inches, for the averages page.
 MIN_BODYWEIGHT = 30.0
@@ -48,6 +49,7 @@ class SetEntry:
     equipment: Optional[str] = None  # None when the form didn't say
     equipment_chosen: bool = False  # True when you picked it yourself, rather than a default
     drops: Tuple[Tuple[float, int], ...] = ()  # (weight, reps) of each drop after the last set
+    rest: Optional[int] = None  # seconds rested before the first set, from the timer
 
 
 def clean_name(raw: object) -> str:
@@ -89,7 +91,14 @@ def parse_entry(form: Mapping[str, object], today: date, drops: Sequence[Tuple[s
         equipment=equipment,
         equipment_chosen=equipment is not None and str(form.get("equipment_touched", "")) == "1",
         drops=dropped,
+        rest=_parse_rest(form.get("rest")),
     )
+
+
+def _parse_rest(raw: object) -> Optional[int]:
+    """What the rest timer sent. It isn't typed, so anything odd is left out rather than being a mistake."""
+    seconds = _whole_number(str(raw or "").strip())
+    return seconds if seconds and seconds <= MAX_REST else None
 
 
 def _parse_drops(

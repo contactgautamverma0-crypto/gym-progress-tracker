@@ -247,6 +247,7 @@ def register_template_helpers(app: Flask) -> None:
     app.add_template_filter(estimate, "estimate")
     app.add_template_filter(integer, "integer")
     app.add_template_filter(plain_number, "plain")
+    app.add_template_filter(clock, "clock")
     app.add_template_filter(trend, "trend")
     app.add_template_filter(date_long, "date_long")
     app.add_template_filter(date_short, "date_short")
@@ -271,3 +272,8 @@ def register_template_helpers(app: Flask) -> None:
     app.add_template_global(avatar_letter)
     app.add_template_global(__version__, "app_version")
     app.add_template_global(APP_NAME, "app_name")
+
+
+def clock(seconds: int) -> str:
+    """A short time: "2:05"."""
+    return f"{seconds // 60}:{seconds % 60:02d}"

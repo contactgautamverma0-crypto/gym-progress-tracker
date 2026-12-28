@@ -126,6 +126,7 @@
         <div><dt>Estimated max</dt><dd>{{ workout.best_e1rm|estimate }} kg</dd></div>
         <div><dt>Heaviest</dt><dd>{{ workout.top_set.weight|weight }} kg</dd></div>
         <div><dt>Volume</dt><dd>{{ workout.volume|weight }} kg</dd></div>
+        {% if workout.usual_rest %}<div><dt>Average rest</dt><dd>{{ workout.usual_rest|clock }}</dd></div>{% endif %}
       </dl>
     </div>
     <table class="sets">
@@ -140,7 +141,7 @@
         {% set called = "Drop" if item.drop else "Set " ~ count.sets %}
         <tr{% if item.id in record_set_ids %} class="is-record"{% elif item.drop %} class="is-drop"{% endif %}>
           <th class="sets__number" scope="row">{{ called }}</th>
-          <td class="sets__lift">{{ item.weight|weight }} kg &times; {{ item.reps }}</td>
+          <td class="sets__lift">{{ item.weight|weight }} kg &times; {{ item.reps }}{% if item.rest %}<span class="sets__rest">{{ item.rest|clock }} rest before</span>{% endif %}</td>
           <td class="sets__estimate">{% if not item.drop %}{{ item.e1rm|estimate }} kg{% endif %}</td>
           <td class="sets__actions">
             <form method="post" action="{{ url_for('main.delete_set', set_id=item.id) }}" data-confirm="{{ called }} from {{ workout.day|date_long }}, {{ item.weight|weight }} kg &times; {{ item.reps }}, will be deleted. This can't be undone.">
@@ -156,6 +157,7 @@
   {%- endmacro %}
 
   {% set shown = 5 %}
+  <button class="rest-start" type="button" data-rest-start hidden>{{ m.icon("timer") }}<span>Start rest timer</span></button>
   <h2 class="section-title" id="history-title">History</h2>
   <ol class="history__list">
     {% for workout, is_record in history[:shown] %}{{ workout_card(workout, is_record) }}{% endfor %}

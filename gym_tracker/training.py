@@ -35,6 +35,16 @@ def index():
     return render_template("plan.html", page="plan", days=week.DAYS, plan=db.plan_week(get_db(), g.user.id))
 
 
+@bp.post("/plan/order")
+def reorder():
+    """Save the week after its workouts were dragged to other days."""
+    order = request.form.getlist("order", type=int)
+    if sorted(order) != list(range(7)):
+        abort(400)
+    db.reorder_plan(get_db(), g.user.id, order)
+    return "", 204
+
+
 @bp.route("/plan/<int:weekday>", methods=["GET", "POST"])
 def edit_day(weekday: int):
     """Choose what a day trains and which exercises you do. Setting up goes through the week a day at a time."""
@@ -164,7 +174,7 @@ def workout():
     if day is not None and day.rest:
         day = None
     if request.method == "POST" and day is not None:
-        form = {name: request.form.get(name, "").strip() for name in ("exercise", "weight", "reps", "sets")}
+        form = {name: request.form.get(name, "").strip() for name in ("exercise", "weight", "reps", "sets", "rest")}
         card = next((card for card in _cards(day) if name_key(card["name"]) == name_key(form["exercise"])), None)
         if card is None:
             abort(400)
@@ -173,7 +183,7 @@ def workout():
                 {**form, "session_date": today().isoformat(), "equipment": card["equipment"]}, today(), sent_drops()
             )
         except FormErrors as exc:
-            safe = {name: value.replace(",", ".") for name, value in form.items() if name != "exercise"}
+            safe = {name: value.replace(",", ".") for name, value in form.items() if name not in ("exercise", "rest")}
             safe = {name: value if value.replace(".", "", 1).isdigit() else "" for name, value in safe.items()}
             return _render_today(day, exc.errors, {**form, **safe})
         save_sets(conn, entry)

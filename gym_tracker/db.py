@@ -13,7 +13,7 @@ import sqlite3
 from dataclasses import dataclass
 from datetime import date, datetime, timezone
 from pathlib import Path
-from typing import Dict, Iterable, List, Mapping, Optional, Tuple
+from typing import Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
 from .analytics import SetRecord, estimated_1rm
 from .auth import username_key
@@ -68,7 +68,8 @@ SCHEMA = (
         reps INTEGER NOT NULL CHECK (reps > 0),
         is_sample INTEGER NOT NULL DEFAULT 0,
         created_at TEXT NOT NULL DEFAULT (datetime('now')),
-        is_drop INTEGER NOT NULL DEFAULT 0
+        is_drop INTEGER NOT NULL DEFAULT 0,
+        rest INTEGER
     )
     """,
     "CREATE INDEX IF NOT EXISTS idx_sets_exercise_day ON sets (exercise_id, session_date)",
@@ -317,6 +318,8 @@ def _upgrade(conn: sqlite3.Connection) -> None:
                 conn.execute("ALTER TABLE exercises_v3 RENAME TO exercises")
             if "is_drop" not in _columns(conn, "sets"):
                 conn.execute("ALTER TABLE sets ADD COLUMN is_drop INTEGER NOT NULL DEFAULT 0")
+            if "rest" not in _columns(conn, "sets"):
+                conn.execute("ALTER TABLE sets ADD COLUMN rest INTEGER")
             user_columns = _columns(conn, "users")
             for column in GOOGLE_COLUMNS:
                 if column not in user_columns:
@@ -381,6 +384,22 @@ def save_plan_day(conn: sqlite3.Connection, user_id: int, day: PlanDay) -> None:
         conn.execute(
             "INSERT OR REPLACE INTO plan_days (user_id, weekday, parts, exercises, cardio) VALUES (?, ?, ?, ?, ?)",
             (user_id, day.weekday, *(json.dumps(list(part)) for part in (day.parts, day.exercises, day.cardio))),
+        )
+
+
+def reorder_plan(conn: sqlite3.Connection, user_id: int, order: Sequence[int]) -> None:
+    """Move whole days around: ``order[0]`` is the weekday whose workout should be on Monday, and so on."""
+    with conn:
+        rows = conn.execute("SELECT * FROM plan_days WHERE user_id = ?", (user_id,)).fetchall()
+        days = {row["weekday"]: row for row in rows}
+        conn.execute("DELETE FROM plan_days WHERE user_id = ?", (user_id,))
+        conn.executemany(
+            "INSERT INTO plan_days (user_id, weekday, parts, exercises, cardio) VALUES (?, ?, ?, ?, ?)",
+            [
+                (user_id, weekday, days[was]["parts"], days[was]["exercises"], days[was]["cardio"])
+                for weekday, was in enumerate(order)
+                if was in days
+            ],
         )
 
 
@@ -893,6 +912,7 @@ def _to_set(row: sqlite3.Row) -> SetRecord:
         day=date.fromisoformat(row["session_date"]),
         weight=row["weight"],
         reps=row["reps"],
+        rest=row["rest"],
         drop=bool(row["is_drop"]),
     )
 
@@ -949,8 +969,11 @@ def add_sets(conn: sqlite3.Connection, user_id: int, entry: SetEntry) -> AddResu
                 exercise = Exercise(exercise.id, exercise.name, entry.equipment)
                 equipment_changed = True
         conn.executemany(
-            "INSERT INTO sets (exercise_id, session_date, weight, reps) VALUES (?, ?, ?, ?)",
-            [(exercise.id, entry.day.isoformat(), entry.weight, entry.reps)] * entry.sets,
+            "INSERT INTO sets (exercise_id, session_date, weight, reps, rest) VALUES (?, ?, ?, ?, ?)",
+            [
+                (exercise.id, entry.day.isoformat(), entry.weight, entry.reps, None if at else entry.rest)
+                for at in range(entry.sets)
+            ],
         )
         conn.executemany(
             "INSERT INTO sets (exercise_id, session_date, weight, reps, is_drop) VALUES (?, ?, ?, ?, 1)",
@@ -1021,8 +1044,10 @@ def sets_for_exercise(
     conn: sqlite3.Connection, user_id: int, exercise_id: int, *, include_sample: bool = True
 ) -> List[SetRecord]:
     rows = conn.execute(
-        "SELECT s.id, s.session_date, s.weight, s.reps, s.is_drop FROM sets s JOIN exercises e ON e.id = s.exercise_id "
-        "WHERE s.exercise_id = ? AND e.user_id = ?" + _sample_filter(include_sample) + " ORDER BY s.session_date, s.id",
+        "SELECT s.id, s.session_date, s.weight, s.reps, s.rest, s.is_drop FROM sets s "
+        "JOIN exercises e ON e.id = s.exercise_id WHERE s.exercise_id = ? AND e.user_id = ?"
+        + _sample_filter(include_sample)
+        + " ORDER BY s.session_date, s.id",
         (exercise_id, user_id),
     ).fetchall()
     return [_to_set(row) for row in rows]
@@ -1037,7 +1062,7 @@ def sets_by_exercise(
     """
     grouped: Dict[int, List[SetRecord]] = {}
     rows = conn.execute(
-        "SELECT s.id, s.exercise_id, s.session_date, s.weight, s.reps, s.is_drop FROM sets s "
+        "SELECT s.id, s.exercise_id, s.session_date, s.weight, s.reps, s.rest, s.is_drop FROM sets s "
         "JOIN exercises e ON e.id = s.exercise_id WHERE e.user_id = ?"
         + _sample_filter(include_sample)
         + " ORDER BY s.session_date, s.id",
@@ -1106,7 +1131,7 @@ def delete_set(conn: sqlite3.Connection, user_id: int, set_id: int) -> Optional[
 def sets_on(conn: sqlite3.Connection, user_id: int, day: date) -> List[Tuple[Exercise, List[SetRecord]]]:
     """Everything an account logged for one day: each exercise with its sets, in the order they were logged."""
     rows = conn.execute(
-        "SELECT s.id, s.session_date, s.weight, s.reps, s.is_drop, e.id AS exercise_id, e.name, e.equipment "
+        "SELECT s.id, s.session_date, s.weight, s.reps, s.rest, s.is_drop, e.id AS exercise_id, e.name, e.equipment "
         "FROM sets s JOIN exercises e ON e.id = s.exercise_id "
         "WHERE e.user_id = ? AND s.session_date = ? ORDER BY s.id",
         (user_id, day.isoformat()),
@@ -1193,10 +1218,10 @@ def remove_sample_data(conn: sqlite3.Connection, user_id: int) -> int:
     return removed
 
 
-def export_rows(conn: sqlite3.Connection, user_id: int) -> List[Tuple[str, str, date, float, int, bool]]:
-    """Every set of an account as (exercise, equipment, date, weight, reps, drop), oldest first."""
+def export_rows(conn: sqlite3.Connection, user_id: int) -> List[Tuple[str, str, date, float, int, bool, Optional[int]]]:
+    """Every set of an account as (exercise, equipment, date, weight, reps, drop, rest), oldest first."""
     rows = conn.execute(
-        "SELECT e.name, e.equipment, s.session_date, s.weight, s.reps, s.is_drop FROM sets s "
+        "SELECT e.name, e.equipment, s.session_date, s.weight, s.reps, s.is_drop, s.rest FROM sets s "
         "JOIN exercises e ON e.id = s.exercise_id WHERE e.user_id = ? "
         "ORDER BY s.session_date, s.id",
         (user_id,),
@@ -1209,6 +1234,7 @@ def export_rows(conn: sqlite3.Connection, user_id: int) -> List[Tuple[str, str, 
             row["weight"],
             row["reps"],
             bool(row["is_drop"]),
+            row["rest"],
         )
         for row in rows
     ]

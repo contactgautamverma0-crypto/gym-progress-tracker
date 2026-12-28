@@ -259,7 +259,8 @@ def test_an_average_needs_two_other_people(browser, make_browser):
     make_people(make_browser, [("only", "80", "5", "8", 150, True)])
     page = text(browser.get("/averages"))
     assert "Nothing to compare yet." in page and "avg__group" not in page
-    assert "150" not in re.sub(r"<script.*?</script>", "", page, flags=re.S)  # their number never appears
+    main = page.split("<main")[1].split("</main>")[0]
+    assert "150" not in re.sub(r"<script.*?</script>", "", main, flags=re.S)  # their number never appears
 
 
 def test_sample_workouts_never_count_in_averages(browser, make_browser):

@@ -135,3 +135,16 @@ def test_a_version_10_database_gains_drops(tmp_path):
     again = db.connect(str(path))
     assert "is_drop" in {row["name"] for row in again.execute("PRAGMA table_info(sets)")}
     again.close()
+
+
+# --- rest times, from the timer ---
+
+
+@pytest.mark.parametrize("sent, kept", [("125", 125), ("", None), ("9999", None), ("-5", None), ("soon", None)])
+def test_rest_is_saved_with_the_first_set(browser, app, sent, kept):
+    assert log(browser, sets="2", drops=(), rest=sent).status_code == 303
+    conn = sqlite3.connect(app.config["DATABASE"])
+    assert [row[0] for row in conn.execute("SELECT rest FROM sets ORDER BY id")] == [kept, None]
+    conn.close()
+    page = browser.get("/exercises/1").text
+    assert ("2:05 rest before" in page) == ("Average rest" in page) == bool(kept)

@@ -127,6 +127,17 @@
   </nav>
   {% endif %}
 
+  {% if current_user and page not in ("photo", "welcome") %}
+  <section class="rest" aria-label="Rest timer" data-rest hidden>
+    <div class="rest__clock">{{ m.icon("timer") }}<span class="rest__words"><strong class="rest__time" role="timer" data-rest-time>0:00</strong><span class="rest__note" data-rest-note>Resting</span></span></div>
+    <label class="rest__goal"><span class="sr-only">Tell me after</span>
+      <select data-rest-goal><option value="0">No alert</option>{% for seconds in (60, 90, 120, 150, 180, 240, 300) %}<option value="{{ seconds }}">{{ seconds|clock }}</option>{% endfor %}</select>
+    </label>
+    <button class="rest__stop" type="button" data-rest-stop>Start set</button>
+    <button class="rest__close" type="button" aria-label="Close the rest timer" data-rest-close>{{ m.icon("x") }}</button>
+  </section>
+  {% endif %}
+
   <section class="toasts-region" aria-label="Notifications">
   <div class="toasts" data-toasts role="status" aria-live="polite">
     {% for category, message in get_flashed_messages(with_categories=true) %}
@@ -154,6 +165,7 @@
 
   {% block scripts %}{% endblock %}
   <script src="{{ asset('js/app.js') }}" defer></script>
+  {% if current_user and page not in ("photo", "welcome") %}<script src="{{ asset('js/rest-timer.js') }}" defer></script>{% endif %}
   {% if current_user and page in ("dashboard", "progress", "profile", "photo") %}<script src="{{ asset('js/swipe-photo.js') }}" defer></script>{% endif %}
   <script src="{{ asset('js/fast-pages.js') }}" defer></script>
 </body>

@@ -29,6 +29,8 @@
   <p class="page-sub">{{ done }} of {{ total }} done. <a href="{{ url_for('training.edit_day', weekday=day.weekday) }}">Change this day</a></p>
 </div>
 
+<button class="rest-start" type="button" data-rest-start hidden>{{ m.icon("timer") }}<span>Start rest timer</span></button>
+
 <ol class="today">
   {% for card in cards %}
   {% set at = loop.index0 %}
@@ -45,8 +47,9 @@
       </div>
       {% if card.done %}<span class="today-card__tick">{{ m.icon("check") }}<span class="sr-only">Done</span></span>{% endif %}
     </div>
-    <form class="today-form" method="post" action="{{ url_for('training.workout') }}" novalidate>
+    <form class="today-form" method="post" action="{{ url_for('training.workout') }}" novalidate data-rest-form>
       {{ m.csrf_field() }}
+      <input type="hidden" name="rest" value="">
       <input type="hidden" name="day" value="{{ day.weekday }}">
       <input type="hidden" name="exercise" value="{{ card.name }}">
       {% for field, label, value, most, mode in [("weight", "kg each" if card.equipment == "dumbbell" else "kg", card.weight, limits.weight|int, "decimal"), ("reps", "reps", card.reps, limits.reps, "numeric"), ("sets", "sets", card.sets, limits.sets, "numeric")] %}

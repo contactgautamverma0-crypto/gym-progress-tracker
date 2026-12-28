@@ -13,6 +13,9 @@ from . import cardio
 DAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 
 
+HIPS = frozenset({"glutes", "side_glutes", "adductors"})
+
+
 @dataclass(frozen=True)
 class Part:
     key: str
@@ -20,7 +23,8 @@ class Part:
     group: str  # of the exercise library
     usual: int  # how many exercises to tick to begin with
     muscles: FrozenSet[str] = frozenset()  # only the group's exercises that mainly train these
-    also: FrozenSet[str] = frozenset()  # muscles the common exercises would leave out, so one is always ticked
+    # Muscles the common exercises would leave out. One exercise for each group of them is ticked.
+    also: Tuple[FrozenSet[str], ...] = ()
 
 
 PARTS = (
@@ -29,7 +33,7 @@ PARTS = (
     Part("shoulders", "Shoulders", "shoulders", 4),
     Part("biceps", "Biceps", "arms", 3, frozenset({"biceps", "brachialis"})),
     Part("triceps", "Triceps", "arms", 3, frozenset({"triceps"})),
-    Part("legs", "Legs", "legs", 5, also=frozenset({"calves", "soleus"})),
+    Part("legs", "Legs", "legs", 6, also=(frozenset({"calves", "soleus"}), HIPS)),
     Part("abs", "Abs", "core", 3),
     Part("full", "Full body", "full", 4),
     Part("cardio", "Cardio", "", 1),

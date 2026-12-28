@@ -69,7 +69,7 @@ ROUTINE_DAYS = 21  # a lift you've done this recently is part of your routine
 PROGRESS_WINDOW = 91  # "in the last 3 months" on the progress page
 PROGRESS_RECORDS = 8
 PHOTO_DAYS = 60  # how far back you can pick a workout for a photo
-FORM_FIELDS = ("exercise", "session_date", "weight", "reps", "sets", "equipment", "equipment_touched")
+FORM_FIELDS = ("exercise", "session_date", "weight", "reps", "sets", "equipment", "equipment_touched", "rest")
 # What to put in the weight box for each kind of equipment.
 WEIGHT_HINTS = {
     "barbell": "The total, including the 20 kg bar.",
@@ -835,8 +835,10 @@ def _csv_number(value: float) -> str:
 def export_csv():
     buffer = io.StringIO()
     writer = csv.writer(buffer)
-    writer.writerow(["date", "exercise", "equipment", "weight_kg", "reps", "estimated_max_kg", "drop_set"])
-    for name, equipment, day, weight_kg, reps, drop in db.export_rows(get_db(), g.user.id):
+    writer.writerow(
+        ["date", "exercise", "equipment", "weight_kg", "reps", "estimated_max_kg", "drop_set", "rest_seconds"]
+    )
+    for name, equipment, day, weight_kg, reps, drop, rest in db.export_rows(get_db(), g.user.id):
         writer.writerow(
             [
                 day.isoformat(),
@@ -846,6 +848,7 @@ def export_csv():
                 reps,
                 f"{estimated_1rm(weight_kg, reps):.1f}",
                 "yes" if drop else "",
+                rest or "",
             ]
         )
     # Usernames are letters, numbers, dots, dashes and underscores, so they're safe in a filename.

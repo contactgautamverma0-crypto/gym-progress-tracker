@@ -42,13 +42,15 @@ def test_suggestions_are_the_common_exercises_for_that_muscle():
     assert options["biceps"][:3] == ["Barbell curl", "Dumbbell curl", "Hammer curl"]
     assert options["triceps"][0] == "Triceps pushdown"
     assert not set(options["biceps"]) & set(options["triceps"])
-    assert options["legs"][:5] == [
+    assert options["legs"][:6] == [
         "Back squat",
         "Leg press",
         "Romanian deadlift",
         "Walking lunge",
-        "Standing calf raise",  # the fifth of the five that start ticked
+        "Standing calf raise",
+        "Hip thrust",  # the last of the six that start ticked
     ]
+    assert {"Hip abduction", "Hip adduction", "Leg extension", "Seated leg curl"} <= set(options["legs"])
     assert "Seated calf raise" in options["legs"]
 
 
@@ -72,7 +74,7 @@ def test_setting_up_the_week_goes_day_by_day(app, browser):
     assert len(saved) == 7 and saved[1].rest
     assert saved[0] == PlanDay(0, ("back", "biceps"), ("Lat pulldown", "Barbell row", "Dumbbell curl"))
     page = text(browser.get("/plan"))
-    assert "Back and biceps" in page and page.count("Rest day") == 6
+    assert "Back and biceps" in page and page.count(">Rest day</span>") == 6
 
 
 def test_adding_your_own_exercise_and_cardio_to_a_day(app, browser):
@@ -236,3 +238,24 @@ def test_the_plus_opens_your_plan_once_you_have_one(browser):
         assert "My plan" in page and 'href="/log"' in page and 'href="/cardio"' in page, path
     page = text(browser.get("/today"))  # nothing on today, so it offers your days
     assert "Back and biceps" in page and "Lat pulldown, Barbell row" in page
+
+
+# --- moving workouts between days ---
+
+
+def test_workouts_can_move_to_other_days(browser, app):
+    browser.post("/plan/0", PULL)
+    browser.post("/plan/2", {"parts": ["legs"], "exercise": ["Leg press"]})
+    before = week(app)
+    assert browser.post("/plan/order", {"order": ["1", "2", "0", "3", "4", "5", "6"]}).status_code == 204
+    after = week(app)
+    assert sorted(after) == [1, 2]
+    assert after[1].exercises == before[2].exercises and after[2].exercises == before[0].exercises
+
+
+@pytest.mark.parametrize("order", [[], ["0"], ["0"] * 7, ["1", "2", "3", "4", "5", "6", "7"], ["a"] * 7])
+def test_a_muddled_order_changes_nothing(browser, app, order):
+    browser.post("/plan/0", PULL)
+    before = week(app)
+    assert browser.post("/plan/order", {"order": order}).status_code == 400
+    assert week(app) == before

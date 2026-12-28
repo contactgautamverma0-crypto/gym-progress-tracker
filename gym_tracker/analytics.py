@@ -48,6 +48,7 @@ class SetRecord:
     day: date
     weight: float
     reps: int
+    rest: Optional[int] = None  # seconds of rest before it, if you timed it
     drop: bool = False  # done straight after the set before it, with less weight
 
     @property
@@ -80,6 +81,12 @@ class Session:
     def best_set(self) -> SetRecord:
         """The set with the highest estimated max, leaving out drops. The earliest set wins a tie."""
         return max(self.main_sets, key=lambda s: (s.e1rm, -s.id))
+
+    @property
+    def usual_rest(self) -> Optional[int]:
+        """Your average rest between sets in seconds, from the ones you timed."""
+        timed = [s.rest for s in self.sets if s.rest]
+        return round(sum(timed) / len(timed)) if timed else None
 
     @property
     def best_e1rm(self) -> float:
