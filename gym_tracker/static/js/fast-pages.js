@@ -3,8 +3,9 @@
 
   - The tab bar's pages load in the background, so they open straight away.
   - Any other page starts loading as your finger touches its link.
-  - The tab you tap lights up at once, and a line runs across the top if there's still a
-    wait, as the installed app has no browser around it to show one.
+  - The tab you tap lights up at once. If there's still a wait, the outline of the next page
+    covers this one until it arrives, so a tap never looks like it did nothing.
+  - A button that saves something shows it's working.
   - The installed app opens on Home as you left it, then brings it up to date.
   - Going back to a page you had open before you saved something shows it as it is now.
 */
@@ -12,13 +13,17 @@
   "use strict";
 
   const LINE_AFTER = 140; // milliseconds: anything quicker needs no line
+  const OUTLINE_AFTER = 80; // or outline
+  const GIVE_UP = 15000; // a page that never comes shouldn't leave you stuck on its outline
   const TABS_AFTER = 500;
   let line = null;
   let timer = 0;
+  let outline = null;
+  let outlineTimer = 0;
   let lastTold = "";
 
   // Pages that change something, download a file or belong to another part of the site.
-  const skip = /^\/(login|logout|welcome|signup|export|static|runtime|food-model|tour)/;
+  const skip = /^\/(login|logout|welcome|signup|export|static|runtime|food-model|tour)|\.csv$/;
 
   function pageOf(event) {
     if (!(event.target instanceof Element)) return null;
@@ -67,8 +72,46 @@
 
   function stop() {
     window.clearTimeout(timer);
+    window.clearTimeout(outlineTimer);
     if (line) line.classList.remove("is-on");
+    if (outline) outline.remove();
+    outline = null;
     document.querySelectorAll(".is-going").forEach((tab) => tab.classList.remove("is-going"));
+    document.querySelectorAll(".is-working").forEach((button) => button.classList.remove("is-working"));
+  }
+
+  // The outline of each kind of page, as the class names of its blocks.
+  const SHAPES = [
+    [/^\/$/, "title tall wide pair pair wide"],
+    [/^\/library$/, "title field tile tile tile tile tile tile tile tile row row row row"],
+    [/^\/food$/, "title tall row row row row"],
+    [/^\/people\//, "round title pair pair wide row row row"],
+    [/^\/(food\/)?photo$/, "field photo tile tile tile tile button"],
+    [/^\/(log|about-you|cardio|plan\/\d|workouts\/)/, "title field field field pair pair button"],
+    [/^\/(today|plan|sharing|account)/, "title wide wide wide wide"],
+    [/./, "title line tall row row row"],
+  ];
+
+  // It lies over the page instead of replacing it, so coming back finds everything where it was.
+  function showOutline(address) {
+    const path = address.split("?")[0];
+    if (outline) outline.remove();
+    outline = document.createElement("div");
+    outline.className = "outline";
+    outline.setAttribute("role", "status");
+    const words = document.createElement("span");
+    words.className = "sr-only";
+    words.textContent = "Loading";
+    const blocks = document.createElement("div");
+    blocks.className = "outline__blocks";
+    SHAPES.find(([kind]) => kind.test(path))[1].split(" ").forEach((name) => {
+      const block = document.createElement("span");
+      block.className = `outline__block outline__block--${name}`;
+      blocks.append(block);
+    });
+    outline.append(words, blocks);
+    document.body.append(outline);
+    outlineTimer = window.setTimeout(stop, GIVE_UP);
   }
 
   function start() {
@@ -91,11 +134,14 @@
     if (!page) return;
     document.querySelectorAll(".is-going").forEach((tab) => tab.classList.remove("is-going"));
     if (page.link.matches(".tabbar__item")) page.link.classList.add("is-going");
-    start();
+    window.clearTimeout(outlineTimer);
+    outlineTimer = window.setTimeout(showOutline, OUTLINE_AFTER, page.address);
   });
   document.addEventListener("submit", (event) => {
     if (event.defaultPrevented || event.target.method === "dialog") return;
     start();
+    const button = event.submitter;
+    if (button && button.matches(".button")) button.classList.add("is-working");
     if (event.target.method === "post") noteSave();
   });
   window.addEventListener("pagehide", stop);

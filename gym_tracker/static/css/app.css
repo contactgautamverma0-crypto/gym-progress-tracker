@@ -11300,3 +11300,96 @@ span.picker__pic {
   border: 0;
   background: none;
 }
+
+/* ---------- While a page is on its way ---------- */
+
+/* Below the top bar and the tab bar, which stay as they are. */
+.outline {
+  position: fixed;
+  z-index: 25;
+  inset: 0;
+  overflow: hidden;
+  padding: calc(84px + env(safe-area-inset-top, 0px)) var(--gutter) 0;
+  background: var(--rubber);
+  animation: fade-in 0.12s ease both;
+}
+
+.outline__blocks {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  max-width: calc(var(--page-max) - 2 * var(--gutter));
+  margin: 0 auto;
+}
+
+.outline__block {
+  grid-column: 1 / -1;
+  height: 64px;
+  border-radius: 18px;
+  background: var(--mat-raised);
+  animation: outline-pulse 0.8s ease-in-out infinite alternate;
+}
+
+.outline__block--title { width: 58%; max-width: 340px; height: 34px; margin: 8px 0 6px; border-radius: 10px; }
+.outline__block--line { width: 82%; max-width: 520px; height: 18px; border-radius: 9px; }
+.outline__block--field { height: 52px; }
+.outline__block--button { height: 56px; background: var(--axis); }
+.outline__block--wide { height: 112px; }
+.outline__block--tall { height: 220px; }
+.outline__block--pair { grid-column: span 2; height: 110px; }
+.outline__block--tile { grid-column: span 1; height: 88px; }
+.outline__block--photo { height: min(46vh, 420px); }
+
+.outline__block--round {
+  width: 124px;
+  height: 124px;
+  margin: 26px auto 4px;
+  border-radius: 50%;
+}
+
+.outline__block--round + .outline__block--title {
+  justify-self: center;
+}
+
+@keyframes outline-pulse {
+  from { opacity: 1; }
+  to { opacity: 0.4; }
+}
+
+/* A button that's been pressed and is waiting for the server. */
+.button.is-working {
+  position: relative;
+  pointer-events: none;
+}
+
+.button.is-working > * {
+  opacity: 0.25;
+}
+
+.button.is-working::after {
+  content: "";
+  position: absolute;
+  top: calc(50% - 11px);
+  left: calc(50% - 11px);
+  width: 22px;
+  height: 22px;
+  border: 3px solid currentcolor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: working 0.7s linear infinite;
+}
+
+@keyframes working {
+  to { transform: rotate(1turn); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .outline,
+  .outline__block {
+    animation: none;
+  }
+
+  .button.is-working::after {
+    animation-duration: 2.4s;
+  }
+}
