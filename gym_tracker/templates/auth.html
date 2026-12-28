@@ -21,6 +21,7 @@
         {{ m.icon("log-in") }}<span>Continue with Google</span>
       </a>
       <p class="auth__switch">New here? The same button makes your account, and you'll choose a username next.</p>
+      <p class="auth__switch">By continuing, you agree to the <a href="{{ url_for('pwa.terms') }}">terms</a> and the <a href="{{ url_for('pwa.privacy') }}">privacy policy</a>.</p>
     </div>
     <p class="auth__privacy">{{ m.icon("lock") }}<span>Google checks your password, so {{ app_name }} never sees it. It only gets your name and email address, and never shows your email to anyone.</span></p>
 

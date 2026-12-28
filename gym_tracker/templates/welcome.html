@@ -19,6 +19,7 @@
                  hint="Letters, numbers, dots, dashes and underscores, " ~ username_min ~ " to " ~ username_max ~ " of them. You can change it later.",
                  autocomplete="username", maxlength=username_max, plain=true) }}
       <button class="button button--primary button--large auth__submit" type="submit">{{ m.icon("user-plus") }}<span>Create account</span></button>
+      <p class="auth__switch">By creating an account, you agree to the <a href="{{ url_for('pwa.terms') }}">terms</a> and the <a href="{{ url_for('pwa.privacy') }}">privacy policy</a>.</p>
     </form>
 
     {% if can_link or linking %}

@@ -26,8 +26,10 @@ PUBLIC = {
     "pwa.manifest",
     "pwa.model_file",
     "pwa.offline",
+    "pwa.privacy",
     "pwa.runtime",
     "pwa.service_worker",
+    "pwa.terms",
     "static",
 }
 VALUES = {
