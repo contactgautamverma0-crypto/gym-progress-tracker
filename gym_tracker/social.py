@@ -14,12 +14,11 @@ from flask import Blueprint, Response, abort, current_app, flash, g, redirect, r
 
 from . import auth, badges, db, standards
 from .accounts import require_login
-from .badges import FAMILIES
 from .compare import compare_with_groups, group_sizes, height_band, match_lifts, race_data, weight_range
 from .context import get_db, today
 from .delivery import YEAR
 from .lifts import load_lifts, record_board, totals_for
-from .targets import ADULT, GOALS
+from .targets import GOALS
 
 bp = Blueprint("social", __name__)
 bp.before_request(require_login)
@@ -192,7 +191,6 @@ def averages():
     people = db.averages_people(conn, me.id)
     lifts = load_lifts(conn, me.id)
     day = today()
-    months, age = me.months_lifting(day), me.age(day)
     rows = compare_with_groups(
         me,
         lifts,
@@ -208,26 +206,6 @@ def averages():
         sizes=group_sizes(me, people, day),
         weight_class=weight_range(me.bodyweight) if me.bodyweight is not None else None,
         height_class=height_band(me.height) if me.height is not None else None,
-        time_class=standards.LEVELS[standards.level(months)][1] if months is not None else None,
-        typical=standards.typical(
-            bodyweight=me.bodyweight,
-            height=me.height,
-            age=age,
-            sex=me.sex,
-            months=months,
-            bests=standards.best_lifts(lifts),
-        ),
-        lift_names=FAMILIES,
-        under_age=age is not None and age < ADULT,
-        missing=[
-            name
-            for name, value in (
-                ("weight", me.bodyweight),
-                ("age", age),
-                ("sex", me.sex),
-                ("time lifting", months),
-            )
-            if value is None
-        ],
+        usual=standards.compare(me, lifts, day),
         min_people=current_app.config["AVERAGE_MIN_PEOPLE"],
     )

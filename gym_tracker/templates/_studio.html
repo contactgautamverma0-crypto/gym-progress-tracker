@@ -1,10 +1,44 @@
 {# The parts the workout photo and meal photo pages share. photo-styles.js draws the picture and workout-photo.js runs the page. #}
 {% import "_macros.html" as m %}
 
-{% macro stage(label) -%}
-<div class="studio__stage">
+{% macro stage(label, choices) -%}
+<div class="studio__stage" data-photo-stage>
   <canvas class="studio__canvas" width="1080" height="1350" tabindex="0" data-photo-canvas role="img" aria-label="{{ label }}"></canvas>
-  <p class="studio__hint" data-photo-hint hidden>{{ m.icon("move") }}<span>Drag to move, pinch to zoom</span></p>
+  <p class="studio__hint" data-photo-hint hidden>{{ m.icon("move") }}<span>Drag to move, pinch to resize</span></p>
+  {# Over the picture while the camera is on. #}
+  <div class="live" data-photo-live hidden>
+    <button class="live__button live__close" type="button" data-photo-close>{{ m.icon("x") }}<span class="sr-only">Close the camera</span></button>
+    <div class="live__styles" role="group" aria-label="Style">
+      {% for value, name in choices %}
+      <button class="live__style" type="button" aria-pressed="false" data-photo-chip="{{ value }}">{{ name }}</button>
+      {% endfor %}
+    </div>
+    <div class="live__bar">
+      <span></span>
+      <button class="live__shutter" type="button" data-photo-shutter><span class="sr-only">Take the photo</span></button>
+      <button class="live__button" type="button" data-photo-flip hidden>{{ m.icon("repeat") }}<span class="sr-only">Switch camera</span></button>
+    </div>
+  </div>
+</div>
+{%- endmacro %}
+
+{# How big the words or the photo are. Dragging and pinching the picture changes whichever is picked. #}
+{% macro size() -%}
+<div class="studio-size">
+  <div class="studio-size__row">
+    <fieldset class="studio-size__pick">
+      <legend class="sr-only">Move and resize</legend>
+      <div class="segmented">
+        {% for value, label in [("words", "Stats"), ("photo", "Photo")] %}
+        <input type="radio" name="photo-target" id="target-{{ value }}" value="{{ value }}"{% if loop.first %} checked{% endif %} data-photo-target>
+        <label for="target-{{ value }}">{{ label }}</label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    <input class="slider" type="range" min="35" max="130" value="100" step="1" aria-label="Size" data-photo-size>
+    <button class="studio-size__reset" type="button" data-photo-reset disabled>Reset</button>
+  </div>
+  <p class="field__hint">Drag the picture to move the one you've picked. Your spot is remembered for each style.</p>
 </div>
 {%- endmacro %}
 
@@ -12,7 +46,7 @@
 <div class="studio__sources" role="group" aria-label="Picture">
   <label class="source">
     {{ m.icon("camera") }}<span>Camera</span>
-    <input class="scanner__input" type="file" accept="image/*" capture="environment" data-photo-input>
+    <input class="scanner__input" type="file" accept="image/*" capture="environment" data-photo-input data-photo-camera>
   </label>
   <label class="source">
     {{ m.icon("image") }}<span>Photos</span>

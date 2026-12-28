@@ -63,6 +63,15 @@
   </dl>
 </section>
 
+{% if usual_row %}
+<section class="usual-lift usual-lift--alone" aria-label="What people like you lift">
+  {{ m.usual_lift(usual_row, heading="h2") }}
+  <p class="usual-lift__more">The usual for {{ usual_time }} of lifting at {{ current_user.bodyweight|plain }} kg. <a href="{{ url_for('social.averages') }}">More about these</a></p>
+</section>
+{% elif usual_missing %}
+<p class="suggest">{{ m.icon("target") }}<span>What should you be lifting? <a href="{{ url_for('accounts.about_you') }}">Add your {{ m.listed(usual_missing) }}</a> to see what people like you do.</span></p>
+{% endif %}
+
 <section class="coach coach--{{ advice.kind }}{% if not has_picture %} coach--plain{% endif %}" aria-labelledby="coach-title">
   <div class="coach__text">
     <h2 class="coach__kicker" id="coach-title">Next workout</h2>

@@ -12,7 +12,7 @@
   const source = document.getElementById("photo-data");
   if (!root || !source || !window.SpotPhoto) return;
 
-  const { SIZES, load, render } = window.SpotPhoto;
+  const { SIZES, SIZE_RANGE, placeFor, load, render, forgetCamera } = window.SpotPhoto;
   const data = JSON.parse(source.textContent);
   const find = (name) => root.querySelector(`[data-photo-${name}]`);
   const all = (name) => [...root.querySelectorAll(`[data-photo-${name}]`)];
@@ -28,6 +28,9 @@
   const copyButton = find("copy");
   const dayForm = find("day");
   const thumbs = all("thumb");
+  const slider = find("size");
+  const resetButton = find("reset");
+  const stage = find("stage");
 
   // The photo is shrunk to this many pixels a side when it's opened: plenty for a
   // 1920-pixel story, and quick to redraw while you drag it around.
@@ -35,7 +38,6 @@
   const MAX_ZOOM = 4;
 
   let picture = null; // the photo or gym picture behind the stats
-  let yours = false; // whether it's your photo
   let view = { zoom: 1, x: 0, y: 0 };
   let ready = false;
   let frame = 0;
@@ -43,9 +45,35 @@
   let finished = null; // the last picture made for sharing, until something changes
   let moving = false; // while you're dragging or pinching
 
+  let area = { x: 0, y: 0, w: 1, h: 1 }; // where the words are in the frame
+  let live = null; // the camera, while it's on
+  const LIVE_SCALE = 2 / 3; // smaller while the camera is on, so it keeps up
+
+  // Where you put each style's words, remembered for next time.
+  const KEPT = "spot-me-bro-photo-places";
+  let places = {};
+  try {
+    const kept = JSON.parse(window.localStorage.getItem(KEPT) || "{}");
+    Object.entries(kept).forEach(([style, place]) => {
+      if (place && ["size", "x", "y"].every((key) => Number.isFinite(place[key]) && Math.abs(place[key]) <= 2) && place.size >= SIZE_RANGE[0]) places[style] = place;
+    });
+  } catch (error) {
+    places = {}; // storage can be turned off
+  }
+  function keepPlaces() {
+    try {
+      window.localStorage.setItem(KEPT, JSON.stringify(places));
+    } catch (error) {
+      // Then it's just not remembered.
+    }
+  }
+
   // ---------- What to draw ----------
 
   const chosen = (name) => (all(name).find((input) => input.checked) || {}).value || "";
+
+  const styleNow = () => chosen("style") || "clean";
+  const placeNow = () => places[styleNow()] || placeFor(styleNow());
 
   function settings() {
     const shows = (name) => {
@@ -54,7 +82,8 @@
     };
     const minutes = minutesField ? Number.parseInt(minutesField.value, 10) : 0;
     return {
-      style: chosen("style") || "clean",
+      style: styleNow(),
+      place: placeNow(),
       shape: chosen("shape") || "portrait",
       look: chosen("look") || undefined,
       title: titleField.value.trim() || data.title,
@@ -70,12 +99,12 @@
 
   function draw() {
     frame = 0;
-    if (!ready || !picture) return;
-    render(canvas, data, settings(), picture);
+    if (!ready || !picture || live) return;
+    area = render(canvas, data, settings(), picture);
   }
 
   function drawThumbs() {
-    if (!ready || !picture) return;
+    if (!ready || !picture || live) return;
     const options = settings();
     // One at a time, so a slow phone stays responsive.
     const queue = [...thumbs];
@@ -83,7 +112,7 @@
     const next = () => {
       const thumb = queue.shift();
       if (!thumb) return;
-      render(thumb, data, { ...options, style: thumb.dataset.photoThumb, shape: "portrait" }, picture, 0.2);
+      render(thumb, data, { ...options, style: thumb.dataset.photoThumb, place: places[thumb.dataset.photoThumb], shape: "portrait" }, picture, 0.2);
       thumbTimer = window.setTimeout(next, 0);
     };
     next();
@@ -168,10 +197,9 @@
 
   function use(image, isYours) {
     picture = image;
-    yours = isYours;
     view = { zoom: 1, x: 0, y: 0 };
     hint.hidden = !isYours;
-    canvas.classList.toggle("is-movable", isYours);
+    showSize();
     all("backdrop").forEach((button) => {
       const on = !isYours && button.dataset.photoBackdrop === image.dataset.url;
       button.classList.toggle("is-active", on);
@@ -210,8 +238,8 @@
 
   // ---------- Moving and zooming ----------
 
-  const fingers = new Map();
-  let pinch = 0;
+  // Dragging, pinching and the slider work on the words or on the photo, whichever is picked.
+  const onWords = () => chosen("target") !== "photo";
 
   // Keeps the photo covering the frame, and stops the position running off past the edge.
   function settle() {
@@ -223,74 +251,106 @@
     view.y = Math.max(-roomY, Math.min(roomY, view.y));
   }
 
-  function zoom(factor) {
+  // Three quarters of the words stay in the frame, so they can hang off a side but not get lost.
+  function keepIn(place, dx, dy) {
+    const limit = (at, size, step) => {
+      const least = Math.min(-size * 0.25, 1 - size);
+      const most = Math.max(1 - size * 0.75, 0);
+      if (step < 0) return Math.min(0, Math.max(step, least - at));
+      return Math.max(0, Math.min(step, most - at));
+    };
+    const x = limit(area.x, area.w, dx);
+    const y = limit(area.y, area.h, dy);
+    area.x += x;
+    area.y += y;
+    return { ...place, x: place.x + x, y: place.y + y };
+  }
+
+  function resize(size) {
+    const place = placeNow();
+    const next = Math.max(SIZE_RANGE[0], Math.min(SIZE_RANGE[1], size));
+    // Grows and shrinks around the middle of the words, so they stay under your fingers.
+    const middle = [area.x + area.w / 2, area.y + area.h / 2];
+    places[styleNow()] = { ...place, size: next };
+    const camera = live ? { mirror: live.mirror } : null;
+    area = render(canvas, data, { ...settings(), camera, quick: true }, live ? live.video : picture, live ? LIVE_SCALE : 1);
+    places[styleNow()] = keepIn(places[styleNow()], middle[0] - (area.x + area.w / 2), middle[1] - (area.y + area.h / 2));
+  }
+
+  function zoomPhoto(next) {
     const before = view.zoom;
-    view.zoom = Math.max(1, Math.min(MAX_ZOOM, view.zoom * factor));
+    view.zoom = Math.max(1, Math.min(MAX_ZOOM, next));
     view.x *= view.zoom / before;
     view.y *= view.zoom / before;
     settle();
+  }
+
+  function zoom(factor) {
+    if (onWords()) resize(placeNow().size * factor);
+    else zoomPhoto(view.zoom * factor);
+    showSize();
     redraw({ previews: false });
   }
 
   function move(dx, dy) {
-    view.x += dx;
-    view.y += dy;
-    settle();
+    if (onWords()) {
+      places[styleNow()] = keepIn(placeNow(), dx, dy);
+    } else {
+      view.x += dx;
+      view.y += dy;
+      settle();
+    }
+    showSize();
     redraw({ previews: false });
   }
 
-  const spread = () => {
-    const [a, b] = [...fingers.values()];
-    return Math.hypot(a.x - b.x, a.y - b.y);
-  };
+  function showSize() {
+    const words = onWords();
+    const [least, most] = words ? SIZE_RANGE : [1, MAX_ZOOM];
+    const value = Math.round((words ? placeNow().size : view.zoom) * 100);
+    slider.min = String(least * 100);
+    slider.max = String(most * 100);
+    slider.value = String(value);
+    slider.setAttribute("aria-valuetext", `${value}%`);
+    const usual = placeFor(styleNow());
+    const place = placeNow();
+    resetButton.disabled = words ? ["size", "x", "y"].every((key) => Math.abs(place[key] - usual[key]) < 0.001) : view.zoom === 1 && !view.x && !view.y;
+  }
 
-  canvas.addEventListener("pointerdown", (event) => {
-    if (!yours) return;
-    canvas.setPointerCapture(event.pointerId);
-    fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+  function dropped() {
+    keepPlaces();
+    redraw();
+  }
+
+  slider.addEventListener("input", () => {
     moving = true;
-    if (fingers.size === 2) pinch = spread();
-    hint.hidden = true;
+    if (onWords()) resize(Number(slider.value) / 100);
+    else zoomPhoto(Number(slider.value) / 100);
+    showSize();
+    redraw({ previews: false });
   });
-  canvas.addEventListener("pointermove", (event) => {
-    const finger = fingers.get(event.pointerId);
-    if (!finger) return;
-    const box = canvas.getBoundingClientRect();
-    const share = fingers.size;
-    move((event.clientX - finger.x) / box.width / share, (event.clientY - finger.y) / box.height / share);
-    finger.x = event.clientX;
-    finger.y = event.clientY;
-    if (share === 2 && pinch) {
-      const now = spread();
-      zoom(now / pinch);
-      pinch = now;
-    }
+  slider.addEventListener("change", () => {
+    moving = false;
+    dropped();
   });
-  const lift = (event) => {
-    if (!fingers.delete(event.pointerId)) return;
-    pinch = 0;
-    moving = fingers.size > 0;
-    if (!moving) redraw();
-  };
-  canvas.addEventListener("pointerup", lift);
-  canvas.addEventListener("pointercancel", lift);
-  canvas.addEventListener(
-    "wheel",
-    (event) => {
-      if (!yours) return;
-      event.preventDefault();
-      zoom(Math.exp(-event.deltaY * 0.002));
+  resetButton.addEventListener("click", () => {
+    if (onWords()) delete places[styleNow()];
+    else view = { zoom: 1, x: 0, y: 0 };
+    showSize();
+    dropped();
+  });
+
+  window.SpotTouch(canvas, {
+    start() {
+      moving = true;
+      hint.hidden = true;
     },
-    { passive: false },
-  );
-  canvas.addEventListener("keydown", (event) => {
-    if (!yours) return;
-    const steps = { ArrowLeft: [-0.02, 0], ArrowRight: [0.02, 0], ArrowUp: [0, -0.02], ArrowDown: [0, 0.02] };
-    if (steps[event.key]) move(...steps[event.key]);
-    else if (event.key === "+" || event.key === "=") zoom(1.1);
-    else if (event.key === "-") zoom(1 / 1.1);
-    else return;
-    event.preventDefault();
+    move,
+    zoom,
+    end() {
+      moving = false;
+      dropped();
+    },
   });
 
   // ---------- Choices ----------
@@ -298,9 +358,14 @@
   root.addEventListener("change", (event) => {
     if (event.target.matches("[data-photo-shape]")) {
       canvas.closest(".studio__stage").dataset.shape = event.target.value;
-      if (yours) settle();
+      settle();
+      showSize();
       redraw({ previews: false });
+    } else if (event.target.matches("[data-photo-target]")) {
+      showSize();
     } else if (event.target.matches("[data-photo-style]")) {
+      showSize();
+      markStyle();
       redraw({ previews: false });
     } else if (event.target.matches("[data-photo-look], [data-photo-show]")) {
       redraw();
@@ -313,6 +378,177 @@
       writeCaption();
     });
   });
+
+  // ---------- The camera ----------
+
+  // The camera with the words already on it, so you can line them up before you take the photo.
+  // Without permission, or in an old browser, Camera opens the phone's own camera app instead.
+  const cameraInput = find("camera");
+  const liveBar = find("live");
+  const flipButton = find("flip");
+  const styleChips = all("chip");
+  const possible = Boolean(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.HTMLVideoElement && "inert" in HTMLElement.prototype);
+  let refused = false;
+  let opening = false;
+  let facing = "environment";
+  let hidden = []; // the rest of the page, switched off while the camera covers it
+
+  function markStyle() {
+    styleChips.forEach((chip) => {
+      const on = chip.dataset.photoChip === styleNow();
+      chip.setAttribute("aria-pressed", String(on));
+      if (on && live) chip.scrollIntoView({ block: "nearest", inline: "center" });
+    });
+  }
+
+  function cover(on) {
+    root.classList.toggle("is-live", on);
+    document.documentElement.classList.toggle("has-camera", on);
+    liveBar.hidden = !on;
+    if (on) {
+      for (let node = stage; node && node !== document.body; node = node.parentElement) {
+        [...node.parentElement.children].forEach((other) => {
+          if (other !== node && !other.inert && other.tagName !== "SCRIPT") {
+            other.inert = true;
+            hidden.push(other);
+          }
+        });
+      }
+    } else {
+      hidden.forEach((other) => {
+        other.inert = false;
+      });
+      hidden = [];
+    }
+  }
+
+  const stop = (stream) => stream.getTracks().forEach((track) => track.stop());
+
+  async function startCamera() {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: { facingMode: facing, width: { ideal: 2560 }, height: { ideal: 1440 } },
+    });
+    const video = document.createElement("video");
+    video.className = "studio__video";
+    video.muted = true;
+    video.playsInline = true;
+    video.setAttribute("playsinline", "");
+    video.srcObject = stream;
+    stage.append(video); // iPhones only play a video that's on the page
+    try {
+      await video.play();
+    } catch (error) {
+      stop(stream);
+      video.remove();
+      throw error;
+    }
+    const [track] = stream.getVideoTracks();
+    const side = track.getSettings ? track.getSettings().facingMode : "";
+    // A laptop's camera doesn't say, but it faces you.
+    return { stream, video, mirror: side ? side === "user" : facing === "user" || !("ontouchstart" in window) };
+  }
+
+  function film(time) {
+    if (!live) return;
+    live.frame = window.requestAnimationFrame(film);
+    if (time - live.last < 38 || !live.video.videoWidth || !ready) return; // about 25 a second
+    live.last = time;
+    area = render(canvas, data, { ...settings(), quick: true, view: {}, camera: { mirror: live.mirror } }, live.video, LIVE_SCALE);
+  }
+
+  function closeCamera() {
+    if (!live) return;
+    window.cancelAnimationFrame(live.frame);
+    stop(live.stream);
+    live.video.remove();
+    live = null;
+    forgetCamera();
+    cover(false);
+    redraw();
+    cameraInput.focus({ preventScroll: true });
+  }
+
+  async function openCamera() {
+    if (opening) return;
+    opening = true;
+    showError("");
+    try {
+      live = { ...(await startCamera()), last: 0, frame: 0 };
+      root.querySelector('[data-photo-target][value="words"]').checked = true;
+      showSize();
+      hint.hidden = false;
+      cover(true);
+      markStyle();
+      find("shutter").focus({ preventScroll: true });
+      live.frame = window.requestAnimationFrame(film);
+      const cameras = (await navigator.mediaDevices.enumerateDevices()).filter((device) => device.kind === "videoinput");
+      flipButton.hidden = cameras.length < 2;
+    } catch (error) {
+      if (!live) {
+        refused = true;
+        showError("The camera didn't open here. Tap Camera again to use your phone's own camera app, or allow the camera for this site in your browser's settings.");
+      }
+    }
+    opening = false;
+  }
+
+  cameraInput.addEventListener("click", (event) => {
+    if (!possible || refused) return;
+    event.preventDefault();
+    openCamera();
+  });
+  find("close").addEventListener("click", closeCamera);
+  flipButton.addEventListener("click", async () => {
+    if (opening || !live) return;
+    opening = true;
+    const before = facing;
+    facing = live.mirror ? "environment" : "user";
+    stop(live.stream); // phones only open one camera at a time
+    live.video.remove();
+    try {
+      Object.assign(live, await startCamera());
+    } catch (error) {
+      facing = before;
+      try {
+        Object.assign(live, await startCamera());
+      } catch (again) {
+        closeCamera();
+        showError("The camera stopped. Tap Camera to try again.");
+      }
+    }
+    opening = false;
+  });
+  find("shutter").addEventListener("click", () => {
+    if (!live || !live.video.videoWidth || opening) return;
+    const { video, mirror } = live;
+    // Saved the way you saw it, so a selfie isn't flipped after you've lined it up.
+    const photo = document.createElement("canvas");
+    photo.width = video.videoWidth;
+    photo.height = video.videoHeight;
+    const pen = photo.getContext("2d");
+    if (mirror) {
+      pen.translate(photo.width, 0);
+      pen.scale(-1, 1);
+    }
+    pen.drawImage(video, 0, 0);
+    closeCamera();
+    use(photo, true);
+  });
+  styleChips.forEach((chip) => {
+    chip.addEventListener("click", () => {
+      const input = all("style").find((item) => item.value === chip.dataset.photoChip);
+      input.checked = true;
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && live) closeCamera();
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) closeCamera(); // never leave the camera on behind your back
+  });
+  window.addEventListener("pagehide", closeCamera);
 
   // Choosing another workout opens it straight away.
   if (dayForm) {
@@ -405,6 +641,7 @@
   // A record gets the style made for one.
   const first = all("style").find((input) => input.value === (data.records && data.records.length ? "big" : "clean"));
   if (first && !all("style").some((input) => input.checked && !input.defaultChecked)) first.checked = true;
+  markStyle();
   writeCaption();
   const backdrop = all("backdrop")[0];
   Promise.all([load({ brand: script.dataset.brand, body: script.dataset.body }), scannedPhoto().then((found) => found || useBackdrop(backdrop.dataset.photoBackdrop)).catch(() => use(shrink(canvas), false))]).then(() => {

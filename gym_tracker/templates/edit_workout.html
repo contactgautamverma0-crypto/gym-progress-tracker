@@ -28,7 +28,10 @@
     <legend class="sr-only">{{ exercise.name }}</legend>
     <div class="field{% if errors[key] %} has-error{% endif %}">
       <label class="field__label" for="{{ key }}">Exercise</label>
+      <div class="picker" data-picker>
       <input class="field__input" id="{{ key }}" name="{{ key }}" type="text" value="{{ form.get(key, exercise.name) }}" list="exercise-options" maxlength="{{ limits.name }}" autocomplete="off" autocapitalize="sentences" spellcheck="false"{% if errors[key] %} aria-invalid="true" aria-describedby="{{ key }}-error"{% endif %}>
+      <button class="picker__open" type="button" tabindex="-1" data-picker-open hidden>{{ m.icon("chevron-down") }}<span class="sr-only">Show all exercises</span></button>
+      </div>
       {% if errors[key] %}<p class="field__error" id="{{ key }}-error">{{ m.icon("circle-alert") }}<span>{{ errors[key] }}</span></p>{% endif %}
     </div>
     <ol class="edit-sets">
@@ -54,4 +57,10 @@
     <button class="button button--primary button--large" type="submit">{{ m.icon("check") }}<span>Save changes</span></button>
   </div>
 </form>
+<script type="application/json" id="picker-data">{{ picker|tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ asset('js/exercise-search.js') }}" defer></script>
+<script src="{{ asset('js/exercise-picker.js') }}" defer></script>
 {% endblock %}

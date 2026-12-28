@@ -91,7 +91,7 @@
     // Things you already drag sideways keep doing that.
     function taken(target) {
       if (!(target instanceof Element) || document.querySelector("dialog[open]")) return true;
-      if (target.closest("canvas, input, textarea, select, [contenteditable]") && cross) return true;
+      if (target.closest("canvas, input, textarea, select, [contenteditable], .is-live") && cross) return true;
       for (let node = target; node && node !== main; node = node.parentElement) {
         if (node.scrollWidth > node.clientWidth + 4 && /auto|scroll/.test(getComputedStyle(node).overflowX)) return true;
       }

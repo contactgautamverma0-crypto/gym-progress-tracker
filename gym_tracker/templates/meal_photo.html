@@ -17,14 +17,17 @@
 {% else %}
 <div class="studio" data-studio>
   {% set label %}Your meal photo: {{ photo.title }} on {{ photo.date }}, {{ photo.kcal }} calories and {{ photo.protein }} grams of protein.{% endset %}
-  {{ studio.stage(label) }}
+  {% set looks = [("clean", "Clean"), ("big", "Big number"), ("movie", "Movie"), ("receipt", "Receipt"), ("cover", "Cover"), ("snapshot", "Snapshot")] %}
+  {{ studio.stage(label, looks) }}
 
   {{ studio.sources() }}
 
   <div class="studio__side">
     <p class="studio__error" role="alert" data-photo-error hidden></p>
 
-    {{ studio.styles([("clean", "Clean"), ("big", "Big number"), ("movie", "Movie"), ("receipt", "Receipt"), ("cover", "Cover"), ("snapshot", "Snapshot")]) }}
+    {{ studio.size() }}
+
+    {{ studio.styles(looks) }}
 
     {{ studio.shape_and_colours() }}
 
@@ -61,6 +64,7 @@
 {% block scripts %}
 {% if photo %}
 <script src="{{ asset('js/photo-styles.js') }}" defer></script>
+<script src="{{ asset('js/touch-move.js') }}" defer></script>
 <script src="{{ asset('js/workout-photo.js') }}" defer data-brand="{{ asset('brand.svg') }}"></script>
 {% endif %}
 {% endblock %}

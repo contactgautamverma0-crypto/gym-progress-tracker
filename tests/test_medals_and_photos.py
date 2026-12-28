@@ -267,3 +267,19 @@ def test_photos_have_the_name_and_no_web_address(app, browser):
 
 def test_photo_page_needs_login(guest):
     assert guest.get("/photo").status_code in (302, 303)
+
+
+def test_the_stats_on_a_photo_can_be_moved_and_lined_up_live(browser):
+    browser.log(exercise="Deadlift", session_date=ago(1), weight="120", reps="4")
+    page = text(browser.get("/photo"))
+    for part in ("data-photo-size", "data-photo-target", "data-photo-reset", "data-photo-shutter", "js/touch-move.js"):
+        assert part in page, part
+    styles = re.findall(r'data-photo-style>|name="photo-style" value="(\w+)"', page)
+    assert re.findall(r'data-photo-chip="(\w+)"', page) == [style for style in styles if style]
+
+
+def test_the_profile_can_crop_and_leaves_out_kg_lifted(browser):
+    browser.log(session_date=ago(1))
+    page = text(browser.get("/people/lifter"))
+    assert "data-crop-canvas" in page and "data-crop-size" in page
+    assert " lifted</span>" not in page

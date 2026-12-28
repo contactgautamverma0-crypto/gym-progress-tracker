@@ -36,9 +36,11 @@ Built with Python, Flask and SQLite, plus plain JavaScript and Chart.js. Run it 
 **With other people**
 
 - **Your profile.** Add a picture, and see your streak, records and best badges together. The browser cuts the picture to a small square before sending it, so the file's other details, like where it was taken, never leave your phone. Only you and people you share with can see it.
+- **Crop your picture.** Move and zoom a photo inside the circle before it becomes your profile picture.
 - **A daily target for your goal.** New accounts are asked for their goal, weight, height, age and activity, and can skip it. The app suggests calories and macros from that, shows how it worked them out, and sets them on the Food page. A target you set yourself is never overwritten. Everything can be changed under Profile.
 - **Fix any workout.** Tap the pencil on a workout to change its weights, reps, exercises or date, or delete sets. Records, streaks and badges are worked out again.
 - **Photos are a swipe away.** Swipe Home sideways, or tap the plus at the top left, and the photo page slides in like a camera. Swipe again or tap the cross to go back.
+- **Line up the photo first.** The camera shows your stats on the picture live, before you take it. Drag them anywhere, and pinch or use the slider to resize them. Each style remembers where you like it.
 - **A quick tour.** Five short cards show a new person what the app does, once. Profile has a button to see them again.
 - **Sharing and comparing.** Share your progress with someone by entering their username. They see your profile, your badges and records, and your lifts next to theirs, with both progress lines on one chart. Sharing works one way, and you can stop at any time.
 - **Averages for people your size.** Add your bodyweight and height, and each lift shows the average best of people within 5 kg of your bodyweight, people in your height class, people with the same time lifting, and everyone. It appears once enough people have joined.

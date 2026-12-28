@@ -19,11 +19,13 @@ from __future__ import annotations
 
 import csv
 from dataclasses import dataclass
+from datetime import date
 from functools import lru_cache
 from pathlib import Path
 from typing import Dict, Iterable, List, Mapping, Optional, Tuple
 
-from .badges import lift_family
+from .badges import FAMILIES, lift_family
+from .db import User
 from .lifts import Lift
 from .targets import ADULT, CM_PER_INCH
 
@@ -56,6 +58,10 @@ class Typical:
     high: Optional[float]  # None when there's no top to the range
     competitors: Optional[float]  # None if too few compete at your size and age
     mine: Optional[float]  # your best estimated max, or None if you haven't logged it
+
+    @property
+    def name(self) -> str:
+        return FAMILIES[self.lift].capitalize()
 
     @property
     def gap(self) -> Optional[float]:
@@ -138,3 +144,34 @@ def typical(
             )
         )
     return rows
+
+
+@dataclass(frozen=True)
+class Comparison:
+    """What to show someone: the usual lifts, or what's stopping them."""
+
+    typical: List[Typical]
+    missing: List[str]  # the details still needed
+    under_age: bool
+    time: Optional[str]  # like "1 to 3 years"
+
+    def lift(self, family: Optional[str]) -> Optional[Typical]:
+        return next((row for row in self.typical if row.lift == family), None)
+
+
+def compare(user: User, lifts: Iterable[Lift], today: date) -> Comparison:
+    months, age = user.months_lifting(today), user.age(today)
+    needed = (("weight", user.bodyweight), ("age", age), ("sex", user.sex), ("time lifting", months))
+    return Comparison(
+        typical=typical(
+            bodyweight=user.bodyweight,
+            height=user.height,
+            age=age,
+            sex=user.sex,
+            months=months,
+            bests=best_lifts(lifts),
+        ),
+        missing=[name for name, value in needed if value is None],
+        under_age=age is not None and age < ADULT,
+        time=LEVELS[level(months)][1] if months is not None else None,
+    )

@@ -22,11 +22,14 @@
 
     <div class="field{% if errors.exercise %} has-error{% endif %}">
       <label class="field__label" for="exercise">Exercise</label>
+      <div class="picker" data-picker>
       <input class="field__input" id="exercise" name="exercise" type="text" value="{{ form.exercise }}" list="exercise-options" maxlength="{{ limits.name }}" autocomplete="off" autocapitalize="sentences" spellcheck="false" placeholder="For example, Back squat" required{% if errors.exercise %} aria-invalid="true" aria-describedby="exercise-error"{% endif %}>
       <datalist id="exercise-options">
         {% for item in known %}<option value="{{ item.name }}"></option>{% endfor %}
         {% for name in library_names %}<option value="{{ name }}"></option>{% endfor %}
       </datalist>
+      <button class="picker__open" type="button" tabindex="-1" data-picker-open hidden>{{ m.icon("chevron-down") }}<span class="sr-only">Show all exercises</span></button>
+      </div>
       {% if errors.exercise %}<p class="field__error" id="exercise-error">{{ m.icon("circle-alert") }}<span>{{ errors.exercise }}</span></p>{% endif %}
       <div class="lift-facts" data-lift-facts aria-live="polite"{% if not facts %} hidden{% endif %}>
         <p class="lift-fact">
@@ -90,6 +93,12 @@
 </form>
 
 <script type="application/json" id="known-exercises">{{ known|tojson }}</script>
+<script type="application/json" id="picker-data">{{ picker|tojson }}</script>
 <script type="application/json" id="weight-hints">{{ weight_hints|tojson }}</script>
 <script type="application/json" id="library-equipment">{{ library_equipment|tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ asset('js/exercise-search.js') }}" defer></script>
+<script src="{{ asset('js/exercise-picker.js') }}" defer></script>
 {% endblock %}

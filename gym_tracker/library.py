@@ -77,6 +77,16 @@ def exercises():
     return response
 
 
+def picker_data(names: List[str]) -> dict:
+    """What the exercise drop-down needs: your own exercises, and where to get the rest."""
+    return {
+        "yours": names,
+        "library": url_for("library.exercises", v=_everything(request.script_root, current_app.debug)[1]),
+        "skip": sorted(lib.SKIP_WORDS),
+        "groups": lib.GROUP_NAMES,
+    }
+
+
 def _yours(own: List[Lift], yours: Dict[str, Lift]) -> dict:
     """The rows only you have: library exercises you log, marked as yours, and exercises the library doesn't have."""
     macros = _macros()

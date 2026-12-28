@@ -29,7 +29,7 @@ from flask import (
     url_for,
 )
 
-from . import badges, db, nutrition, pwa, streaks
+from . import badges, db, nutrition, pwa, standards, streaks
 from . import exercise_library as library
 from .accounts import require_login, safe_next
 from .analytics import Advice, ExerciseStats, SetRecord, estimated_1rm, summarize, weekly_streak
@@ -49,6 +49,7 @@ from .forms import (
     parse_equipment,
     parse_workout,
 )
+from .library import picker_data
 from .lifts import Lift, load_lifts
 from .muscles import areas_worked, muscle_week, workout_title
 from .sample_data import EQUIPMENT as SAMPLE_EQUIPMENT
@@ -324,6 +325,7 @@ def dashboard():
         volume=week_volume(lifts, today()),
         muscles=muscle_week(lifts, today()),
         awards=badges.evaluate(lifts, g.user.bodyweight, today()),
+        usual=standards.compare(g.user, lifts, today()),
         streak=day_streak(conn),
         week=streaks.this_week(days, today()),
     )
@@ -527,6 +529,7 @@ def render_log(conn: sqlite3.Connection, form: Dict[str, str], errors: Dict[str,
         known=known,
         facts=facts,
         library_names=library_suggestions(known),
+        picker=picker_data([item["name"] for item in known]),
         library_equipment=library_equipment(),
         quick_picks=lifts[:QUICK_PICKS],
         preview=preview,
@@ -608,6 +611,9 @@ def exercise(exercise_id: int):
     just_logged = session.pop("just_logged", None) == exercise_id
     if just_logged:
         only_once()  # the chart celebrates and the page offers a photo, just this time
+    # What people like you usually lift, on a barbell squat, bench press or deadlift.
+    family = badges.lift_family(found.name, found.equipment)
+    usual = standards.compare(g.user, [Lift(found, stats)], today()) if family in standards.LIFTS else None
     record_set_ids = {s.best_set.id for s, is_record in zip(stats.sessions, stats.records) if is_record}
     history = list(zip(reversed(stats.sessions), reversed(stats.records)))
     return render_template(
@@ -621,6 +627,9 @@ def exercise(exercise_id: int):
         chart=chart_data(stats, just_logged),
         guide=library.find(found.name),
         muscle_names=library.MUSCLE_NAMES,
+        usual_row=usual.lift(family) if usual else None,
+        usual_time=usual.time if usual else None,
+        usual_missing=usual.missing if usual and not usual.under_age else [],
     )
 
 
@@ -657,6 +666,7 @@ def delete_set(set_id: int):
 
 
 def render_edit(day: date, found, form: Dict[str, str], errors: Dict[str, str]):
+    names = [lift.exercise.name for lift in load_lifts(get_db(), g.user.id)]
     body = render_template(
         "edit_workout.html",
         page="edit",
@@ -664,7 +674,8 @@ def render_edit(day: date, found, form: Dict[str, str], errors: Dict[str, str]):
         found=found,
         form=form,
         errors=errors,
-        names=[lift.exercise.name for lift in load_lifts(get_db(), g.user.id)],
+        names=names,
+        picker=picker_data(names),
         limits={"weight": MAX_WEIGHT, "reps": MAX_REPS, "name": MAX_NAME_LENGTH},
     )
     return body, 200

@@ -173,6 +173,30 @@
     {% endfor %}
   </div>
 
+  <section class="usual-card" aria-labelledby="usual-card-title">
+    <div class="card-head">
+      <h2 class="card-title" id="usual-card-title">People like you lift</h2>
+      <a class="card-more" href="{{ url_for('social.averages') }}">More{{ m.icon("chevron-right") }}</a>
+    </div>
+    {% if usual.typical %}
+    <ul class="usual-card__rows">
+      {% for row in usual.typical %}
+      <li>
+        <span class="usual-card__name">{{ row.name }}</span>
+        <span class="usual-card__range">{% if row.low < 0.5 %}up to {{ row.high|round|int }}{% elif row.high is none %}{{ row.low|round|int }}+{% else %}{{ row.low|round|int }}&ndash;{{ row.high|round|int }}{% endif %} kg</span>
+        <span class="usual-card__you{% if row.mine and row.gap > -0.5 %} is-there{% endif %}">{% if row.mine %}You: {{ row.mine|round|int }}{% else %}Not logged{% endif %}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    <p class="usual-card__note">For {{ usual.time }} of lifting at {{ current_user.bodyweight|plain }} kg.</p>
+    {% elif usual.under_age %}
+    <p class="usual-card__note">These numbers are for adults, so they show up once you're 18.</p>
+    {% else %}
+    <p class="usual-card__note">Add your {{ m.listed(usual.missing) }} to see what people like you squat, bench and deadlift.</p>
+    <a class="button button--secondary" href="{{ url_for('accounts.about_you') }}">{{ m.icon("pencil") }}<span>Add your details</span></a>
+    {% endif %}
+  </section>
+
   <section class="board" aria-labelledby="board-title">
     <div class="card-head">
       <h2 class="card-title" id="board-title">Your lifts</h2>

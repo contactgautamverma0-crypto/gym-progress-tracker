@@ -50,6 +50,15 @@ window.SpotPhoto = (() => {
 
   const art = { word: null, plates: null, wordBox: [0, 7, 595, 92], bubble: null, bar: null, body: { front: {}, back: {} } };
   let c = null; // the canvas being drawn on
+  // Where the words sit: `size` is 1 at full size, `x` and `y` move them by a share of the frame.
+  // The receipt starts smaller and to one side, so the photo still shows.
+  const PLACES = { receipt: { size: 0.7, x: 0.13, y: 0.1 } };
+  const SIZE_RANGE = [0.35, 1.3];
+  const placeFor = (style) => ({ size: 1, x: 0, y: 0, ...PLACES[style] });
+  let unit = 1; // canvas pixels for each pixel of the full-size picture
+  let away = 0; // how far the words are from their usual spot, from 0 to 1
+  let area = [0, 0, 0, 0]; // what the style drew, before it was moved: x, y, width, height
+  let settled = (rect) => rect; // where a rectangle ends up once it's moved
   let onPhoto = false; // small words straight on the photo get a soft shadow, so they stay readable
 
   // ---------- Loading ----------
@@ -176,6 +185,18 @@ window.SpotPhoto = (() => {
 
   // A fade to dark that eases in, so there's no visible edge.
   function fade(x0, y0, x1, y1, alpha, w, h, rgb = "6, 9, 13") {
+    pinned(() => fadeFrame(x0, y0, x1, y1, alpha * (1 - away * 0.6), w, h, rgb));
+  }
+
+  // Draws on the frame itself, not moved or resized with the words.
+  function pinned(draw) {
+    c.save();
+    c.setTransform(unit, 0, 0, unit, 0, 0);
+    draw();
+    c.restore();
+  }
+
+  function fadeFrame(x0, y0, x1, y1, alpha, w, h, rgb) {
     const paint = c.createLinearGradient(x0, y0, x1, y1);
     for (let i = 0; i <= 10; i += 1) {
       const t = i / 10;
@@ -231,6 +252,13 @@ window.SpotPhoto = (() => {
     c.fill(art.plates, "nonzero");
     c.restore();
     return width;
+  }
+
+  // The logo in the top corner. It goes to the bottom one when the words have been moved up there.
+  function corner(h, s) {
+    const [, top, , tall] = settled(area);
+    const taken = top < s.t + 84 && top + tall < h - s.b - 70;
+    pinned(() => logo(s.l, taken ? h - s.b - 52 : s.t, 58));
   }
 
   function figure(side, x, y, h, paint) {
@@ -319,7 +347,7 @@ window.SpotPhoto = (() => {
   }
 
   // The photo filling a w by h frame, zoomed and moved as asked.
-  function cover(g, source, w, h, view = {}) {
+  function cover(g, source, w, h, view = {}, mirror = false) {
     const iw = source.naturalWidth || source.videoWidth || source.width;
     const ih = source.naturalHeight || source.videoHeight || source.height;
     const scale = Math.max(w / iw, h / ih) * (view.zoom || 1);
@@ -329,7 +357,15 @@ window.SpotPhoto = (() => {
     const x = (w - dw) / 2 + clampTo((view.x || 0) * w, (dw - w) / 2);
     const y = (h - dh) / 2 + clampTo((view.y || 0) * h, (dh - h) / 2);
     g.imageSmoothingQuality = "high";
-    g.drawImage(source, x, y, dw, dh);
+    if (mirror) {
+      g.save();
+      g.translate(w, 0);
+      g.scale(-1, 1);
+      g.drawImage(source, x, y, dw, dh);
+      g.restore();
+    } else {
+      g.drawImage(source, x, y, dw, dh);
+    }
   }
 
   // Finished backgrounds, newest last. Phones have little room for canvases, so only a few are
@@ -338,7 +374,25 @@ window.SpotPhoto = (() => {
   const MOST_BIG = 3;
   const MOST_SMALL = 8;
 
+  // The camera changes all the time, so its backgrounds are drawn again for every frame, on canvases of their own.
+  let live = null; // while the camera is on: whether it's mirrored
+  const liveLayers = new Map();
+
+  function cameraLayer(source, w, h, look, view, scale) {
+    const width = Math.round(w * scale);
+    const height = Math.round(h * scale);
+    const key = w === SIZES.portrait[0] ? "frame" : "print";
+    const canvas = liveLayers.get(key) || document.createElement("canvas");
+    liveLayers.set(key, canvas);
+    if (canvas.width !== width) canvas.width = width;
+    if (canvas.height !== height) canvas.height = height;
+    cover(canvas.getContext("2d"), source, width, height, view, live.mirror);
+    grade(canvas, look);
+    return canvas;
+  }
+
   function photoLayer(source, w, h, look, view, scale) {
+    if (live) return cameraLayer(source, w, h, look, view, scale);
     if (layers.length && layers[layers.length - 1].source !== source) layers = [];
     const key = [w, h, look, view.zoom, view.x, view.y, scale].join("|");
     const found = layers.findIndex((layer) => layer.key === key);
@@ -531,7 +585,8 @@ window.SpotPhoto = (() => {
     y -= size * 0.86 + 14;
     type("sans", 32, 600);
     say(f.spotter ? `${f.date}  ·  Spotted by ${f.spotter}` : f.date, s.l, y, { color: "rgba(255, 255, 255, 0.86)" });
-    logo(s.l, s.t, 58);
+    area = [s.l, y - 34, width, h - s.b - y + 34];
+    corner(h, s);
   }
 
   /* Big lift: a record, or the day's heaviest set, as large as it goes. */
@@ -576,7 +631,8 @@ window.SpotPhoto = (() => {
     type("sans", 36, 700);
     if (f.meal) say(clip(f.star[2] === f.title ? f.names || f.title : [f.title, f.names].filter(Boolean).join(": "), width), s.l, y);
     else say(record ? "New personal record" : f.title === lift.name ? "Top set" : f.title, s.l + (record ? 54 : 0), y);
-    logo(s.l, s.t, 58);
+    area = [s.l, y - 38, width, h - s.b - y + 38];
+    corner(h, s);
   }
 
   /* Movie: a film poster, with the workout as the cast and crew. */
@@ -806,6 +862,7 @@ window.SpotPhoto = (() => {
     const height = content + pad * 2 - 10;
     const room = h - s.t - s.b + 30;
     const k = Math.min(1.06, room / height, (w - s.l - s.r) / paper);
+    area = [w / 2 - (paper * k) / 2, s.t - 15 + room / 2 - (height * k) / 2, paper * k, height * k];
     c.save();
     c.translate(w / 2, s.t - 15 + room / 2);
     c.rotate(-0.032);
@@ -847,8 +904,10 @@ window.SpotPhoto = (() => {
 
   /* Muscles: what you trained, lit up on the body map. */
   function muscles(f, w, h, s, layer) {
-    c.fillStyle = `rgba(6, 9, 13, ${0.34 + brightness(layer, 0.1, 0.9) * 0.34})`;
-    c.fillRect(0, 0, w, h);
+    pinned(() => {
+      c.fillStyle = `rgba(6, 9, 13, ${0.34 + brightness(layer, 0.1, 0.9) * 0.34})`;
+      c.fillRect(0, 0, w, h);
+    });
     fade(0, h * 0.5, 0, h, 0.72, w, h);
     const width = w - s.l - s.r;
     const main = new Set(f.areas.main);
@@ -887,7 +946,8 @@ window.SpotPhoto = (() => {
     const y0 = top + (y - top - tall) / 2;
     figure("front", w / 2 - gap / 2 - wideOne, y0, tall, paint);
     figure("back", w / 2 + gap / 2, y0, tall, paint);
-    logo(s.l, s.t, 58);
+    area = [s.l, top, width, h - s.b - top];
+    corner(h, s);
   }
 
   /* Cover: a magazine front page. */
@@ -953,9 +1013,11 @@ window.SpotPhoto = (() => {
     g.drawImage(layer, 0, 0, tiny.width, tiny.height);
     c.imageSmoothingEnabled = true;
     c.imageSmoothingQuality = "high";
-    c.drawImage(tiny, -w * 0.06, -h * 0.06, w * 1.12, h * 1.12);
-    c.fillStyle = "rgba(8, 11, 15, 0.5)";
-    c.fillRect(0, 0, w, h);
+    pinned(() => {
+      c.drawImage(tiny, -w * 0.06, -h * 0.06, w * 1.12, h * 1.12);
+      c.fillStyle = "rgba(8, 11, 15, 0.5)";
+      c.fillRect(0, 0, w, h);
+    });
 
     const room = h - s.t - s.b - 70;
     const frame = Math.min(w - 150, room / 1.24);
@@ -964,6 +1026,7 @@ window.SpotPhoto = (() => {
     const tall = h < 1200 ? picture * 0.94 : picture * 1.04;
     const note = Math.max(150, frame * 0.25);
     const height = edge + tall + note;
+    area = [w / 2 - frame / 2, s.t + 6 + (h - s.t - s.b - 60) / 2 - height / 2, frame, height];
     c.save();
     c.translate(w / 2, s.t + 6 + (h - s.t - s.b - 60) / 2);
     c.rotate(-0.035);
@@ -1000,8 +1063,9 @@ window.SpotPhoto = (() => {
     type("hand", fit(rest, "hand", 400, note * 0.27, inside), 400);
     say(rest, frame / 2, mid + note * 0.33, { align: "center", color: "#4a4f5b" });
     c.restore();
-    const foot = h - s.b - 14;
-    logo(w / 2, foot - 30, 46, { align: "center" });
+    const [, top_, , tall_] = settled(area);
+    const covered = away > 0 && top_ + tall_ > h - s.b - 50 && top_ > s.t + 40;
+    pinned(() => logo(w / 2, covered ? s.t - 20 : h - s.b - 44, 46, { align: "center" }));
   }
 
   const DRAW = { clean, big, movie, receipt, muscles, cover: coverStyle, snapshot };
@@ -1010,6 +1074,8 @@ window.SpotPhoto = (() => {
    * Draws a workout photo.
    * `source` is the photo: an image or a canvas. `options.quick` is for while it's being dragged.
    * `scale` makes small previews: 0.2 draws a 216-pixel-wide picture.
+   * `options.place` is where the words go and how big they are. `options.camera` is for a video as the
+   * source, and says whether to mirror it.
    */
   function render(canvas, data, options, source, scale = 1) {
     const shape = SIZES[options.shape] ? options.shape : "portrait";
@@ -1020,15 +1086,41 @@ window.SpotPhoto = (() => {
     canvas.width = Math.round(w * scale);
     canvas.height = Math.round(h * scale);
     c = canvas.getContext("2d");
+    live = options.camera || null;
+    unit = scale;
+    const place = { ...placeFor(style), ...options.place };
+    const s = SAFE[shape];
+    // The words along the bottom grow from their corner, and everything else from the middle.
+    const [ax, ay] = style === "clean" || style === "big" ? [s.l, h - s.b] : [w / 2, h / 2];
+    const dx = ax + place.x * w;
+    const dy = ay + place.y * h;
+    const onItsOwn = style === "receipt" || style === "snapshot"; // on paper, so it reads the same anywhere
+    away = onItsOwn ? Number(place.x !== 0 || place.y !== 0 || place.size !== 1) : Math.min(1, (Math.abs(place.x) + Math.abs(place.y)) / 0.4);
+    settled = ([x, y, wide_, tall_]) => [dx + (x - ax) * place.size, dy + (y - ay) * place.size, wide_ * place.size, tall_ * place.size];
     c.save();
     const layer = photoLayer(source, w, h, settings.look, settings.view, scale);
     c.drawImage(layer, 0, 0);
     c.scale(scale, scale);
+    if (away && !onItsOwn) {
+      c.fillStyle = `rgba(6, 9, 13, ${0.3 * away})`;
+      c.fillRect(0, 0, w, h);
+    }
+    c.translate(dx, dy);
+    c.scale(place.size, place.size);
+    c.translate(-ax, -ay);
     onPhoto = true;
-    DRAW[style](facts(data, settings), w, h, SAFE[shape], layer, source, settings, scale);
+    area = [s.l, s.t, w - s.l - s.r, h - s.t - s.b];
+    DRAW[style](facts(data, settings), w, h, s, layer, source, settings, scale);
     c.restore();
-    return canvas;
+    live = null;
+    const [x, y, across, down] = settled(area);
+    return { x: x / w, y: y / h, w: across / w, h: down / h }; // where the words ended up, as shares of the frame
   }
 
-  return { SIZES, STYLES, LOOKS, load, render };
+  /** Lets go of the camera's canvases. */
+  function forgetCamera() {
+    liveLayers.clear();
+  }
+
+  return { SIZES, STYLES, LOOKS, SIZE_RANGE, placeFor, load, render, forgetCamera };
 })();

@@ -232,6 +232,18 @@ def test_the_averages_page_shows_your_range(app, browser):
     assert "once you&#39;re 18" in text(browser.get("/averages")).replace("'", "&#39;")
 
 
+def test_your_range_is_on_home_and_the_lifts_page(browser):
+    browser.log(exercise="Bench press", weight="60", reps="5", session_date=str(TODAY))
+    browser.log(exercise="Curl", weight="20", session_date=str(TODAY))
+    for path in ("/", "/exercises/1"):
+        assert "weight, age, sex and time lifting" in text(browser.get(path)), path
+    browser.post("/about-you", {**FORM, "lifting_years": "2"})
+    home = text(browser.get("/"))
+    assert "80&ndash;96 kg" in home and "You: 70" in home
+    assert "<strong>80&ndash;96</strong> kg" in text(browser.get("/exercises/1"))
+    assert "usual-lift" not in text(browser.get("/exercises/2"))  # there are no numbers for a curl
+
+
 @pytest.mark.parametrize(
     "form, message",
     [

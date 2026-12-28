@@ -446,3 +446,30 @@
   </a>
 </li>
 {%- endmacro %}
+
+{# "a, b and c" #}
+{% macro listed(words) -%}
+{{ words[:-1]|join(", ") ~ " and " ~ words[-1] if words|length > 1 else words[0] }}
+{%- endmacro %}
+
+{# One lift's usual range for people like you, with where you are and where competitors are. #}
+{% macro usual_lift(row, heading="h3") -%}
+{% set low = row.low|round|int %}{% set high = row.high|round|int if row.high is not none else none %}
+{% set top = row.scale %}
+    <div class="usual-lift__head">
+  <{{ heading }} class="usual-lift__name">{{ row.name }}</{{ heading }}>
+  <p class="usual-lift__range">{% if not low %}Up to <strong>{{ high }}</strong> kg{% elif high is none %}<strong>{{ low }}</strong> kg and up{% else %}<strong>{{ low }}&ndash;{{ high }}</strong> kg{% endif %}</p>
+</div>
+<div class="usual-lift__track" aria-hidden="true">
+  <span class="usual-lift__band{% if high is none %} usual-lift__band--open{% endif %}" style="--from: {{ (row.low / top)|round(4) }}; --to: {{ ((row.high if row.high is not none else top) / top)|round(4) }}"></span>
+  {% if row.competitors %}<span class="usual-lift__comp" style="--at: {{ (row.competitors / top)|round(4) }}"></span>{% endif %}
+  {% if row.mine %}<span class="usual-lift__you" style="--at: {{ (row.mine / top)|round(4) }}"></span>{% endif %}
+</div>
+<p class="usual-lift__you-text">
+  {%- if row.mine is none %}<a href="{{ url_for('main.log_set', exercise={'squat': 'Back squat', 'bench': 'Bench press', 'deadlift': 'Deadlift'}[row.lift]) }}">Log one</a> to see where you are.
+  {%- elif row.gap <= -0.5 %}You: <strong>{{ row.mine|estimate }} kg</strong>. {{ (-row.gap)|estimate }} kg to go to get there.
+  {%- elif row.gap >= 0.5 %}You: <strong>{{ row.mine|estimate }} kg</strong>. {{ row.gap|estimate }} kg above it. Strong!
+  {%- else %}You: <strong>{{ row.mine|estimate }} kg</strong>. Right where you should be.{% endif -%}
+</p>
+{% if row.competitors %}<p class="usual-lift__comp-text"><span class="usual-lift__dot" aria-hidden="true"></span>Powerlifters who compete at your size: about {{ row.competitors|round|int }} kg</p>{% endif %}
+{%- endmacro %}
