@@ -47,11 +47,17 @@ def suggestions(lifts: Sequence[Lift]) -> Dict[str, List[Option]]:
             if guide.slug not in done and _trains(guide, part)
         ]
         options = yours + common
-        # Calves, on a leg day: a few of them go where the first is still ticked.
-        extra = [option for option in options if part.also & set(library.find(option.name).primary)][:MOST_ALSO]
-        rest = [option for option in options if option not in extra]
-        front = part.usual - 1 if extra else part.usual
-        found[part.key] = (rest[:front] + extra + rest[front:])[:SUGGESTED]
+        # Calves and hips, on a leg day: one of each is ticked, and a few more of each come next.
+        extras = [
+            [option for option in options if set(library.find(option.name).primary) <= muscles][:MOST_ALSO]
+            for muscles in part.also
+        ]
+        extras = [extra for extra in extras if extra]
+        rest = [option for option in options if not any(option in extra for extra in extras)]
+        front = part.usual - len(extras)
+        first = [extra[0] for extra in extras]
+        more = [option for extra in extras for option in extra[1:]]
+        found[part.key] = (rest[:front] + first + more + rest[front:])[: SUGGESTED + len(more)]
     return found
 
 

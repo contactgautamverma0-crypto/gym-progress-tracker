@@ -589,7 +589,9 @@
     function updateSubmit() {
       if (!submitLabel) return;
       const count = Number(fields.sets.value);
-      submitLabel.textContent = Number.isInteger(count) && count > 1 ? `Log ${count} sets` : "Log set";
+      const dropping = form.querySelector("[data-drops][open]");
+      submitLabel.textContent =
+        (Number.isInteger(count) && count > 1 ? `Log ${count} sets` : "Log set") + (dropping ? " and drop" : "");
     }
 
     function markPick() {
@@ -642,6 +644,8 @@
         updatePictures(true);
       });
     });
+
+    form.querySelector("[data-drops]")?.addEventListener("toggle", updateSubmit);
 
     form.querySelectorAll("[data-stepper]").forEach((stepper) => {
       const input = stepper.querySelector("input");
@@ -1156,7 +1160,38 @@
     });
   }
 
+  // Drop sets: "Another drop" shows the next row, and closing the box empties it so nothing hidden is saved.
+  function initDrops() {
+    document.querySelectorAll("[data-drops]").forEach((box) => {
+      const rows = [...box.querySelectorAll("[data-drop-row]")];
+      const more = box.querySelector("[data-drop-more]");
+      const update = () => {
+        more.hidden = rows.every((row) => !row.hidden);
+      };
+      more.addEventListener("click", () => {
+        const next = rows.find((row) => row.hidden);
+        if (!next) return;
+        next.hidden = false;
+        next.querySelector("input").focus();
+        update();
+      });
+      box.addEventListener("toggle", () => {
+        if (box.open) {
+          if (!rows[0].querySelector("input").value) rows[0].querySelector("input").focus();
+          return;
+        }
+        rows.forEach((row, at) => {
+          row.hidden = at > 0;
+          row.querySelectorAll("input").forEach((input) => (input.value = ""));
+        });
+        update();
+      });
+      update();
+    });
+  }
+
   function init() {
+    initDrops();
     initTabBar();
     const pictures = initPictures();
     initCounters();

@@ -5,14 +5,22 @@
 
 {% block content %}
 <section class="me" aria-labelledby="me-name">
+  {% if current_user.banner %}
+  <img class="me__cover me__cover--own" src="{{ url_for('social.banner', username=current_user.username, v=current_user.banner) }}" alt="" width="1200" height="600">
+  {% else %}
   <img class="me__cover" src="{{ asset('img/gym-rack.webp') }}" alt="" width="1080" height="1920">
-  <form class="me__photo" method="post" action="{{ url_for('accounts.change_picture') }}" enctype="multipart/form-data" data-picture-form>
+  {% endif %}
+  <form class="me__banner" method="post" action="{{ url_for('accounts.change_banner') }}" enctype="multipart/form-data" data-crop-form data-crop-width="1200" data-crop-height="600" data-crop-most="115">
+    {{ m.csrf_field() }}
+    <label class="me__banner-pick">{{ m.icon("image") }}<span>{{ "Change banner" if current_user.banner else "Add banner" }}</span><input class="scanner__input" type="file" name="banner" accept="image/*" data-crop-input></label>
+  </form>
+  <form class="me__photo" method="post" action="{{ url_for('accounts.change_picture') }}" enctype="multipart/form-data" data-crop-form data-crop-width="400" data-crop-height="400" data-crop-most="52">
     {{ m.csrf_field() }}
     <label class="me__pick">
       {{ m.avatar(current_user, size="huge") }}
       <span class="me__camera">{{ m.icon("camera") }}</span>
       <span class="sr-only">{{ "Change" if current_user.picture else "Add" }} your profile picture</span>
-      <input class="scanner__input" id="picture-file" type="file" name="picture" accept="image/*" data-picture-input>
+      <input class="scanner__input" id="picture-file" type="file" name="picture" accept="image/*" data-crop-input>
     </label>
   </form>
   <h1 class="me__name" id="me-name">{{ current_user.username }}</h1>
@@ -43,7 +51,7 @@
   <form class="confirm__panel" method="dialog">
     <h2 class="confirm__title" id="crop-title">Move and crop</h2>
     <p class="confirm__body">Drag the photo to move it. Pinch or use the slider to zoom.</p>
-    <canvas class="crop__canvas" width="640" height="640" tabindex="0" role="img" aria-label="Your picture, cropped to a circle" data-crop-canvas></canvas>
+    <canvas class="crop__canvas" width="640" height="640" tabindex="0" role="img" aria-label="Your photo, as it will be cropped" data-crop-canvas></canvas>
     <input class="slider" type="range" min="100" max="400" value="100" step="1" aria-label="Zoom" data-crop-size>
     <div class="confirm__actions">
       <button class="button button--secondary" type="submit" value="cancel">Cancel</button>
@@ -123,6 +131,9 @@
     <li><a href="{{ url_for('main.export_csv') }}">{{ m.icon("download") }}<span>Export CSV</span></a></li>
     {% if current_user.picture %}
     <li><form method="post" action="{{ url_for('accounts.change_picture') }}">{{ m.csrf_field() }}<button type="submit" name="remove" value="1">{{ m.icon("trash-2") }}<span>Remove your picture</span></button></form></li>
+    {% endif %}
+    {% if current_user.banner %}
+    <li><form method="post" action="{{ url_for('accounts.change_banner') }}">{{ m.csrf_field() }}<button type="submit" name="remove" value="1">{{ m.icon("trash-2") }}<span>Remove your banner</span></button></form></li>
     {% endif %}
     <li><form method="post" action="{{ url_for('accounts.logout') }}">{{ m.csrf_field() }}<button type="submit">{{ m.icon("log-out") }}<span>Log out</span></button></form></li>
   </ul>

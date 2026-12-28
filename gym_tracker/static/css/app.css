@@ -11433,3 +11433,406 @@ span.picker__pic {
 .log-tabs:has(:nth-child(3)) {
   max-width: 440px;
 }
+
+/* ---------- Drop sets ---------- */
+
+.today-form .drops {
+  grid-column: 1 / -1;
+}
+
+.drops__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: var(--steel);
+  font-size: 15px;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+
+.drops__toggle::-webkit-details-marker {
+  display: none;
+}
+
+.drops__toggle:hover {
+  color: var(--chalk);
+}
+
+.drops__toggle .icon {
+  width: 18px;
+  height: 18px;
+}
+
+.drops[open] .drops__toggle .icon {
+  transform: rotate(45deg);
+}
+
+.drops__remove,
+.drops[open] .drops__add {
+  display: none;
+}
+
+.drops[open] .drops__remove {
+  display: inline;
+}
+
+.drops__rows {
+  display: grid;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.drops__row {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+
+.drops__row[hidden],
+.drops__more[hidden] {
+  display: none;
+}
+
+.drops__name {
+  color: var(--steel);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.drops__row .field__input {
+  padding-right: 46px;
+}
+
+.drops__more {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--chalk);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.drops__more .icon {
+  width: 18px;
+  height: 18px;
+}
+
+/* With a drop open, the button that logs it all goes last. */
+.today-form:has(.drops[open]) .today-form__log {
+  grid-column: 1 / -1;
+  order: 1;
+}
+
+.sets tr.is-drop .sets__number,
+.sets tr.is-drop .sets__lift {
+  color: var(--steel);
+  font-weight: 500;
+}
+
+.sets tr.is-drop .sets__number {
+  padding-left: 14px;
+}
+
+.edit-set__kind {
+  display: grid;
+  place-items: center;
+  height: 44px;
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.edit-set__kind:has(:checked) {
+  border-color: var(--lime-text);
+  color: var(--lime-text);
+}
+
+.edit-set__kind:has(:focus-visible) {
+  outline: 3px solid var(--focus);
+}
+
+.edit-set__drop,
+.edit-set__kind:has(:checked) .edit-set__set {
+  display: none;
+}
+
+.edit-set__kind:has(:checked) .edit-set__drop {
+  display: inline;
+}
+
+/* ---------- Your own banner ---------- */
+
+.me__cover--own {
+  object-position: 50% 50%;
+}
+
+.me__banner {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+}
+
+.me__banner.is-busy {
+  opacity: 0.45;
+}
+
+.me__banner-pick {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: rgba(11, 15, 20, 0.78);
+  color: var(--chalk);
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.me__banner-pick .icon {
+  width: 17px;
+  height: 17px;
+}
+
+.me__banner-pick:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.crop__canvas.is-wide {
+  border-radius: 18px;
+}
+
+.person-head__banner {
+  width: 100%;
+  height: clamp(130px, 24vw, 220px);
+  margin-bottom: 8px;
+  border-radius: 24px;
+  object-fit: cover;
+}
+
+.versus--banner {
+  position: relative;
+  margin-top: -48px;
+}
+
+/* ---------- Moving workouts between days ---------- */
+
+.plan-day {
+  position: relative;
+}
+
+.plan-day.has-grip .plan-row {
+  padding-right: 60px;
+}
+
+.plan-day.has-grip .plan-row__edit {
+  display: none;
+}
+
+.plan-day__grip {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  padding: 0;
+  border: 0;
+  border-radius: 0 18px 18px 0;
+  background: none;
+  color: var(--steel);
+  cursor: grab;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.plan-day__grip[hidden] {
+  display: none;
+}
+
+.plan-day__grip .icon {
+  width: 24px;
+  height: 24px;
+}
+
+.plan-day__grip:focus-visible {
+  outline-offset: -3px;
+}
+
+.plan-day.is-moving {
+  z-index: 5;
+}
+
+.plan-day.is-moving .plan-row {
+  background: var(--mat-raised);
+  box-shadow: 0 0 0 2px var(--lime), 0 18px 40px rgba(0, 0, 0, 0.55);
+}
+
+.plan-day.is-moving .plan-day__grip {
+  color: var(--lime-text);
+  cursor: grabbing;
+}
+
+/* ---------- Rest timer ---------- */
+
+.rest {
+  position: fixed;
+  z-index: 39;
+  bottom: calc(var(--tabbar-space) + 10px);
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(440px, calc(100vw - 24px));
+  padding: 8px 6px 8px 14px;
+  border: 1px solid var(--hairline);
+  border-radius: 22px;
+  background: var(--mat-raised);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
+  transform: translateX(-50%);
+}
+
+.rest[hidden],
+.rest__goal[hidden],
+.rest-start[hidden] {
+  display: none;
+}
+
+.has-rest .main {
+  padding-bottom: 80px;
+}
+
+body.is-typing .rest {
+  display: none;
+}
+
+.rest__clock {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.rest__clock .icon {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  color: var(--lime-text);
+}
+
+.rest__words {
+  display: grid;
+  min-width: 0;
+}
+
+.rest__time {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.rest__note {
+  color: var(--steel);
+  font-size: 13px;
+}
+
+.rest.is-over {
+  border-color: var(--lime);
+}
+
+.rest.is-over .rest__time,
+.rest.is-over .rest__note {
+  color: var(--lime-text);
+}
+
+.rest__goal select {
+  height: 44px;
+  padding: 0 8px;
+  border: 1px solid var(--axis);
+  border-radius: 12px;
+  background: var(--mat);
+  color: var(--chalk);
+  font: inherit;
+  font-size: 16px;
+}
+
+.rest__stop {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--lime);
+  color: var(--ink-on-lime);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.rest__close {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--steel);
+  cursor: pointer;
+}
+
+.rest__close .icon {
+  width: 18px;
+  height: 18px;
+}
+
+.rest-start {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 8px;
+  min-height: 44px;
+  margin-bottom: 12px;
+  padding: 0 16px 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--mat-raised);
+  color: var(--chalk);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.rest-start .icon {
+  width: 20px;
+  height: 20px;
+  color: var(--lime-text);
+}
+
+.sets__rest {
+  display: block;
+  color: var(--steel);
+  font-size: 13px;
+  font-weight: 500;
+}

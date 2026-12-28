@@ -15,10 +15,10 @@ from . import plan as planning
 from .accounts import require_login
 from .context import get_db, today
 from .formatting import plain_number
-from .forms import MAX_NAME_LENGTH, MAX_REPS, MAX_SETS, MAX_WEIGHT, FormErrors, name_key, parse_entry
+from .forms import MAX_DROPS, MAX_NAME_LENGTH, MAX_REPS, MAX_SETS, MAX_WEIGHT, FormErrors, name_key, parse_entry
 from .library import picker_data
 from .lifts import load_lifts
-from .views import badge_collection, celebrate, day_streak, save_sets
+from .views import badge_collection, celebrate, day_streak, drop_rows, save_sets, sent_drops
 
 bp = Blueprint("training", __name__)
 bp.before_request(require_login)
@@ -33,6 +33,16 @@ RECENT_CARDIO = 20
 @bp.get("/plan")
 def index():
     return render_template("plan.html", page="plan", days=week.DAYS, plan=db.plan_week(get_db(), g.user.id))
+
+
+@bp.post("/plan/order")
+def reorder():
+    """Save the week after its workouts were dragged to other days."""
+    order = request.form.getlist("order", type=int)
+    if sorted(order) != list(range(7)):
+        abort(400)
+    db.reorder_plan(get_db(), g.user.id, order)
+    return "", 204
 
 
 @bp.route("/plan/<int:weekday>", methods=["GET", "POST"])
@@ -108,12 +118,12 @@ def _cards(day: week.PlanDay) -> list:
         if guide and guide.equipment == "bodyweight" and g.user.bodyweight:
             card["weight"] = plain_number(g.user.bodyweight)  # what you lift is yourself
         if card["done"]:
-            latest = card["done"][-1]
+            latest = [item for item in card["done"] if not item.drop][-1]
             card.update(weight=plain_number(latest.weight), reps=latest.reps, sets=1)
         elif lift:
             advice, before = lift.stats.advice, lift.stats.latest
             card.update(
-                weight=plain_number(advice.weight), reps=advice.reps, sets=len(before.sets), last=before.best_set
+                weight=plain_number(advice.weight), reps=advice.reps, sets=before.set_count, last=before.best_set
             )
         cards.append(card)
     return cards
@@ -134,7 +144,9 @@ def _render_today(day: Optional[week.PlanDay], errors: Dict[str, str], typed: Di
     runs = _cardio_cards(day) if day else []
     for card in cards:
         if typed and name_key(card["name"]) == name_key(typed["exercise"]):
-            card.update(weight=typed["weight"], reps=typed["reps"], sets=typed["sets"], errors=errors)
+            card.update(
+                weight=typed["weight"], reps=typed["reps"], sets=typed["sets"], errors=errors, drops=drop_rows()
+            )
     done = sum(bool(card["done"]) for card in cards + runs)
     return render_template(
         "today.html",
@@ -146,7 +158,7 @@ def _render_today(day: Optional[week.PlanDay], errors: Dict[str, str], typed: Di
         total=len(cards) + len(runs),
         others=[other for other in saved.values() if not other.rest and other != day],
         weekday_today=today().weekday(),
-        limits={"weight": MAX_WEIGHT, "reps": MAX_REPS, "sets": MAX_SETS},
+        limits={"weight": MAX_WEIGHT, "reps": MAX_REPS, "sets": MAX_SETS, "drops": MAX_DROPS},
     )
 
 
@@ -162,14 +174,16 @@ def workout():
     if day is not None and day.rest:
         day = None
     if request.method == "POST" and day is not None:
-        form = {name: request.form.get(name, "").strip() for name in ("exercise", "weight", "reps", "sets")}
+        form = {name: request.form.get(name, "").strip() for name in ("exercise", "weight", "reps", "sets", "rest")}
         card = next((card for card in _cards(day) if name_key(card["name"]) == name_key(form["exercise"])), None)
         if card is None:
             abort(400)
         try:
-            entry = parse_entry({**form, "session_date": today().isoformat(), "equipment": card["equipment"]}, today())
+            entry = parse_entry(
+                {**form, "session_date": today().isoformat(), "equipment": card["equipment"]}, today(), sent_drops()
+            )
         except FormErrors as exc:
-            safe = {name: value.replace(",", ".") for name, value in form.items() if name != "exercise"}
+            safe = {name: value.replace(",", ".") for name, value in form.items() if name not in ("exercise", "rest")}
             safe = {name: value if value.replace(".", "", 1).isdigit() else "" for name, value in safe.items()}
             return _render_today(day, exc.errors, {**form, **safe})
         save_sets(conn, entry)

@@ -101,7 +101,7 @@ def create_app(config: Optional[Mapping[str, Any]] = None, instance_path: Option
         GOOGLE_AUTH_URL=google_auth.AUTH_URL,
         GOOGLE_TOKEN_URL=google_auth.TOKEN_URL,
         PERMANENT_SESSION_LIFETIME=timedelta(days=30),
-        MAX_CONTENT_LENGTH=64 * 1024,  # enough for a profile picture, which the browser shrinks first
+        MAX_CONTENT_LENGTH=160 * 1024,  # enough for a profile banner, which the browser shrinks first
     )
     if config:
         app.config.update(config)

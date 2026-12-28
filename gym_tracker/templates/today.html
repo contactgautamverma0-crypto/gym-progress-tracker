@@ -29,6 +29,8 @@
   <p class="page-sub">{{ done }} of {{ total }} done. <a href="{{ url_for('training.edit_day', weekday=day.weekday) }}">Change this day</a></p>
 </div>
 
+<button class="rest-start" type="button" data-rest-start hidden>{{ m.icon("timer") }}<span>Start rest timer</span></button>
+
 <ol class="today">
   {% for card in cards %}
   {% set at = loop.index0 %}
@@ -38,21 +40,23 @@
       <div class="today-card__text">
         <h2 class="today-card__name">{% if card.url %}<a href="{{ card.url }}">{{ card.name }}</a>{% else %}{{ card.name }}{% endif %}</h2>
         <p class="today-card__note">
-          {%- if card.done %}{% for set in card.done %}{{ set.weight|weight }} kg &times; {{ set.reps }}{% if not loop.last %}, {% endif %}{% endfor %}
+          {%- if card.done %}{% for set in card.done %}{% if set.drop %}drop {% endif %}{{ set.weight|weight }} kg &times; {{ set.reps }}{% if not loop.last %}, {% endif %}{% endfor %}
           {%- elif card.last %}Last time {{ card.last.weight|weight }} kg &times; {{ card.last.reps }}
           {%- else %}First time{% endif -%}
         </p>
       </div>
       {% if card.done %}<span class="today-card__tick">{{ m.icon("check") }}<span class="sr-only">Done</span></span>{% endif %}
     </div>
-    <form class="today-form" method="post" action="{{ url_for('training.workout') }}" novalidate>
+    <form class="today-form" method="post" action="{{ url_for('training.workout') }}" novalidate data-rest-form>
       {{ m.csrf_field() }}
+      <input type="hidden" name="rest" value="">
       <input type="hidden" name="day" value="{{ day.weekday }}">
       <input type="hidden" name="exercise" value="{{ card.name }}">
       {% for field, label, value, most, mode in [("weight", "kg each" if card.equipment == "dumbbell" else "kg", card.weight, limits.weight|int, "decimal"), ("reps", "reps", card.reps, limits.reps, "numeric"), ("sets", "sets", card.sets, limits.sets, "numeric")] %}
       <label class="today-form__box"><span class="today-form__label">{{ label }}</span><input class="field__input" name="{{ field }}" type="number" inputmode="{{ mode }}" step="{{ "any" if field == "weight" else 1 }}" min="{{ "0.25" if field == "weight" else 1 }}" max="{{ most }}" value="{{ value }}"{% if card.errors and card.errors[field] %} aria-invalid="true"{% endif %}><span class="sr-only"> for {{ card.name }}</span></label>
       {% endfor %}
       <button class="button {{ "button--secondary" if card.done else "button--primary" }} today-form__log" type="submit">{{ m.icon("plus" if card.done else "check") }}<span>{{ "More" if card.done else "Log" }}</span><span class="sr-only"> {{ card.name }}</span></button>
+      {{ m.drop_fields(card.drops or [], limits, name=card.name, dumbbell=card.equipment == "dumbbell") }}
       {% if card.errors %}<p class="field__error" role="alert">{{ m.icon("circle-alert") }}<span>{{ card.errors.values()|join(" ") }}</span></p>{% endif %}
     </form>
   </li>

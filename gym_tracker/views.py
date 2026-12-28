@@ -38,6 +38,7 @@ from .delivery import only_once
 from .formatting import date_long, estimate, relative_day, weight
 from .forms import (
     EQUIPMENT,
+    MAX_DROPS,
     MAX_NAME_LENGTH,
     MAX_REPS,
     MAX_SETS,
@@ -68,7 +69,7 @@ ROUTINE_DAYS = 21  # a lift you've done this recently is part of your routine
 PROGRESS_WINDOW = 91  # "in the last 3 months" on the progress page
 PROGRESS_RECORDS = 8
 PHOTO_DAYS = 60  # how far back you can pick a workout for a photo
-FORM_FIELDS = ("exercise", "session_date", "weight", "reps", "sets", "equipment", "equipment_touched")
+FORM_FIELDS = ("exercise", "session_date", "weight", "reps", "sets", "equipment", "equipment_touched", "rest")
 # What to put in the weight box for each kind of equipment.
 WEIGHT_HINTS = {
     "barbell": "The total, including the 20 kg bar.",
@@ -272,12 +273,12 @@ def photo_data(conn: sqlite3.Connection, lifts: List[Lift], days: List[date], da
     return {
         "day": day.isoformat(),
         "date": date_long(day),
-        "title": workout_title([(entry.exercise.name, len(entry.session.sets)) for entry in entries]),
+        "title": workout_title([(entry.exercise.name, entry.session.set_count) for entry in entries]),
         "exercises": [
-            {"name": entry.exercise.name, "sets": len(entry.session.sets), "best": lifted(entry.session.best_set)}
+            {"name": entry.exercise.name, "sets": entry.session.set_count, "best": lifted(entry.session.best_set)}
             for entry in entries
         ],
-        "sets": sum(len(entry.session.sets) for entry in entries),
+        "sets": sum(entry.session.set_count for entry in entries),
         "top": {"name": heaviest.exercise.name, "best": lifted(heaviest.session.top_set)},
         "records": [{"name": entry.exercise.name, "best": lifted(entry.session.best_set)} for entry in records],
         "streak": photo_streak(days, day),
@@ -303,10 +304,10 @@ def recent_workouts(
             Workout(
                 day=day,
                 exercises=tuple(entry.exercise for entry in entries),
-                set_count=sum(len(entry.session.sets) for entry in entries),
+                set_count=sum(entry.session.set_count for entry in entries),
                 heaviest=max((entry.session.top_set.weight for entry in entries), default=0.0),
                 records=sum(entry.is_record for entry in entries),
-                title=workout_title([(entry.exercise.name, len(entry.session.sets)) for entry in entries])
+                title=workout_title([(entry.exercise.name, entry.session.set_count) for entry in entries])
                 if entries
                 else "Cardio",
                 cardio=tuple(ran.get(day, ())),
@@ -567,7 +568,14 @@ def render_log(conn: sqlite3.Connection, form: Dict[str, str], errors: Dict[str,
         quick_picks=lifts[:QUICK_PICKS],
         preview=preview,
         weight_hints=WEIGHT_HINTS,
-        limits={"weight": MAX_WEIGHT, "reps": MAX_REPS, "sets": MAX_SETS, "name": MAX_NAME_LENGTH},
+        limits={
+            "weight": MAX_WEIGHT,
+            "reps": MAX_REPS,
+            "sets": MAX_SETS,
+            "drops": MAX_DROPS,
+            "name": MAX_NAME_LENGTH,
+        },
+        drops=drop_rows(),
     )
     return body, status
 
@@ -589,11 +597,30 @@ def save_sets(conn: sqlite3.Connection, entry) -> db.AddResult:
     else:
         noun = "set" if result.count == 1 else "sets"
         message = f"Logged {result.count} {noun} of {result.exercise.name}."
+    if entry.drops:
+        message += " Drop set logged too." if len(entry.drops) == 1 else f" {len(entry.drops)} drops logged too."
     if result.equipment_changed:
         message += f" It's now done with {EQUIPMENT_WORDS[result.exercise.equipment]}."
     flash(message, "record" if result.is_record else "success")
     celebrate(conn, earned_before, streak_before)
     return result
+
+
+def sent_drops() -> List[Tuple[str, str]]:
+    """The weight and reps typed for each drop, in order."""
+    pairs = zip(request.form.getlist("drop_weight"), request.form.getlist("drop_reps"))
+    return [(weight_.strip(), reps.strip()) for weight_, reps in pairs][:MAX_DROPS]
+
+
+def drop_rows() -> List[Dict[str, str]]:
+    """What to put back in the drop boxes when a form comes back with a mistake in it."""
+    rows = []
+    for weight_, reps in sent_drops():
+        number = weight_.replace(",", ".")
+        rows.append(
+            {"weight": number if _HTML_NUMBER.match(number) else "", "reps": reps if _HTML_NUMBER.match(reps) else ""}
+        )
+    return rows
 
 
 @bp.route("/log", methods=["GET", "POST"])
@@ -602,7 +629,7 @@ def log_set():
     if request.method == "POST":
         form = {name: request.form.get(name, "").strip() for name in FORM_FIELDS}
         try:
-            entry = parse_entry(form, today())
+            entry = parse_entry(form, today(), sent_drops())
         except FormErrors as exc:
             return render_log(conn, form, exc.errors)
 
@@ -636,7 +663,7 @@ def chart_data(stats: ExerciseStats, just_logged: bool) -> dict:
                 "topWeight": top.weight,
                 "topReps": top.reps,
                 "volume": round(session_.volume, 2),
-                "sets": len(session_.sets),
+                "sets": session_.set_count,
                 "record": is_record,
             }
         )
@@ -754,8 +781,8 @@ def edit_workout(day: str):
         guide = library.find(names.get(exercise_.id, ""))
         equipment[exercise_.id] = guide.log_equipment if guide else exercise_.equipment
     edits = [
-        SetEdit(set_id, names[exercise_id], equipment[exercise_id], new_day, new_weight, reps, delete)
-        for exercise_id, set_id, new_weight, reps, delete in changes
+        SetEdit(set_id, names[exercise_id], equipment[exercise_id], new_day, new_weight, reps, delete, drop)
+        for exercise_id, set_id, new_weight, reps, delete, drop in changes
     ]
     earned_before = badge_collection(conn).earned_ids
     changed = db.edit_workout(conn, g.user.id, when, edits)
@@ -808,8 +835,10 @@ def _csv_number(value: float) -> str:
 def export_csv():
     buffer = io.StringIO()
     writer = csv.writer(buffer)
-    writer.writerow(["date", "exercise", "equipment", "weight_kg", "reps", "estimated_max_kg"])
-    for name, equipment, day, weight_kg, reps in db.export_rows(get_db(), g.user.id):
+    writer.writerow(
+        ["date", "exercise", "equipment", "weight_kg", "reps", "estimated_max_kg", "drop_set", "rest_seconds"]
+    )
+    for name, equipment, day, weight_kg, reps, drop, rest in db.export_rows(get_db(), g.user.id):
         writer.writerow(
             [
                 day.isoformat(),
@@ -818,6 +847,8 @@ def export_csv():
                 _csv_number(weight_kg),
                 reps,
                 f"{estimated_1rm(weight_kg, reps):.1f}",
+                "yes" if drop else "",
+                rest or "",
             ]
         )
     # Usernames are letters, numbers, dots, dashes and underscores, so they're safe in a filename.

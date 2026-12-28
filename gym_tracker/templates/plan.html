@@ -6,26 +6,30 @@
 {% block content %}
 <div class="page-head">
   <h1 class="page-title">Your week</h1>
-  <p class="page-sub">{% if plan %}Tap a day to change it. On the day, your exercises are lined up and ready to log.{% else %}Tell us what you train each day. On the day, your exercises are lined up, so you only put in the weights.{% endif %}</p>
+  <p class="page-sub">{% if plan %}Tap a day to change it. On the day, your exercises are lined up and ready to log.<span data-week-hint hidden> Drag the handles to move workouts to other days.</span>{% else %}Tell us what you train each day. On the day, your exercises are lined up, so you only put in the weights.{% endif %}</p>
 </div>
 
 {% if not plan %}
 <a class="button button--primary button--large plan-start" href="{{ url_for('training.edit_day', weekday=0, setup=1) }}">{{ m.icon("calendar") }}<span>Set up my week</span></a>
 {% endif %}
 
-<ol class="plan-week">
+<ol class="plan-week"{% if plan %} data-week="{{ url_for('training.reorder') }}" data-token="{{ csrf_token() }}"{% endif %}>
   {% for name in days %}
   {% set day = plan.get(loop.index0) %}
-  <li>
+  <li class="plan-day" data-day="{{ loop.index0 }}">
     <a class="plan-row{% if not day or day.rest %} is-quiet{% endif %}" href="{{ url_for('training.edit_day', weekday=loop.index0) }}">
-      <span class="plan-row__day">{{ name[:3] }}<span class="sr-only">{{ name[3:] }}</span></span>
+      <span class="plan-row__day" data-day-name>{{ name[:3] }}<span class="sr-only">{{ name[3:] }}</span></span>
       <span class="plan-row__text">
         <span class="plan-row__title">{{ day.title if day else "Not set yet" }}</span>
         {% if day and not day.rest %}<span class="plan-row__list">{{ (day.exercises|list + day.cardio_kinds|map(attribute="name")|list)|join(", ") }}</span>{% endif %}
       </span>
-      {{ m.icon("pencil") }}
+      <span class="plan-row__edit">{{ m.icon("pencil") }}</span>
     </a>
+    {% if plan %}<button class="plan-day__grip" type="button" data-grip hidden aria-label="Move {{ day.title if day else "this empty day" }}. Use the up and down arrow keys.">{{ m.icon("grip") }}</button>{% endif %}
   </li>
   {% endfor %}
 </ol>
+<p class="sr-only" role="status" data-week-status></p>
 {% endblock %}
+
+{% block scripts %}{% if plan %}<script src="{{ asset('js/week-order.js') }}" defer></script>{% endif %}{% endblock %}

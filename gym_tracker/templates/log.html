@@ -10,11 +10,13 @@
 {% endif %}
 <div class="page-head">
   <h1 class="page-title">Log a set</h1>
+  <button class="rest-start" type="button" data-rest-start hidden>{{ m.icon("timer") }}<span>Start rest timer</span></button>
   <p class="page-sub">Did the same weight for several sets? Change the number of sets and log them all at once.</p>
 </div>
 
-<form class="log-form" method="post" action="{{ url_for('main.log_set') }}" novalidate data-log-form>
+<form class="log-form" method="post" action="{{ url_for('main.log_set') }}" novalidate data-log-form data-rest-form>
   {{ m.csrf_field() }}
+  <input type="hidden" name="rest" value="">
 
   <div class="log-form__fields">
     {% if errors %}
@@ -75,6 +77,7 @@
       {{ m.stepper("reps", "Reps", form.reps, error=errors.reps, max=limits.reps) }}
       {{ m.stepper("sets", "Sets", form.sets, error=errors.sets, max=limits.sets) }}
     </div>
+    {{ m.drop_fields(drops, limits, error=errors.drops) }}
   </div>
 
   <div class="log-form__preview" aria-live="polite" data-preview="{{ form.equipment }}">
