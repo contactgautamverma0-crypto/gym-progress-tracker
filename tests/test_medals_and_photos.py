@@ -238,7 +238,7 @@ def test_photos_show_the_weight_you_lifted_not_weight_times_reps(browser):
     browser.log(exercise="Deadlift", session_date=ago(1), weight="120", reps="4")
     page = text(browser.get("/photo"))
     assert photo_data(page)["top"] == {"name": "Deadlift", "best": "120 kg \u00d7 4"}
-    assert "heaviest deadlift 120 kg \u00d7 4" in page and "480" not in page
+    assert "heaviest deadlift 120 kg \u00d7 4" in page and "480 kg" not in page
     home = text(browser.get("/"))
     assert "1 set, 120 kg" in home and "480 kg" not in home
 

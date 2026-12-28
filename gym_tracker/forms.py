@@ -210,6 +210,7 @@ class Profile:
     sex: Optional[str] = None
     activity: Optional[str] = None
     goal: Optional[str] = None
+    months_lifting: Optional[int] = None  # time lifting, or None if not given
 
 
 def parse_profile(form: Mapping[str, object]) -> Profile:
@@ -218,6 +219,7 @@ def parse_profile(form: Mapping[str, object]) -> Profile:
     bodyweight = _parse_bodyweight(form.get("bodyweight"), errors)
     height = _parse_height(form.get("height_feet"), form.get("height_inches"), errors)
     age = _parse_age(form.get("age"), errors)
+    months = _parse_months_lifting(form, age, errors)
     sex, activity, goal = (
         value if value in known else None
         for value, known in (
@@ -228,7 +230,24 @@ def parse_profile(form: Mapping[str, object]) -> Profile:
     )
     if errors:
         raise FormErrors(errors)
-    return Profile(bodyweight, height, str(form.get("in_averages", "")) == "1", age, sex, activity, goal)
+    return Profile(bodyweight, height, str(form.get("in_averages", "")) == "1", age, sex, activity, goal, months)
+
+
+def _parse_months_lifting(form: Mapping[str, object], age: Optional[int], errors: Dict[str, str]) -> Optional[int]:
+    years_text, months_text = (str(form.get(name) or "").strip() for name in ("lifting_years", "lifting_months"))
+    if not years_text and not months_text:
+        return None
+    years = _whole_number(years_text or "0")
+    months = _whole_number(months_text or "0")
+    if years is None or not 0 <= years <= MAX_AGE:
+        errors["lifting_years"] = "Enter whole years, like 2."
+    elif age is not None and years >= age:
+        errors["lifting_years"] = "That's longer than you've been alive."
+    if months is None or not 0 <= months <= 11:
+        errors["lifting_months"] = "Months must be a whole number from 0 to 11."
+    if "lifting_years" in errors or "lifting_months" in errors:
+        return None
+    return years * 12 + months
 
 
 def _parse_age(raw: object, errors: Dict[str, str]) -> Optional[int]:

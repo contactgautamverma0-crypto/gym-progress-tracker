@@ -2783,7 +2783,7 @@ a.person-row__name:hover {
 
 .groups__list {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .group {
@@ -10080,7 +10080,9 @@ a.pr-row__lift:hover {
 
 .goal-card__facts {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, auto);
+  justify-content: space-between;
+  gap: 8px;
   margin-top: 14px;
 }
 
@@ -10225,4 +10227,120 @@ a.pr-row__lift:hover {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
   gap: 10px;
+}
+
+/* ---------- What people like you usually lift ---------- */
+
+.usual .section-note {
+  margin-bottom: 14px;
+}
+
+.usual__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.usual-lift {
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--mat);
+}
+
+.usual-lift__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.usual-lift__name {
+  font-size: 18px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+
+.usual-lift__range {
+  color: var(--steel);
+  white-space: nowrap;
+}
+
+.usual-lift__range strong {
+  color: var(--lime-text);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.usual-lift__track {
+  position: relative;
+  height: 14px;
+  margin: 16px 0 14px;
+  border-radius: 7px;
+  background: var(--mat-raised);
+}
+
+.usual-lift__band {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--from) * 100%);
+  width: calc((var(--to) - var(--from)) * 100%);
+  border-radius: 7px;
+  background: var(--lime);
+  opacity: 0.55;
+}
+
+.usual-lift__band--open {
+  background: linear-gradient(90deg, var(--lime), rgba(200, 245, 61, 0.15));
+}
+
+.usual-lift__you {
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  left: calc(var(--at) * 100%);
+  width: 5px;
+  margin-left: -2.5px;
+  border-radius: 3px;
+  background: var(--chalk);
+  box-shadow: 0 0 0 3px var(--mat);
+}
+
+.usual-lift__comp,
+.usual-lift__dot {
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--carbs);
+  border-radius: 50%;
+  background: var(--mat);
+}
+
+.usual-lift__comp {
+  position: absolute;
+  top: 2px;
+  left: calc(var(--at) * 100%);
+  margin-left: -5px;
+}
+
+.usual-lift__dot {
+  display: inline-block;
+  margin-right: 7px;
+}
+
+.usual-lift__comp-text {
+  margin-top: 4px;
+  color: var(--steel);
+  font-size: 13px;
+}
+
+.usual__add {
+  width: 100%;
+  max-width: 420px;
+  margin-top: 12px;
+}
+
+.usual__people {
+  margin: 40px 0 16px;
 }

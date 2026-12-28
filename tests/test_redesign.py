@@ -69,14 +69,7 @@ def test_header_and_menu_links(browser):
     ]
     menu = re.search(r'<ul class="account-menu__list">.*?</ul>', page, re.S).group(0)
     assert '<li><a class="account-menu__item" href="/sharing"' in menu
-    assert "/averages" not in menu  # nobody else is here yet
-
-
-def test_averages_show_up_once_there_are_people_to_average(browser, make_browser):
-    make_browser("friend")
-    assert 'href="/averages"' not in text(browser.get("/"))
-    make_browser("another")
-    assert '<li><a class="account-menu__item" href="/averages"' in text(browser.get("/"))
+    assert "/averages" in menu
 
 
 def test_the_ai_coach_is_gone(browser):

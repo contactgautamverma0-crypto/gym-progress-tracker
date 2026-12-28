@@ -187,6 +187,16 @@ def height(inches: int) -> str:
     return f"{inches // 12}{FEET}{inches % 12}{INCHES}"
 
 
+def time_lifting(months: Optional[int]) -> str:
+    """Like 2.5 yrs or 8 mo, to fit a small box."""
+    if months is None:
+        return "–"
+    if months < 12:
+        return f"{months} mo" if months else "New"
+    years = months // 6 / 2  # to the half year
+    return "1 yr" if years == 1 else f"{years:g} yrs"
+
+
 def height_cm(inches: int) -> str:
     return f"{round(inches * 2.54)} cm"
 
@@ -252,6 +262,7 @@ def register_template_helpers(app: Flask) -> None:
     app.add_template_global(sparkline)
     app.add_template_global(asset)
     app.add_template_filter(height, "height")
+    app.add_template_filter(time_lifting, "time_lifting")
     app.add_template_filter(height_cm, "height_cm")
     app.add_template_filter(people, "people")
     app.add_template_global(height_range)

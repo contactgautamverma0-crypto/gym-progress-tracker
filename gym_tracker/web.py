@@ -143,7 +143,6 @@ def create_app(config: Optional[Mapping[str, Any]] = None, instance_path: Option
             "today": current_app.config.get("TODAY") or date.today(),
             "current_user": g.get("user"),
             "has_sample_workouts": _has_sample_workouts,
-            "has_averages": _has_averages,
             "header_streak": _header_streak,
             "new_badge": _new_badge,
             "site_url": context.site_url,
@@ -197,18 +196,6 @@ def _new_badge() -> Optional[badges.Status]:
     if not fresh:
         return None
     return badges.Status(max(fresh, key=lambda badge: badge.tier), earned_on=context.today())
-
-
-def _has_averages() -> bool:
-    """Whether enough other people count in averages for the page to have anything on it."""
-    user = g.get("user")
-    if user is None:
-        return False
-    try:
-        others = db.averages_people(context.get_db(), user.id)
-    except sqlite3.Error:  # an error page shouldn't fail because of the menu
-        return False
-    return len(others) >= current_app.config["AVERAGE_MIN_PEOPLE"]
 
 
 def _has_sample_workouts() -> bool:

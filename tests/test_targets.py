@@ -1,4 +1,4 @@
-"""The suggested daily target, the page that asks about you, and editing a workout."""
+"""The suggested daily target, what people like you usually lift, and editing a workout."""
 
 import re
 from datetime import date, timedelta
@@ -7,6 +7,8 @@ import pytest
 from conftest import TODAY
 
 from gym_tracker import db
+from gym_tracker.formatting import time_lifting
+from gym_tracker.standards import competitors_lift, level, typical
 from gym_tracker.targets import ACTIVITIES, GOALS, SEXES, suggest
 
 ME = {"bodyweight": 80.0, "height": 69, "age": 23, "sex": "male", "activity": "moderate", "goal": "muscle"}
@@ -163,6 +165,88 @@ def test_your_profile_shows_your_details_only_to_you(browser, make_browser):
     assert "Build muscle" in page and "80 kg" in page and "3,040 kcal" in page
     theirs = text(friend.get("/people/lifter"))
     assert "goal-card" not in theirs and "80 kg" not in theirs and "Build muscle" not in theirs
+
+
+# --- what people like you usually lift ---
+
+LIFTER = {"bodyweight": 80.0, "height": 69, "age": 23, "sex": "male", "months": 24, "bests": {}}
+
+
+def ranges(**changes):
+    return {row.lift: (row.low, row.high) for row in typical(**{**LIFTER, **changes})}
+
+
+def test_the_usual_range_goes_by_time_lifting():
+    assert ranges(months=1)["bench"] == (0, pytest.approx(48))
+    assert ranges(months=6)["bench"] == (pytest.approx(48), pytest.approx(80))
+    assert ranges(months=24) == {
+        "squat": (pytest.approx(96), pytest.approx(120)),
+        "bench": (pytest.approx(80), pytest.approx(96)),
+        "deadlift": (pytest.approx(120), pytest.approx(144)),
+    }
+    assert ranges(months=60)["bench"] == (pytest.approx(96), None)
+    assert [level(months) for months in (0, 1, 2, 11, 12, 35, 36, 600)] == [0, 0, 1, 1, 2, 2, 3, 3]
+
+
+def test_the_usual_range_goes_by_sex_and_bodyweight():
+    assert ranges(sex="female")["squat"] == (pytest.approx(80), pytest.approx(104))
+    assert ranges(bodyweight=60.0)["squat"] == (pytest.approx(72), pytest.approx(90))
+    # At 5'9" a BMI of 30 is 92 kg, so past that the range stops going up.
+    assert ranges(bodyweight=120.0) == ranges(bodyweight=150.0)
+    assert ranges(bodyweight=120.0, height=80)["squat"][0] > ranges(bodyweight=120.0)["squat"][0]
+
+
+def test_competitors_come_from_the_public_results():
+    assert competitors_lift("squat", "male", 23, 80) == 185
+    assert competitors_lift("squat", "male", 23, 82.5) == pytest.approx((185 + 192.5) / 2)
+    assert competitors_lift("squat", "male", 65, 80) < competitors_lift("squat", "male", 45, 80) < 185
+    assert competitors_lift("bench", "female", 30, 60) == 57.5
+    assert competitors_lift("bench", "female", 30, 300) is None  # nobody like that to compare with
+
+
+def test_no_range_without_your_details_or_under_18():
+    for missing in ("bodyweight", "age", "sex", "months"):
+        assert typical(**{**LIFTER, missing: None}) == [], missing
+    assert typical(**{**LIFTER, "age": 17}) == []
+    assert len(typical(**{**LIFTER, "height": None})) == 3
+
+
+def test_where_you_are_next_to_the_range():
+    squat, bench, deadlift = typical(**{**LIFTER, "bests": {"squat": 90.0, "bench": 100.0}})
+    assert squat.gap == pytest.approx(-6) and bench.gap == pytest.approx(4) and deadlift.gap is None
+
+
+def test_the_averages_page_shows_your_range(app, browser):
+    page = text(browser.get("/averages"))
+    assert "Add your weight, age, sex and time lifting to see" in page
+    browser.log(exercise="Bench press", weight="60", reps="5", session_date=str(TODAY))
+    browser.post("/about-you", {**FORM, "lifting_years": "2", "lifting_months": "3"})
+    page = text(browser.get("/averages"))
+    assert "For 1 to 3 years of lifting at 80 kg" in page and "<strong>80&ndash;96</strong> kg" in page
+    assert "10.0 kg to go" in page and "about 185 kg" in page
+    assert page.count("Log one</a>") == 2
+    assert "2 yrs" in text(browser.get("/people/lifter"))
+    assert account(app)[0].months_lifting(TODAY) == 27
+    assert account(app)[0].months_lifting(date(2027, 12, 11)) == 39  # it goes up by itself
+    browser.post("/about-you", {**FORM, "lifting_years": "2", "age": "16"})
+    assert "once you&#39;re 18" in text(browser.get("/averages")).replace("'", "&#39;")
+
+
+@pytest.mark.parametrize(
+    "form, message",
+    [
+        ({"lifting_years": "two"}, "Enter whole years, like 2."),
+        ({"lifting_years": "30"}, "That&#39;s longer than you&#39;ve been alive."),
+        ({"lifting_months": "12"}, "Months must be a whole number from 0 to 11."),
+    ],
+)
+def test_time_lifting_that_cant_be_right(browser, form, message):
+    assert message in text(browser.post("/about-you", {**FORM, **form}))
+
+
+def test_time_lifting_in_a_small_box():
+    shown = [time_lifting(months) for months in (None, 0, 8, 12, 27, 30, 120)]
+    assert shown == ["–", "New", "8 mo", "1 yr", "2 yrs", "2.5 yrs", "10 yrs"]
 
 
 # --- editing a workout ---

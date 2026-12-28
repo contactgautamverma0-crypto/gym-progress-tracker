@@ -47,7 +47,7 @@
       {% set nav = [("dashboard", "main.dashboard", "Home", "house"), ("library", "library.index", "Exercises", "dumbbell"), ("food", "food.index", "Food", "utensils"), ("photo", "main.workout_photo", "Photo", "camera"), ("progress", "main.progress", "Progress", "trending-up"), ("badges", "main.badges", "Badges", "award")] %}
       {% set tabbed = ("dashboard", "library", "food") %}
       {% set more = [("sharing", "social.sharing", "Sharing", "users")] %}
-      {% if has_averages() %}{% set more = [("averages", "social.averages", "Averages", "chart-no-axes-column")] + more %}{% endif %}
+      {% set more = [("averages", "social.averages", "Averages", "chart-no-axes-column")] + more %}
       <nav class="topnav" aria-label="Main">
         {% for key, endpoint, label, icon_name in nav %}
         <a class="topnav__link topnav__link--wide{% if page == key %} is-current{% endif %}" href="{{ url_for(endpoint) }}"{% if page == key %} aria-current="page"{% endif %}>{{ label }}</a>

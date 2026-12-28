@@ -52,9 +52,11 @@
     <div><dt>Weight</dt><dd>{% if current_user.bodyweight %}{{ current_user.bodyweight|plain }} kg{% else %}&ndash;{% endif %}</dd></div>
     <div><dt>Height</dt><dd>{% if current_user.height %}{{ current_user.height|height }}{% else %}&ndash;{% endif %}</dd></div>
     <div><dt>Age</dt><dd>{{ age or "–" }}</dd></div>
+    <div><dt>Lifting</dt><dd>{{ current_user.months_lifting(today)|time_lifting }}</dd></div>
   </dl>
   {% endif %}
   {% if plan %}
+  <a class="goal-card__target" href="{{ url_for('social.averages') }}"><span>What people like you usually lift</span>{{ m.icon("chevron-right") }}</a>
   <a class="goal-card__target" href="{{ url_for('accounts.your_target') }}"><span>Suggested: <strong>{{ "{:,}".format(plan.kcal) }} kcal</strong> a day, {{ plan.protein }} g protein</span>{{ m.icon("chevron-right") }}</a>
   {% else %}
   <p class="goal-card__none">Add your goal, weight, height, age and activity to get a daily calorie target. Only you see these.</p>
@@ -102,7 +104,7 @@
   <h2 class="section-title" id="profile-more-title">More</h2>
   <ul class="me-links">
     {% set links = [("main.progress", "Progress", "trending-up"), ("main.badges", "Badges", "award"), ("social.sharing", "Sharing", "users")] %}
-    {% if has_averages() %}{% set links = links + [("social.averages", "Averages", "chart-no-axes-column")] %}{% endif %}
+    {% set links = links + [("social.averages", "Averages", "chart-no-axes-column")] %}
     {% for endpoint, label, icon_name in links + [("accounts.account", "Account settings", "settings"), ("pwa.get_app", "Get the app", "smartphone")] %}
     <li><a href="{{ url_for(endpoint) }}">{{ m.icon(icon_name) }}<span>{{ label }}</span>{{ m.icon("chevron-right", cls="me-links__go") }}</a></li>
     {% endfor %}
