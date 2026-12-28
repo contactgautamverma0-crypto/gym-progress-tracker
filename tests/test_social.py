@@ -155,17 +155,18 @@ def test_the_comparison_page(pair):
     page = text(browser.get("/people/friend"))
     assert "You and friend" in page
     assert "friend has shared their progress with you since 11 Dec." in page
-    assert page.count('class="matchup"') == 1
-    assert "friend is 17.5 kg ahead" in page  # 140.0 against 122.5
+    assert page.count('class="duel h2h-card"') == 1
+    assert "friend +17.5 kg" in page  # 140.0 against 122.5
+    assert "<strong>105 kg &times; 11</strong> would put you in front." in page  # 143.5
     assert "122.5 kg" in page and "140.0 kg" in page
-    assert "friend's other lifts" in page
-    assert "Deadlift" in page and "Barbell, last trained" in page
+    assert "Deadlift" in page.split("friend's records")[1]
     data = race(page)
     assert data["names"] == {"mine": "You", "theirs": "friend"}
     assert [lift["name"] for lift in data["lifts"]] == ["Back squat"]
     assert [point["weight"] for point in data["lifts"][0]["mine"]] == [100.0, 105.0]
     assert [point["weight"] for point in data["lifts"][0]["theirs"]] == [120.0]
-    assert 'class="duel-value__num">2<' in page  # your workouts
+    tallies = re.findall(r'class="tally__num">(\d+)<', page)
+    assert tallies[:2] == ["2", "2"]  # workouts: yours, then theirs
     assert "race-chart.js" in page
 
 
@@ -312,7 +313,7 @@ def test_demo_lifters(app, browser, make_browser):
     assert "Including 12 demo lifters" in page
     assert "Nothing to compare yet." not in page
     page = text(browser.get("/people/demo-alex"))
-    assert page.count('class="matchup"') == 6
+    assert page.count('class="duel h2h-card"') == 6
     assert "Demo lifter" in page and "Share yours with" not in page
     assert "demo-alex is a demo lifter" in text(browser.post("/sharing", {"username": "demo-alex"}))
 

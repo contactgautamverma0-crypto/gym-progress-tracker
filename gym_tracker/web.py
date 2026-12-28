@@ -28,6 +28,7 @@ from . import (
     social,
     streaks,
     training,
+    versus,
     views,
 )
 from .auth import HASH_METHOD
@@ -128,6 +129,7 @@ def create_app(config: Optional[Mapping[str, Any]] = None, instance_path: Option
     delivery.init_app(app)
     init_csrf(app)  # before the blueprints, so a forged form is turned away first
     register_template_helpers(app)
+    versus.register(app)
     app.add_template_global(exercise_library.BODY_SIDES, "body_sides")
     app.add_template_global(exercise_library.EQUIPMENT_ICONS, "equipment_icons")
     app.add_template_global(exercise_library.AREA_NAMES, "area_names")

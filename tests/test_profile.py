@@ -88,9 +88,9 @@ def test_your_profile_shows_your_badges_and_records(browser):
     assert "Two-plate squat" in page
     assert "First PR" in page
     assert "Back squat" in page
-    assert "+5.8&nbsp;kg" in page  # 122.5 kg beat 116.7 kg
+    assert "+5.8 in 2 days" in page  # 122.5 kg beat 116.7 kg
     assert "First workout" in page
-    assert "1 record" in page
+    assert "Next record: 105 kg &times; 6" in " ".join(page.replace("&nbsp;", " ").split())
     assert 'href="/exercises/1"' in page  # your own lifts link to their pages
     assert "Only you can see this for now." in page
 
@@ -132,17 +132,19 @@ def test_friends_see_your_badges_and_records(browser, make_browser):
     assert "lifter's badges" in page
     assert "Three-plate deadlift" in page
     assert "2× bodyweight deadlift" not in page  # it would give away their bodyweight
-    assert "lifter's personal records" in page
-    assert "160&nbsp;kg &times;&nbsp;3 on 4 Dec" in page
+    assert "lifter's records" in page
+    assert "160&nbsp;kg &times;&nbsp;3" in page and "+1.0 in 3 days" in page  # 175 to 176
+    assert "Next record" not in page and "All workouts" not in page  # those are for your own lifts
     assert "First workout" in page
-    assert 'href="/exercises/' not in page.split("lifter's personal records")[1].split("Lifts you both do")[0]
+    assert 'href="/exercises/' not in page.split("lifter's records")[1].split("lifter's badges")[0]
     assert "You have 0." in page
 
     assert "Shared with friend." in text(browser.get("/people/lifter"))
 
 
 def test_sharing_says_badges_are_shared(browser):
-    assert "They'll see your lifts, records, badges and progress charts." in text(browser.get("/sharing"))
+    shared = "They'll see your lifts, records, badges, progress charts and the days you trained."
+    assert shared in text(browser.get("/sharing"))
 
 
 # --- profile pictures ---

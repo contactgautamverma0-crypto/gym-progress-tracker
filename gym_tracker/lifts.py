@@ -5,9 +5,9 @@ from __future__ import annotations
 import sqlite3
 from dataclasses import dataclass
 from datetime import date
-from typing import Iterable, List, Optional, Tuple
+from typing import Iterable, List, Optional, Sequence, Tuple
 
-from . import db, streaks
+from . import db, exercise_library, streaks
 from .analytics import ExerciseStats, SetRecord, summarize, weekly_streak, workouts_this_week
 
 
@@ -80,6 +80,19 @@ class LiftRecords:
         """How many records, not counting the first workout."""
         return len(self.history) - 1
 
+    @property
+    def gain(self) -> float:
+        """Kilograms added to the estimated max since the first workout."""
+        return self.best.e1rm - self.history[-1].e1rm
+
+    @property
+    def gain_days(self) -> int:
+        return (self.best.day - self.history[-1].day).days
+
+    @property
+    def guide(self) -> Optional[exercise_library.Guide]:
+        return exercise_library.find(self.lift.exercise.name)
+
 
 def record_board(lifts: List[Lift]) -> List[LiftRecords]:
     """Every lift's personal records, newest first, with the most recent record at the top."""
@@ -96,3 +109,15 @@ def record_board(lifts: List[Lift]) -> List[LiftRecords]:
         boards.append(LiftRecords(lift, tuple(reversed(entries))))
     boards.sort(key=lambda board: (-board.best.day.toordinal(), board.lift.exercise.name.lower()))
     return boards
+
+
+def strongest(boards: Sequence[LiftRecords]) -> Optional[LiftRecords]:
+    """The lift with the highest estimated max."""
+    return max(boards, key=lambda board: board.best.e1rm, default=None)
+
+
+def record_groups(boards: Sequence[LiftRecords]) -> List[Tuple[str, str]]:
+    """The body parts to filter records by, as (key, name): only ones with a lift, in the library's order."""
+    found = {board.guide.group if board.guide else "" for board in boards}
+    groups = [(key, name) for key, name in exercise_library.GROUPS if key in found]
+    return groups + ([("other", "Other")] if "" in found else [])

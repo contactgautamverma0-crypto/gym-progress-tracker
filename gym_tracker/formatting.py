@@ -242,12 +242,22 @@ def _asset_url(root: str, folder: str, filename: str, changed: int) -> str:
     return url_for("static", filename=filename, v=version)
 
 
+def in_time(days: int) -> str:
+    """How long something took: "in 5 days", "in 3 weeks", "in 4 months"."""
+    if days < 14:
+        return f"in {days} day" + ("" if days == 1 else "s")
+    if days < 70:
+        return f"in {round(days / 7)} weeks"
+    return f"in {round(days / 30.44)} months"
+
+
 def register_template_helpers(app: Flask) -> None:
     app.add_template_filter(weight, "weight")
     app.add_template_filter(estimate, "estimate")
     app.add_template_filter(integer, "integer")
     app.add_template_filter(plain_number, "plain")
     app.add_template_filter(clock, "clock")
+    app.add_template_filter(in_time, "in_time")
     app.add_template_filter(trend, "trend")
     app.add_template_filter(date_long, "date_long")
     app.add_template_filter(date_short, "date_short")

@@ -12,7 +12,7 @@ from typing import Dict, Optional
 
 from flask import Blueprint, Response, abort, current_app, flash, g, redirect, render_template, request, url_for
 
-from . import auth, badges, db, standards
+from . import auth, badges, db, standards, versus
 from .accounts import require_login
 from .compare import compare_with_groups, group_sizes, height_band, match_lifts, race_data, weight_range
 from .context import get_db, today
@@ -142,23 +142,32 @@ def person(username: str):
 
     mine = load_lifts(conn, g.user.id)
     theirs = load_lifts(conn, other.id, include_sample=False)
-    matchups, only_theirs = match_lifts(mine, theirs)
+    matchups, _ = match_lifts(mine, theirs)
     my_cardio, their_cardio = db.cardio_days(conn, g.user.id), db.cardio_days(conn, other.id)
+    my_awards = badges.shared_collection(mine, today(), my_cardio)
     their_awards = badges.shared_collection(theirs, today(), their_cardio)
+    my_totals = totals_for(mine, today(), my_cardio) if mine or my_cardio else None
+    tallies = versus.tallies(my_totals, totals_for(theirs, today(), their_cardio), my_awards.count, their_awards.count)
+    split = versus.muscle_split(mine, theirs, today())
     return render_template(
         "person.html",
         page="person",
         other=other,
         since=since,
         matchups=matchups,
-        only_theirs=only_theirs,
-        my_totals=totals_for(mine, today(), my_cardio) if mine else None,
-        their_totals=totals_for(theirs, today(), their_cardio) if theirs else None,
-        has_lifts=bool(mine),
+        targets=[versus.matchup_target(matchup) for matchup in matchups],
+        tallies=tallies,
+        score=versus.score(tallies, matchups),
+        web=versus.muscle_web(split),
+        leads=versus.biggest_leads(split),
+        days=versus.recent_days(
+            versus.training_days(mine, my_cardio), versus.training_days(theirs, their_cardio), today()
+        ),
         they_have_lifts=bool(theirs),
         race=race_data(matchups, other.username),
+        race_first=versus.most_history(matchups),
         shares_back=db.shared_since(conn, g.user.id, other.id) is not None,
-        my_awards=badges.shared_collection(mine, today(), my_cardio),
+        my_awards=my_awards,
         their_awards=their_awards,
         their_showcase=badges.showcase(their_awards),
         their_records=record_board(theirs),
