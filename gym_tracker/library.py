@@ -9,6 +9,7 @@ from typing import Dict, List, Tuple
 
 from flask import Blueprint, Response, abort, current_app, g, render_template, request, url_for
 
+from . import cardio
 from . import exercise_library as lib
 from .accounts import require_login
 from .context import get_db
@@ -63,6 +64,17 @@ def _everything(root: str, debug: bool) -> Tuple[str, str]:
             "row": str(row(guide, lib.MUSCLE_NAMES)),
         }
         for guide in lib.GUIDES
+    ] + [
+        {
+            "id": f"cardio-{kind.key}",
+            "names": "|".join((kind.name, *kind.aliases)),
+            "tags": "cardio fitness fat loss|",
+            "fits": {},
+            "group": "cardio",
+            "equipment": "",
+            "row": str(_macros().cardio_row(kind)),
+        }
+        for kind in cardio.KINDS
     ]
     body = json.dumps(exercises, separators=(",", ":"), ensure_ascii=False)
     return body, hashlib.sha256(body.encode()).hexdigest()[:10]
@@ -77,13 +89,14 @@ def exercises():
     return response
 
 
-def picker_data(names: List[str]) -> dict:
+def picker_data(names: List[str], with_cardio: bool = False) -> dict:
     """What the exercise drop-down needs: your own exercises, and where to get the rest."""
     return {
         "yours": names,
         "library": url_for("library.exercises", v=_everything(request.script_root, current_app.debug)[1]),
         "skip": sorted(lib.SKIP_WORDS),
-        "groups": lib.GROUP_NAMES,
+        "groups": {**lib.GROUP_NAMES, **({"cardio": "Cardio"} if with_cardio else {})},
+        "cardio": with_cardio,
     }
 
 
@@ -150,6 +163,7 @@ def index():
         results=results,
         sections=sections,
         section_rows=SECTION_ROWS,
+        cardio_kinds=cardio.KINDS,
         areas=lib.PICKER_AREAS,
         equipment_options=lib.EQUIPMENT,
         equipment_found={guide.equipment for guide in any_equipment},

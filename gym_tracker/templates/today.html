@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+
+{% block title %}{{ day.title if day else "Today" }} | {% endblock %}
+
+{% block content %}
+{% if not day %}
+<div class="page-head">
+  <h1 class="page-title">Rest day</h1>
+  <p class="page-sub">Nothing planned for {{ today.strftime("%A") }}. Training anyway? Pick one of your days.</p>
+</div>
+{% else %}
+<div class="page-head">
+  <p class="plan-step">{{ day.day }}'s workout{% if day.weekday != weekday_today %}, done today{% endif %}</p>
+  <h1 class="page-title">{{ day.title }}</h1>
+  <div class="today-bar" role="img" aria-label="{{ done }} of {{ total }} done"><span style="width: {{ (done / total * 100)|round(1) if total else 0 }}%"></span></div>
+  <p class="page-sub">{{ done }} of {{ total }} done. <a href="{{ url_for('training.edit_day', weekday=day.weekday) }}">Change this day</a></p>
+</div>
+
+<ol class="today">
+  {% for card in cards %}
+  {% set at = loop.index0 %}
+  <li class="today-card{% if card.done %} is-done{% endif %}" id="lift-{{ at }}">
+    <div class="today-card__head">
+      {% if card.picture %}<img class="today-card__pic" src="{{ asset(card.picture) }}" alt="" width="224" height="224" loading="lazy" decoding="async">{% else %}<span class="today-card__pic"></span>{% endif %}
+      <div class="today-card__text">
+        <h2 class="today-card__name">{% if card.url %}<a href="{{ card.url }}">{{ card.name }}</a>{% else %}{{ card.name }}{% endif %}</h2>
+        <p class="today-card__note">
+          {%- if card.done %}{% for set in card.done %}{{ set.weight|weight }} kg &times; {{ set.reps }}{% if not loop.last %}, {% endif %}{% endfor %}
+          {%- elif card.last %}Last time {{ card.last.weight|weight }} kg &times; {{ card.last.reps }}
+          {%- else %}First time{% endif -%}
+        </p>
+      </div>
+      {% if card.done %}<span class="today-card__tick">{{ m.icon("check") }}<span class="sr-only">Done</span></span>{% endif %}
+    </div>
+    <form class="today-form" method="post" action="{{ url_for('training.workout') }}" novalidate>
+      {{ m.csrf_field() }}
+      <input type="hidden" name="day" value="{{ day.weekday }}">
+      <input type="hidden" name="exercise" value="{{ card.name }}">
+      {% for field, label, value, most, mode in [("weight", "kg each" if card.equipment == "dumbbell" else "kg", card.weight, limits.weight|int, "decimal"), ("reps", "reps", card.reps, limits.reps, "numeric"), ("sets", "sets", card.sets, limits.sets, "numeric")] %}
+      <label class="today-form__box"><span class="today-form__label">{{ label }}</span><input class="field__input" name="{{ field }}" type="number" inputmode="{{ mode }}" step="{{ "any" if field == "weight" else 1 }}" min="{{ "0.25" if field == "weight" else 1 }}" max="{{ most }}" value="{{ value }}"{% if card.errors and card.errors[field] %} aria-invalid="true"{% endif %}><span class="sr-only"> for {{ card.name }}</span></label>
+      {% endfor %}
+      <button class="button {{ "button--secondary" if card.done else "button--primary" }} today-form__log" type="submit">{{ m.icon("plus" if card.done else "check") }}<span>{{ "More" if card.done else "Log" }}</span><span class="sr-only"> {{ card.name }}</span></button>
+      {% if card.errors %}<p class="field__error" role="alert">{{ m.icon("circle-alert") }}<span>{{ card.errors.values()|join(" ") }}</span></p>{% endif %}
+    </form>
+  </li>
+  {% endfor %}
+</ol>
+
+<div id="after-lifts">
+  {% for run in runs %}
+  <div class="today-card{% if run.done %} is-done{% endif %}">
+    <div class="today-card__head">
+      <img class="today-card__pic" src="{{ asset('cardio/' ~ run.kind.picture ~ '.webp') }}" alt="" width="224" height="224" loading="lazy" decoding="async">
+      <div class="today-card__text">
+        <h2 class="today-card__name">{{ run.kind.name }}</h2>
+        <p class="today-card__note">{% if run.done %}{{ run.done|map(attribute="minutes")|sum }} min done{% elif run.last %}Last time {{ run.last.minutes }} min{% if run.last.km %}, {{ run.last.km|plain }} km{% endif %}{% else %}First time{% endif %}</p>
+      </div>
+      {% if run.done %}<span class="today-card__tick">{{ m.icon("check") }}<span class="sr-only">Done</span></span>{% endif %}
+    </div>
+    <form class="today-form today-form--cardio" method="post" action="{{ url_for('training.cardio_log') }}">
+      {{ m.csrf_field() }}
+      <input type="hidden" name="day" value="{{ day.weekday }}">
+      <input type="hidden" name="kind" value="{{ run.kind.key }}">
+      <input type="hidden" name="session_date" value="{{ today.isoformat() }}">
+      <label class="today-form__box"><span class="today-form__label">min</span><input class="field__input" name="minutes" type="number" inputmode="numeric" step="1" min="1" max="600" required value="{{ run.last.minutes if run.last and not run.done }}"><span class="sr-only"> of {{ run.kind.name }}</span></label>
+      {% if run.kind.distance %}<label class="today-form__box"><span class="today-form__label">km (optional)</span><input class="field__input" name="km" type="number" inputmode="decimal" step="any" min="0.01" max="300"><span class="sr-only"> of {{ run.kind.name }}</span></label>{% endif %}
+      <button class="button {{ "button--secondary" if run.done else "button--primary" }} today-form__log" type="submit">{{ m.icon("plus" if run.done else "check") }}<span>{{ "More" if run.done else "Log" }}</span><span class="sr-only"> {{ run.kind.name }}</span></button>
+    </form>
+  </div>
+  {% endfor %}
+
+  <div class="today-after">
+    {% if total and done == total %}<p class="today-after__title">All done. Nice work, bro.</p>{% endif %}
+    {% if cards|selectattr("done")|list %}<a class="button {{ "button--primary" if done == total else "button--secondary" }} button--large" href="{{ url_for('main.workout_photo', day=today.isoformat()) }}">{{ m.icon("camera") }}<span>Make a photo</span></a>{% endif %}
+    <a class="button button--secondary button--large" href="{{ url_for('main.log_set') }}">{{ m.icon("plus") }}<span>Log something else</span></a>
+  </div>
+</div>
+{% endif %}
+
+{% if others %}
+<section class="today-others" aria-labelledby="others-title">
+  <h2 class="card-title" id="others-title">{{ "Your days" if not day else "Do another day instead" }}</h2>
+  <ul>
+    {% for other in others %}<li><a class="pill" href="{{ url_for('training.workout', day=other.weekday) }}">{{ other.day[:3] }}: {{ other.title }}</a></li>{% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% endblock %}

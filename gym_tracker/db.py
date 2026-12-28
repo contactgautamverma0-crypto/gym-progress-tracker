@@ -19,8 +19,9 @@ from .analytics import SetRecord, estimated_1rm
 from .auth import username_key
 from .forms import EQUIPMENT, MAX_BODYWEIGHT, MAX_HEIGHT, MIN_BODYWEIGHT, MIN_HEIGHT, SetEdit, SetEntry, name_key
 from .targets import Plan, suggest
+from .week import PlanDay
 
-SCHEMA_VERSION = 9
+SCHEMA_VERSION = 10
 
 # Shared by a new database and the upgrade from version 2, which rebuilds the table.
 EXERCISE_COLUMNS = """(
@@ -119,6 +120,29 @@ SCHEMA = (
     CREATE TABLE IF NOT EXISTS pictures (
         user_id INTEGER PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
         jpeg BLOB NOT NULL
+    )
+    """,
+    # Version 10 added cardio and the weekly plan. A day's lists are kept as JSON, as they're only ever read whole.
+    """
+    CREATE TABLE IF NOT EXISTS cardio (
+        id INTEGER PRIMARY KEY,
+        user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        kind TEXT NOT NULL,
+        done_on TEXT NOT NULL,
+        minutes INTEGER NOT NULL CHECK (minutes > 0),
+        km REAL CHECK (km IS NULL OR km > 0),
+        created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_cardio_user_day ON cardio (user_id, done_on)",
+    """
+    CREATE TABLE IF NOT EXISTS plan_days (
+        user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        weekday INTEGER NOT NULL CHECK (weekday BETWEEN 0 AND 6),
+        parts TEXT NOT NULL,
+        exercises TEXT NOT NULL,
+        cardio TEXT NOT NULL,
+        PRIMARY KEY (user_id, weekday)
     )
     """,
 )
@@ -294,6 +318,69 @@ def _upgrade(conn: sqlite3.Connection) -> None:
     except BaseException:
         conn.rollback()
         raise
+
+
+# ---------- Cardio ----------
+
+
+@dataclass(frozen=True)
+class CardioSession:
+    id: int
+    kind: str  # a key of cardio.KINDS
+    day: date
+    minutes: int
+    km: Optional[float]
+
+
+def add_cardio(conn: sqlite3.Connection, user_id: int, kind: str, day: date, minutes: int, km: Optional[float]) -> int:
+    with conn:
+        return conn.execute(
+            "INSERT INTO cardio (user_id, kind, done_on, minutes, km) VALUES (?, ?, ?, ?, ?)",
+            (user_id, kind, day.isoformat(), minutes, km),
+        ).lastrowid
+
+
+def cardio_sessions(conn: sqlite3.Connection, user_id: int) -> List[CardioSession]:
+    """Every cardio session of an account, newest first."""
+    rows = conn.execute(
+        "SELECT id, kind, done_on, minutes, km FROM cardio WHERE user_id = ? ORDER BY done_on DESC, id DESC", (user_id,)
+    )
+    return [
+        CardioSession(row["id"], row["kind"], date.fromisoformat(row["done_on"]), row["minutes"], row["km"])
+        for row in rows
+    ]
+
+
+def cardio_days(conn: sqlite3.Connection, user_id: int) -> List[date]:
+    rows = conn.execute("SELECT DISTINCT done_on FROM cardio WHERE user_id = ? ORDER BY done_on", (user_id,))
+    return [date.fromisoformat(row[0]) for row in rows]
+
+
+def delete_cardio(conn: sqlite3.Connection, user_id: int, session_id: int) -> bool:
+    with conn:
+        return conn.execute("DELETE FROM cardio WHERE id = ? AND user_id = ?", (session_id, user_id)).rowcount == 1
+
+
+# ---------- The weekly plan ----------
+
+
+def save_plan_day(conn: sqlite3.Connection, user_id: int, day: PlanDay) -> None:
+    with conn:
+        conn.execute(
+            "INSERT OR REPLACE INTO plan_days (user_id, weekday, parts, exercises, cardio) VALUES (?, ?, ?, ?, ?)",
+            (user_id, day.weekday, *(json.dumps(list(part)) for part in (day.parts, day.exercises, day.cardio))),
+        )
+
+
+def plan_week(conn: sqlite3.Connection, user_id: int) -> Dict[int, PlanDay]:
+    """The days someone has set up, by weekday. Monday is 0."""
+    rows = conn.execute("SELECT * FROM plan_days WHERE user_id = ? ORDER BY weekday", (user_id,))
+    return {
+        row["weekday"]: PlanDay(
+            row["weekday"], *(tuple(json.loads(row[column])) for column in ("parts", "exercises", "cardio"))
+        )
+        for row in rows
+    }
 
 
 # ---------- Food log ----------
@@ -934,6 +1021,12 @@ def workout_days(conn: sqlite3.Connection, user_id: int, *, include_sample: bool
         (user_id,),
     ).fetchall()
     return [date.fromisoformat(row[0]) for row in rows]
+
+
+def active_days(conn: sqlite3.Connection, user_id: int, *, include_sample: bool = True) -> List[date]:
+    """Every day an account trained, with weights or cardio, oldest first. What streaks go by."""
+    lifted = workout_days(conn, user_id, include_sample=include_sample)
+    return sorted({*lifted, *cardio_days(conn, user_id)})
 
 
 def set_times(conn: sqlite3.Connection, user_id: int, day: date) -> List[str]:

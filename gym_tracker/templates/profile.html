@@ -114,7 +114,7 @@
 <section class="profile-section" aria-labelledby="profile-more-title">
   <h2 class="section-title" id="profile-more-title">More</h2>
   <ul class="me-links">
-    {% set links = [("main.progress", "Progress", "trending-up"), ("main.badges", "Badges", "award"), ("social.sharing", "Sharing", "users")] %}
+    {% set links = [("training.index", "Your week", "calendar"), ("training.cardio_log", "Cardio", "flame"), ("main.progress", "Progress", "trending-up"), ("main.badges", "Badges", "award"), ("social.sharing", "Sharing", "users")] %}
     {% set links = links + [("social.averages", "Averages", "chart-no-axes-column")] %}
     {% for endpoint, label, icon_name in links + [("accounts.account", "Account settings", "settings"), ("pwa.get_app", "Get the app", "smartphone")] %}
     <li><a href="{{ url_for(endpoint) }}">{{ m.icon(icon_name) }}<span>{{ label }}</span>{{ m.icon("chevron-right", cls="me-links__go") }}</a></li>

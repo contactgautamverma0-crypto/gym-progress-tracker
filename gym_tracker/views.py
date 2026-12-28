@@ -29,7 +29,7 @@ from flask import (
     url_for,
 )
 
-from . import badges, db, nutrition, pwa, standards, streaks
+from . import badges, cardio, db, nutrition, pwa, standards, streaks
 from . import exercise_library as library
 from .accounts import require_login, safe_next
 from .analytics import Advice, ExerciseStats, SetRecord, estimated_1rm, summarize, weekly_streak
@@ -88,6 +88,7 @@ class Workout:
     heaviest: float  # the heaviest weight lifted that day
     records: int
     title: str  # like "Push day"
+    cardio: Tuple[str, ...] = ()  # like "Treadmill 20 min, 3 km"
 
 
 @dataclass(frozen=True)
@@ -286,18 +287,29 @@ def photo_data(conn: sqlite3.Connection, lifts: List[Lift], days: List[date], da
     }
 
 
-def recent_workouts(lifts: List[Lift], limit: int = RECENT_WORKOUTS) -> List[Workout]:
+def recent_workouts(
+    lifts: List[Lift], sessions: List[db.CardioSession] = (), limit: int = RECENT_WORKOUTS
+) -> List[Workout]:
     workouts = []
-    for day in sorted({session_.day for lift in lifts for session_ in lift.stats.sessions}, reverse=True)[:limit]:
+    ran = {}
+    for item in reversed(sessions):
+        if item.kind in cardio.BY_KEY:
+            line = f"{cardio.BY_KEY[item.kind].name} {cardio.described(item.minutes, item.km)}"
+            ran.setdefault(item.day, []).append(line)
+    lifted = {session_.day for lift in lifts for session_ in lift.stats.sessions}
+    for day in sorted(lifted | set(ran), reverse=True)[:limit]:
         entries = workout_lifts(lifts, day)
         workouts.append(
             Workout(
                 day=day,
                 exercises=tuple(entry.exercise for entry in entries),
                 set_count=sum(len(entry.session.sets) for entry in entries),
-                heaviest=max(entry.session.top_set.weight for entry in entries),
+                heaviest=max((entry.session.top_set.weight for entry in entries), default=0.0),
                 records=sum(entry.is_record for entry in entries),
-                title=workout_title([(entry.exercise.name, len(entry.session.sets)) for entry in entries]),
+                title=workout_title([(entry.exercise.name, len(entry.session.sets)) for entry in entries])
+                if entries
+                else "Cardio",
+                cardio=tuple(ran.get(day, ())),
             )
         )
     return workouts
@@ -307,9 +319,26 @@ def recent_workouts(lifts: List[Lift], limit: int = RECENT_WORKOUTS) -> List[Wor
 def dashboard():
     conn = get_db()
     lifts = load_lifts(conn, g.user.id)
+    week_plan = db.plan_week(conn, g.user.id)
+    todays = week_plan.get(today().weekday())
+    plan_done = 0
+    if todays and not todays.rest:
+        logged = {name_key(item.name) for item, _ in db.sets_on(conn, g.user.id, today())}
+        cardio_done = {item.kind for item in db.cardio_sessions(conn, g.user.id) if item.day == today()}
+        plan_done = sum(name_key(name) in logged for name in todays.exercises)
+        plan_done += sum(kind.key in cardio_done for kind in todays.cardio_kinds)
     if not lifts:
-        return render_template("dashboard.html", page="dashboard", lifts=[])
-    days = db.workout_days(conn, g.user.id)
+        return render_template(
+            "dashboard.html",
+            page="dashboard",
+            lifts=[],
+            plan_today=todays,
+            plan_done=plan_done,
+            has_plan=bool(week_plan),
+            cardio_count=len(db.cardio_sessions(conn, g.user.id)),
+        )
+    lift_days = db.workout_days(conn, g.user.id)
+    days = db.active_days(conn, g.user.id)
     # The lifts you train most, as those are the ones you'll look for.
     favourites = sorted(lifts, key=lambda lift: (-len(lift.stats.sessions), -lift.stats.latest.day.toordinal()))
     return render_template(
@@ -320,11 +349,15 @@ def dashboard():
         record=latest_record(lifts),
         next_up=pick_next_up(lifts, today()),
         food=food_today(conn, g.user.id, today()),
-        photo=photo_data(conn, lifts, days, days[-1]),
-        workouts=recent_workouts(lifts),
+        photo=photo_data(conn, lifts, days, lift_days[-1]),
+        photo_day=lift_days[-1],
+        workouts=recent_workouts(lifts, db.cardio_sessions(conn, g.user.id)),
+        plan_today=todays,
+        plan_done=plan_done,
+        has_plan=bool(week_plan),
         volume=week_volume(lifts, today()),
         muscles=muscle_week(lifts, today()),
-        awards=badges.evaluate(lifts, g.user.bodyweight, today()),
+        awards=badges.evaluate(lifts, g.user.bodyweight, today(), db.cardio_days(conn, g.user.id)),
         usual=standards.compare(g.user, lifts, today()),
         streak=day_streak(conn),
         week=streaks.this_week(days, today()),
@@ -367,18 +400,18 @@ def progress():
         gain=gain,
         started=started,
         records=records[:PROGRESS_RECORDS],
-        awards=badges.evaluate(lifts, g.user.bodyweight, today()),
+        awards=badges.evaluate(lifts, g.user.bodyweight, today(), db.cardio_days(conn, g.user.id)),
     )
 
 
 def day_streak(conn: sqlite3.Connection) -> streaks.Streak:
-    return streaks.streak(db.workout_days(conn, g.user.id), today())
+    return streaks.streak(db.active_days(conn, g.user.id), today())
 
 
 @bp.get("/streak")
 def streak():
     conn = get_db()
-    days = db.workout_days(conn, g.user.id)
+    days = db.active_days(conn, g.user.id)
     current = streaks.streak(days, today())
     grid = streaks.calendar(days, today())
     milestones = [status for status in badge_collection(conn).statuses if status.badge.kind == "day_streak"]
@@ -397,7 +430,7 @@ def streak():
 
 
 def badge_collection(conn: sqlite3.Connection) -> badges.Collection:
-    return badges.evaluate(load_lifts(conn, g.user.id), g.user.bodyweight, today())
+    return badges.evaluate(load_lifts(conn, g.user.id), g.user.bodyweight, today(), db.cardio_days(conn, g.user.id))
 
 
 def celebrate_badges(before: frozenset, after: badges.Collection) -> None:
@@ -421,7 +454,7 @@ def workout_photo():
         day = days[-1]
     if day not in days:
         day = days[-1]
-    photo = photo_data(conn, load_lifts(conn, g.user.id), days, day)
+    photo = photo_data(conn, load_lifts(conn, g.user.id), db.active_days(conn, g.user.id), day)
     return render_template(
         "workout_photo.html",
         page="photo",
@@ -529,7 +562,8 @@ def render_log(conn: sqlite3.Connection, form: Dict[str, str], errors: Dict[str,
         known=known,
         facts=facts,
         library_names=library_suggestions(known),
-        picker=picker_data([item["name"] for item in known]),
+        picker=picker_data([item["name"] for item in known], with_cardio=True),
+        plan_today=db.plan_week(conn, g.user.id).get(today().weekday()),
         library_equipment=library_equipment(),
         quick_picks=lifts[:QUICK_PICKS],
         preview=preview,
@@ -537,6 +571,30 @@ def render_log(conn: sqlite3.Connection, form: Dict[str, str], errors: Dict[str,
         limits={"weight": MAX_WEIGHT, "reps": MAX_REPS, "sets": MAX_SETS, "name": MAX_NAME_LENGTH},
     )
     return body, status
+
+
+def celebrate(conn: sqlite3.Connection, earned_before: frozenset, streak_before: streaks.Streak) -> None:
+    """Say so if what was just logged grew the streak or unlocked a badge."""
+    cheer = streaks.celebration(streak_before, day_streak(conn))
+    if cheer:
+        flash(cheer, "streak")
+    celebrate_badges(earned_before, badge_collection(conn))
+
+
+def save_sets(conn: sqlite3.Connection, entry) -> db.AddResult:
+    """Log some sets, with a message about them and anything they earned."""
+    earned_before, streak_before = badge_collection(conn).earned_ids, day_streak(conn)
+    result = db.add_sets(conn, g.user.id, entry)
+    if result.is_record:
+        message = f"New record on {result.exercise.name}: estimated max {estimate(result.e1rm)} kg."
+    else:
+        noun = "set" if result.count == 1 else "sets"
+        message = f"Logged {result.count} {noun} of {result.exercise.name}."
+    if result.equipment_changed:
+        message += f" It's now done with {EQUIPMENT_WORDS[result.exercise.equipment]}."
+    flash(message, "record" if result.is_record else "success")
+    celebrate(conn, earned_before, streak_before)
+    return result
 
 
 @bp.route("/log", methods=["GET", "POST"])
@@ -549,21 +607,7 @@ def log_set():
         except FormErrors as exc:
             return render_log(conn, form, exc.errors)
 
-        earned_before = badge_collection(conn).earned_ids
-        streak_before = day_streak(conn)
-        result = db.add_sets(conn, g.user.id, entry)
-        if result.is_record:
-            message = f"New record on {result.exercise.name}: estimated max {estimate(result.e1rm)} kg."
-        else:
-            noun = "set" if result.count == 1 else "sets"
-            message = f"Logged {result.count} {noun} of {result.exercise.name}."
-        if result.equipment_changed:
-            message += f" It's now done with {EQUIPMENT_WORDS[result.exercise.equipment]}."
-        flash(message, "record" if result.is_record else "success")
-        cheer = streaks.celebration(streak_before, day_streak(conn))
-        if cheer:
-            flash(cheer, "streak")
-        celebrate_badges(earned_before, badge_collection(conn))
+        result = save_sets(conn, entry)
         session["just_logged"] = result.exercise.id
         return redirect(url_for("main.exercise", exercise_id=result.exercise.id), code=303)
 

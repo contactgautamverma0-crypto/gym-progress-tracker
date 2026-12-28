@@ -4,6 +4,10 @@
 {% block title %}Log a set | {% endblock %}
 
 {% block content %}
+{{ m.log_tabs("weights") }}
+{% if plan_today and not plan_today.rest %}
+<a class="plan-strip" href="{{ url_for('training.workout') }}">{{ m.icon("calendar") }}<span><strong>{{ plan_today.title }}</strong><span>Log today's plan, {{ plan_today.count }} {{ "exercise" if plan_today.count == 1 else "exercises" }}</span></span>{{ m.icon("chevron-right") }}</a>
+{% endif %}
 <div class="page-head">
   <h1 class="page-title">Log a set</h1>
   <p class="page-sub">Did the same weight for several sets? Change the number of sets and log them all at once.</p>

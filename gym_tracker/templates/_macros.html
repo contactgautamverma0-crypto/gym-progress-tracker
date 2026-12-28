@@ -473,3 +473,26 @@
 </p>
 {% if row.competitors %}<p class="usual-lift__comp-text"><span class="usual-lift__dot" aria-hidden="true"></span>Powerlifters who compete at your size: about {{ row.competitors|round|int }} kg</p>{% endif %}
 {%- endmacro %}
+
+{# A kind of cardio, in the exercise list. #}
+{% macro cardio_row(kind) -%}
+<li class="ex-row" data-guide="cardio-{{ kind.key }}">
+  <a class="ex-row__link" href="{{ url_for('training.cardio_log', kind=kind.key) }}">
+    <img class="ex-row__pic" src="{{ asset('cardio/' ~ kind.picture ~ '.webp') }}" alt="" width="224" height="224" loading="lazy" decoding="async">
+    <span class="ex-row__text">
+      <span class="ex-row__name">{{ kind.name }}</span>
+      <span class="ex-row__meta">Cardio, by {{ "time and distance" if kind.distance else "time" }}</span>
+    </span>
+  </a>
+  <a class="ex-row__log" href="{{ url_for('training.cardio_log', kind=kind.key) }}" aria-label="Log {{ kind.name }}" title="Log it">{{ icon("plus") }}</a>
+</li>
+{%- endmacro %}
+
+{# Weights or cardio, at the top of both logging pages. #}
+{% macro log_tabs(current) -%}
+<nav class="studio-kinds log-tabs" aria-label="What to log">
+  {% for value, label, endpoint in [("weights", "Weights", "main.log_set"), ("cardio", "Cardio", "training.cardio_log")] %}
+  <a class="studio-kinds__link{% if value == current %} is-active{% endif %}" href="{{ url_for(endpoint) }}"{% if value == current %} aria-current="page"{% endif %}>{{ label }}</a>
+  {% endfor %}
+</nav>
+{%- endmacro %}

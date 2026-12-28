@@ -10786,3 +10786,517 @@ span.picker__pic {
   -webkit-user-select: none;
   user-select: none;
 }
+
+/* ---------- The weekly plan ---------- */
+
+.plan-strip {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 14px 0;
+  padding: 13px 16px;
+  border-radius: 18px;
+  background: var(--lime-soft);
+  color: var(--chalk);
+  text-decoration: none;
+}
+
+.plan-strip > span {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  color: var(--steel);
+  font-size: 14px;
+}
+
+.plan-strip strong {
+  color: var(--chalk);
+  font-size: 16px;
+}
+
+.plan-strip .icon {
+  flex: none;
+  color: var(--lime-text);
+}
+
+.log-tabs {
+  max-width: 340px;
+  margin: 14px 0 18px;
+}
+
+.plan-start {
+  margin-bottom: 20px;
+}
+
+.plan-step {
+  margin-bottom: 4px;
+  color: var(--lime-text);
+  font-weight: 650;
+}
+
+.plan-week {
+  display: grid;
+  gap: 8px;
+  max-width: 640px;
+}
+
+.plan-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 64px;
+  padding: 12px 16px;
+  border-radius: 18px;
+  background: var(--mat);
+  color: var(--chalk);
+  text-decoration: none;
+}
+
+.plan-row:hover {
+  background: var(--mat-raised);
+}
+
+.plan-row__day {
+  flex: none;
+  width: 2.6em;
+  color: var(--lime-text);
+  font-weight: 750;
+}
+
+.plan-row__text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.plan-row__title {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.plan-row__list {
+  color: var(--steel);
+  font-size: 14px;
+}
+
+.plan-row .icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--steel);
+}
+
+.plan-row.is-quiet .plan-row__day,
+.plan-row.is-quiet .plan-row__title {
+  color: var(--steel);
+}
+
+.plan-form,
+.cardio-form {
+  display: grid;
+  gap: 22px;
+  max-width: 640px;
+}
+
+.plan-parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.plan-part {
+  position: relative;
+  cursor: pointer;
+}
+
+.plan-part .pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 46px;
+  padding: 0 18px;
+  font-size: 16px;
+}
+
+.plan-part :checked + .pill {
+  background: var(--lime);
+  color: var(--rubber);
+}
+
+.plan-part :focus-visible + .pill {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.plan-copy,
+.plan-hint {
+  color: var(--steel);
+}
+
+.plan-group {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.plan-group[hidden] {
+  display: none;
+}
+
+.plan-group__title {
+  margin-bottom: 10px;
+  padding: 0;
+  font-size: 19px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+
+.plan-group__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 8px;
+}
+
+.plan-pick {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 6px 14px 6px 6px;
+  border-radius: 16px;
+  background: var(--mat);
+  cursor: pointer;
+}
+
+.plan-pick__input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.plan-pick:has(:checked) {
+  background: var(--lime-soft);
+  box-shadow: inset 0 0 0 2px var(--lime);
+}
+
+.plan-pick:has(:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.plan-pick__pic,
+.today-card__pic,
+.cardio-item__pic {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: var(--mat-raised);
+  object-fit: cover;
+}
+
+.plan-pick__name {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.plan-pick__note {
+  color: var(--steel);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.plan-pick__tick {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--axis);
+  border-radius: 50%;
+}
+
+.plan-pick__tick .icon {
+  width: 14px;
+  height: 14px;
+  opacity: 0;
+}
+
+.plan-pick:has(:checked) .plan-pick__tick {
+  border-color: var(--lime);
+  background: var(--lime);
+  color: var(--rubber);
+}
+
+.plan-pick:has(:checked) .plan-pick__tick .icon {
+  opacity: 1;
+}
+
+.plan-extra__add {
+  margin-top: 8px;
+}
+
+.plan-form__end {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  gap: 10px;
+}
+
+.plan-later {
+  justify-self: center;
+}
+
+/* ---------- Doing a planned workout ---------- */
+
+.today-bar {
+  height: 8px;
+  max-width: 640px;
+  margin: 12px 0;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--mat-raised);
+}
+
+.today-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--lime);
+}
+
+.today,
+#after-lifts {
+  display: grid;
+  gap: 10px;
+  max-width: 640px;
+}
+
+#after-lifts {
+  margin-top: 10px;
+  scroll-margin-top: 90px;
+}
+
+.today-card {
+  padding: 14px;
+  border-radius: 20px;
+  background: var(--mat);
+  scroll-margin-top: 90px;
+}
+
+.today-card__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.today-card__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.today-card__name {
+  font-size: 18px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+
+.today-card__name a {
+  text-decoration: none;
+}
+
+.today-card__note {
+  color: var(--steel);
+  font-size: 14px;
+}
+
+.today-card.is-done .today-card__note {
+  color: var(--lime-text);
+}
+
+.today-card__tick {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--lime);
+  color: var(--rubber);
+}
+
+.today-card__tick .icon {
+  width: 20px;
+  height: 20px;
+}
+
+.today-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.today-form--cardio {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) auto;
+}
+
+.today-form--cardio .today-form__log {
+  grid-column: -2 / -1;
+}
+
+.today-form__label {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--steel);
+  font-size: 13px;
+}
+
+.today-form .field__input {
+  padding-right: 8px;
+  padding-left: 12px;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.today-form .field__input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.today-form__log {
+  min-height: 50px;
+  padding: 0 14px;
+}
+
+.today-form .field__error {
+  grid-column: 1 / -1;
+}
+
+.today-after {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.today-after__title {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  text-align: center;
+}
+
+.today-others {
+  margin-top: 34px;
+}
+
+.today-others ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* ---------- Cardio ---------- */
+
+.cardio-kinds {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.cardio-kinds__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(98px, 1fr));
+  gap: 8px;
+}
+
+.cardio-kind {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  padding: 6px 6px 9px;
+  border-radius: 16px;
+  background: var(--mat);
+  text-align: center;
+  cursor: pointer;
+}
+
+.cardio-kind:has(:checked) {
+  background: var(--lime-soft);
+  box-shadow: inset 0 0 0 2px var(--lime);
+}
+
+.cardio-kind:has(:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.cardio-kind__pic {
+  width: 100%;
+  height: auto;
+  border-radius: 11px;
+}
+
+.cardio-kind__name {
+  align-self: center;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.2;
+}
+
+.cardio-past {
+  max-width: 640px;
+  margin-top: 40px;
+}
+
+.cardio-list {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.cardio-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 8px 8px 10px;
+  border-radius: 16px;
+  background: var(--mat);
+}
+
+.cardio-item__text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.cardio-item__text span {
+  color: var(--steel);
+  font-size: 13px;
+}
+
+.cardio-item__amount {
+  font-weight: 650;
+  text-align: right;
+}
+
+.cardio-item .edit-set__delete {
+  width: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+}

@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+
+{% block title %}{{ day.day }} | {% endblock %}
+
+{% macro choice(field, value, name, picture, checked, note=none) -%}
+<label class="plan-pick">
+  <input class="plan-pick__input" type="checkbox" name="{{ field }}" value="{{ value }}"{% if checked %} checked{% endif %}>
+  {% if picture %}<img class="plan-pick__pic" src="{{ asset(picture) }}" alt="" width="224" height="224" loading="lazy" decoding="async">{% else %}<span class="plan-pick__pic"></span>{% endif %}
+  <span class="plan-pick__name">{{ name }}{% if note %}<span class="plan-pick__note">{{ note }}</span>{% endif %}</span>
+  <span class="plan-pick__tick" aria-hidden="true">{{ m.icon("check") }}</span>
+</label>
+{%- endmacro %}
+
+{% block content %}
+<div class="page-head">
+  {% if not setup %}<a class="back-link" href="{{ url_for('training.index') }}">{{ m.icon("chevron-left") }}<span>Your week</span></a>{% endif %}
+  {% if setup %}<p class="plan-step">Day {{ day.weekday + 1 }} of 7</p>{% endif %}
+  <h1 class="page-title">What do you train on {{ day.day }}?</h1>
+</div>
+
+<form class="plan-form" method="post" action="{{ url_for('training.edit_day', weekday=day.weekday) }}" data-plan-form>
+  {{ m.csrf_field() }}
+  {% if setup %}<input type="hidden" name="setup" value="1">{% endif %}
+
+  <fieldset class="plan-parts">
+    <legend class="sr-only">Muscles</legend>
+    {% for part in parts %}
+    <label class="plan-part"><input class="sr-only" type="checkbox" name="parts" value="{{ part.key }}"{% if part.key in day.parts %} checked{% endif %} data-plan-part><span class="pill">{{ part.name }}</span></label>
+    {% endfor %}
+  </fieldset>
+
+  {% if others and not (is_set and day.count) %}
+  <p class="plan-copy">Same as another day? {% for other in others %}<a class="pill" href="{{ url_for('training.edit_day', weekday=day.weekday, copy=other.weekday, setup=1 if setup else none) }}">{{ other.day }}</a> {% endfor %}</p>
+  {% endif %}
+
+  <p class="plan-hint" data-plan-hint hidden>Pick one or more. We'll suggest the most common exercises for them.</p>
+
+  {% for part in parts %}
+  <fieldset class="plan-group" data-plan-group="{{ part.key }}" data-usual="{{ part.usual }}">
+    <legend class="plan-group__title">{{ part.name }}</legend>
+    <div class="plan-group__list">
+      {% if part.key == "cardio" %}
+      {% for kind in cardio_kinds %}{{ choice("cardio", kind.key, kind.name, "cardio/" ~ kind.picture ~ ".webp", kind.key in day.cardio) }}{% endfor %}
+      {% else %}
+      {% for option in options[part.key] %}{{ choice("exercise", option.name, option.name, option.picture, part.key in day.parts and name_key(option.name) in chosen, "You do this" if option.yours) }}{% endfor %}
+      {% endif %}
+    </div>
+  </fieldset>
+  {% endfor %}
+
+  <section class="plan-extra">
+    <h2 class="plan-group__title">Anything else?</h2>
+    <div class="plan-group__list" data-plan-extras>
+      {% for name in extras %}{{ choice("exercise", name, name, none, true) }}{% endfor %}
+    </div>
+    <div class="plan-extra__add">
+      <div class="picker" data-picker>
+        <label class="sr-only" for="extra">Add another exercise</label>
+        <input class="field__input" id="extra" name="extra" type="text" maxlength="{{ longest }}" placeholder="Add another exercise" autocomplete="off" autocapitalize="sentences" spellcheck="false" data-plan-extra>
+        <button class="picker__open" type="button" tabindex="-1" data-picker-open hidden>{{ m.icon("chevron-down") }}<span class="sr-only">Show all exercises</span></button>
+      </div>
+    </div>
+  </section>
+
+  <div class="plan-form__end">
+    <button class="button button--primary button--large" type="submit">{{ m.icon("check") }}<span>{% if setup and day.weekday < 6 %}Next day{% elif setup %}Finish{% else %}Save {{ day.day }}{% endif %}</span></button>
+    <button class="button button--secondary button--large" type="submit" name="rest" value="1">Rest day</button>
+  </div>
+  {% if setup %}<a class="about-form__skip plan-later" href="{{ url_for('main.dashboard') }}">Finish later</a>{% endif %}
+</form>
+{{ m.picture_credit() }}
+<script type="application/json" id="picker-data">{{ picker|tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ asset('js/exercise-search.js') }}" defer></script>
+<script src="{{ asset('js/exercise-picker.js') }}" defer></script>
+<script src="{{ asset('js/plan.js') }}" defer></script>
+{% endblock %}

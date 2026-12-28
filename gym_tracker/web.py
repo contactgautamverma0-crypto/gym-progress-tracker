@@ -27,6 +27,7 @@ from . import (
     pwa,
     social,
     streaks,
+    training,
     views,
 )
 from .auth import HASH_METHOD
@@ -134,6 +135,7 @@ def create_app(config: Optional[Mapping[str, Any]] = None, instance_path: Option
     app.register_blueprint(views.bp)
     app.register_blueprint(social.bp)
     app.register_blueprint(library.bp)
+    app.register_blueprint(training.bp)
     app.register_blueprint(nutrition.bp)
     app.register_blueprint(pwa.bp)
 
@@ -183,7 +185,7 @@ def _header_streak() -> Optional[streaks.Streak]:
         return None
     if "header_streak" not in g:
         try:
-            g.header_streak = streaks.streak(db.workout_days(context.get_db(), user.id), context.today())
+            g.header_streak = streaks.streak(db.active_days(context.get_db(), user.id), context.today())
         except sqlite3.Error:  # an error page shouldn't fail because of the streak
             g.header_streak = None
     return g.header_streak

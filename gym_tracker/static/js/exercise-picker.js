@@ -24,12 +24,13 @@
       .then((rows) => {
         const taken = new Set(data.yours.map(key));
         const parser = document.createElement("template");
-        library = rows.map((facts) => {
+        library = rows.filter((facts) => data.cardio || facts.group !== "cardio").map((facts) => {
           parser.innerHTML = facts.row;
           const image = parser.content.querySelector("img");
           const meta = parser.content.querySelector(".ex-row__meta");
           const [name] = facts.names.split("|");
           const entry = { name, item: prepare(facts.names, facts.tags), group: facts.group, picture: image ? image.getAttribute("src") : "", detail: meta ? meta.textContent : "" };
+          if (facts.group === "cardio") entry.url = parser.content.querySelector("a").getAttribute("href"); // logged on its own page
           // Your lifts get the picture too, and are listed once.
           const own = mine.filter((lift) => facts.names.split("|").some((each) => key(each) === key(lift.name)));
           own.forEach((lift) => {
@@ -72,6 +73,7 @@
       row.setAttribute("role", "option");
       row.setAttribute("aria-selected", String(key(entry.name) === key(input.value)));
       row.dataset.name = entry.name;
+      if (entry.url) row.dataset.url = entry.url;
       if (entry.picture) {
         const image = document.createElement("img");
         image.className = "picker__pic";
@@ -164,7 +166,11 @@
       }
     }
 
-    function choose(name) {
+    function choose({ name, url }) {
+      if (url) {
+        window.location.assign(url);
+        return;
+      }
       input.value = name;
       close();
       input.dispatchEvent(new Event("input", { bubbles: true }));
@@ -207,7 +213,7 @@
         point(active < 0 && event.key === "ArrowUp" ? -1 : active + (event.key === "ArrowDown" ? 1 : -1));
       } else if (event.key === "Enter" && !list.hidden && options[active]) {
         event.preventDefault();
-        choose(options[active].dataset.name);
+        choose(options[active].dataset);
       } else if (event.key === "Escape" && !list.hidden) {
         event.preventDefault();
         close();
@@ -227,7 +233,7 @@
     list.addEventListener("mousedown", (event) => event.preventDefault()); // keep the typing box focused
     list.addEventListener("click", (event) => {
       const row = event.target.closest("[role=option]");
-      if (row) choose(row.dataset.name);
+      if (row) choose(row.dataset);
     });
     document.addEventListener("pointerdown", (event) => {
       if (!box.contains(event.target)) close();
