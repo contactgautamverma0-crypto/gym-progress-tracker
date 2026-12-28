@@ -33,7 +33,7 @@
     <div class="h2h-score__middle">
       {% if they_have_lifts %}
       <p class="h2h-score__points"><span class="sr-only">You </span><strong>{{ score.mine }}</strong><span class="h2h-score__dash" aria-hidden="true">&ndash;</span><span class="sr-only">, {{ other.username }} </span><strong class="is-them">{{ score.theirs }}</strong></p>
-      <p class="h2h-score__verdict">{% if score.mine > score.theirs %}You're winning{% elif score.theirs > score.mine %}{{ other.username }} is winning{% else %}Dead level{% endif %}</p>
+      <p class="h2h-score__verdict">{{ verdict }}</p>
       {% else %}<span class="h2h-score__dash h2h-score__points">vs</span>{% endif %}
     </div>
     <div class="h2h-score__who h2h-score__who--them">{{ m.avatar(other, size="large") }}<span>{{ other.username }}</span></div>
@@ -47,7 +47,7 @@
 
 {% block content %}
 <div class="page-head person-head">
-  <a class="back-link" href="{{ url_for('social.sharing') }}">{{ m.icon("chevron-left") }}<span>Sharing</span></a>
+  <a class="back-link" href="{{ url_for('social.sharing') }}">{{ m.icon("chevron-left") }}<span>Friends</span></a>
   <h1 class="page-title">You and {{ other.username }}</h1>
   <p class="page-sub">
     <span>{{ other.username }} has shared their progress with you since {{ since|date_short(today) }}.{% if shares_back %} You share yours with them too.{% endif %}</span>

@@ -1,12 +1,12 @@
 {% extends "base.html" %}
 {% import "_macros.html" as m %}
 
-{% block title %}Sharing | {% endblock %}
+{% block title %}Friends | {% endblock %}
 
 {% block content %}
 <div class="page-head">
-  <h1 class="page-title">Sharing</h1>
-  <p class="page-sub">Share your progress with the people you train with, and compare your lifts with theirs. Your bodyweight and height always stay private.</p>
+  <h1 class="page-title">Friends</h1>
+  <p class="page-sub">Compare your lifts with the people you train with. Your bodyweight and height always stay private.</p>
 </div>
 
 <div class="sharing">
@@ -20,7 +20,8 @@
         <div class="person-row__text">
           <a class="person-row__name" href="{{ url_for('social.person', username=item.user.username) }}">{{ item.user.username }}</a>
           {% if item.user.is_demo %} <span class="badge badge--demo">Demo</span>{% endif %}
-          <span class="person-row__sub">Sharing since {{ item.since|date_short(today) }}</span>
+          {% set rival = friends.rivals|selectattr("user.id", "equalto", item.user.id)|first %}
+          <span class="person-row__sub">{% if rival %}{{ rival.verdict }}{% if rival.started %}, <span class="person-row__score">{{ rival.score.mine }}&ndash;{{ rival.score.theirs }}</span>{% endif %}{% else %}Sharing since {{ item.since|date_short(today) }}{% endif %}</span>
         </div>
         <div class="person-row__actions">
           <a class="button button--small button--primary" href="{{ url_for('social.person', username=item.user.username) }}">{{ m.icon("arrow-left-right") }}<span>Compare</span></a>

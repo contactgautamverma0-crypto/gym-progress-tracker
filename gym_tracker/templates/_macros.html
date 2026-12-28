@@ -561,3 +561,50 @@
   {% endfor %}
 </nav>
 {%- endmacro %}
+
+{# You against the people who share with you: one friend gets the big version, more get a row each.
+   With nobody yet, it says how to start. #}
+{% macro friends_card(board, user, sharing_page=false) -%}
+<section class="friends-card" aria-labelledby="friends-card-title">
+  <div class="food-card__head">
+    <h2 class="food-card__title" id="friends-card-title">{{ "You and your friends" if board.rivals else "Compare with a friend" }}</h2>
+    {% if board.rivals and not sharing_page %}<a class="food-card__action" href="{{ url_for('social.sharing') }}">{{ icon("user-plus") }}<span>{{ board.more ~ " more" if board.more else "Add" }}</span><span class="sr-only"> friends</span></a>{% endif %}
+  </div>
+  {% if board.rivals|length == 1 %}
+  {% set rival = board.rivals[0] %}
+  <a class="face-off" href="{{ url_for('social.person', username=rival.user.username) }}" data-soon>
+    <span class="face-off__who">{{ avatar(user, size="large") }}<span>You</span></span>
+    <span class="face-off__middle">
+      {% if rival.started %}<span class="face-off__points">{{ _points(rival) }}</span>{% else %}<span class="face-off__points h2h-score__dash">vs</span>{% endif %}
+      <span class="face-off__verdict">{{ rival.verdict }}</span>
+    </span>
+    <span class="face-off__who face-off__who--them">{{ avatar(rival.user, size="large") }}<span>{{ rival.user.username }}</span></span>
+    <span class="button button--secondary face-off__go">{{ icon("arrow-left-right") }}<span>Compare lifts</span></span>
+  </a>
+  {% elif board.rivals %}
+  <ul class="rivals">
+    {% for rival in board.rivals %}
+    <li><a class="rival" href="{{ url_for('social.person', username=rival.user.username) }}"{% if loop.first %} data-soon{% endif %}>
+      {{ avatar(rival.user) }}
+      <span class="rival__text"><strong>{{ rival.user.username }}</strong><span>{{ rival.verdict }}</span></span>
+      {% if rival.started %}<span class="rival__points">{{ _points(rival) }}</span>{% endif %}
+      {{ icon("chevron-right") }}
+    </a></li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="friends-card__how">
+    {%- if board.waiting -%}
+    {{ board.waiting[0].username }} can see your progress. Ask them to share theirs with <strong>{{ user.username }}</strong>, and you'll see who's ahead on every lift.
+    {%- else -%}
+    See who's ahead on every lift, side by side. Share with each other to start.
+    {%- endif -%}
+  </p>
+  <a class="button button--primary" href="{{ url_for('social.sharing') }}">{{ icon("user-plus") }}<span>{{ "Share with someone else" if board.waiting else "Add a friend" }}</span></a>
+  {% endif %}
+</section>
+{%- endmacro %}
+
+{% macro _points(rival) -%}
+<span class="sr-only">You </span><strong>{{ rival.score.mine }}</strong><span class="h2h-score__dash" aria-hidden="true">&ndash;</span><span class="sr-only">, {{ rival.user.username }} </span><strong class="is-them">{{ rival.score.theirs }}</strong>
+{%- endmacro %}

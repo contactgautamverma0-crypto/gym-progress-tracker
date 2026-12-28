@@ -48,7 +48,7 @@ Built with Python, Flask and SQLite, plus plain JavaScript and Chart.js. Run it 
 - **Line up the photo first.** The camera shows your stats on the picture live, before you take it. Drag them anywhere, and pinch or use the slider to resize them. Each style remembers where you like it.
 - **A quick tour.** Five short cards show a new person what the app does, once. Profile has a button to see them again.
 - **Personal records.** Every lift has a card with its best set and how much it has gone up. Tap it for the chart, each record along the way, and the set to aim for next.
-- **Sharing and comparing.** Share your progress with someone by entering their username. They get a head-to-head page: a score, workouts, streaks and badges as bars, every lift you both do with the set that would take the lead, both progress lines on one chart, who trains which muscles, and the last two weeks day by day. Sharing works one way, and you can stop at any time.
+- **Friends.** Home and your profile show the score between you and each friend. Share your progress with someone by entering their username. They get a head-to-head page: a score, workouts, streaks and badges as bars, every lift you both do with the set that would take the lead, both progress lines on one chart, who trains which muscles, and the last two weeks day by day. Sharing works one way, and you can stop at any time.
 - **Averages for people your size.** Add your bodyweight and height, and each lift shows the average best of people within 5 kg of your bodyweight, people in your height class, people with the same time lifting, and everyone. It appears once enough people have joined.
 - **What people like you usually lift.** Add how long you've been lifting, and the Averages page shows the usual squat, bench press and deadlift for your time, bodyweight and sex, how far you are from it, and what powerlifters your size lift.
 - **Sign in with Google.** No password to make up or forget. You choose a username for other people to see, your email address stays private, and nobody can see your lifts unless you share them.
@@ -160,7 +160,7 @@ Sharing and averages need other people. To see them working straight away, add t
 python -m gym_tracker --add-demo-people
 ```
 
-That adds twelve made-up lifters with ten weeks of training each, a range of bodyweights and heights, and a **Demo** label. Nobody can log in as them. They share their progress with every account, including ones you create later, and their lifts count in averages. Open **Sharing** and **Averages** to see them. To remove them and their workouts:
+That adds twelve made-up lifters with ten weeks of training each, a range of bodyweights and heights, and a **Demo** label. Nobody can log in as them. They share their progress with every account, including ones you create later, and their lifts count in averages. Open **Friends** and **Averages** to see them. To remove them and their workouts:
 
 ```bash
 python -m gym_tracker --remove-demo-people
@@ -257,7 +257,7 @@ If `python3.13` isn't found, use the newest version the **Web** tab offers in th
 4. Back on the **Web** tab, under **Security**, turn on **Force HTTPS**.
 5. Press the green **Reload** button at the top.
 
-Open `https://yourname.pythonanywhere.com`, press **Continue with Google**, and choose your username. Then send your friends the link. Once they've made accounts, share your progress with them on the **Sharing** page.
+Open `https://yourname.pythonanywhere.com`, press **Continue with Google**, and choose your username. Then send your friends the link. Once they've made accounts, share your progress with them on the **Friends** page.
 
 ### Keeping it running
 
@@ -320,6 +320,7 @@ There are over 3,000 tests. They cover the maths, form validation, the database 
 | `gym_tracker/standards.py` | What people like you usually lift, as plain functions |
 | `gym_tracker/training.py`, `plan.py`, `week.py`, `cardio.py` | The weekly plan, today's workout and cardio |
 | `gym_tracker/compare.py` | Weight and height classes, group averages and matching lifts between two people, as plain functions |
+| `gym_tracker/friends.py` | Loads both sides for the score cards and the head-to-head page |
 | `gym_tracker/versus.py` | The head-to-head page: the score, the set to beat, muscles trained and the last two weeks, as plain functions |
 | `gym_tracker/google_auth.py` | Google sign-in with OpenID Connect: the settings, the trip to Google and back, and checking what Google sends |
 | `gym_tracker/auth.py` | Username rules, and the password checks used when moving an account from before Google sign-in |

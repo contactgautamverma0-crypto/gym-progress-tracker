@@ -29,7 +29,7 @@ from flask import (
     url_for,
 )
 
-from . import badges, cardio, db, nutrition, pwa, standards, streaks
+from . import badges, cardio, db, friends, nutrition, pwa, standards, streaks
 from . import exercise_library as library
 from .accounts import require_login, safe_next
 from .analytics import Advice, ExerciseStats, SetRecord, estimated_1rm, summarize, weekly_streak
@@ -360,6 +360,7 @@ def dashboard():
         muscles=muscle_week(lifts, today()),
         awards=badges.evaluate(lifts, g.user.bodyweight, today(), db.cardio_days(conn, g.user.id)),
         usual=standards.compare(g.user, lifts, today()),
+        friends=friends.friends_board(conn, g.user.id, today(), lifts=lifts),
         streak=day_streak(conn),
         week=streaks.this_week(days, today()),
     )

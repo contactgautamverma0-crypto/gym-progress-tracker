@@ -2,6 +2,7 @@ import csv
 import io
 import json
 import re
+from datetime import timedelta
 
 import pytest
 from conftest import TODAY
@@ -83,7 +84,7 @@ def test_sharing_with_someone(browser, make_browser):
     assert "You already share your progress with friend." in page
     page = text(friend.get("/sharing"))
     assert 'href="/people/lifter">lifter</a>' in page
-    assert "Sharing since 11 Dec" in page
+    assert "No workouts yet" in page
 
 
 @pytest.mark.parametrize(
@@ -320,3 +321,46 @@ def test_demo_lifters(app, browser, make_browser):
     # Accounts made later see them too.
     later = make_browser("later")
     assert text(later.get("/sharing")).count('class="badge badge--demo"') == len(DEMO_PEOPLE)
+
+
+# --- friends on Home and Profile ---
+
+
+def friends_card(page):
+    return re.search(r'<section class="friends-card".*?</section>', page, re.S).group(0)
+
+
+def test_your_score_against_a_friend_is_on_home_and_profile(browser, make_browser):
+    friend = make_browser("friend")
+    browser.log(exercise="Bench press", weight="80", reps="5", session_date=str(TODAY))
+    for path in ("/", "/people/lifter"):
+        card = friends_card(text(browser.get(path)))
+        assert "Compare with a friend" in card and 'href="/sharing"' in card
+    browser.post("/sharing", {"username": "friend"})
+    assert "friend can see your progress. Ask them to share theirs" in friends_card(text(browser.get("/")))
+    friend.log(exercise="Bench press", weight="85", reps="5", session_date=str(TODAY))
+    friend.post("/sharing", {"username": "lifter"})
+    person = text(browser.get("/people/friend"))
+    for path in ("/", "/people/lifter"):
+        card = friends_card(text(browser.get(path)))
+        assert "friend is winning" in card and 'href="/people/friend"' in card
+        assert re.findall(r"<strong[^>]*>(\d+)</strong>", card) == ["0", "1"]
+        assert "friend is winning" in person  # the same score as on the full page
+    assert "You&#39;re winning" in friends_card(text(friend.get("/")))
+
+
+def test_several_friends_get_a_row_each_and_demo_lifters_dont(browser, make_browser, app):
+    browser.log(exercise="Bench press", weight="80", reps="5", session_date=str(TODAY))
+    conn = db.connect(app.config["DATABASE"])
+    add_demo_people(conn, TODAY)
+    conn.close()
+    assert "Compare with a friend" in friends_card(text(browser.get("/")))
+    for number, name in enumerate(("amy", "ben", "cal", "dee")):
+        friend = make_browser(name)
+        friend.log(exercise="Bench press", weight="60", reps="5", session_date=str(TODAY - timedelta(days=number)))
+        friend.post("/sharing", {"username": "lifter"})
+    card = friends_card(text(browser.get("/")))
+    assert re.findall(r'href="/people/(\w+)"', card) == ["amy", "ben", "cal"]  # whoever trained last comes first
+    assert "1 more" in card
+    page = text(browser.get("/sharing"))
+    assert page.count("You&#39;re winning") == 4 and "demo-" in page

@@ -12,13 +12,15 @@ from typing import Dict, Optional
 
 from flask import Blueprint, Response, abort, current_app, flash, g, redirect, render_template, request, url_for
 
-from . import auth, badges, db, standards, versus
+from . import auth, badges, db, friends, standards, versus
 from .accounts import require_login
-from .compare import compare_with_groups, group_sizes, height_band, match_lifts, race_data, weight_range
+from .compare import compare_with_groups, group_sizes, height_band, race_data, weight_range
 from .context import get_db, today
 from .delivery import YEAR
 from .lifts import load_lifts, record_board, totals_for
 from .targets import GOALS
+
+ON_THE_PAGE = 12  # friends with a score on the Friends page. The rest are listed without one
 
 bp = Blueprint("social", __name__)
 bp.before_request(require_login)
@@ -40,6 +42,7 @@ def render_sharing(errors: Optional[Dict[str, str]] = None, typed: str = ""):
         "sharing.html",
         page="sharing",
         sharing_with=db.people_i_share_with(conn, g.user.id),
+        friends=friends.friends_board(conn, g.user.id, today(), most=ON_THE_PAGE),
         shared_with_me=db.people_sharing_with_me(conn, g.user.id),
         errors=errors or {},
         typed=typed,
@@ -107,6 +110,7 @@ def render_own_profile():
     lifts = load_lifts(conn, g.user.id, include_sample=False)
     cardio = db.cardio_days(conn, g.user.id)
     awards = badges.shared_collection(lifts, today(), cardio)
+    has_sample = db.has_sample_data(conn, g.user.id)
     return render_template(
         "profile.html",
         page="profile",
@@ -117,7 +121,8 @@ def render_own_profile():
         showcase=badges.showcase(awards),
         records=record_board(lifts),
         sharing_with=db.people_i_share_with(conn, g.user.id),
-        has_sample=db.has_sample_data(conn, g.user.id),
+        has_sample=has_sample,
+        friends=friends.friends_board(conn, g.user.id, today(), lifts=None if has_sample else lifts),
     )
 
 
@@ -140,15 +145,9 @@ def person(username: str):
     if other.username != username:
         return redirect(url_for("social.person", username=other.username))
 
-    mine = load_lifts(conn, g.user.id)
-    theirs = load_lifts(conn, other.id, include_sample=False)
-    matchups, _ = match_lifts(mine, theirs)
-    my_cardio, their_cardio = db.cardio_days(conn, g.user.id), db.cardio_days(conn, other.id)
-    my_awards = badges.shared_collection(mine, today(), my_cardio)
-    their_awards = badges.shared_collection(theirs, today(), their_cardio)
-    my_totals = totals_for(mine, today(), my_cardio) if mine or my_cardio else None
-    tallies = versus.tallies(my_totals, totals_for(theirs, today(), their_cardio), my_awards.count, their_awards.count)
-    split = versus.muscle_split(mine, theirs, today())
+    rivals = friends.face_off(conn, friends.load_side(conn, g.user.id, today(), include_sample=True), other, today())
+    mine, theirs, matchups = rivals.mine, rivals.theirs, rivals.matchups
+    split = versus.muscle_split(mine.lifts, theirs.lifts, today())
     return render_template(
         "person.html",
         page="person",
@@ -156,21 +155,22 @@ def person(username: str):
         since=since,
         matchups=matchups,
         targets=[versus.matchup_target(matchup) for matchup in matchups],
-        tallies=tallies,
-        score=versus.score(tallies, matchups),
+        tallies=rivals.tallies,
+        score=rivals.score,
+        verdict=rivals.verdict,
         web=versus.muscle_web(split),
         leads=versus.biggest_leads(split),
         days=versus.recent_days(
-            versus.training_days(mine, my_cardio), versus.training_days(theirs, their_cardio), today()
+            versus.training_days(mine.lifts, mine.cardio), versus.training_days(theirs.lifts, theirs.cardio), today()
         ),
-        they_have_lifts=bool(theirs),
+        they_have_lifts=rivals.started,
         race=race_data(matchups, other.username),
         race_first=versus.most_history(matchups),
         shares_back=db.shared_since(conn, g.user.id, other.id) is not None,
-        my_awards=my_awards,
-        their_awards=their_awards,
-        their_showcase=badges.showcase(their_awards),
-        their_records=record_board(theirs),
+        my_awards=mine.awards,
+        their_awards=theirs.awards,
+        their_showcase=badges.showcase(theirs.awards),
+        their_records=record_board(theirs.lifts),
     )
 
 
