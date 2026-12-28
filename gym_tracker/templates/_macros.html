@@ -488,10 +488,10 @@
 </li>
 {%- endmacro %}
 
-{# Weights or cardio, at the top of both logging pages. #}
-{% macro log_tabs(current) -%}
+{# Your plan first if you have one, then weights or cardio on their own, at the top of the logging pages. #}
+{% macro log_tabs(current, planned) -%}
 <nav class="studio-kinds log-tabs" aria-label="What to log">
-  {% for value, label, endpoint in [("weights", "Weights", "main.log_set"), ("cardio", "Cardio", "training.cardio_log")] %}
+  {% for value, label, endpoint in ([("plan", "My plan", "training.workout")] if planned else []) + [("weights", "Weights", "main.log_set"), ("cardio", "Cardio", "training.cardio_log")] %}
   <a class="studio-kinds__link{% if value == current %} is-active{% endif %}" href="{{ url_for(endpoint) }}"{% if value == current %} aria-current="page"{% endif %}>{{ label }}</a>
   {% endfor %}
 </nav>

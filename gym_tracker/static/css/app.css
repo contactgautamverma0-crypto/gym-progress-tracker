@@ -11393,3 +11393,7 @@ span.picker__pic {
     animation-duration: 2.4s;
   }
 }
+
+.log-tabs:has(:nth-child(3)) {
+  max-width: 440px;
+}

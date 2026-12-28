@@ -4,11 +4,23 @@
 {% block title %}{{ day.title if day else "Today" }} | {% endblock %}
 
 {% block content %}
+{{ m.log_tabs("plan", true) }}
 {% if not day %}
 <div class="page-head">
   <h1 class="page-title">Rest day</h1>
   <p class="page-sub">Nothing planned for {{ today.strftime("%A") }}. Training anyway? Pick one of your days.</p>
 </div>
+<ol class="plan-week">
+  {% for other in others %}
+  <li>
+    <a class="plan-row" href="{{ url_for('training.workout', day=other.weekday) }}">
+      <span class="plan-row__day">{{ other.day[:3] }}<span class="sr-only">{{ other.day[3:] }}</span></span>
+      <span class="plan-row__text"><span class="plan-row__title">{{ other.title }}</span><span class="plan-row__list">{{ (other.exercises|list + other.cardio_kinds|map(attribute="name")|list)|join(", ") }}</span></span>
+      {{ m.icon("chevron-right") }}
+    </a>
+  </li>
+  {% endfor %}
+</ol>
 {% else %}
 <div class="page-head">
   <p class="plan-step">{{ day.day }}'s workout{% if day.weekday != weekday_today %}, done today{% endif %}</p>
@@ -78,9 +90,9 @@
 </div>
 {% endif %}
 
-{% if others %}
+{% if others and day %}
 <section class="today-others" aria-labelledby="others-title">
-  <h2 class="card-title" id="others-title">{{ "Your days" if not day else "Do another day instead" }}</h2>
+  <h2 class="card-title" id="others-title">Do another day instead</h2>
   <ul>
     {% for other in others %}<li><a class="pill" href="{{ url_for('training.workout', day=other.weekday) }}">{{ other.day[:3] }}: {{ other.title }}</a></li>{% endfor %}
   </ul>

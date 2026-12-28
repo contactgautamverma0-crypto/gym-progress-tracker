@@ -221,3 +221,18 @@ def test_cardio_is_in_the_exercise_list(browser):
     data = json.loads(re.search(r'id="finder-data">(.*?)</script>', page, re.S).group(1))
     kinds = [row for row in browser.get(data["library"]).get_json() if row["group"] == "cardio"]
     assert len(kinds) == len(cardio.KINDS)
+
+
+def test_the_plus_opens_your_plan_once_you_have_one(browser):
+    plus = re.compile(r'tabbar__item--log" href="([^"]+)"')
+    assert plus.search(text(browser.get("/"))).group(1) == "/log"
+    assert "Plan your week" in text(browser.get("/log")) and "My plan" not in text(browser.get("/log"))
+    browser.post("/plan/1", {"rest": "1"})
+    assert plus.search(text(browser.get("/"))).group(1) == "/log"  # only a rest day so far
+    browser.post("/plan/0", PULL)
+    assert plus.search(text(browser.get("/"))).group(1) == "/today"
+    for path in ("/today", "/log", "/cardio"):
+        page = text(browser.get(path))
+        assert "My plan" in page and 'href="/log"' in page and 'href="/cardio"' in page, path
+    page = text(browser.get("/today"))  # nothing on today, so it offers your days
+    assert "Back and biceps" in page and "Lat pulldown, Barbell row" in page

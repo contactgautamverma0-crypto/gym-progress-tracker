@@ -147,6 +147,7 @@ def create_app(config: Optional[Mapping[str, Any]] = None, instance_path: Option
             "has_sample_workouts": _has_sample_workouts,
             "header_streak": _header_streak,
             "new_badge": _new_badge,
+            "has_plan_days": _has_plan_days,
             "site_url": context.site_url,
         }
 
@@ -189,6 +190,19 @@ def _header_streak() -> Optional[streaks.Streak]:
         except sqlite3.Error:  # an error page shouldn't fail because of the streak
             g.header_streak = None
     return g.header_streak
+
+
+def _has_plan_days() -> bool:
+    """Whether they've planned a day of training, so the plus opens their plan rather than an empty form."""
+    user = g.get("user")
+    if user is None:
+        return False
+    if "has_plan_days" not in g:
+        try:
+            g.has_plan_days = any(not day.rest for day in db.plan_week(context.get_db(), user.id).values())
+        except sqlite3.Error:  # an error page shouldn't fail because of the menu
+            g.has_plan_days = False
+    return g.has_plan_days
 
 
 def _new_badge() -> Optional[badges.Status]:
