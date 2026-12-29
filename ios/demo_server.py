@@ -109,17 +109,6 @@ def main() -> None:
     conn.close()
     print(f"SPOT_KEY={key}", flush=True)
     app = create_app({"DATABASE": path, "SECRET_KEY": secrets.token_hex(16), "GOOGLE": None, "LOCAL_SIGN_IN": True})
-
-    @app.get("/old-engine")  # TEMPORARY: the way the website sent it before
-    def old_engine():
-        from flask import send_file
-
-        from gym_tracker.pwa import RUNTIME_DIR
-
-        old = send_file(RUNTIME_DIR / "ort-wasm-simd-threaded.wasm.gz", mimetype="application/wasm")
-        old.headers["Content-Encoding"] = "gzip"
-        return old
-
     run_simple("127.0.0.1", 8000, app, threaded=True)
 
 

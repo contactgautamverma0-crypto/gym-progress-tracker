@@ -112,7 +112,7 @@ final class Scanner {
 
     private var missing: [About.File] {
         let versions = Self.versions
-        return (about?.files ?? []).filter { versions[$0.name] != $0.version || !FileManager.default.fileExists(atPath: Self.folder.appendingPathComponent($0.name).path()) }
+        return (about?.files ?? []).filter { versions[$0.name] != $0.version || !FileManager.default.fileExists(atPath: Self.folder.appendingPathComponent($0.name).path(percentEncoded: false)) }
     }
 
     /// Everything it needs is on the phone.

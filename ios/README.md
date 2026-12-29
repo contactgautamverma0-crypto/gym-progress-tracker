@@ -2,7 +2,7 @@
 
 A SwiftUI app that uses the same account and workouts as the website. Five tabs:
 
-- **Today:** your friends' stories and posts, your streak, today's plan, how you're doing against each friend, food, muscles trained this week, your next badge and recent workouts. A new record offers itself to your friends, and nothing is shared until you say so.
+- **Today:** your friends' stories and posts, your streak, today's plan, how you're doing against each friend, food, muscles trained this week, your next badge, what people like you lift and recent workouts. A new record offers itself to your friends, and nothing is shared until you say so.
 - **Food:** log food by day and meal, search 14,000 foods, scan your plate, meal ideas you log with one tap, daily targets and the full breakdown.
 - **Log:** find an exercise by name, muscle or equipment, then log sets with drops and the plates to load. Cardio too, with what each machine shows.
 - **Progress:** each lift's chart, records, advice for next time and what people like you lift. Edit or delete anything you logged.

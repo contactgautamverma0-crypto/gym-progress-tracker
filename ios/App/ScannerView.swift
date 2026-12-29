@@ -17,6 +17,7 @@ struct ScannerView: View {
     @State private var searching: Searching?
     /// The meal you last added something to.
     @State private var into = ""
+    @State private var begun = false
 
     private struct Searching: Identifiable {
         var words: String
@@ -47,6 +48,8 @@ struct ScannerView: View {
             .navigationTitle("Scan food").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button(scanner.added.isEmpty ? "Cancel" : "Done") { dismiss() } } }
             .task {
+                guard !begun else { return }  // it runs again each time you come back from checking a portion
+                begun = true
                 scanner.open()
                 await scanner.check(gym.api)
                 await scanner.warmUp()

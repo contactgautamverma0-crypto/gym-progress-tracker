@@ -1,6 +1,5 @@
 import SwiftUI
 import WidgetKit
-import WebKit
 import XCTest
 
 @testable import SpotMeBro
@@ -318,54 +317,6 @@ final class SpotTests: XCTestCase {
     }
 
     /// Downloads the real scanner from the test copy of the website, and names a photo of an apple.
-    // TEMPORARY: says which part of the scanner doesn't load
-    @MainActor func testTheScannerParts() async throws {
-        let settings = ProcessInfo.processInfo.environment
-        guard let server = settings["SPOT_SERVER"].flatMap(URL.init(string:)), let key = settings["SPOT_KEY"] else { throw XCTSkip("Needs a test copy of the website.") }
-        let api = API(server: server, key: key), scanner = Scanner()
-        let window = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first)
-        window.addSubview(scanner.page.web)
-        defer { scanner.page.web.removeFromSuperview() }
-        scanner.open()
-        await scanner.check(api)
-        do { try await scanner.download(api) } catch { print("PARTS download \(error)") }
-        for file in scanner.about?.files ?? [] {
-            let size = (try? FileManager.default.attributesOfItem(atPath: Scanner.folder.appendingPathComponent(file.name).path())[.size]) ?? "none"
-            print("PARTS file \(file.name) \(file.version) to download \(file.bytes) on the phone \(size)")
-        }
-        let script = """
-            const out = [], at = (name) => new URL(name, location.href).href;
-            const step = async (name, make) => { try { out.push("PARTS " + name + ": " + await make()); } catch (e) { out.push("PARTS " + name + " FAILED: " + e); } };
-            await step("origin", () => location.origin + " and " + new URL("x", location.href).origin);
-            await step("safe", () => isSecureContext + " " + self.crossOriginIsolated + " " + navigator.userAgent);
-            await step("wasm", async () => { const r = await fetch(at("ort-wasm-simd-threaded.wasm")), b = new Uint8Array(await r.arrayBuffer()); return r.status + " " + r.type + " " + r.headers.get("content-type") + " " + b.length + " " + Array.from(b.slice(0, 4)); });
-            await step("mjs", async () => (await (await fetch(at("ort-wasm-simd-threaded.mjs"))).text()).length);
-            await step("blob", async () => { const u = URL.createObjectURL(new Blob(["export default 7"], { type: "text/javascript" })); return u + " " + (await import(u)).default; });
-            await step("import mjs", async () => Object.keys(await import(at("ort-wasm-simd-threaded.mjs"))).join());
-            await step("import ort", async () => Object.keys(await import(at("ort.wasm.min.mjs"))).length);
-            await step("compile", async () => String(await WebAssembly.compile(await (await fetch(at("ort-wasm-simd-threaded.wasm"))).arrayBuffer())));
-            await step("stream", async () => String(await WebAssembly.compileStreaming(fetch(at("ort-wasm-simd-threaded.wasm")))));
-            await step("load", async () => { const t = performance.now(); await scanner.load(); return Math.round(performance.now() - t) + " ms"; });
-            return out.join("\\n");
-            """
-        do { print(try await scanner.page.run(script) ?? "PARTS nothing") } catch { print("PARTS stopped: \(scanner.page.trouble ?? "")") }
-        // What the website's own page gets in Safari
-        let safari = WKWebView(frame: CGRect(x: 0, y: 0, width: 300, height: 300))
-        window.addSubview(safari)
-        defer { safari.removeFromSuperview() }
-        safari.load(URLRequest(url: server.appendingPathComponent("privacy")))
-        try await Task.sleep(for: .seconds(6))
-        let web = """
-            const out = [];
-            for (const path of ["/old-engine", "/runtime/ort/ort-wasm-simd-threaded.wasm"]) {
-              const r = await fetch(path), b = new Uint8Array(await r.arrayBuffer());
-              out.push("PARTS safari " + path + " " + r.status + " " + r.headers.get("content-disposition") + " " + b.length + " " + Array.from(b.slice(0, 4)));
-            }
-            return out.join("\\n");
-            """
-        do { print(try await safari.callAsyncJavaScript(web, contentWorld: .page) ?? "PARTS nothing") } catch { print("PARTS safari \(error)") }
-    }
-
     @MainActor func testTheScanner() async throws {
         let settings = ProcessInfo.processInfo.environment
         guard let server = settings["SPOT_SERVER"].flatMap(URL.init(string:)), let key = settings["SPOT_KEY"] else { throw XCTSkip("Needs a test copy of the website.") }

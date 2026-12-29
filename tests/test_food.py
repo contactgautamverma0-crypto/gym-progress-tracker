@@ -604,7 +604,7 @@ def test_runtime_is_sent_gzipped(guest):
     packed = guest.get("/runtime/ort/ort-wasm-simd-threaded.wasm", headers={"Accept-Encoding": "gzip, br"})
     assert packed.headers["Content-Encoding"] == "gzip" and packed.mimetype == "application/wasm"
     assert gzip.decompress(packed.data)[:4] == b"\0asm"
-    assert ".gz" not in packed.headers.get("Content-Disposition", ""), "iPhones and Safari leave a .gz packed"
+    assert ".gz" not in packed.headers.get("Content-Disposition", ""), "the iPhone app would get it still packed"
     plain = guest.get("/runtime/ort/ort-wasm-simd-threaded.wasm", headers={"Accept-Encoding": "identity"})
     assert plain.data[:4] == b"\0asm" and "Content-Encoding" not in plain.headers
     assert guest.get("/runtime/ort/ort.wasm.min.mjs").mimetype == "text/javascript"

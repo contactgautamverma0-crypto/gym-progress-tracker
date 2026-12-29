@@ -147,7 +147,7 @@ def terms():
 
 
 def _send(path: Path, mimetype: str, immutable: bool, name: Optional[str] = None) -> Response:
-    """``name`` is what the file is called once it's unpacked. An iPhone won't unpack something called ".gz"."""
+    """``name`` is what the file is called once it's unpacked. The iPhone app would get a ".gz" still packed."""
     age = YEAR if immutable else 0
     response = send_file(path, mimetype=mimetype, download_name=name or path.name, conditional=True, max_age=age)
     if immutable:

@@ -153,9 +153,12 @@ final class WalkThrough: XCTestCase {
         reach(app.buttons["food-card"], in: app)
         sleep(2)
         picture("50-today-more")
-        reach(app.buttons["next-badge"], in: app)
+        let usual = app.descendants(matching: .any)["usual-card"].firstMatch
+        reach(usual, in: app)
+        XCTAssertTrue(usual.label.contains("Bench press") && usual.label.contains("You: "), usual.label)
         sleep(1)
         picture("51-today-rest")
+        reach(app.buttons["next-badge"], in: app, up: false)
         app.buttons["next-badge"].tap()
         XCTAssertTrue(app.staticTexts["Closest to unlocking"].waitForExistence(timeout: 20))
         sleep(1)
