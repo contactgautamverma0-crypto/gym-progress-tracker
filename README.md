@@ -49,6 +49,7 @@ Built with Python, Flask and SQLite, plus plain JavaScript and Chart.js. Run it 
 - **A quick tour.** Five short cards show a new person what the app does, once. Profile has a button to see them again.
 - **Personal records.** Every lift has a card with its best set and how much it has gone up. Tap it for the chart, each record along the way, and the set to aim for next.
 - **Friends.** Home and your profile show the score between you and each friend. Share your progress with someone by entering their username. They get a head-to-head page: a score, workouts, streaks and badges as bars, every lift you both do with the set that would take the lead, both progress lines on one chart, who trains which muscles, and the last two weeks day by day. Sharing works one way, and you can stop at any time.
+- **iPhone and Apple Watch app.** A native SwiftUI app for the same account: today's plan, logging with or without a signal, charts, Apple Health, a rest timer on the Lock Screen and in the Dynamic Island, widgets, and a watch app with live heart rate. [How to install it](ios/README.md).
 - **Stories and posts.** Put a workout photo in your story for 24 hours, or post it to stay. Friends can react and comment, and only people who share with each other see any of it. After a new record the app asks whether to share it, and nothing is ever posted for you. They're off until you turn them on, for ages 16 and up, and everything can be deleted, reported or blocked.
 - **Averages for people your size.** Add your bodyweight and height, and each lift shows the average best of people within 5 kg of your bodyweight, people in your height class, people with the same time lifting, and everyone. It appears once enough people have joined.
 - **What people like you usually lift.** Add how long you've been lifting, and the Averages page shows the usual squat, bench press and deadlift for your time, bodyweight and sex, how far you are from it, and what powerlifters your size lift.
@@ -337,6 +338,8 @@ There are over 3,000 tests. They cover the maths, form validation, the database 
 | `gym_tracker/views.py` | The workout pages: Home and what's next, logging, progress, workout photos, exercise history, deleting, sample workouts, CSV export |
 | `gym_tracker/pictures.py` | Checks a profile picture really is a small square JPEG |
 | `gym_tracker/social.py` | Sharing, profiles and their pictures, the comparison page and averages |
+| `ios/` | The iPhone and Apple Watch app, with [its own README](ios/README.md) |
+| `gym_tracker/api.py` | What the iPhone app signs in and talks to |
 | `gym_tracker/feed.py` | Stories and posts: the pages, turning them on, sharing, reacting, commenting and reporting |
 | `gym_tracker/posts.py` | Stories and posts in the database, and who's allowed to see each one |
 | `gym_tracker/data/exercises.txt` | The 259 exercise guides: names and other names they go by, muscles, steps and pictures. Add one here, then run `tools/copy_exercise_pictures.py` |

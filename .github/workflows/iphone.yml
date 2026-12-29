@@ -42,7 +42,7 @@ jobs:
       - name: Build
         run: |
           set -o pipefail
-          xcodebuild build-for-testing -project ios/SpotMeBro.xcodeproj -scheme SpotMeBro -destination "id=$PHONE" -derivedDataPath build 2>&1 | tee build.log | grep -E "error:|warning: .*\.swift|\.swift.*warning:|BUILD|FAILED" || { grep -B2 -A12 -E "error" build.log | tail -80; exit 1; }
+          xcodebuild build-for-testing -project ios/SpotMeBro.xcodeproj -scheme SpotMeBro -destination "id=$PHONE" -derivedDataPath build 2>&1 | tee build.log | grep -E "error:|warning: .*\.swift|\.swift.*warning:|BUILD|FAILED" || { grep -B2 -A12 -E "error:" build.log | tail -80; exit 1; }
       - name: Test
         env:
           TEST_RUNNER_SPOT_SERVER: http://localhost:8000

@@ -59,7 +59,7 @@ enum Health {
         let found = try? await HKStatisticsQueryDescriptor(
             predicate: .quantitySample(type: heartRate, predicate: during), options: [.discreteAverage, .discreteMax]
         ).result(for: store)
-        guard let average = found??.averageQuantity(), let highest = found??.maximumQuantity() else { return nil }
+        guard let average = found?.averageQuantity(), let highest = found?.maximumQuantity() else { return nil }
         return (Int(average.doubleValue(for: beats).rounded()), Int(highest.doubleValue(for: beats).rounded()))
     }
 }
