@@ -22,7 +22,10 @@ from .forms import EQUIPMENT, MAX_BODYWEIGHT, MAX_HEIGHT, MIN_BODYWEIGHT, MIN_HE
 from .targets import Plan, suggest
 from .week import PlanDay
 
-SCHEMA_VERSION = 13
+SCHEMA_VERSION = 14
+
+MAX_DEVICES = 10  # phones signed in to one account
+SENT_KEPT = 60 * 24 * 3600  # seconds to remember what the app has sent
 
 # Shared by a new database and the upgrade from version 2, which rebuilds the table.
 EXERCISE_COLUMNS = """(
@@ -215,6 +218,34 @@ SCHEMA = (
     )
     """,
     # What was reported is copied, so it's still there to look at once a story is over.
+    """
+    CREATE TABLE IF NOT EXISTS app_codes (
+        code TEXT PRIMARY KEY,
+        user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        challenge TEXT NOT NULL,
+        expires_at REAL NOT NULL
+    )
+    """,
+    # Each phone that's signed in. Only a hash of its key is kept. It stops working when the session key changes.
+    """
+    CREATE TABLE IF NOT EXISTS app_devices (
+        key TEXT PRIMARY KEY,
+        user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        session_key TEXT NOT NULL,
+        name TEXT NOT NULL,
+        at REAL NOT NULL
+    )
+    """,
+    # What the app was told about each thing it logged, so sending it twice doesn't log it twice.
+    """
+    CREATE TABLE IF NOT EXISTS app_sent (
+        user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        sent_id TEXT NOT NULL,
+        answer TEXT NOT NULL,
+        at REAL NOT NULL,
+        PRIMARY KEY (user_id, sent_id)
+    )
+    """,
     """
     CREATE TABLE IF NOT EXISTS reports (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -770,6 +801,63 @@ def new_session_key(conn: sqlite3.Connection, user_id: int) -> Optional[User]:
     with conn:
         conn.execute("UPDATE users SET session_key = ? WHERE id = ?", (_new_session_key(), user_id))
     return get_user(conn, user_id)
+
+
+def add_app_code(conn: sqlite3.Connection, user_id: int, code: str, challenge: str, now: float, until: float) -> None:
+    """Keep the hash of a code the iPhone app can swap for a key, once."""
+    with conn:
+        conn.execute("DELETE FROM app_codes WHERE expires_at <= ?", (now,))
+        conn.execute("INSERT INTO app_codes VALUES (?, ?, ?, ?)", (code, user_id, challenge, until))
+
+
+def use_app_code(conn: sqlite3.Connection, code: str, now: float) -> Optional[Tuple[int, str]]:
+    """The account and challenge a code was made for. It's gone afterwards, right or wrong."""
+    with conn:
+        row = conn.execute("SELECT user_id, challenge, expires_at FROM app_codes WHERE code = ?", (code,)).fetchone()
+        if row is None or conn.execute("DELETE FROM app_codes WHERE code = ?", (code,)).rowcount != 1:
+            return None
+    return (row["user_id"], row["challenge"]) if row["expires_at"] > now else None
+
+
+def add_device(conn: sqlite3.Connection, user: User, key: str, name: str, at: float) -> None:
+    with conn:
+        conn.execute(
+            "DELETE FROM app_devices WHERE user_id = ? AND (session_key != ? OR key NOT IN "
+            "(SELECT key FROM app_devices WHERE user_id = ? ORDER BY at DESC LIMIT ?))",
+            (user.id, user.session_key, user.id, MAX_DEVICES - 1),
+        )
+        conn.execute("INSERT INTO app_devices VALUES (?, ?, ?, ?, ?)", (key, user.id, user.session_key, name, at))
+
+
+def device_user(conn: sqlite3.Connection, key: str) -> Optional[User]:
+    """Whose phone this key belongs to, unless they've logged out everywhere since."""
+    row = conn.execute(
+        "SELECT u.* FROM app_devices d JOIN users u ON u.id = d.user_id AND u.session_key = d.session_key "
+        "WHERE d.key = ?",
+        (key,),
+    ).fetchone()
+    return _to_user(row) if row else None
+
+
+def delete_device(conn: sqlite3.Connection, key: str) -> None:
+    with conn:
+        conn.execute("DELETE FROM app_devices WHERE key = ?", (key,))
+
+
+def app_answer(conn: sqlite3.Connection, user_id: int, sent_id: str) -> Optional[str]:
+    row = conn.execute("SELECT answer FROM app_sent WHERE user_id = ? AND sent_id = ?", (user_id, sent_id)).fetchone()
+    return row[0] if row else None
+
+
+def keep_app_answer(conn: sqlite3.Connection, user_id: int, sent_id: str, answer: str, at: float) -> None:
+    with conn:
+        conn.execute("DELETE FROM app_sent WHERE user_id = ? AND at < ?", (user_id, at - SENT_KEPT))
+        conn.execute("INSERT OR IGNORE INTO app_sent VALUES (?, ?, ?, ?)", (user_id, sent_id, answer, at))
+
+
+def set_bodyweight(conn: sqlite3.Connection, user_id: int, bodyweight: float) -> None:
+    with conn:
+        conn.execute("UPDATE users SET bodyweight = ? WHERE id = ?", (bodyweight, user_id))
 
 
 def password_hash(conn: sqlite3.Connection, user_id: int) -> Optional[str]:

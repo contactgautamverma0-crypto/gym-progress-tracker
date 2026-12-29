@@ -1,0 +1,197 @@
+import SwiftUI
+
+/// Logging one exercise, a set at a time.
+struct LogView: View {
+    @Environment(Gym.self) private var gym
+    @Environment(Rest.self) private var rest
+    @Environment(\.dismiss) private var dismiss
+    let exercise: Exercise
+    @State private var weight: Double
+    @State private var reps: Int
+    @State private var drops: [Lifted] = []
+    @State private var logged = 0
+
+    init(exercise: Exercise) {
+        self.exercise = exercise
+        _weight = State(initialValue: exercise.weight ?? 20)
+        _reps = State(initialValue: exercise.reps ?? 8)
+    }
+
+    private var sets: [LoggedSet] {
+        gym.home?.today.first { $0.name.caseInsensitiveCompare(exercise.name) == .orderedSame }?.sets ?? []
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 14) {
+                    HStack(spacing: 15) {
+                        LiftPicture(path: exercise.picture, size: 84)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(exercise.name).font(.spot(25, .black, relativeTo: .title2)).tracking(-0.5).foregroundStyle(Theme.text)
+                            Text(exercise.last.map { "Last time: \(setText($0.weight, $0.reps))" } ?? "Your first time logging this")
+                                .font(.spot(16)).foregroundStyle(Theme.quiet)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    Card {
+                        VStack(spacing: 16) {
+                            WeightDial(title: "Weight", weight: $weight)
+                            Divider().overlay(Theme.line.opacity(0.5))
+                            RepsDial(title: "Reps", reps: $reps)
+                            ForEach(drops.indices, id: \.self) { at in
+                                Divider().overlay(Theme.line.opacity(0.5))
+                                WeightDial(title: "Drop \(at + 1)", weight: $drops[at].weight)
+                                RepsDial(title: "Reps", reps: $drops[at].reps)
+                            }
+                        }
+                    }
+                    if drops.count < 4 {
+                        HStack {
+                            Button { addDrop() } label: { Label("Add a drop", systemImage: "arrow.down.right").font(.spot(16, .bold)).frame(minHeight: 44) }
+                            Spacer()
+                            if !drops.isEmpty {
+                                Button("Remove") { drops.removeLast() }.font(.spot(16, .bold)).foregroundStyle(Theme.quiet).frame(minHeight: 44)
+                            }
+                        }
+                        .buttonStyle(.plain).foregroundStyle(Theme.lime).padding(.horizontal, 4)
+                    }
+                    Button(action: log) { Text(sets.isEmpty ? "Log set" : "Log another set") }
+                        .buttonStyle(BigButton())
+                        .disabled(!sensible)
+                        .accessibilityIdentifier("log-set")
+                    if !sensible, !drops.isEmpty {
+                        Text("Each drop has to be lighter than the weight before it.").font(.spot(15)).foregroundStyle(Theme.flame)
+                    }
+                    if !sets.isEmpty { today }
+                }
+                .padding(16).column()
+            }
+            .screen()
+            .restBar()
+            .overlay(alignment: .top) { BannerView() }
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() }.font(.spot(17, .bold)) } }
+            .navigationBarTitleDisplayMode(.inline)
+        }
+        .presentationBackground(Theme.background)
+        .sensoryFeedback(.impact, trigger: logged)
+    }
+
+    private var today: some View {
+        Card {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Today").font(.spot(17, .black)).foregroundStyle(Theme.text).accessibilityAddTraits(.isHeader)
+                ForEach(sets) { item in
+                    HStack {
+                        Text((item.drop ? "Drop: " : "") + setText(item.weight, item.reps)).font(.spot(17)).monospacedDigit()
+                            .foregroundStyle(item.drop ? Theme.quiet : Theme.text)
+                        Spacer()
+                        if item.id > 0 {
+                            Button { Task { await gym.delete(item) } } label: { Image(systemName: "trash").frame(width: 44, height: 44) }
+                                .foregroundStyle(Theme.quiet).accessibilityLabel("Delete \(setText(item.weight, item.reps))")
+                        } else {
+                            Image(systemName: "arrow.up.circle").foregroundStyle(Theme.quiet).frame(width: 44, height: 44).accessibilityLabel("Waiting to send")
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private var sensible: Bool {
+        var before = weight
+        guard weight > 0 else { return false }
+        for drop in drops {
+            guard drop.weight > 0, drop.weight < before else { return false }
+            before = drop.weight
+        }
+        return true
+    }
+
+    private func addDrop() {
+        let before = drops.last?.weight ?? weight
+        drops.append(Lifted(weight: max(0.5, (before * 0.8 / 2.5).rounded() * 2.5), reps: reps))
+    }
+
+    private func log() {
+        let item = SetToSend(
+            exercise: exercise.name, day: Day.text(), weight: weight, reps: reps, rest: rest.rested(), equipment: exercise.equipment, drops: drops)
+        logged += 1
+        rest.start(after: exercise.name)
+        drops = []
+        Task { await gym.log(item) }
+    }
+}
+
+struct WeightDial: View {
+    var title: String
+    @Binding var weight: Double
+    @State private var typing = ""
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Text(title).font(.spot(17, .bold)).foregroundStyle(Theme.quiet).lineLimit(1).minimumScaleFactor(0.7)
+            Spacer(minLength: 0)
+            step("minus", -2.5)
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                TextField("0", text: $typing)
+                    .keyboardType(.decimalPad).focused($focused).multilineTextAlignment(.trailing)
+                    .font(.spot(32, .black, relativeTo: .title)).foregroundStyle(Theme.text).frame(width: 88)
+                    .accessibilityLabel("\(title) in kilograms")
+                Text("kg").font(.spot(16, .bold)).foregroundStyle(Theme.quiet).fixedSize()
+            }
+            .frame(width: 118)
+            step("plus", 2.5)
+        }
+        .onAppear { typing = weight.plain }
+        .onChange(of: weight) { _, now in if !focused { typing = now.plain } }
+        .onChange(of: typing) { _, now in
+            guard focused else { return }
+            weight = min(1000, (Double(now.replacingOccurrences(of: ",", with: ".")) ?? 0))
+        }
+        .onChange(of: focused) { _, now in if !now { typing = weight.plain } }
+        .toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                if focused { Spacer(); Button("Done") { focused = false }.font(.spot(17, .bold)) }
+            }
+        }
+    }
+
+    private func step(_ icon: String, _ by: Double) -> some View {
+        Button {
+            focused = false
+            // To the next 2.5 kg, so 81 goes to 82.5 and not 83.5.
+            let steps = weight / 2.5
+            let next = by > 0 ? (steps + 0.001).rounded(.down) + 1 : (steps - 0.001).rounded(.up) - 1
+            weight = min(1000, max(0.5, next * 2.5))
+        } label: { DialKey(icon: icon) }
+        .buttonRepeatBehavior(.enabled).buttonStyle(.plain)
+        .accessibilityLabel(by > 0 ? "More \(title.lowercased())" : "Less \(title.lowercased())")
+    }
+}
+
+struct RepsDial: View {
+    var title: String
+    @Binding var reps: Int
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Text(title).font(.spot(17, .bold)).foregroundStyle(Theme.quiet)
+            Spacer(minLength: 0)
+            Button { reps = max(1, reps - 1) } label: { DialKey(icon: "minus") }.accessibilityLabel("Fewer reps")
+            Text("\(reps)").font(.spot(32, .black, relativeTo: .title)).foregroundStyle(Theme.text).monospacedDigit()
+                .contentTransition(.numericText()).frame(width: 118).accessibilityLabel("\(reps) reps")
+            Button { reps = min(100, reps + 1) } label: { DialKey(icon: "plus") }.accessibilityLabel("More reps")
+        }
+        .buttonStyle(.plain).buttonRepeatBehavior(.enabled)
+    }
+}
+
+struct DialKey: View {
+    var icon: String
+    var body: some View {
+        Image(systemName: icon).font(.system(size: 18, weight: .bold)).foregroundStyle(Theme.text)
+            .frame(width: 50, height: 50).background(Theme.raised, in: .circle)
+    }
+}

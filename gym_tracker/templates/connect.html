@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+
+{% block title %}Connect the app | {% endblock %}
+
+{% block content %}
+{% if wrong %}
+<div class="page-head">
+  <h1 class="page-title">That link didn't work</h1>
+  <p class="page-sub">Go back to the {{ app_name }} app and tap <strong>Sign in</strong> again.</p>
+</div>
+{% else %}
+<div class="page-head">
+  <h1 class="page-title">Connect the app?</h1>
+  <p class="page-sub"><span>The {{ app_name }} app on this device will use the account <strong>{{ current_user.username }}</strong>.</span></p>
+</div>
+<form class="feed-join panel" method="post" action="{{ url_for('connect.approve') }}">
+  {{ m.csrf_field() }}
+  <input type="hidden" name="challenge" value="{{ challenge }}">
+  <input type="hidden" name="state" value="{{ state }}">
+  <ul class="feed-join__list">
+    <li>{{ m.icon("dumbbell") }}<span><strong>It can log and delete sets,</strong> and see your plan and progress.</span></li>
+    <li>{{ m.icon("log-out") }}<span><strong>To disconnect it,</strong> sign out in the app, or use "Log out everywhere else" under Account settings.</span></li>
+  </ul>
+  <p class="quiet-line">Only connect if you just tapped Sign in in the app.</p>
+  <button class="button button--primary button--large" type="submit">Connect</button>
+</form>
+{% endif %}
+{% endblock %}

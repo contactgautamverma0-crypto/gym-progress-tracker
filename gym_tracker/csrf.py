@@ -73,6 +73,8 @@ def init_csrf(app: Flask) -> None:
     def check_csrf_token():
         if request.method != "POST":
             return None
+        if request.blueprint == "api":
+            return None  # it never looks at cookies, so another website has nothing to borrow
         expected = session.get(SESSION_KEY)
         sent = request.form.get(FORM_FIELD, "")
         if expected and sent and token_matches(sent, expected):

@@ -1,0 +1,827 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		6440E6F6A0E9380BDF004C3C /* embed SpotMeBroWatch */ = {
+			isa = PBXBuildFile;
+			fileRef = C2125B9E121C9D21D49A3235;
+			settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); };
+		};
+		70EFBB0F8B89155CFD6AC047 /* embed SpotMeBroWidgets */ = {
+			isa = PBXBuildFile;
+			fileRef = 25D0721D4B8CC04410F98A3A;
+			settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); };
+		};
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		09E184565D3D4A47AB89F65C /* proxy SpotMeBro SpotMeBroWatch */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 46F86FAA6BBF9AC94A7E4595;
+			proxyType = 1;
+			remoteGlobalIDString = 740CCEE969B8F0F248A3765D;
+			remoteInfo = SpotMeBroWatch;
+		};
+		8FD7EFED096ACDA777ED257E /* proxy SpotMeBro SpotMeBroWidgets */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 46F86FAA6BBF9AC94A7E4595;
+			proxyType = 1;
+			remoteGlobalIDString = 708A316E79AF9D0E5A4E456A;
+			remoteInfo = SpotMeBroWidgets;
+		};
+		C17A43A22C39CC7051966486 /* proxy SpotMeBroTests SpotMeBro */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 46F86FAA6BBF9AC94A7E4595;
+			proxyType = 1;
+			remoteGlobalIDString = 71AFB0A61621E16F7AAF75DB;
+			remoteInfo = SpotMeBro;
+		};
+		198BAAC9037205514940304C /* proxy SpotMeBroUITests SpotMeBro */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 46F86FAA6BBF9AC94A7E4595;
+			proxyType = 1;
+			remoteGlobalIDString = 71AFB0A61621E16F7AAF75DB;
+			remoteInfo = SpotMeBro;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		D9E432F2CBF7534A58CA0563 /* copy SpotMeBroWatch */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
+			dstSubfolderSpec = 16;
+			files = (
+				6440E6F6A0E9380BDF004C3C,
+			);
+			name = "Embed SpotMeBroWatch";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		0DB497455F76C81EF07F0D85 /* copy SpotMeBroWidgets */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				70EFBB0F8B89155CFD6AC047,
+			);
+			name = "Embed SpotMeBroWidgets";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		0C713AD0C0DAFB988399C6C1 /* product SpotMeBro */ = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.application;
+			includeInIndex = 0;
+			path = SpotMeBro.app;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		0CEF37AC28FE7B282D777298 /* product SpotMeBroTests */ = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.cfbundle;
+			includeInIndex = 0;
+			path = SpotMeBroTests.xctest;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		70B22B703919F114A7531752 /* product SpotMeBroUITests */ = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.cfbundle;
+			includeInIndex = 0;
+			path = SpotMeBroUITests.xctest;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		C2125B9E121C9D21D49A3235 /* product SpotMeBroWatch */ = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.application;
+			includeInIndex = 0;
+			path = SpotMeBroWatch.app;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		25D0721D4B8CC04410F98A3A /* product SpotMeBroWidgets */ = {
+			isa = PBXFileReference;
+			explicitFileType = "wrapper.app-extension";
+			includeInIndex = 0;
+			path = SpotMeBroWidgets.appex;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		3D3D84B28CEE1D4C8C8A60FF /* folder App */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = App;
+			sourceTree = "<group>";
+		};
+		E66491D5A970331781A4C38C /* folder Config */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Config;
+			sourceTree = "<group>";
+		};
+		A879141329B7758D15ABE976 /* folder Shared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		586D645E4B8187A6FD14ABD1 /* folder Tests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Tests;
+			sourceTree = "<group>";
+		};
+		0E6A890B132E10620959AB13 /* folder UITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = UITests;
+			sourceTree = "<group>";
+		};
+		5709E647F94276C1A15DE6A3 /* folder Watch */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Watch;
+			sourceTree = "<group>";
+		};
+		BADEDF42F830266AC6F8635C /* folder Widgets */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Widgets;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		004C899FF34C02F5DBAC228A /* fw SpotMeBro */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		912A14469BB90E858FC2BD58 /* fw SpotMeBroTests */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A32C71D4BF6F3E8C5F5D143A /* fw SpotMeBroUITests */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B5BC6F1E6CFE8ACE0A86644F /* fw SpotMeBroWatch */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AFF320C1D37944064F40F181 /* fw SpotMeBroWidgets */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		FAD58DE7366495DB4650CFEF /* main */ = {
+			isa = PBXGroup;
+			children = (
+				3D3D84B28CEE1D4C8C8A60FF,
+				A879141329B7758D15ABE976,
+				BADEDF42F830266AC6F8635C,
+				5709E647F94276C1A15DE6A3,
+				586D645E4B8187A6FD14ABD1,
+				0E6A890B132E10620959AB13,
+				E66491D5A970331781A4C38C,
+				86024CAD1E83101D97359D73,
+			);
+			sourceTree = "<group>";
+		};
+		86024CAD1E83101D97359D73 /* products */ = {
+			isa = PBXGroup;
+			children = (
+				0C713AD0C0DAFB988399C6C1,
+				25D0721D4B8CC04410F98A3A,
+				C2125B9E121C9D21D49A3235,
+				0CEF37AC28FE7B282D777298,
+				70B22B703919F114A7531752,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		71AFB0A61621E16F7AAF75DB /* target SpotMeBro */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 6296ADEB07F5902321A42791;
+			buildPhases = (
+				2E19033B81E34F5AC11BD0D2,
+				004C899FF34C02F5DBAC228A,
+				43213C4176E21A13DE67E80D,
+				0DB497455F76C81EF07F0D85,
+				D9E432F2CBF7534A58CA0563,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				D59A8B6EB058FCDC903A8D53,
+				9ECD8E313502D036828C936C,
+			);
+			fileSystemSynchronizedGroups = (
+				3D3D84B28CEE1D4C8C8A60FF,
+				A879141329B7758D15ABE976,
+			);
+			name = SpotMeBro;
+			productName = SpotMeBro;
+			productReference = 0C713AD0C0DAFB988399C6C1;
+			productType = "com.apple.product-type.application";
+		};
+		09EAC878C7F349BE7A1608C6 /* target SpotMeBroTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 72089056AFA0F8AA5EA5BDF8;
+			buildPhases = (
+				F2CA39E1D34F80DA054123EE,
+				912A14469BB90E858FC2BD58,
+				4056F2459417CD45E45664F1,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				673F5611BB4B3403BEDEC208,
+			);
+			fileSystemSynchronizedGroups = (
+				586D645E4B8187A6FD14ABD1,
+			);
+			name = SpotMeBroTests;
+			productName = SpotMeBroTests;
+			productReference = 0CEF37AC28FE7B282D777298;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		BC97F945523946BB979648F2 /* target SpotMeBroUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 8837D3765681BFD012E7E167;
+			buildPhases = (
+				D1311D258ABE5D3E89C3B273,
+				A32C71D4BF6F3E8C5F5D143A,
+				D86ACA5D5FBFC2789725DEAD,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				3E2065B8361183EAED0DDFE3,
+			);
+			fileSystemSynchronizedGroups = (
+				0E6A890B132E10620959AB13,
+			);
+			name = SpotMeBroUITests;
+			productName = SpotMeBroUITests;
+			productReference = 70B22B703919F114A7531752;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		740CCEE969B8F0F248A3765D /* target SpotMeBroWatch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 3AA592E5003EEDA4B1AEE048;
+			buildPhases = (
+				699147F14FCB94FFD4CD668B,
+				B5BC6F1E6CFE8ACE0A86644F,
+				FBDE85739E64D20257560CD8,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				5709E647F94276C1A15DE6A3,
+				A879141329B7758D15ABE976,
+			);
+			name = SpotMeBroWatch;
+			productName = SpotMeBroWatch;
+			productReference = C2125B9E121C9D21D49A3235;
+			productType = "com.apple.product-type.application";
+		};
+		708A316E79AF9D0E5A4E456A /* target SpotMeBroWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4E09D22B26C1D07D271C7796;
+			buildPhases = (
+				CCD1787EE58A4B4CCF0D2813,
+				AFF320C1D37944064F40F181,
+				1501C0A30F270825AFDEA4AF,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				BADEDF42F830266AC6F8635C,
+				A879141329B7758D15ABE976,
+			);
+			name = SpotMeBroWidgets;
+			productName = SpotMeBroWidgets;
+			productReference = 25D0721D4B8CC04410F98A3A;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		46F86FAA6BBF9AC94A7E4595 /* project */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					09EAC878C7F349BE7A1608C6 = { TestTargetID = 71AFB0A61621E16F7AAF75DB; };
+					BC97F945523946BB979648F2 = { TestTargetID = 71AFB0A61621E16F7AAF75DB; };
+				};
+			};
+			buildConfigurationList = 37AD564ABA6DAE56913E1CC9;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = FAD58DE7366495DB4650CFEF;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 86024CAD1E83101D97359D73;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				71AFB0A61621E16F7AAF75DB,
+				708A316E79AF9D0E5A4E456A,
+				740CCEE969B8F0F248A3765D,
+				09EAC878C7F349BE7A1608C6,
+				BC97F945523946BB979648F2,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		43213C4176E21A13DE67E80D /* res SpotMeBro */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4056F2459417CD45E45664F1 /* res SpotMeBroTests */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D86ACA5D5FBFC2789725DEAD /* res SpotMeBroUITests */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FBDE85739E64D20257560CD8 /* res SpotMeBroWatch */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		1501C0A30F270825AFDEA4AF /* res SpotMeBroWidgets */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		2E19033B81E34F5AC11BD0D2 /* src SpotMeBro */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F2CA39E1D34F80DA054123EE /* src SpotMeBroTests */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D1311D258ABE5D3E89C3B273 /* src SpotMeBroUITests */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		699147F14FCB94FFD4CD668B /* src SpotMeBroWatch */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		CCD1787EE58A4B4CCF0D2813 /* src SpotMeBroWidgets */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		9ECD8E313502D036828C936C /* dep SpotMeBro SpotMeBroWatch */ = {
+			isa = PBXTargetDependency;
+			target = 740CCEE969B8F0F248A3765D;
+			targetProxy = 09E184565D3D4A47AB89F65C;
+		};
+		D59A8B6EB058FCDC903A8D53 /* dep SpotMeBro SpotMeBroWidgets */ = {
+			isa = PBXTargetDependency;
+			target = 708A316E79AF9D0E5A4E456A;
+			targetProxy = 8FD7EFED096ACDA777ED257E;
+		};
+		673F5611BB4B3403BEDEC208 /* dep SpotMeBroTests SpotMeBro */ = {
+			isa = PBXTargetDependency;
+			target = 71AFB0A61621E16F7AAF75DB;
+			targetProxy = C17A43A22C39CC7051966486;
+		};
+		3E2065B8361183EAED0DDFE3 /* dep SpotMeBroUITests SpotMeBro */ = {
+			isa = PBXTargetDependency;
+			target = 71AFB0A61621E16F7AAF75DB;
+			targetProxy = 198BAAC9037205514940304C;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		B60226F826072A534C6C92C1 /* cfg SpotMeBro Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Config/App.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/App-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Spot Me Bro";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "Shows your heart rate for each workout, and lets you use your latest weight in your account.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Saves your strength workouts to Apple Health.";
+				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				INFOPLIST_KEY_UIUserInterfaceStyle = Dark;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_ID)";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		C602ABD579CB9FF746B5AAF8 /* cfg SpotMeBro Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Config/App.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/App-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Spot Me Bro";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "Shows your heart rate for each workout, and lets you use your latest weight in your account.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Saves your strength workouts to Apple Health.";
+				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				INFOPLIST_KEY_UIUserInterfaceStyle = Dark;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_ID)";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		6FD679D61CCA673E08768A9E /* cfg SpotMeBroTests Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Spot Me Bro";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_ID).tests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/SpotMeBro.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/SpotMeBro";
+			};
+			name = Debug;
+		};
+		CFBB7302CD3EED483E5F6742 /* cfg SpotMeBroTests Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Spot Me Bro";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_ID).tests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/SpotMeBro.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/SpotMeBro";
+			};
+			name = Release;
+		};
+		172CB571A3358660DAC01A22 /* cfg SpotMeBroUITests Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Spot Me Bro";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_ID).uitests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = SpotMeBro;
+			};
+			name = Debug;
+		};
+		548F7DAD87D303FE041C814A /* cfg SpotMeBroUITests Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Spot Me Bro";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_ID).uitests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = SpotMeBro;
+			};
+			name = Release;
+		};
+		6642FCF9B7575ED0FEFD5D25 /* cfg SpotMeBroWatch Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Config/Watch.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/Watch-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Spot Me Bro";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "Shows your heart rate for each workout, and lets you use your latest weight in your account.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Saves your strength workouts to Apple Health.";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = "$(APP_ID)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_ID).watch";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Debug;
+		};
+		17BDBC38F001981BC38C868F /* cfg SpotMeBroWatch Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Config/Watch.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/Watch-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Spot Me Bro";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "Shows your heart rate for each workout, and lets you use your latest weight in your account.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Saves your strength workouts to Apple Health.";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = "$(APP_ID)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_ID).watch";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Release;
+		};
+		F2C6D8A9D99C48F57DC3227B /* cfg SpotMeBroWidgets Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
+				CODE_SIGN_ENTITLEMENTS = Config/Widgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/Widgets-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Spot Me Bro";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_ID).widgets";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		ECD6A85F2099AD11E297C1E2 /* cfg SpotMeBroWidgets Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
+				CODE_SIGN_ENTITLEMENTS = Config/Widgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/Widgets-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Spot Me Bro";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_ID).widgets";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		99DCFB553C8FA686DB9CDD59 /* cfg project Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				APP_ID = com.gautamverma.spotmebro;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				MARKETING_VERSION = 1.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		3249C7225427685CDA0B8597 /* cfg project Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				APP_ID = com.gautamverma.spotmebro;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_NO_COMMON_BLOCKS = YES;
+				MARKETING_VERSION = 1.0;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_VERSION = 5.0;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		6296ADEB07F5902321A42791 /* list SpotMeBro */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B60226F826072A534C6C92C1,
+				C602ABD579CB9FF746B5AAF8,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		72089056AFA0F8AA5EA5BDF8 /* list SpotMeBroTests */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				6FD679D61CCA673E08768A9E,
+				CFBB7302CD3EED483E5F6742,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		8837D3765681BFD012E7E167 /* list SpotMeBroUITests */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				172CB571A3358660DAC01A22,
+				548F7DAD87D303FE041C814A,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		3AA592E5003EEDA4B1AEE048 /* list SpotMeBroWatch */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				6642FCF9B7575ED0FEFD5D25,
+				17BDBC38F001981BC38C868F,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		4E09D22B26C1D07D271C7796 /* list SpotMeBroWidgets */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F2C6D8A9D99C48F57DC3227B,
+				ECD6A85F2099AD11E297C1E2,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		37AD564ABA6DAE56913E1CC9 /* list project */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				99DCFB553C8FA686DB9CDD59,
+				3249C7225427685CDA0B8597,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 46F86FAA6BBF9AC94A7E4595 /* project */;
+}

@@ -10,7 +10,7 @@ import time
 import pytest
 from conftest import TODAY, google_email
 
-from gym_tracker import db, posts
+from gym_tracker import api, db, posts
 
 # What anyone can open: signing in, the installable app's files and the credits.
 PUBLIC = {
@@ -128,10 +128,16 @@ SECRETS = ("Alices", "123.5", "91.37", "2345", "alices picture", google_email("a
 def test_without_an_account_every_page_sends_you_to_the_login_page(app, guest, alice):
     for path in addresses(app, "GET"):
         response = guest.get(path)
+        if path.startswith(api.PREFIX):  # the iPhone app, which can't show a page
+            assert response.status_code == 401, path
+            continue
         assert response.status_code == 302 and response.headers["Location"].startswith("/login"), path
     before = everything(app, "alice")
     for path in addresses(app, "POST"):
         response = guest.post(path, {"username": "alice", "confirm_username": "alice"})
+        if path.startswith(api.PREFIX):
+            assert response.status_code in (400, 401), path
+            continue
         assert response.status_code == 303 and response.headers["Location"].startswith("/login"), path
     assert everything(app, "alice") == before
 
@@ -173,6 +179,9 @@ def test_another_website_cant_send_forms_as_you(app, alice):
     before = everything(app, "alice")
     for path in addresses(app, "POST"):
         response = alice.client.post(path, data={"confirm_username": "alice"}, follow_redirects=True)
+        if path.startswith(api.PREFIX):  # takes the app's key, never a cookie, so there's nothing to forge
+            assert response.status_code in (400, 401), path
+            continue
         assert "nothing was saved" in text(response), path
     assert everything(app, "alice") == before
 
