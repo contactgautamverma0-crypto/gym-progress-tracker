@@ -14,6 +14,7 @@ trip to the server and back takes a quarter of a second or more. So:
 from __future__ import annotations
 
 import gzip
+import time
 from collections import OrderedDict
 from typing import Tuple
 
@@ -21,8 +22,9 @@ from flask import Flask, Response, g, request, session
 from flask.globals import request_ctx
 from flask.sessions import SecureCookieSessionInterface
 
-YEAR = 31536000
-WEEK = 7 * 86400
+DAY = 86400
+YEAR = 365 * DAY
+WEEK = 7 * DAY
 SMALLEST = 700  # bytes: anything smaller fits in one packet as it is
 COMPRESSIBLE = {
     "text/html",
@@ -51,11 +53,25 @@ def only_once() -> None:
 
 
 class SessionInterface(SecureCookieSessionInterface):
-    """The usual signed cookie, except that loading a page ahead of time never writes it."""
+    """The usual signed cookie, sent back only when it has to be.
+
+    Flask sends it with every answer, to keep you signed in for longer. But a browser asks for several things
+    at once, and the slowest answer would bring back the cookie from before a quicker one changed it. A form's
+    token went missing that way, so saving said the form had expired. Now it's sent when something in it has
+    changed, and once a day with a page you open. Files, the service worker and pages loaded ahead leave it alone.
+    """
+
+    def should_set_cookie(self, app: Flask, session_) -> bool:
+        return session_.modified
 
     def save_session(self, app: Flask, session_, response: Response) -> None:
-        if not is_preload():
-            super().save_session(app, session_, response)
+        if is_preload():
+            return
+        opened = request.method == "GET" and response.status_code == 200 and response.mimetype == "text/html"
+        day = int(time.time() // DAY)
+        if opened and session_.permanent and session_.get("renewed") != day:
+            session_["renewed"] = day
+        super().save_session(app, session_, response)
 
 
 def _compress(response: Response) -> None:

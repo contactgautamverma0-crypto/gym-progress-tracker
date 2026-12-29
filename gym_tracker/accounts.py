@@ -104,7 +104,7 @@ def login_user(user: db.User) -> None:
     session.clear()
     session[SESSION_USER] = user.id
     session[SESSION_KEY] = user.session_key
-    session.permanent = True  # lasts PERMANENT_SESSION_LIFETIME, renewed on every visit
+    session.permanent = True  # lasts PERMANENT_SESSION_LIFETIME, renewed each day you visit
 
 
 def safe_next(target: Optional[str]) -> Optional[str]:
