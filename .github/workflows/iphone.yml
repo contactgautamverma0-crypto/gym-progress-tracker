@@ -18,8 +18,12 @@ concurrency:
 jobs:
   app:
     name: Build and try it
-    runs-on: macos-latest
-    timeout-minutes: 60
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, macos-26-intel]
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -75,13 +79,13 @@ jobs:
         if: always() && github.ref == 'refs/heads/iphone-scanner'
         run: |
           mkdir -p out && cp -R pictures/. out/ && cp build.log test.log server.log out/ 2>/dev/null || true
-          cd out && git init -q -b ios-pictures && git add -A
+          cd out && git init -q -b ios-pictures-${{ matrix.os }} && git add -A
           git -c user.name=Claude -c user.email=noreply@anthropic.com commit -qm "Pictures from the last run"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ios-pictures
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ios-pictures-${{ matrix.os }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: pictures
+          name: pictures-${{ matrix.os }}
           path: |
             pictures
             build.log
