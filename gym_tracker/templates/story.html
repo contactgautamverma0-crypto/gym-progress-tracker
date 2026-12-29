@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% import "_feed.html" as f with context %}
+
+{% set who = shown[0].user %}
+{% block title %}{{ "Your story" if yours else who.username ~ "'s story" }} | {% endblock %}
+
+{% block content %}
+<div class="story" data-story data-start="{{ start }}" data-after="{{ after }}">
+  <h1 class="sr-only">{{ "Your story" if yours else who.username ~ "'s story" }}</h1>
+  <div class="story__bars" aria-hidden="true">{% for item in shown %}<span class="story__bar"><span data-story-bar></span></span>{% endfor %}</div>
+  {% for item in shown %}
+  <section class="story__item" data-story-item data-seen="{{ url_for('feed.seen', post_id=item.id) }}" aria-label="{{ loop.index }} of {{ shown|length }}"{% if loop.index0 != start %} hidden{% endif %}>
+    <header class="story__head">
+      {{ m.avatar(who) }}
+      <p class="story__by"><strong>{{ "You" if yours else who.username }}</strong><span>{{ item.at|ago }}, {{ item.expires_at|left }}</span></p>
+      {{ f.menu("story", item, who, "this story") }}
+    </header>
+    <div class="story__frame">
+      <img class="story__picture" src="{{ url_for('feed.picture', post_id=item.id) }}" alt="{{ "Your" if yours else who.username ~ "'s" }} photo{% if item.title %}: {{ item.title }}{% endif %}" width="{{ item.width }}" height="{{ item.height }}" decoding="async">
+      {% if item.caption %}<p class="story__caption">{{ item.caption }}</p>{% endif %}
+    </div>
+    <footer class="story__foot">
+      {% if yours %}
+      {% set seen_by = viewers[item.id] %}
+      <details class="story__seen" data-story-hold>
+        <summary>{{ m.icon("users") }}<span>{% if seen_by %}Seen by {{ seen_by|length }}{% else %}Nobody has seen this yet{% endif %}{% if replies[item.id] %}, {{ replies[item.id]|length }} {{ "reply" if replies[item.id]|length == 1 else "replies" }}{% endif %}</span></summary>
+        <ul class="talk__list">
+          {% for user, kind in seen_by %}<li class="comment">{{ m.avatar(user) }}<p class="comment__text"><strong>{{ user.username }}</strong></p>{% if kind %}<span class="story__emoji">{{ emoji[kind] }}</span>{% endif %}</li>{% endfor %}
+          {% for reply in replies[item.id] %}{{ f.comment(reply, item) }}{% endfor %}
+        </ul>
+      </details>
+      {% else %}
+      {% if replies[item.id] %}<p class="story__replied">You said: {{ replies[item.id][-1].body }}</p>{% endif %}
+      <div class="story__answer">{{ f.say(item, most, label="Reply to " ~ who.username) }}{{ f.reacts(item, big=true) }}</div>
+      {% endif %}
+    </footer>
+  </section>
+  {% endfor %}
+  <div class="story__controls">
+    <button class="story__pause" type="button" data-story-pause hidden>{{ m.icon("pause") }}{{ m.icon("play") }}<span class="sr-only">Pause</span></button>
+    <a class="story__close" href="{{ url_for('main.dashboard') }}">{{ m.icon("x") }}<span class="sr-only">Close</span></a>
+  </div>
+  <button class="story__tap story__tap--back" type="button" data-story-back hidden><span class="sr-only">Go back</span></button>
+  <button class="story__tap story__tap--on" type="button" data-story-on hidden><span class="sr-only">Next</span></button>
+</div>
+{% endblock %}
+
+{% block scripts %}<script src="{{ asset('js/feed.js') }}" defer></script>
+<script src="{{ asset('js/story.js') }}" defer></script>{% endblock %}

@@ -1,9 +1,13 @@
 {% extends "base.html" %}
 {% import "_macros.html" as m %}
+{% import "_feed.html" as f with context %}
 
 {% block title %}Your profile | {% endblock %}
 
 {% block content %}
+{% set feed_on = feed_state() == "on" %}
+{% set own_story = story_of(current_user) %}
+{% set own_posts = posts_by(current_user) %}
 <section class="me" aria-labelledby="me-name">
   {% if current_user.banner %}
   <img class="me__cover me__cover--own" src="{{ url_for('social.banner', username=current_user.username, v=current_user.banner) }}" alt="" width="1200" height="600">
@@ -16,21 +20,27 @@
   </form>
   <form class="me__photo" method="post" action="{{ url_for('accounts.change_picture') }}" enctype="multipart/form-data" data-crop-form data-crop-width="400" data-crop-height="400" data-crop-most="52">
     {{ m.csrf_field() }}
-    <label class="me__pick">
-      {{ m.avatar(current_user, size="huge") }}
+    {% if own_story %}<a class="me__story" href="{{ url_for('feed.story', username=current_user.username) }}">{{ m.avatar(current_user, size="huge") }}<span class="sr-only">See your story</span></a>{% endif %}
+    <label class="me__pick{% if own_story %} me__pick--small{% endif %}">
+      {% if not own_story %}{{ m.avatar(current_user, size="huge") }}{% endif %}
       <span class="me__camera">{{ m.icon("camera") }}</span>
       <span class="sr-only">{{ "Change" if current_user.picture else "Add" }} your profile picture</span>
       <input class="scanner__input" id="picture-file" type="file" name="picture" accept="image/*" data-crop-input>
     </label>
   </form>
   <h1 class="me__name" id="me-name">{{ current_user.username }}</h1>
-  <p class="me__since">Training here since {{ current_user.created_on|date_short(today) }}</p>
+  <p class="me__since">{% if own_story %}Tap your picture to see your story{% else %}Training here since {{ current_user.created_on|date_short(today) }}{% endif %}</p>
   <p class="me__error" role="alert" data-picture-error hidden></p>
 
   <dl class="me__stats">
     <div><dt>Workouts</dt><dd>{{ (totals.workouts if totals else 0)|integer }}</dd></div>
+    {% if feed_on %}
+    <div><dt>Posts</dt><dd>{{ post_count()|integer }}</dd></div>
+    <div><dt>Friends</dt><dd>{{ share_audience()|length }}</dd></div>
+    {% else %}
     <div><dt>Records</dt><dd>{{ (totals.records if totals else 0)|integer }}</dd></div>
     <div><dt>Badges</dt><dd>{{ awards.count }}</dd></div>
+    {% endif %}
   </dl>
 
   <p class="me__who">{{ m.icon("users" if sharing_with else "lock") }}<span>
@@ -42,6 +52,42 @@
     {%- endif -%}
   </span></p>
 </section>
+
+{% if lifts or feed_on %}
+<div class="me-tabs" data-tabs>
+  {% if feed_on %}
+  <section class="profile-section" id="posts" data-tab-panel="Posts" aria-labelledby="profile-posts-title">
+    <div class="profile-section__head">
+      <h2 class="section-title" id="profile-posts-title">Posts</h2>
+      {% if own_posts %}<a class="profile-section__link" href="{{ url_for('feed.feed', by=current_user.username) }}"><span>See them all</span>{{ m.icon("chevron-right") }}</a>{% endif %}
+    </div>
+    {% if own_posts %}{{ f.grid(own_posts) }}
+    {% else %}<div class="quiet"><p>Photos you post show up here. <a href="{{ url_for('main.workout_photo') }}">Make your first one</a>.</p></div>{% endif %}
+  </section>
+  {% endif %}
+  {% if lifts %}
+<section class="profile-section" id="records" data-tab-panel="Records" aria-labelledby="profile-records-title">
+  <div class="profile-section__head">
+    <h2 class="section-title" id="profile-records-title">Personal records</h2>
+  </div>
+  <p class="section-note">The most you could lift once, worked out from your best set. Tap a lift for its story.</p>
+  {{ m.record_board(records, today, own=true) }}
+</section>
+
+<section class="profile-section" id="badges" data-tab-panel="Badges" aria-labelledby="profile-badges-title">
+  <div class="profile-section__head">
+    <h2 class="section-title" id="profile-badges-title">Badges</h2>
+    <a class="profile-section__link" href="{{ url_for('main.badges') }}"><span>All your badges</span>{{ m.icon("chevron-right") }}</a>
+  </div>
+  {% if showcase %}
+  {{ m.badge_shelf(showcase[:6], today) }}
+  {% else %}
+  <p class="quiet-line">No badges yet. Keep logging and they'll show up here.</p>
+  {% endif %}
+</section>
+  {% endif %}
+</div>
+{% endif %}
 
 {{ m.friends_card(friends, current_user) }}
 
@@ -95,26 +141,6 @@
   <li class="me-tile me-tile--streak"><a href="{{ url_for('main.streak') }}">{{ m.flame(lit=totals.day_streak > 0) }}<strong>{{ totals.day_streak|integer }}</strong><span>day streak</span></a></li>
   <li class="me-tile"><a href="{{ url_for('main.progress') }}">{{ m.icon("calendar") }}<strong>{{ totals.streak|integer }}</strong><span>{{ "week" if totals.streak == 1 else "weeks" }} in a row</span></a></li>
 </ul>
-
-<section class="profile-section" aria-labelledby="profile-badges-title">
-  <div class="profile-section__head">
-    <h2 class="section-title" id="profile-badges-title">Badges</h2>
-    <a class="profile-section__link" href="{{ url_for('main.badges') }}"><span>All your badges</span>{{ m.icon("chevron-right") }}</a>
-  </div>
-  {% if showcase %}
-  {{ m.badge_shelf(showcase[:6], today) }}
-  {% else %}
-  <p class="quiet-line">No badges yet. Keep logging and they'll show up here.</p>
-  {% endif %}
-</section>
-
-<section class="profile-section" aria-labelledby="profile-records-title">
-  <div class="profile-section__head">
-    <h2 class="section-title" id="profile-records-title">Personal records</h2>
-  </div>
-  <p class="section-note">The most you could lift once, worked out from your best set. Tap a lift for its story.</p>
-  {{ m.record_board(records, today, own=true) }}
-</section>
 {% endif %}
 
 <section class="profile-section" aria-labelledby="profile-more-title">
@@ -140,4 +166,5 @@
 
 {% block scripts %}<script src="{{ asset('js/touch-move.js') }}" defer></script>
 <script src="{{ asset('js/profile.js') }}" defer></script>
-<script src="{{ asset('js/records.js') }}" defer></script>{% endblock %}
+<script src="{{ asset('js/records.js') }}" defer></script>
+<script src="{{ asset('js/tabs.js') }}" defer></script>{% endblock %}

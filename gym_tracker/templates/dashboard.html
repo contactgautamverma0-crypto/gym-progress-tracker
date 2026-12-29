@@ -1,7 +1,10 @@
 {% extends "base.html" %}
 {% import "_macros.html" as m %}
+{% import "_feed.html" as f with context %}
 
 {% block content %}
+{% set feed = home_feed() %}
+{% if feed and not lifts %}{{ f.invite(feed) if feed.state == "ask" else f.story_row(feed) }}{% endif %}
 {% if not lifts %}
 <section class="empty" aria-labelledby="empty-title">
   <div class="empty__text">
@@ -26,6 +29,9 @@
 {% else %}
 
 {{ m.home_switch("dashboard") }}
+
+{{ f.ask_record() }}
+{% if feed %}{{ f.invite(feed) if feed.state == "ask" else f.story_row(feed) }}{% endif %}
 
 <div class="hello">
   <div class="hello__text">
@@ -79,6 +85,17 @@
     <h2 class="next-up__lift" id="next-up-title">Every lift done</h2>
     <p class="next-up__why">You've trained everything you usually do. Nice work.</p>
     <a class="button button--secondary button--large next-up__log" href="{{ url_for('main.log_set') }}">{{ m.icon("plus") }}<span>Log another set</span></a>
+  </section>
+  {% endif %}
+
+  {% if feed and feed.state == "on" and (feed.posts or feed.news) %}
+  <section class="home-feed" aria-labelledby="home-feed-title">
+    <div class="home-feed__head">
+      <h2 class="section-title" id="home-feed-title">From your friends</h2>
+      <a class="food-card__action" href="{{ url_for('feed.feed') }}" data-soon><span>All posts</span>{{ m.icon("chevron-right") }}</a>
+    </div>
+    {% if feed.news %}<a class="home-feed__news" href="{{ url_for('feed.news') }}">{{ m.icon("message-circle") }}<span>{{ feed.news_line }}</span>{{ m.icon("chevron-right") }}</a>{% endif %}
+    {% if feed.posts %}<div class="feed" data-feed>{% for post in feed.posts %}{{ f.post_card(post) }}{% endfor %}</div>{% endif %}
   </section>
   {% endif %}
 
@@ -262,6 +279,7 @@
 {% endblock %}
 
 {% block scripts %}
+{% if feed_state() == "on" %}<script src="{{ asset('js/feed.js') }}" defer></script>{% endif %}
 {% if not current_user.seen_tour or request.args.get("tour") %}
 {% include "_tour.html" %}
 <script src="{{ asset('js/tour.js') }}" defer></script>

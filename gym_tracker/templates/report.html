@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+
+{% block title %}Report | {% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <h1 class="page-title">Report {{ who.username }}'s {{ "comment" if comment else "story" if post.is_story else "post" }}</h1>
+  <p class="page-sub">What's wrong with it? {{ who.username }} won't know it was you.</p>
+</div>
+<form class="report panel" method="post" action="{{ url_for('feed.report', kind=kind, item_id=comment.id if comment else post.id) }}">
+  {{ m.csrf_field() }}
+  {% if error %}{{ m.form_alert(error) }}{% endif %}
+  <blockquote class="report__what">{% if comment %}{{ comment.body }}{% elif post.width %}<img src="{{ url_for('feed.picture', post_id=post.id) }}" alt="The picture you're reporting" width="{{ post.width }}" height="{{ post.height }}">{% endif %}{% if not comment and post.caption %}<span>{{ post.caption }}</span>{% endif %}</blockquote>
+  <fieldset class="report__reasons">
+    <legend class="field__label">Reason</legend>
+    {% for value, label in reasons %}<label class="check"><input class="check__box" type="radio" name="reason" value="{{ value }}" required><span>{{ label }}</span></label>{% endfor %}
+  </fieldset>
+  <label class="check"><input class="check__box" type="checkbox" name="block" value="1"><span>Block {{ who.username }} too</span></label>
+  <p class="field__hint">The person who runs {{ app_name }} looks at reports and can take things down. If someone is in danger, call 000 in Australia or your local emergency number.</p>
+  <button class="button button--primary button--large" type="submit">{{ m.icon("flag") }}<span>Send report</span></button>
+</form>
+{% endblock %}

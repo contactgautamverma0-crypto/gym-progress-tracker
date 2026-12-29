@@ -52,7 +52,7 @@
           <button class="button button--primary" type="submit">{{ m.icon("user-plus") }}<span>Share</span></button>
         </div>
         {% if errors.username %}<p class="field__error" id="share-username-error">{{ m.icon("circle-alert") }}<span>{{ errors.username }}</span></p>
-        {% else %}<p class="field__hint" id="share-username-hint">They'll see your lifts, records, badges, progress charts and the days you trained. Sharing works one way, so to see theirs, they share with you too.</p>{% endif %}
+        {% else %}<p class="field__hint" id="share-username-hint">They'll see your lifts, records, badges, progress charts and the days you trained. Sharing works one way, so to see theirs, they share with you too. {% if feed_state() == "on" %}Once you both do, you see each other's stories and posts.{% endif %}</p>{% endif %}
       </div>
     </form>
 
@@ -76,6 +76,30 @@
     </ul>
     {% else %}
     <p class="quiet-line">You aren't sharing with anyone yet.</p>
+    {% endif %}
+
+    {% set state = feed_state() %}
+    {% if state != "young" %}
+    <h3 class="sharing__subtitle">Stories and posts</h3>
+    {% if state == "on" %}
+    <p class="quiet-line">On. Friends who share with you too can see what you post.</p>
+    <form method="post" action="{{ url_for('feed.turn_off') }}" data-confirm="Your stories, posts, comments and reactions will be deleted. You can't undo this." data-confirm-title="Turn off stories and posts?" data-confirm-button="Turn off">{{ m.csrf_field() }}<button class="button button--small button--secondary" type="submit">Turn off</button></form>
+    {% else %}
+    <p class="quiet-line">Off. <a href="{{ url_for('feed.join') }}">Turn them on</a> to share photos and records with friends.</p>
+    {% endif %}
+    {% endif %}
+
+    {% if blocked %}
+    <h3 class="sharing__subtitle">Blocked</h3>
+    <ul class="people people--compact">
+      {% for user in blocked %}
+      <li class="person-row">
+        {{ m.avatar(user) }}
+        <div class="person-row__text"><span class="person-row__name">{{ user.username }}</span></div>
+        <form class="person-row__actions" method="post" action="{{ url_for('feed.unblock', username=user.username) }}">{{ m.csrf_field() }}<button class="button button--small button--secondary" type="submit">Unblock<span class="sr-only"> {{ user.username }}</span></button></form>
+      </li>
+      {% endfor %}
+    </ul>
     {% endif %}
   </section>
 </div>

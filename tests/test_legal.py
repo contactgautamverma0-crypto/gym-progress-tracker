@@ -37,6 +37,8 @@ def test_every_table_about_you_is_emptied_with_your_account(browser, app):
     for table in set(tables) - {"users", "login_failures", "sqlite_sequence"}:
         links = conn.execute(f"PRAGMA foreign_key_list({table})").fetchall()
         assert links, f"{table} isn't tied to an account"
+        if table == "reports":  # the report stays, so someone can't be made to take it back, but not who made it
+            links = [link for link in links if (link["from"], link["on_delete"]) != ("reporter_id", "SET NULL")]
         assert all(link["on_delete"] == "CASCADE" for link in links), table
     conn.close()
 

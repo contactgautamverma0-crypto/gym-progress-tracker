@@ -5,11 +5,12 @@ it's added: it has to be on the short list of public ones or need an account.
 """
 
 import re
+import time
 
 import pytest
 from conftest import TODAY, google_email
 
-from gym_tracker import db
+from gym_tracker import db, posts
 
 # What anyone can open: signing in, the installable app's files and the credits.
 PUBLIC = {
@@ -40,6 +41,7 @@ VALUES = {
     "name": "x",
     "filename": "x",
     "weekday": "4",
+    "kind": "post",
 }
 
 
@@ -63,7 +65,18 @@ def everything(app, name):
     conn = db.connect(app.config["DATABASE"])
     user = conn.execute("SELECT * FROM users WHERE username = ?", (name,)).fetchone()
     found = {"user": tuple(user)}
-    for table in ("exercises", "food_entries", "food_targets", "pictures", "banners", "cardio", "plan_days"):
+    for table in (
+        "exercises",
+        "food_entries",
+        "food_targets",
+        "pictures",
+        "banners",
+        "cardio",
+        "plan_days",
+        "posts",
+        "comments",
+        "blocks",
+    ):
         rows = conn.execute(f"SELECT * FROM {table} WHERE user_id = ?", (user["id"],)).fetchall()
         found[table] = [tuple(row) for row in rows]
     found["sets"] = [
@@ -100,6 +113,11 @@ def alice(app, make_browser):
         portion="",
         nutrients={"kcal": 100},
     )
+    with conn:
+        conn.execute("UPDATE users SET feed_joined = ? WHERE username = 'alice'", (TODAY.isoformat(),))
+    post_id = posts.add(conn, user.id, time.time(), caption="Alices post", picture=b"alices picture")
+    posts.add(conn, user.id, time.time(), story=True, caption="Alices story", picture=b"alices picture")
+    posts.add_comment(conn, user.id, post_id, "Alices comment", time.time())
     conn.close()
     return browser
 
@@ -122,6 +140,7 @@ def test_another_account_never_sees_or_changes_your_things(app, alice, make_brow
     before = everything(app, "alice")
     assert all(before.values()) or not before["shares"]
     mallory = make_browser("mallory")
+    mallory.post("/feed/join", {"answer": "yes", "age": "30", "agree": "1"})
     for path in addresses(app, "GET"):
         page = text(mallory.get(path))
         for secret in SECRETS:
@@ -139,6 +158,9 @@ def test_another_account_never_sees_or_changes_your_things(app, alice, make_brow
         "user_id": "1",
         "owner_id": "1",
         "id": "1",
+        "body": "Hacked",
+        "kind": "fire",
+        "reason": "mean",
     }
     for path in addresses(app, "POST"):
         if path != "/account/delete":  # only ever deletes whoever is logged in, so it's last

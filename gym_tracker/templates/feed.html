@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% import "_feed.html" as f with context %}
+
+{% block title %}{{ by.username ~ "'s posts" if by else "Posts" }} | {% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <a class="back-link" href="{{ url_for('social.person', username=by.username) if by else url_for('main.dashboard') }}">{{ m.icon("chevron-left") }}<span>{{ ("Your profile" if by.id == current_user.id else by.username) if by else "Home" }}</span></a>
+  <h1 class="page-title">{{ ("Your posts" if by.id == current_user.id else by.username ~ "'s posts") if by else "Posts" }}</h1>
+</div>
+
+{% if found %}
+<div class="feed" data-feed>
+  {% for post in found %}{{ f.post_card(post, eager=loop.first) }}{% endfor %}
+</div>
+{% if more %}<p class="feed__more"><a class="button button--secondary" href="{{ url_for('feed.feed', before=found[-1].id, by=by.username if by else none) }}">Older posts</a></p>{% endif %}
+{% else %}
+<div class="quiet">
+  <p class="quiet__title">{{ "That's everything" if request.args.get("before") else "Nothing here yet" }}</p>
+  {% if not request.args.get("before") %}<p>{% if friends %}Posts from you and {{ friends|names }} show up here.{% else %}Posts are between friends, so <a href="{{ url_for('social.sharing') }}">add a friend</a> and ask them to share back.{% endif %} <a href="{{ url_for('main.workout_photo') }}">Make a photo</a> to share the first one.</p>{% endif %}
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}<script src="{{ asset('js/feed.js') }}" defer></script>{% endblock %}
