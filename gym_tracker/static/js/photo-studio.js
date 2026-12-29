@@ -5,7 +5,7 @@
   The website's photo pages (workout-photo.js) and the iPhone app (ios/App/Studio.bundle) each
   put their own controls around it, so a photo comes out the same in both.
 
-  SpotStudio(canvas, data, page) asks the page for what it needs, and says when something changes:
+  SpotStudio(canvas, shown, page) asks the page for what it needs, and says when something changes:
 
     options()    the style, shape, look, title and what to show, the way photo-styles.js takes them
     onWords()    whether dragging moves the words, or the photo behind them
@@ -14,10 +14,12 @@
     changed()    the size is different, or there's something to put back
     touched()    a finger went down on the picture
     thumbs()     the small previews to draw, as canvases with their style in data-photo-thumb
+    drawn()      the previews are done, for a page that wants to know
 */
-window.SpotStudio = (canvas, data, page) => {
+window.SpotStudio = (canvas, shown, page) => {
   "use strict";
 
+  let data = shown;
   const { SIZES, SIZE_RANGE, placeFor, load, render, forgetCamera } = window.SpotPhoto;
 
   // The photo is shrunk to this many pixels a side when it's opened: plenty for a
@@ -369,6 +371,11 @@ window.SpotStudio = (canvas, data, page) => {
     /** Everything's loaded, so it can start drawing. */
     begin() {
       ready = true;
+      redraw();
+    },
+    /** Another workout or meal, on the same photo. */
+    show(next) {
+      data = next;
       redraw();
     },
     redraw,
