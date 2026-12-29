@@ -8,6 +8,8 @@ final class LocalPage {
     let web: WKWebView
     /// Hears what the page says: a name, and sometimes a value.
     var heard: (String, Any?) -> Void = { _, _ in }
+    /// What the page said the last time something went wrong. For whoever's fixing it, not for the screen.
+    private(set) var trouble: String?
     private let files: Files
     private let ears = Ears()
     private var ready = false
@@ -37,7 +39,12 @@ final class LocalPage {
     /// Runs some JavaScript in the page, and waits for its answer.
     @discardableResult func run(_ script: String, _ values: [String: Any] = [:]) async throws -> Any? {
         await untilReady()
-        return try await web.callAsyncJavaScript(script, arguments: values, in: nil, contentWorld: .page)
+        do {
+            return try await web.callAsyncJavaScript(script, arguments: values, in: nil, contentWorld: .page)
+        } catch {
+            trouble = (error as NSError).userInfo["WKJavaScriptExceptionMessage"] as? String ?? error.localizedDescription
+            throw error
+        }
     }
 
     /// For things that happen many times a second, and don't need an answer.

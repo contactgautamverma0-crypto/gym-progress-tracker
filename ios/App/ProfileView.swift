@@ -447,6 +447,7 @@ struct RecordRow: View {
                         Text(record.name).font(.spot(17, .black)).foregroundStyle(Theme.text).multilineTextAlignment(.leading)
                         Text("\(setText(record.best.weight, record.best.reps)), \(Day.inWords(record.day))").font(.spot(15, relativeTo: .subheadline)).foregroundStyle(Theme.quiet)
                     }
+                    .layoutPriority(1)
                     Spacer(minLength: 4)
                     VStack(alignment: .trailing, spacing: 3) {
                         Text("\(record.max.estimate) kg").font(.spot(18, .black)).foregroundStyle(Theme.text)

@@ -84,7 +84,9 @@ struct Medal: View {
 
     // MARK: Paint and shapes, from templates/_medal_defs.html
 
-    private static let emblems = ["dumbbell": "dumbbell.fill", "calendar": "calendar", "flame": "flame.fill", "trophy": "trophy.fill", "user": "figure.stand"]
+    static let emblems = [
+        "dumbbell": "dumbbell.fill", "calendar": "calendar", "flame": "flame.fill", "trophy": "trophy.fill", "user": "figure.stand", "trending-up": "chart.line.uptrend.xyaxis",
+    ]
 
     private static func metal(_ colours: [UInt32]) -> Gradient {
         Gradient(stops: zip(colours, [0, 0.35, 0.6, 0.85, 1]).map { .init(color: Color($0), location: $1) })

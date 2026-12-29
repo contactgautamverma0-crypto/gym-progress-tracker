@@ -1,3 +1,4 @@
+import CryptoKit
 import SwiftUI
 
 /// The food scanner. The recognising is the website's own code, in a page that's part of the app (Scanner.bundle), with
@@ -132,7 +133,10 @@ final class Scanner {
 
     /// Gets the files that are missing or out of date, saying how far along it is.
     func download(_ api: API) async throws {
-        if about == nil { about = try await api.scanner(); Shelf.write("scanner", about) }
+        if about == nil {
+            about = try await api.scanner()
+            Shelf.write("scanner", about)
+        }
         let files = missing
         guard !files.isEmpty else { return }
         let total = Double(files.reduce(0) { $0 + $1.bytes })
@@ -140,11 +144,18 @@ final class Scanner {
         busy = .downloading(0)
         for file in files {
             guard let url = URL(string: file.path, relativeTo: api.server) else { throw Problem.offline }
-            let before = done
-            let place = try await Self.fetch(url) { [weak self] received in self?.busy = .downloading(min(1, (before + min(received, Double(file.bytes))) / total)) }
+            let coming = Coming(to: Self.folder.appendingPathComponent(file.name + ".part"))
+            let counting = Task { [done] in
+                while !Task.isCancelled {
+                    try? await Task.sleep(for: .milliseconds(120))
+                    if !Task.isCancelled { busy = .downloading(min(1, (done + min(Double(coming.count), Double(file.bytes))) / total)) }
+                }
+            }
+            defer { counting.cancel() }
+            guard try await coming.get(url) == file.version else { throw Problem.said("\(file.name) didn't arrive in one piece.") }
             let home = Self.folder.appendingPathComponent(file.name)
             try? FileManager.default.removeItem(at: home)
-            try FileManager.default.moveItem(at: place, to: home)
+            try FileManager.default.moveItem(at: coming.place, to: home)
             Self.versions[file.name] = file.version
             done += Double(file.bytes)
         }
@@ -152,42 +163,45 @@ final class Scanner {
         readChoices()
     }
 
-    /// Downloads a file, counting as it comes.
-    private static func fetch(_ url: URL, count: @escaping @MainActor (Double) -> Void) async throws -> URL {
-        let (steps, tell) = AsyncStream.makeStream(of: Double.self)
-        let counting = Task { for await received in steps { count(received) } }
-        defer {
-            tell.finish()
-            counting.cancel()
-        }
-        let watch = Watch { tell.yield($0) }
-        let session = URLSession(configuration: .ephemeral, delegate: watch, delegateQueue: nil)
-        defer { session.finishTasksAndInvalidate() }
-        return try await withCheckedThrowingContinuation { answer in
-            watch.answer = answer
-            session.downloadTask(with: URLRequest(url: url, timeoutInterval: 60)).resume()
-        }
-    }
+    /// One file on its way in, written down as it comes.
+    private final class Coming: NSObject, URLSessionDataDelegate, @unchecked Sendable {
+        let place: URL
+        private let lock = NSLock()
+        private var received = 0
+        private var sum = SHA256()
+        private var file: FileHandle?
+        private var answer: CheckedContinuation<String, any Error>?
 
-    private final class Watch: NSObject, URLSessionDownloadDelegate, @unchecked Sendable {
-        let count: @Sendable (Double) -> Void
-        var answer: CheckedContinuation<URL, any Error>?
+        init(to place: URL) { self.place = place }
 
-        init(count: @escaping @Sendable (Double) -> Void) { self.count = count }
+        /// How many bytes have come so far.
+        var count: Int { lock.withLock { received } }
 
-        func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didWriteData bytes: Int64, totalBytesWritten total: Int64, totalBytesExpectedToWrite: Int64) { count(Double(total)) }
-
-        func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo place: URL) {
-            // The phone deletes it as soon as this returns, so it's moved first.
-            let safe = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-            guard (downloadTask.response as? HTTPURLResponse)?.statusCode == 200, (try? FileManager.default.moveItem(at: place, to: safe)) != nil else { return finish(.failure(Problem.offline)) }
-            finish(.success(safe))
+        /// Gets it, and gives back the start of its fingerprint, which is how the website names versions.
+        func get(_ url: URL) async throws -> String {
+            FileManager.default.createFile(atPath: place.path(percentEncoded: false), contents: nil)
+            file = try FileHandle(forWritingTo: place)
+            let session = URLSession(configuration: .ephemeral, delegate: self, delegateQueue: nil)
+            defer { session.finishTasksAndInvalidate() }
+            return try await withCheckedThrowingContinuation {
+                answer = $0
+                session.dataTask(with: URLRequest(url: url, timeoutInterval: 60)).resume()
+            }
         }
 
-        func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: (any Error)?) { if error != nil { finish(.failure(Problem.offline)) } }
+        func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive response: URLResponse, completionHandler: @escaping (URLSession.ResponseDisposition) -> Void) {
+            completionHandler((response as? HTTPURLResponse)?.statusCode == 200 ? .allow : .cancel)
+        }
 
-        private func finish(_ result: Result<URL, any Error>) {
-            answer?.resume(with: result)
+        func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
+            sum.update(data: data)
+            do { try file?.write(contentsOf: data) } catch { return dataTask.cancel() }
+            lock.withLock { received += data.count }
+        }
+
+        func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: (any Error)?) {
+            try? file?.close()
+            if error == nil { answer?.resume(returning: String(sum.finalize().map { String(format: "%02x", $0) }.joined().prefix(10))) } else { answer?.resume(throwing: Problem.offline) }
             answer = nil
         }
     }

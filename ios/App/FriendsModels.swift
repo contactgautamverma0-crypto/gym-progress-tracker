@@ -274,7 +274,8 @@ struct Reacted: Decodable {
 /// "Divesh, Marcus and 3 more".
 func listed(_ names: [String]) -> String {
     let shown = names.count > 4 ? names.prefix(3) + ["\(names.count - 3) more"] : names[...]
-    return shown.formatted(.list(type: .and).locale(Locale(identifier: "en_AU")))
+    guard let last = shown.last, shown.count > 1 else { return shown.first ?? "" }
+    return shown.dropLast().joined(separator: ", ") + " and " + last
 }
 
 extension API {

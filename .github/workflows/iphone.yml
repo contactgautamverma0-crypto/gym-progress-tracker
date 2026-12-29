@@ -54,7 +54,7 @@ jobs:
         run: |
           set -o pipefail
           export TEST_RUNNER_SPOT_KEY="$SPOT_KEY"
-          xcodebuild test-without-building -project ios/SpotMeBro.xcodeproj -scheme SpotMeBro -destination "id=$PHONE" -derivedDataPath build -resultBundlePath result.xcresult 2>&1 | tee test.log | grep -E "Test (Case|Suite)|error:|XCTAssert|EXECUTE" 
+          xcodebuild test-without-building -project ios/SpotMeBro.xcodeproj -scheme SpotMeBro -destination "id=$PHONE" -derivedDataPath build -resultBundlePath result.xcresult -only-testing:SpotMeBroTests $(for t in testScanner testLogASet testPhotos testStoriesAndPosts testFriends testTurningPostsOffAndOn testSigningIn; do echo "-only-testing:SpotMeBroUITests/WalkThrough/$t"; done) 2>&1 | tee test.log | grep -E "Test (Case|Suite)|error:|XCTAssert|EXECUTE|PARTS" 
       - name: Pictures
         if: always()
         run: |

@@ -36,7 +36,7 @@ struct RecordOffer: View {
             VStack(alignment: .leading, spacing: 11) {
                 HStack(alignment: .top, spacing: 12) {
                     Image(systemName: "trophy.fill").font(.system(size: 22)).foregroundStyle(Theme.lime)
-                    Text((offers.count == 1 ? "New record on \(first.name): \(first.words)." : "\(offers.count) new records today.") + " Share \(offers.count == 1 ? "it" : "them") with \(listed(home.friends))?")
+                    Text((offers.count == 1 ? "New record on \(first.name): \(first.words.replacingOccurrences(of: " kg", with: "\u{a0}kg"))." : "\(offers.count) new records today.") + " Share \(offers.count == 1 ? "it" : "them") with \(listed(home.friends))?")
                         .font(.spot(17, .bold)).foregroundStyle(Theme.text)
                 }
                 HStack(spacing: 9) {

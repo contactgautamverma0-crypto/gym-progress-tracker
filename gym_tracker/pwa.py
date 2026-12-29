@@ -232,13 +232,15 @@ def _engine() -> List[Dict[str, Any]]:
     for path in sorted(RUNTIME_DIR.iterdir()):
         name = path.name[: -len(".gz")] if path.suffix == ".gz" else path.name
         if Path(name).suffix in RUNTIME_TYPES:
-            version = hashlib.sha256(path.read_bytes()).hexdigest()[:10]
+            data = path.read_bytes() if name == path.name else gzip.decompress(path.read_bytes())
+            version = hashlib.sha256(data).hexdigest()[:10]
             files.append({"name": name, "version": version, "bytes": path.stat().st_size})
     return files
 
 
 def scanner_files(model: Dict[str, Any]) -> List[Dict[str, Any]]:
-    """Everything the scanner needs, and how big each is to download. For the iPhone app, which keeps them."""
+    """Everything the scanner needs, for the iPhone app to keep: how big each file is to download, and its version,
+    which is the start of its SHA-256 so the app can tell whether it arrived in one piece."""
     sizes = {name: (model_dir() / name).stat().st_size for name in MODEL_FILES}
     choices = _choices(request.script_root)[0].encode()
     versions = {**model["versions"], "choices.json": model["choices_version"]}

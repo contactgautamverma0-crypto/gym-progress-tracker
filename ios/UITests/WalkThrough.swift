@@ -25,7 +25,12 @@ final class WalkThrough: XCTestCase {
 
     @MainActor private func allow() {
         let button = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"]
-        if button.waitForExistence(timeout: 6) { button.tap() }
+        guard button.waitForExistence(timeout: 6) else { return }
+        for _ in 0..<4 where button.exists {  // a tap while it's still sliding in doesn't count
+            sleep(1)
+            if button.exists { button.tap() }
+            sleep(1)
+        }
     }
 
     @MainActor func testSignInScreen() throws {
@@ -346,7 +351,17 @@ final class WalkThrough: XCTestCase {
         name.typeText("nobody-here\n")
         sleep(2)
         picture("108-share")
+    }
+
+    /// Last of the ones about friends, because it deletes everything you've shared.
+    @MainActor func testTurningPostsOffAndOn() throws {
+        let app = try open()
+        app.tabBars.buttons["You"].tap()
+        let friends = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Friends'")).firstMatch
+        reach(friends, in: app)
+        friends.tap()
         let off = app.buttons["Turn off"].firstMatch
+        XCTAssertTrue(app.staticTexts["Shared with you"].waitForExistence(timeout: 20))
         reach(off, in: app)
         sleep(1)
         picture("109-turn-off")
@@ -592,7 +607,7 @@ final class WalkThrough: XCTestCase {
         }
 
         app.tabBars.buttons["Today"].tap()
-        app.swipeUp()
+        reach(app.buttons["Finish workout"].firstMatch, in: app)
         app.buttons["Finish workout"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["Workout done"].waitForExistence(timeout: 10))
         sleep(1)

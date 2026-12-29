@@ -1,5 +1,7 @@
 """Food, badges, averages, the profile and editing workouts, for the iPhone app."""
 
+import hashlib
+
 import pytest
 from conftest import TODAY
 from phone import connect
@@ -327,6 +329,7 @@ def test_the_scanners_files_for_the_phone_to_keep(app, phone, model_dir):  # noq
         response = app.test_client().get(each["path"])
         assert response.status_code == 200 and each["version"] in each["path"], each["name"]
         assert each["bytes"] <= len(response.data)
+        assert hashlib.sha256(response.data).hexdigest().startswith(each["version"]), each["name"]
     assert app.test_client().get(files["choices.json"]["path"]).get_json()["sushi"]["food"] == "fndds-58151100"
 
 

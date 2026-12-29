@@ -85,14 +85,15 @@ struct FriendsView: View {
                     FaceView(person: item.person, size: 48)
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(spacing: 7) {
-                            Text(item.person.username).font(.spot(17, .black)).foregroundStyle(Theme.text)
-                            if item.person.demo { Text("Demo").font(.spot(12, .bold, relativeTo: .caption)).foregroundStyle(Theme.quiet).padding(.horizontal, 8).padding(.vertical, 3).background(Theme.raised, in: .capsule) }
+                            Text(item.person.username).font(.spot(17, .black)).foregroundStyle(Theme.text).lineLimit(1).minimumScaleFactor(0.75)
+                            if item.person.demo { Text("Demo").font(.spot(12, .bold, relativeTo: .caption)).foregroundStyle(Theme.quiet).padding(.horizontal, 8).padding(.vertical, 3).background(Theme.raised, in: .capsule).fixedSize() }
                         }
                         Text(item.score.map { $0.started ? "\($0.verdict), \($0.mine)–\($0.theirs)" : $0.verdict } ?? "Sharing since \(Day.inWords(item.since))")
                             .font(.spot(15, relativeTo: .subheadline)).foregroundStyle(Theme.quiet)
                     }
+                    .layoutPriority(1)
                     Spacer(minLength: 0)
-                    Text("Compare").font(.spot(15, .bold)).foregroundStyle(Theme.onLime).padding(.horizontal, 14).frame(minHeight: 40).background(Theme.lime, in: .capsule)
+                    Text("Compare").font(.spot(15, .bold)).foregroundStyle(Theme.onLime).padding(.horizontal, 14).frame(minHeight: 40).background(Theme.lime, in: .capsule).fixedSize()
                 }
                 .contentShape(.rect)
             }
