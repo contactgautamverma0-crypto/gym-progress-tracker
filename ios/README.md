@@ -1,6 +1,14 @@
 # Spot Me Bro for iPhone and Apple Watch
 
-A SwiftUI app that uses the same account and workouts as the website. It has today's plan, logging with drop sets, cardio, editing your week, exercise guides, progress charts, Apple Health, a rest timer on the Lock Screen, widgets, and an Apple Watch app with live heart rate.
+A SwiftUI app that uses the same account and workouts as the website. Five tabs:
+
+- **Today:** your streak, today's plan, food, muscles trained this week, your next badge and recent workouts.
+- **Food:** log food by day and meal, search 14,000 foods, meal ideas you log with one tap, daily targets and the full breakdown.
+- **Log:** find an exercise by name, muscle or equipment, then log sets with drops and the plates to load. Cardio too, with what each machine shows.
+- **Progress:** each lift's chart, records, advice for next time and what people like you lift. Edit or delete anything you logged.
+- **You:** your picture and banner, details and goal, badges, streak, averages, weekly plan and account.
+
+There's also Apple Health, a rest timer on the Lock Screen, widgets, and an Apple Watch app with live heart rate.
 
 ![The app on a simulated iPhone and Apple Watch: today's plan, a set logged, the rest timer on the Lock Screen, a lift's chart, a finished workout, the watch and the widgets](../docs/iphone-app.webp)
 
@@ -40,4 +48,5 @@ This starts a copy of the website with made-up workouts and prints a key. In Xco
 
 - **Signing in** happens on the website, in Apple's sign-in sheet, so the app never sees a Google password. The website gives the app a code that works once. The app swaps it for its own key using PKCE and keeps the key in the keychain.
 - **No signal?** Sets are kept on the phone and sent later. Each has its own id, so none is logged twice.
+- **One source for the drawings.** The body map and fonts come from the website's files (`python tools/build_app_files.py`), and a test fails if the two drift apart.
 - **GitHub builds it** on a Mac for every change, runs the tests on a simulated iPhone and keeps pictures of each screen.
