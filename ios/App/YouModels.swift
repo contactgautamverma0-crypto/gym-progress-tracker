@@ -46,19 +46,6 @@ struct StreakDetail: Codable, Hashable {
     var calendar: [[Cell]]
 }
 
-/// What people like you usually lift, next to your best.
-struct Usual: Codable, Hashable, Identifiable {
-    var lift: String
-    var name: String
-    var low: Double
-    var high: Double?
-    var competitors: Double?
-    var mine: Double?
-    /// Below zero is still to go, above zero is past it.
-    var gap: Double?
-    var id: String { lift }
-}
-
 struct Averages: Codable, Hashable {
     struct Group: Codable, Hashable {
         var people: Int

@@ -37,6 +37,7 @@ struct TodayView: View {
                         if let food = home.food { Button { route.tab = .food } label: { FoodCard(food: food) }.buttonStyle(.plain).accessibilityIdentifier("food-card") }
                         if let muscles = home.muscles, !home.workouts.isEmpty { MusclesCard(muscles: muscles) }
                         tiles(home)
+                        if let usual = home.usual, !home.workouts.isEmpty { UsualCard(usual: usual, bodyweight: home.user.bodyweight) }
                         recent(home)
                         if home.sample == true { SampleCard() }
                     } else if gym.loading {
@@ -356,6 +357,44 @@ struct NextUpCard: View {
                 .accessibilityHidden(true)
         }
         .clipShape(.rect(cornerRadius: 24))
+    }
+}
+
+/// What people your size usually squat, bench and deadlift, next to your best.
+struct UsualCard: View {
+    var usual: Home.Usually
+    var bodyweight: Double?
+
+    var body: some View {
+        NavigationLink { AveragesView() } label: {
+            Card {
+                VStack(alignment: .leading, spacing: 11) {
+                    HStack {
+                        Text("People like you lift").font(.spot(18, .black)).foregroundStyle(Theme.text)
+                        Spacer()
+                        Image(systemName: "chevron.right").font(.system(size: 13, weight: .bold)).foregroundStyle(Theme.quiet)
+                    }
+                    ForEach(usual.rows) { row in
+                        HStack(alignment: .firstTextBaseline, spacing: 12) {
+                            Text(row.name).font(.spot(16, .bold)).foregroundStyle(Theme.text)
+                            Spacer(minLength: 0)
+                            Text("\(row.range) kg").font(.spot(16)).foregroundStyle(Theme.quiet)
+                            Text(row.mine.map { "You: \($0.whole)" } ?? "Not logged").font(.spot(16, .bold)).foregroundStyle((row.gap ?? -1) > -0.5 ? Theme.lime : Theme.text)
+                                .frame(minWidth: 84, alignment: .trailing)
+                        }
+                    }
+                    Text(note).font(.spot(usual.rows.isEmpty ? 16 : 14)).foregroundStyle(Theme.quiet).multilineTextAlignment(.leading)
+                }
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain).accessibilityElement(children: .combine).accessibilityIdentifier("usual-card")
+    }
+
+    private var note: String {
+        if !usual.rows.isEmpty { return "For \(usual.time ?? "your time") of lifting at \((bodyweight ?? 0).plain) kg." }
+        if usual.underAge { return "These numbers are for adults, so they show up once you're 18." }
+        return "Add your \(listed(usual.missing)) to see what people like you squat, bench and deadlift."
     }
 }
 

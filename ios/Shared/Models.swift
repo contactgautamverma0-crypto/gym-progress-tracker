@@ -138,6 +138,14 @@ struct Home: Codable, Hashable, Sendable {
         var total: Int
     }
 
+    /// What people like you lift, or what to add to your details before that can show.
+    struct Usually: Codable, Hashable, Sendable {
+        var rows: [Usual]
+        var missing: [String]
+        var underAge: Bool
+        var time: String?
+    }
+
     var date: String
     var user: User
     var streak: Streak
@@ -154,7 +162,26 @@ struct Home: Codable, Hashable, Sendable {
     var record: Record?
     var volume: Volume?
     var nextBadge: Badge?
+    var usual: Usually?
     var sample: Bool?
+}
+
+/// What people like you usually lift, next to your best.
+struct Usual: Codable, Hashable, Identifiable, Sendable {
+    var lift: String
+    var name: String
+    var low: Double
+    var high: Double?
+    var competitors: Double?
+    var mine: Double?
+    /// Below zero is still to go, above zero is past it.
+    var gap: Double?
+    var id: String { lift }
+
+    var range: String {
+        guard let high else { return "\(low.whole)+" }
+        return low.rounded() == 0 ? "Up to \(high.whole)" : "\(low.whole)–\(high.whole)"
+    }
 }
 
 struct Macros: Codable, Hashable, Sendable {
@@ -255,6 +282,8 @@ struct SetToSend: Codable, Hashable, Identifiable, Sendable {
     var rest: Int?
     var equipment: String?
     var drops: [Lifted] = []
+    /// How many of them, when it's more than one.
+    var sets: Int?
 }
 
 struct SetAnswer: Codable, Hashable, Sendable {

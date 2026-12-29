@@ -91,8 +91,8 @@ struct GuideView: View {
     }
 
     private func muscles(_ guide: Guide) -> String {
-        "Mainly \(guide.mainly.map { $0.lowercased() }.formatted(.list(type: .and)))."
-            + (guide.also.isEmpty ? "" : " Also \(guide.also.map { $0.lowercased() }.formatted(.list(type: .and))).")
+        "Mainly \(listed(guide.mainly.map { $0.lowercased() }))."
+            + (guide.also.isEmpty ? "" : " Also \(listed(guide.also.map { $0.lowercased() })).")
     }
 }
 

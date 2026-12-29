@@ -76,6 +76,9 @@ final class SpotTests: XCTestCase {
         XCTAssertEqual(home.today[0].sets.count, 2, "the same set isn't shown twice")
         Gym.add(SetToSend(exercise: "Row", day: "2026-12-28", weight: 50, reps: 5), to: &home)
         XCTAssertEqual(home.today.count, 1, "yesterday's set isn't today's")
+        Gym.add(SetToSend(exercise: "Row", day: "2026-12-29", weight: 50, reps: 5, drops: [Lifted(weight: 40, reps: 5)], sets: 3), to: &home)
+        XCTAssertEqual(home.today.last?.sets.map(\.weight), [50, 40, 50, 40, 50, 40])
+        XCTAssertEqual(Set(home.today.flatMap(\.sets).map(\.id)).count, 8, "every set has its own number")
     }
 
     @MainActor func testWithNoSignalTheSetWaits() async {

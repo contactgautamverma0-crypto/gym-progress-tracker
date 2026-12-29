@@ -216,8 +216,7 @@ struct RestBar: View {
         if let timer = rest.running {
             TimelineView(.periodic(from: .now, by: 1)) { time in
                 let left = timer.ends.timeIntervalSince(time.date)
-                // Ten minutes past the end, you're not resting any more.
-                if left > -600 { HStack(spacing: 12) {
+                if !rest.idle(now: time.date) { HStack(spacing: 12) {
                     Image(systemName: left > 0 ? "timer" : "figure.strengthtraining.traditional")
                         .font(.system(size: 20, weight: .bold))
                     VStack(alignment: .leading, spacing: 0) {

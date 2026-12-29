@@ -64,7 +64,7 @@ struct AveragesView: View {
         } else {
             Card {
                 VStack(alignment: .leading, spacing: 13) {
-                    Text("Add your \(found.missing.formatted(.list(type: .and).locale(Locale(identifier: "en_AU")))) to see what people like you usually squat, bench press and deadlift.").font(.spot(17)).foregroundStyle(Theme.text)
+                    Text("Add your \(listed(found.missing)) to see what people like you usually squat, bench press and deadlift.").font(.spot(17)).foregroundStyle(Theme.text)
                     NavigationLink("Add your details") { DetailsView { _ in Task { await load() } } }.buttonStyle(BigButton())
                 }
             }
@@ -132,7 +132,7 @@ struct UsualLift: View {
             HStack(alignment: .firstTextBaseline) {
                 Text(row.name).font(.spot(18, .black)).foregroundStyle(Theme.text)
                 Spacer()
-                Text(range).font(.spot(21, .black, relativeTo: .title3)).foregroundStyle(Theme.lime)
+                Text(row.range).font(.spot(21, .black, relativeTo: .title3)).foregroundStyle(Theme.lime)
                 Text("kg").font(.spot(15, relativeTo: .subheadline)).foregroundStyle(Theme.quiet)
             }
             GeometryReader { space in
@@ -159,11 +159,6 @@ struct UsualLift: View {
             }
         }
         .accessibilityElement(children: .combine)
-    }
-
-    private var range: String {
-        guard let high = row.high else { return "\(row.low.whole)+" }
-        return row.low.rounded() == 0 ? "Up to \(high.whole)" : "\(row.low.whole)–\(high.whole)"
     }
 
     private var words: String {

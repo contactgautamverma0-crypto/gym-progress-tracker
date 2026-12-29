@@ -174,6 +174,7 @@ def test_badges_and_the_streak(browser, phone):
 def test_averages(browser, phone, make_browser):
     found = phone.get("/averages")
     assert found["usual"] == [] and "age" in found["missing"] and found["lifts"] == []
+    assert phone.get("/home")["usual"] == {"rows": [], "missing": found["missing"], "underAge": False, "time": None}
     details = {"bodyweight": 82, "heightFeet": 5, "heightInches": 11, "age": 25, "sex": "male", "inAverages": True}
     phone.send("PUT", "/me/details", {**details, "liftingYears": 2})
     browser.log(exercise="Bench press", weight="80", reps="5", session_date="2026-12-01")
@@ -181,6 +182,8 @@ def test_averages(browser, phone, make_browser):
         make_browser(name).log(exercise="Bench press", weight="60", reps="5", session_date="2026-12-01")
     found = phone.get("/averages")
     assert [row["lift"] for row in found["usual"]] == ["squat", "bench", "deadlift"] and found["time"] == "1 to 3 years"
+    home = phone.get("/home")["usual"]
+    assert home["rows"] == found["usual"] and home["missing"] == [] and home["time"] == "1 to 3 years"
     (lift,) = found["lifts"]
     assert lift["everyone"] == {"people": 2, "value": pytest.approx(70)} and lift["weight"] is None
 

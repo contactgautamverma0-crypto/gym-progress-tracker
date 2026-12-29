@@ -230,6 +230,7 @@ def home():
         record=_latest_record(lifts),
         volume={"week": week_volume(lifts, day).this_week, "bars": week_volume(lifts, day).bars},
         nextBadge=next((badge_card(status) for status in totals.next_up(1)), None),
+        usual=_usual(lifts),
         sample=db.has_sample_data(conn, g.user.id),
         plan=_plan_day(chosen) if chosen and not chosen.rest else None,
         week=[
@@ -275,6 +276,13 @@ def _next_up(lifts) -> Optional[Dict[str, Any]]:
         "last": lifted(found.last),
         "lastDay": found.last.day.isoformat(),
     }
+
+
+def _usual(lifts) -> Dict[str, Any]:
+    """What people like you squat, bench and deadlift, or what to add to your details before that can show."""
+    found = standards.compare(g.user, lifts, today())
+    rows = [usual_row(row) for row in found.typical]
+    return {"rows": rows, "missing": found.missing, "underAge": found.under_age, "time": found.time}
 
 
 def _muscles(lifts) -> Dict[str, Any]:
