@@ -142,7 +142,7 @@ struct PlanDayView: View {
                 }
             }
         }
-        .presentationBackground(Theme.background)
+        .sheetPage()
         .interactiveDismissDisabled(saving)
         .task { if gym.exercises.isEmpty { await gym.loadExercises() } }
     }
@@ -228,7 +228,7 @@ struct AddExercise: View {
             .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
         }
-        .presentationBackground(Theme.background)
+        .sheetPage()
     }
 }
 

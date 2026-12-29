@@ -45,7 +45,7 @@ struct FinishView: View {
         .padding(22).padding(.top, 14)
         .screen()
         .presentationDetents([.large])
-        .presentationBackground(Theme.background)
+        .sheetPage()
         .task { await finish() }
     }
 

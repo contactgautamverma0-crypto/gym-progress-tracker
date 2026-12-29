@@ -12,7 +12,7 @@
 		<string>LaunchBackground</string>
 	</dict>
 	<key>NSCameraUsageDescription</key>
-	<string>Take a photo to put your workout or meal on.</string>
+	<string>Take a photo to put your workout or meal on, or to scan your food.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Save the photos you make.</string>
 	<key>NSAppTransportSecurity</key>

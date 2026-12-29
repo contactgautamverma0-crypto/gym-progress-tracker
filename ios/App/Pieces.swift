@@ -267,9 +267,13 @@ func clock(_ seconds: TimeInterval) -> String {
 }
 
 extension View {
-    func restBar() -> some View {
-        safeAreaInset(edge: .bottom, spacing: 0) { RestBar() }
-    }
+    func restBar() -> some View { modifier(RestOver()) }
+
+    /// Leaves room at the bottom for the rest timer. For the page and whatever is fixed to the bottom of it.
+    func restRoom() -> some View { modifier(RestRoom()) }
+
+    /// How every sheet starts: our background, and no rest timer over it.
+    func sheetPage() -> some View { presentationBackground(Theme.background).environment(\.restHeight, 0) }
 
     /// A button that stays at the bottom, with the page fading out behind it.
     func footer(@ViewBuilder _ content: () -> some View) -> some View {
@@ -284,12 +288,49 @@ extension View {
                     .ignoresSafeArea(edges: .bottom)
                 }
         }
+        .restRoom()
     }
 
     /// Keeps lines a comfortable length on an iPad.
     func column() -> some View { frame(maxWidth: 700).frame(maxWidth: .infinity) }
 
     func screen() -> some View {
-        frame(maxWidth: .infinity, maxHeight: .infinity).background(Theme.background.ignoresSafeArea())
+        frame(maxWidth: .infinity, maxHeight: .infinity).background(Theme.background.ignoresSafeArea()).restRoom()
+    }
+}
+
+private struct RestHeightKey: EnvironmentKey { static let defaultValue: CGFloat = 0 }
+
+extension EnvironmentValues {
+    /// How much of the bottom of the page the rest timer covers.
+    var restHeight: CGFloat {
+        get { self[RestHeightKey.self] }
+        set { self[RestHeightKey.self] = newValue }
+    }
+}
+
+/// Keeps the rest timer over the bottom of a whole tab. A navigation stack doesn't pass its safe area on to its pages,
+/// so they're told how much it covers and leave the room themselves. It hides while you type.
+private struct RestOver: ViewModifier {
+    @State private var height: CGFloat = 0
+    @State private var typing = false
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.restHeight, height)
+            .overlay(alignment: .bottom) {
+                VStack(spacing: 0) { if !typing { RestBar() } }.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in typing = true }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in typing = false }
+    }
+}
+
+/// The outermost one on a page leaves the room, and tells the rest there's none to leave.
+private struct RestRoom: ViewModifier {
+    @Environment(\.restHeight) private var height
+
+    func body(content: Content) -> some View {
+        content.environment(\.restHeight, 0).safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: height) }
     }
 }

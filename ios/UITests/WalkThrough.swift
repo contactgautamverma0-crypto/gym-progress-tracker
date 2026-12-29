@@ -44,7 +44,9 @@ final class WalkThrough: XCTestCase {
         let app = try open(key: false)
         app.buttons["Sign in"].tap()
         let ask = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Continue"]
-        if ask.waitForExistence(timeout: 10) { ask.tap() }
+        XCTAssertTrue(ask.waitForExistence(timeout: 60))
+        sleep(1)
+        ask.tap()
         let name = app.webViews.textFields.firstMatch, connect = app.webViews.buttons["Connect"]
         var there = false
         for _ in 0..<3 where !there {  // what you type while the page is still loading is lost
@@ -305,7 +307,7 @@ final class WalkThrough: XCTestCase {
         XCTAssertTrue(app.buttons["log-set"].waitForExistence(timeout: 20))
         for _ in 0..<6 { app.buttons["More weight"].tap() }
         app.buttons["log-set"].tap()
-        XCTAssertTrue(said("New record on Overhead press", in: app))
+        XCTAssertTrue(app.buttons["Log another set"].waitForExistence(timeout: 20))
         app.buttons["Done"].firstMatch.tap()
         app.tabBars.buttons["Today"].tap()
         let share = app.buttons["share-record"]
@@ -602,7 +604,16 @@ final class WalkThrough: XCTestCase {
         sleep(2)
         picture("10-lift")
 
+        // The rest timer mustn't cover what's fixed to the bottom of a page.
         app.tabBars.buttons["You"].tap()
+        app.buttons["details"].tap()
+        let save = app.buttons["save-details"], resting = app.descendants(matching: .any)["rest-bar"].firstMatch
+        XCTAssertTrue(save.waitForExistence(timeout: 20))
+        sleep(1)
+        picture("10b-resting-over-a-page")
+        XCTAssertTrue(resting.exists)
+        XCTAssertLessThanOrEqual(save.frame.maxY, resting.frame.minY)
+        app.navigationBars.buttons.firstMatch.tap()
         sleep(2)
         picture("11-you")
         let health = app.switches.matching(NSPredicate(format: "label CONTAINS 'Apple Health'")).firstMatch

@@ -369,7 +369,7 @@ struct PhotoWords: View {
             .navigationTitle("What it says").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
-        .presentationDetents([.medium, .large]).presentationBackground(Theme.background)
+        .presentationDetents([.medium, .large]).sheetPage()
     }
 }
 
@@ -438,7 +438,7 @@ struct SharePhoto: View {
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
             .sheet(item: $out) { ShareSheet(items: [$0.url]).presentationDetents([.medium, .large]) }
         }
-        .presentationBackground(Theme.background)
+        .sheetPage()
     }
 
     private func place(_ name: String, _ note: String, _ icon: String, _ on: Binding<Bool>) -> some View {

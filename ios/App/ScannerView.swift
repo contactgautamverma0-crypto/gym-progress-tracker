@@ -75,7 +75,7 @@ struct ScannerView: View {
             }
             .sheet(item: $searching) { FoodSearchView(meal: meal, day: day, words: $0.words, added: added) }
         }
-        .presentationBackground(Theme.background)
+        .sheetPage()
         .interactiveDismissDisabled(scanner.busy != nil)
     }
 

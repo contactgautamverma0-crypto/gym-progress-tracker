@@ -111,7 +111,7 @@ struct LogView: View {
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() }.font(.spot(17, .bold)) } }
             .navigationBarTitleDisplayMode(.inline)
         }
-        .presentationBackground(Theme.background)
+        .sheetPage()
         .sensoryFeedback(.impact, trigger: logged)
     }
 

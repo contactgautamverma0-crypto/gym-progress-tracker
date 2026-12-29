@@ -58,7 +58,7 @@ struct CropView: View {
             .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
         }
-        .presentationBackground(Theme.background)
+        .sheetPage()
         .interactiveDismissDisabled()
     }
 

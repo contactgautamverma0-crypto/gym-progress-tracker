@@ -253,7 +253,7 @@ struct SeenBy: View {
             .navigationTitle("Your story").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
-        .presentationDetents([.medium, .large]).presentationBackground(Theme.background)
+        .presentationDetents([.medium, .large]).sheetPage()
     }
 }
 

@@ -233,7 +233,7 @@ struct WorkoutEditor: View {
                 }
             }
         }
-        .presentationBackground(Theme.background)
+        .sheetPage()
         .interactiveDismissDisabled(saving)
     }
 

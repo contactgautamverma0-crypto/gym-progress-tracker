@@ -39,7 +39,7 @@ struct TourView: View {
                 .buttonStyle(BigButton()).padding(.horizontal, 22).padding(.bottom, 12).frame(maxWidth: 520).accessibilityIdentifier("next-slide")
         }
         .screen()
-        .presentationBackground(Theme.background)
+        .sheetPage()
     }
 
     private func card(_ slide: Slide) -> some View {
