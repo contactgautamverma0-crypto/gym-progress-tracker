@@ -250,3 +250,8 @@ def test_banners_are_only_for_people_you_share_with(browser, make_browser):
     assert friend.get("/people/lifter/banner").status_code == 200
     assert "/people/lifter/banner?v=" in text(friend.get("/people/lifter"))
     assert stranger.get("/people/lifter/banner").status_code == 404
+
+
+def test_your_profile_comes_first_in_the_account_menu(browser):
+    menu = text(browser.get("/")).split('class="account-menu__list"')[1]
+    assert re.search(r'href="([^"]+)"', menu).group(1) == "/people/lifter"

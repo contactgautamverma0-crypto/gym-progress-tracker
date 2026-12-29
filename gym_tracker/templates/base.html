@@ -64,13 +64,13 @@
           <div class="account-menu__panel">
             <p class="account-menu__who">Logged in as <strong>{{ current_user.username }}</strong></p>
             <ul class="account-menu__list">
+              <li><a class="account-menu__item" href="{{ url_for('social.person', username=current_user.username) }}"{% if page == 'profile' %} aria-current="page"{% endif %}>{{ m.icon("user") }}<span>Your profile</span></a></li>
               {% for key, endpoint, label, icon_name in nav %}
               <li class="account-menu__narrow"><a class="account-menu__item" href="{{ url_for(endpoint) }}"{% if page == key %} aria-current="page"{% endif %}>{{ m.icon(icon_name) }}<span>{{ label }}</span></a></li>
               {% endfor %}
               {% for key, endpoint, label, icon_name in more %}
               <li><a class="account-menu__item" href="{{ url_for(endpoint) }}"{% if page == key %} aria-current="page"{% endif %}>{{ m.icon(icon_name) }}<span>{{ label }}</span></a></li>
               {% endfor %}
-              <li><a class="account-menu__item" href="{{ url_for('social.person', username=current_user.username) }}"{% if page == 'profile' %} aria-current="page"{% endif %}>{{ m.icon("user") }}<span>Your profile</span></a></li>
               <li><a class="account-menu__item" href="{{ url_for('pwa.get_app') }}"{% if page == 'app' %} aria-current="page"{% endif %}>{{ m.icon("smartphone") }}<span>Get the app</span></a></li>
               <li><a class="account-menu__item" href="{{ url_for('accounts.account') }}"{% if page == 'account' %} aria-current="page"{% endif %}>{{ m.icon("settings") }}<span>Account</span></a></li>
               <li><a class="account-menu__item" href="{{ url_for('main.export_csv') }}">{{ m.icon("download") }}<span>Export CSV</span></a></li>
