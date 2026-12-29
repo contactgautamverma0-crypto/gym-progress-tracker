@@ -32,6 +32,9 @@ final class Gym {
 
     init(server: URL = API.address, key: String? = nil) {
         self.server = server
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["SPOT_FRESH"] != nil { Keychain.write(nil); Shelf.empty() }
+        #endif
         self.key = key ?? Self.testKey ?? Keychain.read()
         guard self.key != nil else { return }
         home = Shelf.read("home")

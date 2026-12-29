@@ -17,7 +17,7 @@ final class WalkThrough: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchEnvironment["SPOT_SERVER"] = server
-        if key { app.launchEnvironment["SPOT_KEY"] = secret }
+        if key { app.launchEnvironment["SPOT_KEY"] = secret } else { app.launchEnvironment["SPOT_FRESH"] = "1" }
         app.launch()
         return app
     }

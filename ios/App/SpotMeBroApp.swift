@@ -72,7 +72,10 @@ struct MainView: View {
         }
         .sheet(item: $logging) { LogView(exercise: $0) }
         .overlay(alignment: .top) { if logging == nil { BannerView() } }
-        .task { await gym.refresh() }
+        .task {
+            await gym.refresh()
+            await gym.loadExercises()  // so the list is there straight away, and with no signal
+        }
         .onOpenURL { url in
             switch url.host() {
             case "log": tab = .log

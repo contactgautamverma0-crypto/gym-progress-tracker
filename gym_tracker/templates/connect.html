@@ -12,7 +12,7 @@
 {% else %}
 <div class="page-head">
   <h1 class="page-title">Connect the app?</h1>
-  <p class="page-sub">The {{ app_name }} app on this device will use the account <strong>{{ current_user.username }}</strong>.</p>
+  <p class="page-sub"><span>The {{ app_name }} app on this device will use the account <strong>{{ current_user.username }}</strong>.</span></p>
 </div>
 <form class="feed-join panel" method="post" action="{{ url_for('connect.approve') }}">
   {{ m.csrf_field() }}

@@ -135,7 +135,8 @@ struct FinishView: View {
                 VStack(spacing: 16) {
                     HStack {
                         Stat(value: "\(sets)", label: sets == 1 ? "set" : "sets")
-                        Stat(value: "\(gym.home?.today.count ?? 0)", label: "exercises")
+                        let exercises = gym.home?.today.count ?? 0
+                        Stat(value: "\(exercises)", label: exercises == 1 ? "exercise" : "exercises")
                         if let minutes { Stat(value: "\(minutes)", label: "minutes") }
                     }
                     if let heart {

@@ -86,7 +86,7 @@ struct TodayGlance: View {
                         Text(detail).font(.spot(14)).foregroundStyle(Theme.quiet).lineLimit(1)
                         if family == .systemSmall, glance.total > 0 { ProgressDots(done: glance.done, total: glance.total).padding(.top, 4) }
                     }
-                    if family == .systemMedium {
+                    if family == .systemMedium, glance.signedIn {
                         Dial(done: glance.done, total: glance.total).frame(width: 104, height: 104)
                     }
                 }

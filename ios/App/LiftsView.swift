@@ -118,6 +118,7 @@ struct LiftView: View {
             }
         }
         .chartXSelection(value: $picked)
+        .chartXScale(range: .plotDimension(startPadding: 6, endPadding: 22))
         .chartYScale(domain: .automatic(includesZero: false))
         .chartYAxis {
             AxisMarks(position: .leading, values: .automatic(desiredCount: 4)) {
