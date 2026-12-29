@@ -48,6 +48,10 @@ final class SpotTests: XCTestCase {
         XCTAssertEqual(Day.text(Day.date("2026-03-09")), "2026-03-09")
         XCTAssertEqual(Day.words("2026-12-29", now: Day.date("2026-12-29")), "Today")
         XCTAssertEqual(Day.words("2026-12-31", now: Day.date("2027-01-01")), "Yesterday")
+        XCTAssertEqual(Day.inWords("2026-12-31", now: Day.date("2027-01-01")), "yesterday")
+        XCTAssertEqual(Day.inWords("2026-12-29", now: Day.date("2027-01-01")).prefix(3), "Tue")
+        XCTAssertEqual(Day.add(3, to: "2026-12-30"), "2027-01-02")
+        XCTAssertEqual(Day.add(-7, to: "2027-01-03"), "2026-12-27")
     }
 
     func testNumbers() {
@@ -97,6 +101,181 @@ final class SpotTests: XCTestCase {
         XCTAssertEqual(ExercisesView.matching(all, "press inc", group: nil).map(\.name), ["Incline bench press"])
         XCTAssertEqual(ExercisesView.matching(all, "", group: "Yours").count, 1)
         XCTAssertEqual(ExercisesView.matching(all, "zzz", group: nil).count, 0)
+    }
+
+    func testNarrowingDown() {
+        func item(_ name: String, _ kind: String, _ areas: [String], _ helps: [String] = []) -> Exercise {
+            Exercise(name: name, equipment: "other", group: "", words: "", yours: false, kind: kind, areas: areas, helps: helps)
+        }
+        let all = [item("Dip", "bodyweight", ["triceps"], ["chest"]), item("Fly", "cable", ["chest"]), item("Row", "cable", ["back"])]
+        var filter = ExercisesView.Filter(muscle: "chest")
+        XCTAssertEqual(filter.narrowed(all).map(\.name), ["Fly", "Dip"], "the ones it's for come first")
+        filter.kinds = ["bodyweight"]
+        XCTAssertEqual(filter.narrowed(all).map(\.name), ["Dip"])
+        XCTAssertEqual(ExercisesView.Filter().narrowed(all).count, 3)
+        XCTAssertEqual(filter.name, "Chest")
+    }
+
+    // MARK: Drawing
+
+    func testReadingAnSVG() {
+        let square = Path(svg: "M10 10H30V30H10ZM50,50 60,50 60,60Z")
+        XCTAssertEqual(square.boundingRect, CGRect(x: 10, y: 10, width: 50, height: 50))
+        XCTAssertTrue(square.contains(CGPoint(x: 20, y: 20)))
+        XCTAssertFalse(square.contains(CGPoint(x: 40, y: 20)))
+        XCTAssertEqual(Path(svg: "M0 0C0 10 10 10 10 0Q15 -5.5 20 0Z").boundingRect.maxX, 20)
+    }
+
+    func testTheBody() {
+        let body = BodyDrawing.shared
+        XCTAssertEqual(body.box, CGRect(x: 44, y: 88, width: 640, height: 1262))
+        XCTAssertEqual(Set(body.front.areas.keys).union(body.back.areas.keys), Set(ExercisesView.Filter.muscles.map(\.0)))
+        for (front, side) in [(true, body.front), (false, body.back)] {
+            for (name, path) in side.areas {
+                XCTAssertFalse(path.isEmpty, name)
+                XCTAssertTrue(body.box.insetBy(dx: -2, dy: -2).contains(path.boundingRect), name)
+            }
+            XCTAssertNil(body.area(at: CGPoint(x: 60, y: 100), front: front))
+        }
+        XCTAssertEqual(body.area(at: CGPoint(x: 300, y: 370), front: true), "chest")
+        XCTAssertEqual(body.area(at: CGPoint(x: 300, y: 780), front: true), "quads")
+    }
+
+    @MainActor func testDrawTheMedals() throws {
+        func badge(_ shape: String, _ group: String, _ tier: Int, _ emblem: String, _ label: String, _ unit: String, earned: Bool, percent: Double = 100) -> Badge {
+            Badge(
+                id: "\(shape)\(tier)\(earned)", group: group, name: "", requirement: "", tier: tier, metal: "", shape: shape, emblem: emblem, label: label, unit: unit,
+                earned: earned ? "2026-12-01" : nil, percent: percent, note: "", needsBodyweight: false)
+        }
+        let kinds: [(String, String, Int, String, String, String)] = [
+            ("coin", "showing-up", 1, "dumbbell", "10", ""), ("octagon", "showing-up", 2, "calendar", "26", "wk"), ("hexagon", "showing-up", 3, "flame", "100", "days"),
+            ("burst", "records", 4, "trophy", "10", "pr"), ("plate", "plates", 3, "", "140", "kg"), ("shield", "bodyweight", 3, "user", "2×", "bw"), ("tile", "work", 2, "", "50", "tonnes"),
+            ("burst", "records", 2, "trophy", "", ""),
+        ]
+        let earned = kinds.map { badge($0.0, $0.1, $0.2, $0.3, $0.4, $0.5, earned: true) }
+        let locked = kinds.map { badge($0.0, $0.1, $0.2, $0.3, $0.4, $0.5, earned: false, percent: 55) }
+        let rows = VStack(spacing: 14) {
+            HStack(spacing: 14) { ForEach(earned) { Medal(badge: $0, size: 90) } }
+            HStack(spacing: 14) { ForEach(locked) { Medal(badge: $0, size: 90) } }
+            HStack(spacing: 14) { ForEach(earned) { Medal(badge: $0, size: 50) } }
+            HStack(spacing: 30) {
+                BodyMap(front: true, levels: ["chest": 4, "biceps": 2, "quads": 1]).frame(width: 150)
+                BodyMap(front: false, levels: ["back": 4, "glutes": 3]).frame(width: 150)
+                VStack {
+                    Barbell(plates: Plates(182.5)!).frame(width: 380)
+                    Barbell(plates: Plates(20)!).frame(width: 380)
+                }
+            }
+        }
+        .padding(24).background(Theme.background)
+        try keep(rows, "21-medals")
+    }
+
+    @MainActor private func keep(_ view: some View, _ name: String) throws {
+        let renderer = ImageRenderer(content: view)
+        renderer.scale = 2
+        let shot = XCTAttachment(image: try XCTUnwrap(renderer.uiImage))
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    // MARK: Sums
+
+    func testPlates() {
+        XCTAssertEqual(Plates(117.5)?.side, [25, 20, 2.5, 1.25])
+        XCTAssertEqual(Plates(117.5)?.words, "Each side: 25 + 20 + 2.5 + 1.25 kg.")
+        XCTAssertEqual(Plates(20)?.words, "Just the 20 kg bar.")
+        XCTAssertEqual(Plates(15)?.words, "Lighter than the 20 kg bar.")
+        XCTAssertEqual(Plates(100.1)?.words, "Each side: 25 + 15 kg (nearest load 100 kg).")
+        XCTAssertNil(Plates(-1))
+        XCTAssertNil(Plates(.nan))
+    }
+
+    func testCropping() {
+        // A 400 by 200 photo behind a 100 by 100 frame, so half as big fits it from top to bottom.
+        let image = CGSize(width: 400, height: 200), frame = CGSize(width: 100, height: 100)
+        let still = CropView.kept(.zero, .zero, 1, 0.5, image, frame)
+        XCTAssertEqual(CropView.part(still, 0.5, image, frame), CGRect(x: 100, y: 0, width: 200, height: 200))
+        let dragged = CropView.kept(.zero, CGSize(width: 900, height: 900), 1, 0.5, image, frame)
+        XCTAssertEqual(CropView.part(dragged, 0.5, image, frame), CGRect(x: 0, y: 0, width: 200, height: 200), "it stops at the photo's edge")
+        let near = CropView.kept(.zero, .zero, 2, 0.5, image, frame)
+        XCTAssertEqual(CropView.part(near, 0.5, image, frame), CGRect(x: 150, y: 50, width: 100, height: 100))
+        XCTAssertEqual(CropView.kept(.zero, .zero, 0.2, 0.5, image, frame).zoom, 1)
+    }
+
+    func testAPictureSmallEnoughToSend() async throws {
+        let noisy = UIGraphicsImageRenderer(size: CGSize(width: 900, height: 900)).image { context in
+            for x in 0..<90 {
+                for y in 0..<90 {
+                    UIColor(hue: .random(in: 0...1), saturation: 1, brightness: 1, alpha: 1).setFill()
+                    context.fill(CGRect(x: x * 10, y: y * 10, width: 10, height: 10))
+                }
+            }
+        }
+        let made = await Photos.jpeg(noisy, part: CGRect(x: 0, y: 0, width: 900, height: 450), width: 1280, ratio: 2, most: 120 * 1024)
+        let data = try XCTUnwrap(made)
+        XCTAssertLessThanOrEqual(data.count, 120 * 1024)
+        let drawn = try XCTUnwrap(UIImage(data: data)?.cgImage)
+        XCTAssertEqual(drawn.width, drawn.height * 2)
+    }
+
+    // MARK: Food
+
+    func testTheTimeForEachMeal() {
+        func at(_ hour: Int, _ minute: Int = 0) -> String { MealName.now(Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 29, hour: hour, minute: minute))!) }
+        XCTAssertEqual([at(7), at(10, 29), at(10, 30), at(14), at(15), at(19), at(22)], ["breakfast", "breakfast", "lunch", "lunch", "snacks", "dinner", "snacks"])
+    }
+
+    func testNutrients() {
+        let fibre = Nutrient(key: "fibre", name: "Fibre", unit: "g", group: "macro", daily: 28, decimals: 1, amount: 2.62)
+        XCTAssertEqual(fibre.words, "2.6")
+        XCTAssertEqual(fibre.times(1.5).words, "3.9")
+        XCTAssertEqual(Nutrient(key: "c", name: "", unit: "mg", group: "fat", daily: 300, decimals: 0, amount: nil).times(3).words, "–")
+        XCTAssertEqual(Nutrient(key: "kcal", name: "", unit: "kcal", group: "energy", daily: nil, decimals: 0, amount: 1234.4).words, "1,234")
+    }
+
+    // MARK: What the website sends
+
+    /// Every address, against a real copy of the website. A name that's changed on one side only shows up here.
+    func testTheAppUnderstandsTheWebsite() async throws {
+        let settings = ProcessInfo.processInfo.environment
+        guard let server = settings["SPOT_SERVER"].flatMap(URL.init(string:)), let key = settings["SPOT_KEY"] else { throw XCTSkip("Needs a test copy of the website.") }
+        let api = API(server: server, key: key)
+        let home = try await api.home()
+        XCTAssertNotNil(home.nextBadge)
+        XCTAssertNotNil(home.muscles)
+        XCTAssertEqual(home.volume?.bars.count, 8)
+        _ = try await api.exercises()
+        _ = try await api.cardio()
+        _ = try await api.plan()
+        let guide = try await api.guide("Bench press")
+        XCTAssertFalse(try XCTUnwrap(guide.related).isEmpty)
+        let lifts = try await api.lifts()
+        let lift = try await api.lift(try XCTUnwrap(lifts.first).id)
+        XCTAssertFalse(lift.workouts.isEmpty)
+        let workout = try await api.workout(lift.workouts[0].day)
+        XCTAssertFalse(workout.exercises.isEmpty)
+        let older = try await api.workouts(before: lift.workouts[0].day)
+        XCTAssertFalse(older.isEmpty)
+        let food = try await api.food(nil)
+        XCTAssertEqual(food.meals.map(\.key), MealName.all.map(\.0))
+        let hits = try await api.foods(matching: "chicken & rice+")
+        XCTAssertFalse(hits.isEmpty)
+        let everyday = try await api.foods(matching: "")
+        let item = try await api.foodItem(everyday[0].food, dish: everyday[0].dish)
+        XCTAssertTrue(item.portions.indices.contains(item.portion))
+        let ideas = try await api.mealIdeas()
+        XCTAssertGreaterThan(ideas.ideas.count, 20)
+        let badges = try await api.badges()
+        XCTAssertEqual(badges.all.count, badges.total)
+        let streak = try await api.streak()
+        XCTAssertTrue(streak.calendar.allSatisfy { $0.count == 7 })
+        _ = try await api.averages()
+        let me = try await api.me()
+        XCTAssertEqual(me.choices.activity.isEmpty, false)
+        let sets = try await api.bytes("GET", "/export/sets.csv")
+        XCTAssertTrue(String(decoding: sets, as: UTF8.self).contains("Bench press"))
     }
 
     // MARK: The plan

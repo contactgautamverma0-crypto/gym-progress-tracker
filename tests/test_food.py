@@ -3,6 +3,7 @@ import gzip
 import json
 import re
 import sqlite3
+import threading
 from datetime import timedelta
 from pathlib import Path
 
@@ -657,3 +658,26 @@ def test_meal_idea_pages(browser):
 
 def test_meal_ideas_need_an_account(guest):
     assert guest.get("/food/ideas").status_code in (302, 303)
+
+
+def test_two_people_can_look_at_foods_at_the_same_moment():
+    """The database was shared between threads once, which failed now and then with two requests at a time."""
+    ids = [hit.id for hit in foods.popular()]
+    wrong, ready = [], threading.Barrier(8)
+
+    def look():
+        ready.wait()
+        for _ in range(30):
+            for food_id in ids:
+                try:
+                    if foods.get(food_id).id != food_id:
+                        wrong.append(food_id)
+                except Exception as exc:  # whatever it is, it's a failure
+                    wrong.append(exc)
+
+    people = [threading.Thread(target=look) for _ in range(8)]
+    for person in people:
+        person.start()
+    for person in people:
+        person.join()
+    assert wrong == []

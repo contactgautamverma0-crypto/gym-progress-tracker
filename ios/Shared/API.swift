@@ -33,6 +33,19 @@ struct API: Sendable {
     private struct Trouble: Decodable { var error: String }
 
     func call<Answer: Decodable>(_ method: String, _ path: String, _ body: (any Encodable)? = nil) async throws -> Answer {
+        try Self.read(try await bytes(method, path, try body.map { try JSONEncoder().encode($0) }))
+    }
+
+    static func read<Answer: Decodable>(_ data: Data) throws -> Answer {
+        do {
+            return try JSONDecoder().decode(Answer.self, from: data)
+        } catch {
+            throw Problem.said("This app is out of step with the website. Update it and try again.")
+        }
+    }
+
+    /// What an address answers, as it is. For pictures and files, and for anything that isn't JSON on the way there.
+    func bytes(_ method: String, _ path: String, _ body: Data? = nil, type: String = "application/json") async throws -> Data {
         guard let url = URL(string: "/api/v1" + path, relativeTo: server) else { throw Problem.offline }
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
         request.httpMethod = method
@@ -40,8 +53,8 @@ struct API: Sendable {
         request.setValue(String(TimeZone.current.secondsFromGMT() / 60), forHTTPHeaderField: "Utc-Offset")
         if let key { request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization") }
         if let body {
-            request.httpBody = try JSONEncoder().encode(body)
-            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.httpBody = body
+            request.setValue(type, forHTTPHeaderField: "Content-Type")
         }
         let data: Data, response: URLResponse
         do {
@@ -60,16 +73,22 @@ struct API: Sendable {
             if status >= 500 || status == 0 { throw Problem.offline }
             throw Problem.said((try? JSONDecoder().decode(Trouble.self, from: data))?.error ?? "That didn't work. Try again.")
         }
-        do {
-            return try JSONDecoder().decode(Answer.self, from: data)
-        } catch {
-            throw Problem.said("This app is out of step with the website. Update it and try again.")
-        }
+        return data
+    }
+
+    /// A query, with everything in it safe to send.
+    static func query(_ items: [String: String?]) -> String {
+        var parts = URLComponents()
+        parts.queryItems = items.sorted { $0.key < $1.key }.compactMap { name, value in value.map { URLQueryItem(name: name, value: $0) } }
+        // A plus means a space to the website, so a real one has to be written out.
+        let text = (parts.percentEncodedQuery ?? "").replacingOccurrences(of: "+", with: "%2B")
+        return text.isEmpty ? "" : "?" + text
     }
 
     // MARK: What it asks for
 
-    private struct Done: Decodable {}
+    /// An answer that only says it worked.
+    struct Done: Decodable {}
     private struct ExerciseList: Decodable { var exercises: [Exercise] }
     private struct LiftList: Decodable { var lifts: [Lift] }
 
@@ -122,9 +141,7 @@ struct API: Sendable {
     func reorder(_ order: [Int]) async throws -> WeekPlan { try await call("PUT", "/plan/order", ["order": order]) }
 
     func guide(_ name: String) async throws -> Guide {
-        var parts = URLComponents()
-        parts.queryItems = [URLQueryItem(name: "name", value: name)]
-        return try await call("GET", "/guide?" + (parts.percentEncodedQuery ?? ""))
+        try await call("GET", "/guide" + Self.query(["name": name]))
     }
 
     func log(_ item: SetToSend) async throws -> SetAnswer { try await call("POST", "/sets", item) }

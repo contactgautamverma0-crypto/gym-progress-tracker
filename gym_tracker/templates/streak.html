@@ -75,7 +75,7 @@
     <div class="streak-cal__grid" style="--weeks: {{ calendar|length }}">
       {% for week in calendar %}
       {% set first = week[0].day %}
-      <span class="streak-cal__month">{% if loop.first or first.day <= 7 %}{{ first.strftime("%b") }}{% endif %}</span>
+      <span class="streak-cal__month">{% if first.day <= 7 or (loop.first and calendar[1][0].day.day > 7) %}{{ first.strftime("%b") }}{% endif %}</span>
       {% for cell in week %}
       <span class="streak-cal__cell streak-cal__cell--{{ cell.kind }}{% if cell.is_today %} is-today{% endif %}" title="{{ cell.day|date_long }}{% if cell.kind == 'trained' %}: workout{% elif cell.kind == 'rest' %}: rest day{% endif %}"></span>
       {% endfor %}

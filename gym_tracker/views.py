@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from functools import lru_cache
 from statistics import median
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Mapping, Optional, Tuple
 from urllib.parse import urlsplit
 
 from flask import (
@@ -135,6 +135,14 @@ def week_volume(lifts: List[Lift], day: date, count: int = VOLUME_WEEKS) -> Week
     return WeekVolume(tuple(weeks))
 
 
+WHY = {
+    "add_weight": "Time to add weight.",
+    "add_rep": "Same weight, one more rep.",
+    "repeat": "Repeat it and add a rep.",
+    "deload": "Go lighter to break the plateau.",
+}
+
+
 @dataclass(frozen=True)
 class NextUp:
     """The lift to do next, and what to try on it."""
@@ -162,6 +170,10 @@ class NextUp:
         if extra > 0:
             return f"+{extra} rep" if extra == 1 else f"+{extra} reps"
         return "Same again"
+
+    @property
+    def why(self) -> str:
+        return WHY[self.advice.kind]
 
 
 def usual_gap(sessions, day: date) -> float:
@@ -289,8 +301,12 @@ def photo_data(conn: sqlite3.Connection, lifts: List[Lift], days: List[date], da
 
 
 def recent_workouts(
-    lifts: List[Lift], sessions: List[db.CardioSession] = (), limit: int = RECENT_WORKOUTS
+    lifts: List[Lift],
+    sessions: List[db.CardioSession] = (),
+    limit: int = RECENT_WORKOUTS,
+    before: Optional[date] = None,
 ) -> List[Workout]:
+    """The latest workouts, newest first, or the ones before a day."""
     workouts = []
     ran = {}
     for item in reversed(sessions):
@@ -298,7 +314,8 @@ def recent_workouts(
             line = f"{cardio.BY_KEY[item.kind].name} {cardio.summary(item)}"
             ran.setdefault(item.day, []).append(line)
     lifted = {session_.day for lift in lifts for session_ in lift.stats.sessions}
-    for day in sorted(lifted | set(ran), reverse=True)[:limit]:
+    days = [day for day in lifted | set(ran) if before is None or day < before]
+    for day in sorted(days, reverse=True)[:limit]:
         entries = workout_lifts(lifts, day)
         workouts.append(
             Workout(
@@ -673,6 +690,29 @@ def chart_data(stats: ExerciseStats, just_logged: bool) -> dict:
     return {"points": points, "justLogged": just_logged}
 
 
+def coach_words(exercise_: db.Exercise, stats: ExerciseStats) -> Tuple[str, str]:
+    """What to do next workout: a headline and a sentence or two."""
+    advice, kg = stats.advice, " kg dumbbells" if exercise_.equipment == "dumbbell" else " kg"
+    lifted = f"{weight(advice.weight)}{kg}"
+    if advice.kind == "repeat":
+        return "Repeat it and add a rep", (
+            f"This was your first {exercise_.name} workout. Next time, try {lifted} for {advice.reps} reps. "
+            f"If it felt easy, go up {weight(advice.increment)} kg instead."
+        )
+    if advice.kind == "add_weight":
+        how = "set a new record" if stats.status == "record" else "matched your best"
+        return "Time to add weight", f"You {how} last workout. Try {lifted} for {advice.reps} reps next time."
+    if advice.kind == "add_rep":
+        return "Same weight, one more rep", (
+            f"Stay at {lifted} and aim for {advice.reps} reps. "
+            "Beat your best estimated max and the next step is more weight."
+        )
+    return "Lighten the load to break the plateau", (
+        "Your estimated max hasn't gone up by at least 1% in the last 3 workouts. "
+        f"Drop to {lifted} for {advice.reps} reps, then build back up over the next few workouts."
+    )
+
+
 @bp.get("/exercises/<int:exercise_id>")
 def exercise(exercise_id: int):
     conn = get_db()
@@ -695,6 +735,7 @@ def exercise(exercise_id: int):
         just_logged=just_logged,
         exercise=found,
         stats=stats,
+        coach=coach_words(found, stats),
         history=history,
         record_set_ids=record_set_ids,
         chart=chart_data(stats, just_logged),
@@ -754,6 +795,21 @@ def render_edit(day: date, found, form: Dict[str, str], errors: Dict[str, str]):
     return body, 200
 
 
+def apply_edits(conn: sqlite3.Connection, when: date, found, form: Mapping[str, object]) -> Tuple[int, date]:
+    """Change a workout to what a form says. Returns how many sets changed and the day it's on now."""
+    logged = {exercise_.id: [(item.id, item.weight, item.reps) for item in sets] for exercise_, sets in found}
+    new_day, names, changes = parse_workout(form, logged, today())
+    equipment = {}
+    for exercise_, _ in found:
+        guide = library.find(names.get(exercise_.id, ""))
+        equipment[exercise_.id] = guide.log_equipment if guide else exercise_.equipment
+    edits = [
+        SetEdit(set_id, names[exercise_id], equipment[exercise_id], new_day, new_weight, reps, delete, drop)
+        for exercise_id, set_id, new_weight, reps, delete, drop in changes
+    ]
+    return db.edit_workout(conn, g.user.id, when, edits), new_day
+
+
 @bp.route("/workouts/<day>/edit", methods=["GET", "POST"])
 def edit_workout(day: str):
     """Fix a workout: its date, its exercises, and each set's weight and reps."""
@@ -768,9 +824,9 @@ def edit_workout(day: str):
     if request.method == "GET":
         return render_edit(when, found, {}, {})
 
-    logged = {exercise_.id: [(item.id, item.weight, item.reps) for item in sets] for exercise_, sets in found}
+    earned_before = badge_collection(conn).earned_ids
     try:
-        new_day, names, changes = parse_workout(request.form, logged, today())
+        changed, new_day = apply_edits(conn, when, found, request.form)
     except FormErrors as exc:
         form = {name: value.strip()[:120] for name, value in request.form.items()}
         for name, value in form.items():
@@ -779,16 +835,6 @@ def edit_workout(day: str):
                 form[name] = number if _HTML_NUMBER.match(number) else ""
         return render_edit(when, found, form, exc.errors)
 
-    equipment = {}
-    for exercise_, _ in found:
-        guide = library.find(names.get(exercise_.id, ""))
-        equipment[exercise_.id] = guide.log_equipment if guide else exercise_.equipment
-    edits = [
-        SetEdit(set_id, names[exercise_id], equipment[exercise_id], new_day, new_weight, reps, delete, drop)
-        for exercise_id, set_id, new_weight, reps, delete, drop in changes
-    ]
-    earned_before = badge_collection(conn).earned_ids
-    changed = db.edit_workout(conn, g.user.id, when, edits)
     if not changed:
         flash("Nothing changed.", "success")
     elif not db.sets_on(conn, g.user.id, new_day):

@@ -35,6 +35,7 @@ struct SpotMeBroApp: App {
             .tint(Theme.lime)
             .preferredColorScheme(.dark)
         }
+        .onChange(of: gym.key) { Pictures.shared.forget() }  // someone else's pictures don't stay on the phone
         .onChange(of: phase) { _, now in
             guard now == .active else { return }
             rest.reload()
@@ -43,33 +44,46 @@ struct SpotMeBroApp: App {
     }
 }
 
-struct MainView: View {
-    enum Tab: Hashable { case today, log, progress, you }
+/// Where you are in the app, so one screen can send you to another.
+@MainActor @Observable
+final class Route {
+    enum Tab: Hashable { case today, food, log, progress, you }
 
+    var tab = Tab.today
+    /// What the exercise list is narrowed down to.
+    var filter = ExercisesView.Filter()
+}
+
+struct MainView: View {
     @Environment(Gym.self) private var gym
-    @Environment(Rest.self) private var rest
-    @State private var tab = Tab.today
+    @State private var route = Route()
     @State private var logging: Exercise?
 
     var body: some View {
-        TabView(selection: $tab) {
-            TodayView(log: { logging = $0 })
+        TabView(selection: $route.tab) {
+            TodayView()
                 .restBar()
                 .tabItem { Label("Today", systemImage: "calendar") }
-                .tag(Tab.today)
-            ExercisesView(log: { logging = $0 })
+                .tag(Route.Tab.today)
+            FoodView()
+                .restBar()
+                .tabItem { Label("Food", systemImage: "fork.knife") }
+                .tag(Route.Tab.food)
+            ExercisesView()
                 .restBar()
                 .tabItem { Label("Log", systemImage: "plus.circle.fill") }
-                .tag(Tab.log)
+                .tag(Route.Tab.log)
             LiftsView()
                 .restBar()
                 .tabItem { Label("Progress", systemImage: "chart.line.uptrend.xyaxis") }
-                .tag(Tab.progress)
+                .tag(Route.Tab.progress)
             YouView()
                 .restBar()
                 .tabItem { Label("You", systemImage: "person.crop.circle") }
-                .tag(Tab.you)
+                .tag(Route.Tab.you)
         }
+        .environment(route)
+        .environment(\.log, { logging = $0 })
         .sheet(item: $logging) { LogView(exercise: $0) }
         .overlay(alignment: .top) { if logging == nil { BannerView() } }
         .task {
@@ -78,9 +92,10 @@ struct MainView: View {
         }
         .onOpenURL { url in
             switch url.host() {
-            case "log": tab = .log
-            case "progress": tab = .progress
-            default: tab = .today
+            case "log": route.tab = .log
+            case "food": route.tab = .food
+            case "progress": route.tab = .progress
+            default: route.tab = .today
             }
         }
     }

@@ -23,7 +23,7 @@ import secrets
 import time
 import unicodedata
 from datetime import date
-from typing import Any, Callable, Dict, Mapping, Optional
+from typing import Any, Callable, Dict, List, Mapping, Optional
 from urllib.parse import urlsplit
 
 from flask import Blueprint, abort, current_app, flash, g, redirect, render_template, request, session, url_for
@@ -32,7 +32,7 @@ from . import auth, badges, db, google_auth, pictures, targets
 from .context import get_db, today
 from .csrf import same_site_path
 from .formatting import plain_number
-from .forms import FormErrors, parse_profile
+from .forms import FormErrors, Profile, parse_profile
 from .lifts import load_lifts
 
 bp = Blueprint("accounts", __name__)
@@ -104,7 +104,7 @@ def login_user(user: db.User) -> None:
     session.clear()
     session[SESSION_USER] = user.id
     session[SESSION_KEY] = user.session_key
-    session.permanent = True  # lasts PERMANENT_SESSION_LIFETIME, renewed on every visit
+    session.permanent = True  # lasts PERMANENT_SESSION_LIFETIME, renewed each day you visit
 
 
 def safe_next(target: Optional[str]) -> Optional[str]:
@@ -526,7 +526,23 @@ def about_you():
             details[name] = typed if _WHOLE.match(typed) else ""
         return _render_about(details, exc.errors, first, next_page)
 
-    conn, day = get_db(), today()
+    fresh = save_details(profile)
+    updated = db.get_user(get_db(), user.id) or user
+    plan = updated.plan(today())
+    flash("Saved your details.", "success")
+    if fresh:
+        flash(badges.unlocked_message(fresh), "badge")
+        session["new_badges"] = [status.badge.id for status in fresh]
+    if plan or (profile.goal and under_age(updated)):
+        return redirect(url_for("accounts.your_target", first=1 if first else None, next=next_page), code=303)
+    if first:
+        return redirect(next_page or url_for("main.dashboard"), code=303)
+    return redirect(url_for("social.person", username=user.username), code=303)
+
+
+def save_details(profile: Profile) -> List[badges.Status]:
+    """Save your details, and move your daily target along with them. Returns any badges that unlocks."""
+    user, conn, day = g.user, get_db(), today()
     old_plan = user.plan(day)
     # An age that hasn't changed keeps the day it was first given, so birthdays stay about right.
     age_on = user.age_on if profile.age == user.age(day) else day
@@ -552,20 +568,12 @@ def about_you():
     now = db.food_targets(conn, user.id)
     if plan and now == (old_plan.targets if old_plan else dict.fromkeys(now)):
         db.set_food_targets(conn, user.id, plan.targets)
-    flash("Saved your details.", "success")
-    if profile.bodyweight != user.bodyweight:
-        # A new bodyweight moves the targets of the bodyweight badges, which can unlock some.
-        lifts, cardio = load_lifts(conn, user.id), db.cardio_days(conn, user.id)
-        before = badges.evaluate(lifts, user.bodyweight, day, cardio).earned_ids
-        fresh = badges.newly_earned(before, badges.evaluate(lifts, profile.bodyweight, day, cardio))
-        if fresh:
-            flash(badges.unlocked_message(fresh), "badge")
-            session["new_badges"] = [status.badge.id for status in fresh]
-    if plan or (profile.goal and _under_age(updated)):
-        return redirect(url_for("accounts.your_target", first=1 if first else None, next=next_page), code=303)
-    if first:
-        return redirect(next_page or url_for("main.dashboard"), code=303)
-    return redirect(url_for("social.person", username=user.username), code=303)
+    if profile.bodyweight == user.bodyweight:
+        return []
+    # A new bodyweight moves the targets of the bodyweight badges, which can unlock some.
+    lifts, cardio = load_lifts(conn, user.id), db.cardio_days(conn, user.id)
+    before = badges.evaluate(lifts, user.bodyweight, day, cardio).earned_ids
+    return badges.newly_earned(before, badges.evaluate(lifts, profile.bodyweight, day, cardio))
 
 
 def _months_before(day: date, months: int) -> date:
@@ -574,7 +582,7 @@ def _months_before(day: date, months: int) -> date:
     return date(index // 12, index % 12 + 1, min(day.day, 28))
 
 
-def _under_age(user: db.User) -> bool:
+def under_age(user: db.User) -> bool:
     age = user.age(today())
     return age is not None and age < targets.ADULT
 
@@ -585,7 +593,7 @@ def your_target():
     """The daily calories and macros suggested for you, and how they're worked out."""
     conn = get_db()
     plan = g.user.plan(today())
-    if plan is None and not _under_age(g.user):
+    if plan is None and not under_age(g.user):
         return redirect(url_for("accounts.about_you"))
     if request.method == "POST" and plan is not None:
         db.set_food_targets(conn, g.user.id, plan.targets)
@@ -644,27 +652,30 @@ def finish_tour():
 @bp.post("/account/username")
 @login_required
 def change_username():
-    conn = get_db()
-    user = g.user
     typed = request.form.get("username", "").strip()
-    errors: Dict[str, str] = {}
-    username = auth.check_username(typed, errors)
-    if username is not None and username == user.username:
-        errors["username"] = "That's already your username."
-    elif username is not None:
-        other = db.find_user(conn, username)
-        if other is not None and other.id != user.id:
-            errors["username"] = "That username is taken. Try another."
-    if errors or username is None:
-        return render_account(errors={"username": errors}, username=typed[:60])
-    try:
-        db.rename_user(conn, user.id, username)
-    except db.UsernameTaken:
-        return render_account(
-            errors={"username": {"username": "That username is taken. Try another."}}, username=typed[:60]
-        )
-    flash(f"Your username is now {username}. People you share with will see the new name.", "success")
+    error = rename(typed)
+    if error:
+        return render_account(errors={"username": {"username": error}}, username=typed[:60])
+    flash(f"Your username is now {typed}. People you share with will see the new name.", "success")
     return redirect(url_for("accounts.account"), code=303)
+
+
+def rename(typed: str) -> Optional[str]:
+    """Change your username. Returns what's wrong with the new one, if anything is."""
+    conn, errors = get_db(), {}
+    username = auth.check_username(typed, errors)
+    if username is None:
+        return errors["username"]
+    if username == g.user.username:
+        return "That's already your username."
+    other = db.find_user(conn, username)
+    if other is None or other.id == g.user.id:
+        try:
+            db.rename_user(conn, g.user.id, username)
+            return None
+        except db.UsernameTaken:
+            pass
+    return "That username is taken. Try another."
 
 
 @bp.post("/account/logout-everywhere")

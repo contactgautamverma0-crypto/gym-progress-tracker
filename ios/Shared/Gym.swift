@@ -16,6 +16,8 @@ final class Gym {
     private(set) var lifts: [Lift]?
     private(set) var outbox: [SetToSend] = []
     private(set) var loading = false
+    /// Goes up whenever something you've logged changes, so screens showing it know to look again.
+    private(set) var edits = 0
     var banner: Banner?
     /// When this workout's first set was logged, for Apple Health.
     private(set) var started: Date?
@@ -126,7 +128,8 @@ final class Gym {
         changed()
     }
 
-    private func meet(_ error: Error) {
+    /// Says what went wrong, and signs out if the key has stopped working.
+    func meet(_ error: Error) {
         guard !(error is CancellationError) else { return }
         if error as? Problem == .signedOut {
             forget()
@@ -137,11 +140,17 @@ final class Gym {
         banner = Banner(kind: .problem, words: error.localizedDescription)
     }
 
+    /// Today's food changed on another screen.
+    func show(food: Home.Food) {
+        home?.food = food
+        if weekday == nil, let home { Shelf.write("home", home) }
+    }
+
     // MARK: Logging
 
     /// Shows the set straight away, then sends it. With no signal it waits, and goes when there is one.
     func log(_ item: SetToSend) async {
-        if started == nil {
+        if started == nil, item.day == Day.text() {
             started = .now
             Shelf.write("started", started)
         }
@@ -157,9 +166,16 @@ final class Gym {
         await send()
         if outbox.contains(where: { $0.id == item.id }) {
             if signedIn { banner = Banner(kind: .good, words: "Saved here. It'll send when you're back online.") }
-        } else if let fresh = try? await api.home(weekday: weekday) {
-            take(fresh)
+        } else {
+            edits += 1
+            if let fresh = try? await api.home(weekday: weekday) { take(fresh) }
         }
+    }
+
+    /// Something was changed on another screen: look at everything again.
+    func changedLog() async {
+        edits += 1
+        await refresh()
     }
 
     /// Sends what's waiting, oldest first. Stops at the first sign of no signal.
@@ -202,7 +218,7 @@ final class Gym {
         } catch {
             meet(error)
         }
-        await refresh()
+        await changedLog()
     }
 
     /// Says something at the top of the screen.

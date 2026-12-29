@@ -3,9 +3,9 @@ name: iPhone app
 on:
   push:
     branches: [main]
-    paths: ["ios/**", "gym_tracker/api.py", ".github/workflows/iphone.yml"]
+    paths: ["ios/**", "gym_tracker/api*.py", ".github/workflows/iphone.yml"]
   pull_request:
-    paths: ["ios/**", "gym_tracker/api.py", ".github/workflows/iphone.yml"]
+    paths: ["ios/**", "gym_tracker/api*.py", ".github/workflows/iphone.yml"]
   workflow_dispatch:
 
 permissions:

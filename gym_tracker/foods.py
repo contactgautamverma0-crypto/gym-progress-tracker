@@ -13,6 +13,7 @@ import csv
 import functools
 import re
 import sqlite3
+import threading
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Tuple
@@ -200,15 +201,19 @@ def _grams(value: float) -> str:
     return f"{value:.0f}" if value >= 10 or value == int(value) else f"{value:.1f}"
 
 
-@functools.lru_cache(maxsize=1)
-def _connection(path: str) -> sqlite3.Connection:
+@functools.lru_cache(maxsize=32)
+def _connection(path: str, thread: int) -> sqlite3.Connection:
+    """One for each thread, because two asking the same one at the same moment is an error.
+
+    A thread's number is used again once it has finished, so its connection is too.
+    """
     conn = sqlite3.connect(f"file:{path}?mode=ro&immutable=1", uri=True, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     return conn
 
 
 def connection() -> sqlite3.Connection:
-    return _connection(str(DATA_PATH))
+    return _connection(str(DATA_PATH), threading.get_ident())
 
 
 def available() -> bool:

@@ -73,7 +73,7 @@
       <span class="next-up__unit">kg{% if equipment == "dumbbell" %} each{% endif %} &times;&nbsp;{{ advice.reps }}</span>
     </p>
     <p class="next-up__why">
-      {{ {"add_weight": "Time to add weight.", "add_rep": "Same weight, one more rep.", "repeat": "Repeat it and add a rep.", "deload": "Go lighter to break the plateau."}[advice.kind] }}
+      {{ next_up.why }}
       Last time {{ next_up.last.weight|weight }} kg &times;&nbsp;{{ next_up.last.reps }}, {{ relative_day(next_up.last.day, today) }}.
     </p>
     {% if equipment == "barbell" %}<p class="next-up__plates">{{ plate_caption(advice.weight) }}</p>{% endif %}

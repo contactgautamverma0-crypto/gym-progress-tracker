@@ -13,12 +13,20 @@ enum Theme {
     static let limeSoft = lime.opacity(0.14)
     static let onLime = background
     static let flame = Color(red: 1, green: 122 / 255, blue: 69 / 255)
+    static let good = Color(red: 61 / 255, green: 220 / 255, blue: 151 / 255)
+    static let danger = Color(red: 235 / 255, green: 98 / 255, blue: 99 / 255)
+    /// The macros, told apart by people who don't see every colour.
+    static let protein = Color(red: 51 / 255, green: 140 / 255, blue: 237 / 255)
+    static let carbs = Color(red: 210 / 255, green: 142 / 255, blue: 5 / 255)
+    static let fat = Color(red: 226 / 255, green: 77 / 255, blue: 139 / 255)
 }
 
 enum Face: String, CaseIterable {
     case regular = "SpotArchivo-Regular"
     case bold = "SpotArchivo-Bold"
     case black = "SpotArchivo-ExtraBold"
+    /// For the numbers on medals.
+    case narrow = "SpotArchivo-Narrow"
 
     /// Loads the fonts from this app or extension, once.
     static let ready: Bool = {
@@ -41,6 +49,10 @@ extension Font {
 extension Double {
     /// "82.5" or "80", never "80.0".
     var plain: String { formatted(.number.precision(.fractionLength(0...2)).grouping(.never)) }
+    /// "2,450", with nothing after the point.
+    var whole: String { formatted(.number.precision(.fractionLength(0)).locale(Locale(identifier: "en_AU"))) }
+    /// "134.2", the way estimated maxes are shown.
+    var estimate: String { formatted(.number.precision(.fractionLength(1)).locale(Locale(identifier: "en_AU"))) }
 }
 
 func setText(_ weight: Double, _ reps: Int) -> String { "\(weight.plain) kg × \(reps)" }

@@ -124,15 +124,14 @@ struct PlanDayView: View {
                     }
                     Button { adding = true } label: { Label("Add another exercise", systemImage: "plus").font(.spot(17, .bold)).frame(minHeight: 44) }
                         .buttonStyle(.plain).foregroundStyle(Theme.lime)
-                    if let problem { Text(problem).font(.spot(16, .bold)).foregroundStyle(Theme.flame) }
                 }
                 .padding(16).column()
             }
             .screen()
-            .safeAreaInset(edge: .bottom) {
+            .footer {
+                if let problem { Text(problem).font(.spot(16, .bold)).foregroundStyle(Theme.flame) }
                 Button(action: save) { Text(day.rest ? "Save as a rest day" : "Save \(plural(day.exercises.count + day.cardio.count, "exercise"))") }
-                    .buttonStyle(BigButton()).disabled(saving).padding(.horizontal, 16).padding(.vertical, 10)
-                    .accessibilityIdentifier("save-day")
+                    .buttonStyle(BigButton()).disabled(saving).accessibilityIdentifier("save-day")
             }
             .navigationTitle(Day.name(day.weekday))
             .navigationBarTitleDisplayMode(.inline)
@@ -149,11 +148,7 @@ struct PlanDayView: View {
     }
 
     private func pill(_ name: String, on: Bool, _ tap: @escaping () -> Void) -> some View {
-        Button(name, action: tap)
-            .font(.spot(16, .bold)).foregroundStyle(on ? Theme.onLime : Theme.text)
-            .padding(.horizontal, 16).frame(minHeight: 44)
-            .background(on ? Theme.lime : Theme.card, in: .capsule)
-            .buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
+        Chip(name: name, on: on, tap: tap)
     }
 
     private func option(_ item: WeekPlan.Option) -> some View {
@@ -217,6 +212,7 @@ struct PlanDayView: View {
 struct AddExercise: View {
     @Environment(Gym.self) private var gym
     @Environment(\.dismiss) private var dismiss
+    var title = "Add an exercise"
     var add: (String) -> Void
     @State private var search = ""
 
@@ -229,7 +225,7 @@ struct AddExercise: View {
             .listStyle(.plain).scrollContentBackground(.hidden).screen()
             .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: "Find an exercise")
             .autocorrectionDisabled()
-            .navigationTitle("Add an exercise").navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
         }
         .presentationBackground(Theme.background)

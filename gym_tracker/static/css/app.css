@@ -13163,6 +13163,8 @@ body.is-typing .rest {
 
 .me-tabs {
   display: grid;
+  /* The chips scroll inside it, so the page stays as wide as the phone. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   margin: 12px 0 18px;
 }

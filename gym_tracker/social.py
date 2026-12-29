@@ -179,7 +179,7 @@ def person(username: str):
     )
 
 
-def _photo(username: str, find):
+def photo_of(username: str, find) -> Optional[Response]:
     """Someone's picture or banner: your own, or of anyone you share with, either way round."""
     conn = get_db()
     other = _find(username)
@@ -189,7 +189,7 @@ def _photo(username: str, find):
             other = None
     jpeg = find(conn, other.id) if other is not None else None
     if jpeg is None:
-        abort(404)
+        return None
     response = Response(jpeg, mimetype="image/jpeg")
     # Its address changes when the photo does. Private, so only that person's own browser keeps it.
     response.headers["Cache-Control"] = f"private, max-age={YEAR}, immutable"
@@ -198,12 +198,12 @@ def _photo(username: str, find):
 
 @bp.get("/people/<username>/picture")
 def picture(username: str):
-    return _photo(username, db.picture)
+    return photo_of(username, db.picture) or abort(404)
 
 
 @bp.get("/people/<username>/banner")
 def banner(username: str):
-    return _photo(username, db.banner)
+    return photo_of(username, db.banner) or abort(404)
 
 
 # ---------- Averages ----------
