@@ -14,7 +14,7 @@ Built with Python, Flask and SQLite, plus plain JavaScript and Chart.js. Run it 
 
 **On the gym floor**
 
-- **Workout photos.** The app puts your workout on your own photo: the date, what you trained, your heaviest set, how long you trained, your streak and any new records. Pick from seven styles: Clean, Big lift (one record, huge), Movie (a film poster with your lifts as the credits), Receipt (your workout, itemised), Muscles (what you trained, lit up on a body), Cover (a magazine front page) and Snapshot (an instant photo with a handwritten note). Then choose a shape for posts, stories or squares, and send it to Instagram, WhatsApp or anywhere else from your phone's share menu. Your photo never leaves your phone: the picture is made in the browser.
+- **Workout photos.** The app puts your workout on your own photo: the date, what you trained, your heaviest set, how long you trained, your streak and any new records. Pick from eight styles: Clean, Big lift (one record, huge), Movie (a film poster with your lifts as the credits), Receipt (your workout, itemised), Muscles (what you trained, lit up on a body), Cover (a magazine front page), Snapshot (an instant photo with a handwritten note) and Manga (your photo as ink and dots, in comic panels). Then choose a shape for posts, stories or squares, and send it to Instagram, WhatsApp or anywhere else from your phone's share menu. Your photo never leaves your phone: the picture is made in the browser.
 - **What to do next.** Home picks the lift that's due, going by how often you train it, suggests the weight and reps from last time, says which plates to load, and logs it in one tap.
 - **Find an exercise in seconds.** Tap a muscle, tap your equipment, or type something like "triceps cable" or "db curl". Typos are fine. There are 259 guides, from bench press to Turkish get-up, with pictures of the start and finish, three steps, a tip and the muscles each one trains, and a button on every one to log it.
 - **Quick logging.** Log several identical sets at once, add drop sets, pick from your recent lifts, and nudge numbers with buttons big enough for gym hands. You see your last time, your best, the plates to load and your estimated max as you type, and whether it'd be a new record before you save it.
@@ -33,7 +33,7 @@ Built with Python, Flask and SQLite, plus plain JavaScript and Chart.js. Run it 
 - **Meal ideas.** 24 example meals with big photos, from shakshuka to satay, that log everything in them in one tap. Narrow them down to high protein, under 400 kcal or veggie. Their numbers are added up from the same foods as the rest of the log.
 - **Food log.** The day's calories and macros sit on a photo of what you ate, under a week of rings that fill as you eat. Search 14,047 foods, each with a picture: everything in USDA's nutrition databases, plus 163 dishes they don't have, like butter chicken, laksa and meat pies, worked out from typical recipes. Everyday gym foods come first, and Australian words like yoghurt, prawns and capsicum work. Pick a portion or type grams and see calories, macros and fats, against the targets you set.
 - **Food scanner.** Take a photo and the app names the food, from 700 it knows. It runs on your phone, so photos are never uploaded and there's no API to pay for. Two models work together: TinyCLIP matches your photo against a written description of each food, and an EfficientNet-B0 trained for this app on Food-101 has a say on the 101 dishes it knows. On 7,001 test photos the right food was the first guess 59% of the time and in the first five 85% of the time. Tap one part of the photo to scan just that food, and it gets better at the meals you log. How it's built, tested and extended: [ml/README.md](ml/README.md).
-- **Meal photos.** Any meal you've logged can go on a photo too, with its calories, protein, carbs and fat, in six of the same styles. If you scanned it, your photo's already there.
+- **Meal photos.** Any meal you've logged can go on a photo too, with its calories, protein, carbs and fat, in seven of the same styles. If you scanned it, your photo's already there.
 
 **With other people**
 
@@ -62,7 +62,7 @@ Built with Python, Flask and SQLite, plus plain JavaScript and Chart.js. Run it 
 
 ## Screenshots
 
-A workout in all seven photo styles, and the sign on the login page. The gym is a 3D scene made for the app; your own photo goes behind the stats.
+A workout in seven of the photo styles, and the sign on the login page. The gym is a 3D scene made for the app; your own photo goes behind the stats.
 
 ![Eight pictures: the same workout as a clean overlay, one huge 157.5 kg deadlift record, a film poster called Full Body, a receipt with records highlighted, a body map of the muscles trained, a magazine cover and an instant photo, then a neon sign saying spot me bro above a loaded barbell](docs/photo.webp)
 
@@ -359,7 +359,7 @@ There are over 3,000 tests. They cover the maths, form validation, the database 
 | `gym_tracker/static/js/exercise-finder.js` | The exercise finder: filters as you tap and searches as you type, with `exercise-search.js` |
 | `gym_tracker/static/js/progress-chart.js` | Chart.js charts with tabs, tooltips and the draw-in animation |
 | `gym_tracker/static/js/race-chart.js` | The side-by-side chart on the comparison page |
-| `gym_tracker/static/js/photo-styles.js` | Draws workout and meal photos on a canvas: the seven styles, the colour looks and the three shapes |
+| `gym_tracker/static/js/photo-styles.js` | Draws workout and meal photos on a canvas: the eight styles, the colour looks and the three shapes |
 | `gym_tracker/static/js/workout-photo.js` | The photo pages: picking, moving and zooming your photo, then sharing or saving it |
 | `gym_tracker/static/body.svg` | The front and back body map, built by `tools/build_body_map.py` |
 | `gym_tracker/static/css/app.css` | All the styles |
@@ -408,7 +408,7 @@ The app has a [privacy policy](https://gautamverma.pythonanywhere.com/privacy) a
 
 ## Credits
 
-The app bundles [Chart.js](https://www.chartjs.org) (MIT licence), the [Archivo](https://github.com/Omnibus-Type/Archivo), [Instrument Serif](https://github.com/Instrument/instrument-serif), [IBM Plex Mono](https://github.com/IBM/plex) and [Covered By Your Grace](https://fonts.google.com/specimen/Covered+By+Your+Grace) fonts (SIL Open Font License), icons from [Lucide](https://lucide.dev) (ISC licence), the body map from [react-native-body-highlighter](https://github.com/HichamELBSI/react-native-body-highlighter) (MIT licence) and [ONNX Runtime Web](https://onnxruntime.ai) (MIT licence). See [`gym_tracker/static/vendor/LICENSES.md`](gym_tracker/static/vendor/LICENSES.md).
+The app bundles [Chart.js](https://www.chartjs.org) (MIT licence), the [Archivo](https://github.com/Omnibus-Type/Archivo), [Instrument Serif](https://github.com/Instrument/instrument-serif), [IBM Plex Mono](https://github.com/IBM/plex), [Dela Gothic One](https://github.com/syakuzen/DelaGothic) and [Covered By Your Grace](https://fonts.google.com/specimen/Covered+By+Your+Grace) fonts (SIL Open Font License), icons from [Lucide](https://lucide.dev) (ISC licence), the body map from [react-native-body-highlighter](https://github.com/HichamELBSI/react-native-body-highlighter) (MIT licence) and [ONNX Runtime Web](https://onnxruntime.ai) (MIT licence). See [`gym_tracker/static/vendor/LICENSES.md`](gym_tracker/static/vendor/LICENSES.md).
 
 Exercise data by [RepDB](https://repdb.co): the exercise pictures in `gym_tracker/static/exercises` come from RepDB's free tier, which allows them inside an app with a visible credit. The library and every guide link to RepDB. The licence doesn't allow republishing the pictures as a dataset; see [`gym_tracker/static/exercises/CREDITS.md`](gym_tracker/static/exercises/CREDITS.md). The guides' text is the app's own.
 

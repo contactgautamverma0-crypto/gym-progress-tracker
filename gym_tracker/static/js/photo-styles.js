@@ -26,6 +26,7 @@ window.SpotPhoto = (() => {
     { id: "muscles", name: "Muscles", look: "midnight" },
     { id: "cover", name: "Cover", look: "original" },
     { id: "snapshot", name: "Snapshot", look: "film" },
+    { id: "manga", name: "Manga", look: "original" },
   ];
   const LOOKS = [
     { id: "original", name: "Original" },
@@ -41,9 +42,11 @@ window.SpotPhoto = (() => {
     tall: '"Photo Tall", "Archivo", "Arial Narrow", sans-serif',
     serif: '"Photo Serif", Georgia, serif',
     mono: '"Photo Mono", ui-monospace, Menlo, Consolas, monospace',
+    manga: '"Photo Manga", "Archivo", "Arial Black", sans-serif',
     hand: '"Photo Hand", "Marker Felt", "Comic Sans MS", cursive',
   };
   const FONTS = ['800 60px "Archivo"', '500 30px "Archivo"', '850 60px "Photo Tall"', '500 30px "Photo Tall"', '400 60px "Photo Serif"', 'italic 400 60px "Photo Serif"', '500 30px "Photo Mono"', '400 60px "Photo Hand"'];
+  const MANGA_FONT = ['400 60px "Photo Manga"', "A1×ガシャンドモグ！"]; // the Japanese has to be asked for
   const TROPHY = "M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3M4 22h16M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1zM6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3";
 
   const whole = new Intl.NumberFormat("en-AU", { maximumFractionDigits: 0 });
@@ -72,7 +75,7 @@ window.SpotPhoto = (() => {
   /** Gets the fonts, the logo and the body map ready. Drawing still works if any of them fail. */
   async function load({ brand, body }) {
     const jobs = [];
-    if (document.fonts && document.fonts.load) jobs.push(...FONTS.map((font) => document.fonts.load(font)));
+    if (document.fonts && document.fonts.load) jobs.push(...FONTS.map((font) => document.fonts.load(font)), document.fonts.load(...MANGA_FONT));
     jobs.push(
       shapes(brand).then((svg) => {
         const paths = (id) => [...svg.getElementById(id).querySelectorAll("path")].map((path) => new Path2D(path.getAttribute("d")));
@@ -303,8 +306,109 @@ window.SpotPhoto = (() => {
   }
   let grain = null;
 
+  // ---------- Manga ink ----------
+
+  // The colours of the ink and the paper for each look.
+  const PRINTS = {
+    original: { ink: [10, 10, 12], paper: [255, 255, 255] },
+    midnight: { ink: [14, 22, 58], paper: [226, 236, 255] },
+    mono: { ink: [32, 32, 34], paper: [240, 239, 235] },
+    film: { ink: [70, 14, 20], paper: [255, 240, 214] },
+  };
+  const rgb = ([r, g, b]) => `rgb(${r}, ${g}, ${b})`;
+  const DOT = 9; // pixels between dots at full size
+  const BLUR = 28; // how far around a pixel counts as its surroundings, at full size
+  const inkwell = { photo: null, soft: null };
+
+  function scratch(key, w, h) {
+    const canvas = inkwell[key] || document.createElement("canvas");
+    inkwell[key] = canvas;
+    if (canvas.width !== w) canvas.width = w;
+    if (canvas.height !== h) canvas.height = h;
+    return canvas.getContext("2d", { willReadFrequently: true });
+  }
+
+  // How dark each spot has to be to get ink: dots on a slant, as one repeating tile.
+  function screen(step) {
+    const size = Math.max(3, Math.round(step * Math.SQRT2));
+    const tile = new Float32Array(size * size);
+    const turn = (2 * Math.PI) / size;
+    for (let y = 0; y < size; y += 1) {
+      for (let x = 0; x < size; x += 1) tile[y * size + x] = 0.5 + 0.5 * Math.cos(x * turn) * Math.cos(y * turn);
+    }
+    return { size, tile };
+  }
+
+  /**
+   * Turns a photo into ink on paper: solid blacks, dots for the greys, and edges picked out like pen lines.
+   * It evens out the light first, as gym photos are often dark. Moving pictures are done at half the size.
+   */
+  function inked(canvas, print) {
+    const { ink, paper } = print;
+    const small = live || quick ? Math.min(1, 480 / canvas.width) : 1;
+    const w = Math.max(1, Math.round(canvas.width * small));
+    const h = Math.max(1, Math.round(canvas.height * small));
+    const g = scratch("photo", w, h);
+    g.imageSmoothingQuality = "high";
+    g.drawImage(canvas, 0, 0, w, h);
+    const pixels = g.getImageData(0, 0, w, h);
+    const { data } = pixels;
+    const each = Math.max(1, Math.round((BLUR * w) / 1080));
+    const sw = Math.max(2, Math.ceil(w / each));
+    const sh = Math.max(2, Math.ceil(h / each));
+    const s = scratch("soft", sw, sh);
+    s.imageSmoothingQuality = "high";
+    s.drawImage(canvas, 0, 0, sw, sh);
+    const around = s.getImageData(0, 0, sw, sh).data;
+    const soft = new Float32Array(sw * sh);
+    for (let i = 0; i < soft.length; i += 1) soft[i] = (0.299 * around[i * 4] + 0.587 * around[i * 4 + 1] + 0.114 * around[i * 4 + 2]) / 255;
+    // The darkest and lightest parts become black and white, and the middle of the picture a mid grey.
+    const sorted = Float32Array.from(soft).sort();
+    const at = (share) => sorted[Math.floor(share * (sorted.length - 1))];
+    const low = at(0.04);
+    const range = Math.max(0.12, at(0.97) - low);
+    const middle = Math.min(0.9, Math.max(0.05, (at(0.5) - low) / range));
+    const bend = Math.min(1.25, Math.max(0.45, Math.log(0.5) / Math.log(middle)));
+    const { size, tile } = screen(Math.max(2.6, (DOT * w) / 1080));
+    const crisp = 7; // how sharp the edge of a dot is
+    for (let y = 0; y < h; y += 1) {
+      const fy = Math.min(sh - 1.001, Math.max(0, ((y + 0.5) * sh) / h - 0.5));
+      const row = Math.floor(fy) * sw;
+      const ty = fy - Math.floor(fy);
+      const line = (y % size) * size;
+      for (let x = 0; x < w; x += 1) {
+        const i = (y * w + x) * 4;
+        const fx = Math.min(sw - 1.001, Math.max(0, ((x + 0.5) * sw) / w - 0.5));
+        const sx = Math.floor(fx);
+        const tx = fx - sx;
+        const near = (soft[row + sx] * (1 - tx) + soft[row + sx + 1] * tx) * (1 - ty) + (soft[row + sw + sx] * (1 - tx) + soft[row + sw + sx + 1] * tx) * ty;
+        const light = (0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]) / 255;
+        const level = Math.min(1, Math.max(0, (light - low) / range)) ** bend;
+        const base = Math.min(1, Math.max(0, (near - low) / range)) ** bend;
+        // 0 to 1, pushed apart so shadows go solid and highlights stay clean, plus the pen lines.
+        const tone = (level - 0.5) * 1.5 + 0.54 + (level - base) * 1.1;
+        const mark = Math.min(1, Math.max(0, (tone - (0.08 + tile[line + (x % size)] * 0.84)) * crisp + 0.5));
+        data[i] = ink[0] + (paper[0] - ink[0]) * mark;
+        data[i + 1] = ink[1] + (paper[1] - ink[1]) * mark;
+        data[i + 2] = ink[2] + (paper[2] - ink[2]) * mark;
+        data[i + 3] = 255;
+      }
+    }
+    g.putImageData(pixels, 0, 0);
+    const out = canvas.getContext("2d");
+    out.drawImage(inkwell.photo, 0, 0, canvas.width, canvas.height);
+  }
+
   function grade(canvas, look) {
     const g = canvas.getContext("2d");
+    if (look.startsWith("ink-")) {
+      try {
+        inked(canvas, PRINTS[look.slice(4)] || PRINTS.original);
+      } catch (error) {
+        grade(canvas, "mono"); // some privacy settings block reading a canvas
+      }
+      return;
+    }
     const { width: w, height: h } = canvas;
     const fill = (mode, color, alpha = 1) => {
       g.globalCompositeOperation = mode;
@@ -394,7 +498,7 @@ window.SpotPhoto = (() => {
   function photoLayer(source, w, h, look, view, scale) {
     if (live) return cameraLayer(source, w, h, look, view, scale);
     if (layers.length && layers[layers.length - 1].source !== source) layers = [];
-    const key = [w, h, look, view.zoom, view.x, view.y, scale].join("|");
+    const key = [w, h, look, view.zoom, view.x, view.y, scale, look.startsWith("ink-") && quick].join("|");
     const found = layers.findIndex((layer) => layer.key === key);
     if (found >= 0) {
       const [layer] = layers.splice(found, 1);
@@ -1068,7 +1172,184 @@ window.SpotPhoto = (() => {
     pinned(() => logo(w / 2, covered ? s.t - 20 : h - s.b - 44, 46, { align: "center" }));
   }
 
-  const DRAW = { clean, big, movie, receipt, muscles, cover: coverStyle, snapshot };
+  /* Manga: your photo as ink and dots, cut into panels, with the lift in a burst. */
+  function manga(f, w, h, s, layer, source, options) {
+    onPhoto = false;
+    const print = PRINTS[options.look] || PRINTS.original;
+    const ink = rgb(print.ink);
+    const paper = rgb(print.paper);
+    let seed = 7;
+    const chance = () => {
+      seed = (seed * 16807) % 2147483647;
+      return seed / 2147483647;
+    };
+    // Lettering with an outline, so it reads on anything.
+    const shout = (text, x, y, size, { color = paper, edge = ink, line = 0.2, turn = 0 } = {}) => {
+      c.save();
+      c.translate(x, y);
+      c.rotate(turn);
+      type("manga", size);
+      c.textAlign = "center";
+      c.textBaseline = "alphabetic";
+      if (line) {
+        c.lineJoin = "round";
+        c.lineWidth = size * line;
+        c.strokeStyle = edge;
+        c.strokeText(text, 0, 0);
+      }
+      c.fillStyle = color;
+      c.fillText(text, 0, 0);
+      c.restore();
+    };
+
+    // The panels: two slanted gutters across the photo, lines rushing out of the bottom one, and a border.
+    const tall = h > 1500;
+    const upper = [h * (tall ? 0.225 : 0.175), h * (tall ? 0.15 : 0.09)];
+    const lower = [h * (tall ? 0.715 : 0.71), h * (tall ? 0.765 : 0.775)];
+    const edge = 34;
+    pinned(() => {
+      c.save();
+      c.beginPath();
+      c.moveTo(0, lower[0]);
+      c.lineTo(w, lower[1]);
+      c.lineTo(w, h);
+      c.lineTo(0, h);
+      c.clip();
+      c.fillStyle = ink;
+      c.fillRect(0, 0, w, h);
+      c.fillStyle = paper;
+      const cx = w / 2;
+      const cy = (lower[1] + h) / 2;
+      c.beginPath();
+      for (let i = 0; i < 110; i += 1) {
+        const angle = chance() * Math.PI * 2;
+        const thin = 0.003 + chance() * 0.011;
+        const from = 1 + chance() * 0.45;
+        const point = (a, r) => [cx + Math.cos(a) * r * w * 0.46, cy + Math.sin(a) * r * (h - cy) * 0.86];
+        c.moveTo(...point(angle, from));
+        c.lineTo(...point(angle - thin * 2, 4));
+        c.lineTo(...point(angle + thin * 2, 4));
+      }
+      c.fill();
+      c.restore();
+      for (const [color, thick] of [[ink, 44], [paper, 24]]) {
+        c.strokeStyle = color;
+        c.lineWidth = thick;
+        c.beginPath();
+        for (const [left, right] of [upper, lower]) {
+          c.moveTo(-60, left - ((right - left) * 60) / w);
+          c.lineTo(w + 60, right + ((right - left) * 60) / w);
+        }
+        c.stroke();
+      }
+      c.strokeStyle = ink;
+      c.lineWidth = 20;
+      c.strokeRect(edge, edge, w - edge * 2, h - edge * 2);
+      c.strokeStyle = paper;
+      c.lineWidth = edge * 2;
+      c.strokeRect(0, 0, w, h);
+    });
+
+    const record = f.records[0];
+    const lift = f.meal ? null : record || f.top;
+    const [number, reps] = f.meal ? f.star : split(lift.best);
+    const loose = away > 0;
+
+    // The noise it makes: a crash of plates, a boom for a record, or munching.
+    const sound = f.meal ? "モグモグ" : record ? "ドン！！" : "ガシャン";
+    const k = tall ? 1 : 0.72;
+    const top = tall ? 186 : 66;
+    [...sound].forEach((letter, index) => {
+      const small = letter === "ャ";
+      shout(letter, (118 + index * 122) * (tall ? 1 : 0.8) + 24, top + (118 + [0, 62, 84, 128][index]) * k, (small ? 132 : [212, 196, 178, 190][index]) * k, { line: 0.15, turn: [-0.2, -0.1, 0.05, 0.14][index] });
+    });
+
+    // The story so far, in a box.
+    const boxWidth = 360;
+    type("sans", 27, 650);
+    const story = wrap([f.title, f.spotter ? `with ${f.spotter} spotting` : ""].filter(Boolean).join(", "), boxWidth - 48, 2);
+    const names = f.names ? wrap(f.names, boxWidth - 48, 2) : [];
+    const boxHeight = 34 + 38 + (story.length + names.length) * 34 + 6;
+    const bx = w - edge - 22 - boxWidth;
+    const by = tall ? 214 : edge + 22;
+    c.fillStyle = paper;
+    c.strokeStyle = ink;
+    c.lineWidth = 7;
+    c.fillRect(bx, by, boxWidth, boxHeight);
+    c.strokeRect(bx, by, boxWidth, boxHeight);
+    type("sans", 25, 600);
+    say(clip(f.date, boxWidth - 48), bx + 24, by + 44, { color: ink });
+    type("sans", 29, 850);
+    story.forEach((text, index) => say(text, bx + 24, by + 82 + index * 34, { color: ink }));
+    type("sans", 25, 550);
+    names.forEach((text, index) => say(text, bx + 24, by + 82 + (story.length + index) * 34, { color: ink }));
+
+    // The burst.
+    const cx = w / 2 + 6;
+    const cy = lower[0] - (tall ? 96 : h > 1200 ? 66 : 98);
+    const rx = tall ? 400 : 356;
+    const ry = tall ? 222 : h > 1200 ? 172 : 144;
+    const points = 17;
+    c.beginPath();
+    for (let i = 0; i < points * 2; i += 1) {
+      const angle = (i / points) * Math.PI;
+      const reach = i % 2 ? 0.76 + chance() * 0.06 : 1.02 + chance() * 0.15;
+      c.lineTo(cx + Math.cos(angle) * rx * reach, cy + Math.sin(angle) * ry * reach);
+    }
+    c.closePath();
+    c.fillStyle = paper;
+    c.fill();
+    c.lineWidth = 10;
+    c.lineJoin = "round";
+    c.strokeStyle = ink;
+    c.stroke();
+    c.save();
+    c.translate(cx, cy);
+    c.rotate(-0.06);
+    const inside = rx * 1.36;
+    const name = (f.meal ? f.star[2] : `${lift.name} × ${reps}`).toUpperCase();
+    type("manga", 100);
+    const nameSize = Math.min(tall ? 46 : h > 1200 ? 40 : 34, (inside / wide(name)) * 100 * 0.86);
+    const unitText = `${f.meal ? f.star[1] : "KG"}!!`;
+    // The number and its unit side by side, as big as the burst allows.
+    const together = wide(String(number)) + 8 + wide(unitText) * 0.36;
+    const big_ = Math.min(tall ? 218 : h > 1200 ? 172 : 146, (inside / together) * 100);
+    const across = (together * big_) / 100;
+    const base = big_ * 0.42 + nameSize * 0.34;
+    type("manga", big_);
+    say(String(number), -across / 2, base, { color: ink });
+    type("manga", big_ * 0.36);
+    say(unitText, across / 2, base, { align: "right", color: ink });
+    type("manga", nameSize);
+    say(name, 0, base - big_ * 0.86, { align: "center", color: ink });
+    c.restore();
+
+    // The headline and the numbers.
+    const width = w - edge * 2 - 60;
+    const headline = `${(record ? (f.records.length > 1 ? `${f.records.length} new records` : "New record") : f.title).toUpperCase()}!`;
+    type("manga", 100);
+    const headSize = Math.min(tall ? 122 : 84, (width / (wide(headline) + 24)) * 100);
+    const y = tall ? h - 300 : h - 196;
+    shout(headline, w / 2, y, headSize, { turn: 0.02, line: loose ? 0.26 : 0.2 });
+    const numbers_ = f.meal ? [f.star[1] === "G" ? `${f.kcal} kcal` : `${f.protein} g protein`, `${f.carbs} g carbs`, `${f.fat} g fat`] : [count(f.sets, "set"), f.time, f.streak ? `day ${f.streak}` : ""].filter(Boolean);
+    const strip = numbers_.join("   ").toUpperCase();
+    type("manga", 100);
+    const stripSize = Math.min(tall ? 42 : 34, ((width - 70) / wide(strip)) * 100);
+    type("manga", stripSize);
+    const stripWidth = wide(strip) + 70;
+    const stripTall = stripSize * 1.75;
+    const sy = y + (tall ? 48 : 26);
+    c.fillStyle = paper;
+    c.fillRect(w / 2 - stripWidth / 2, sy, stripWidth, stripTall);
+    c.strokeStyle = ink;
+    c.lineWidth = 7;
+    c.strokeRect(w / 2 - stripWidth / 2, sy, stripWidth, stripTall);
+    say(strip, w / 2, sy + stripTall * 0.5 + stripSize * 0.37, { align: "center", color: ink });
+    area = [edge, top - 20, w - edge * 2, sy + stripTall - top + 20];
+    pinned(() => logo(w / 2, h - edge - (tall ? 92 : 56), tall ? 50 : 38, { align: "center", ink: paper }));
+  }
+
+  const DRAW = { manga, clean, big, movie, receipt, muscles, cover: coverStyle, snapshot };
 
   /**
    * Draws a workout photo.
@@ -1094,11 +1375,11 @@ window.SpotPhoto = (() => {
     const [ax, ay] = style === "clean" || style === "big" ? [s.l, h - s.b] : [w / 2, h / 2];
     const dx = ax + place.x * w;
     const dy = ay + place.y * h;
-    const onItsOwn = style === "receipt" || style === "snapshot"; // on paper, so it reads the same anywhere
+    const onItsOwn = ["receipt", "snapshot", "manga"].includes(style); // on paper, so it reads the same anywhere
     away = onItsOwn ? Number(place.x !== 0 || place.y !== 0 || place.size !== 1) : Math.min(1, (Math.abs(place.x) + Math.abs(place.y)) / 0.4);
     settled = ([x, y, wide_, tall_]) => [dx + (x - ax) * place.size, dy + (y - ay) * place.size, wide_ * place.size, tall_ * place.size];
     c.save();
-    const layer = photoLayer(source, w, h, settings.look, settings.view, scale);
+    const layer = photoLayer(source, w, h, style === "manga" ? `ink-${settings.look}` : settings.look, settings.view, scale);
     c.drawImage(layer, 0, 0);
     c.scale(scale, scale);
     if (away && !onItsOwn) {
@@ -1120,6 +1401,8 @@ window.SpotPhoto = (() => {
   /** Lets go of the camera's canvases. */
   function forgetCamera() {
     liveLayers.clear();
+    inkwell.photo = null;
+    inkwell.soft = null;
   }
 
   return { SIZES, STYLES, LOOKS, SIZE_RANGE, placeFor, load, render, forgetCamera };

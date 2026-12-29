@@ -17,7 +17,7 @@
 {% else %}
 <div class="studio" data-studio>
   {% set label %}Your meal photo: {{ photo.title }} on {{ photo.date }}, {{ photo.kcal }} calories and {{ photo.protein }} grams of protein.{% endset %}
-  {% set looks = [("clean", "Clean"), ("big", "Big number"), ("movie", "Movie"), ("receipt", "Receipt"), ("cover", "Cover"), ("snapshot", "Snapshot")] %}
+  {% set looks = [("clean", "Clean"), ("manga", "Manga"), ("big", "Big number"), ("movie", "Movie"), ("receipt", "Receipt"), ("cover", "Cover"), ("snapshot", "Snapshot")] %}
   {{ studio.stage(label, looks) }}
 
   {{ studio.sources() }}
