@@ -4,6 +4,7 @@ import pytest
 from conftest import TODAY
 from phone import connect
 from test_feed import jpeg
+from test_food import model_dir  # noqa: F401 - a fixture
 from test_medals_and_photos import ago, photo_data, text
 
 from gym_tracker import db, pictures
@@ -311,3 +312,24 @@ def test_downloads_and_sample_workouts(phone):
     assert csv.mimetype == "text/csv" and "Row" in csv.get_data(as_text=True)
     assert phone.send("GET", "/export/cardio.csv").status_code == 200
     assert phone.send("GET", "/export/passwords.csv").status_code == 404
+
+
+# --- the food scanner ---
+
+
+def test_the_scanners_files_for_the_phone_to_keep(app, phone, model_dir):  # noqa: F811
+    found = phone.get("/food/scanner")
+    assert found["foods"] == 700 and found["photos"] == 7000 and found["first"] == 0.594 and found["firstFive"] == 0.849
+    files = {each["name"]: each for each in found["files"]}
+    assert {"vision.onnx", "model.onnx", "foods.bin", "foods.json", "labels.json", "choices.json"} < set(files)
+    assert {"ort.wasm.min.mjs", "ort-wasm-simd-threaded.mjs", "ort-wasm-simd-threaded.wasm"} < set(files)
+    for each in found["files"]:  # every one can be downloaded, and its version is in the address
+        response = app.test_client().get(each["path"])
+        assert response.status_code == 200 and each["version"] in each["path"], each["name"]
+        assert each["bytes"] <= len(response.data)
+    assert app.test_client().get(files["choices.json"]["path"]).get_json()["sushi"]["food"] == "fndds-58151100"
+
+
+def test_a_website_without_the_scanner(app, phone, tmp_path):
+    app.config["FOOD_MODEL_DIR"] = str(tmp_path / "nothing")
+    assert phone.send("GET", "/food/scanner").status_code == 404

@@ -10,7 +10,7 @@ from typing import Any, Dict, List, Optional
 
 from flask import g, jsonify, request
 
-from . import db, foods, meals
+from . import db, foods, meals, pwa
 from .api import bp, keep, problem, seen_already, sent
 from .context import get_db, today
 from .food_data import NUTRIENTS
@@ -280,6 +280,22 @@ def food_targets():
                 return problem(422, f"{name} should be between {low:,} and {high:,}.")
     db.set_food_targets(get_db(), g.user.id, values)
     return jsonify(targets=values)
+
+
+@bp.get("/food/scanner")
+def food_scanner():
+    """The food scanner's files, for the phone to keep, and how well it does. A file's version is new when it is."""
+    model = pwa.food_model()
+    if model is None:
+        return problem(404, "The food scanner isn't set up on this website yet.")
+    metrics = model["metrics"]
+    return jsonify(
+        foods=model["foods"],
+        photos=metrics.get("photos"),
+        first=metrics.get("top1"),
+        firstFive=metrics.get("top5"),
+        files=pwa.scanner_files(model),
+    )
 
 
 @bp.get("/food/ideas")

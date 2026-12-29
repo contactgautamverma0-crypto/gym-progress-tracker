@@ -17,7 +17,7 @@ import hashlib
 import json
 from functools import lru_cache
 from pathlib import Path
-from typing import Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 from flask import Blueprint, Response, abort, current_app, render_template, request, send_file, url_for
 
@@ -223,6 +223,38 @@ def _model_info(folder: str, stamps: tuple) -> Optional[dict]:
         "model_bytes": sum(size for name, (_, size) in zip(MODEL_FILES, stamps) if name.endswith(".onnx")),
         "versions": {name: hashlib.sha256((path / name).read_bytes()).hexdigest()[:10] for name in MODEL_FILES},
     }
+
+
+@lru_cache(maxsize=1)
+def _engine() -> List[Dict[str, Any]]:
+    """ONNX Runtime Web's own files, under the names the browser asks for."""
+    files = []
+    for path in sorted(RUNTIME_DIR.iterdir()):
+        name = path.name[: -len(".gz")] if path.suffix == ".gz" else path.name
+        if Path(name).suffix in RUNTIME_TYPES:
+            version = hashlib.sha256(path.read_bytes()).hexdigest()[:10]
+            files.append({"name": name, "version": version, "bytes": path.stat().st_size})
+    return files
+
+
+def scanner_files(model: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Everything the scanner needs, and how big each is to download. For the iPhone app, which keeps them."""
+    sizes = {name: (model_dir() / name).stat().st_size for name in MODEL_FILES}
+    choices = _choices(request.script_root)[0].encode()
+    versions = {**model["versions"], "choices.json": model["choices_version"]}
+    sizes["choices.json"] = len(choices)
+    known = [
+        {
+            "name": name,
+            "version": version,
+            "bytes": sizes[name],
+            "path": url_for("pwa.model_file", name=name, v=version),
+        }
+        for name, version in versions.items()
+    ]
+    return known + [
+        {**each, "path": url_for("pwa.runtime", name=each["name"], v=each["version"])} for each in _engine()
+    ]
 
 
 def food_model() -> Optional[dict]:
