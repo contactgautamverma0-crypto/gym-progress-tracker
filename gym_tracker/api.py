@@ -703,6 +703,7 @@ def log_sets():
         sent_id,
         earned,
         exercise=result.exercise.name,
+        lift=result.exercise.id,
         sets=result.count,
         max=round(result.e1rm, 1),
         record=result.is_record,

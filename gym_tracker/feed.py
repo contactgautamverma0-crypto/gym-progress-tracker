@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import time
 from dataclasses import dataclass
-from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
+from typing import Any, Collection, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from flask import Blueprint, Response, abort, flash, g, jsonify, redirect, render_template, request, session, url_for
 
@@ -61,7 +61,7 @@ def feed_state(user: Optional[User] = None) -> str:
     return "on" if user.feed_joined and age is not None else "ask"
 
 
-def _turn_on(form: Mapping[str, str]) -> Optional[str]:
+def turn_on(form: Mapping[str, Any]) -> Optional[str]:
     """Turn stories and posts on from a form with their age and a ticked box. Returns what's wrong, if anything is."""
     age = g.user.age(today())
     given = None
@@ -217,13 +217,16 @@ def offer_record(exercise_id: int) -> None:
     session["record_offer"] = {"day": today().isoformat(), "ids": [*ids, exercise_id]}
 
 
+def todays_records(ids: Collection[int]) -> List[LiftRecords]:
+    """The lifts, out of these, that you set a record on today."""
+    boards = record_board(load_lifts(get_db(), g.user.id, include_sample=False))
+    wanted = [board for board in boards if board.lift.exercise.id in ids and board.count > 0]
+    return [board for board in wanted if board.best.day == today()]
+
+
 def _offered() -> List[LiftRecords]:
     offer = session.get("record_offer")
-    if not offer or offer.get("day") != today().isoformat():
-        return []
-    boards = record_board(load_lifts(get_db(), g.user.id, include_sample=False))
-    wanted = [board for board in boards if board.lift.exercise.id in offer["ids"] and board.count > 0]
-    return [board for board in wanted if board.best.day == today()]
+    return todays_records(offer["ids"]) if offer and offer.get("day") == today().isoformat() else []
 
 
 def record_offer() -> List[LiftRecords]:
@@ -233,7 +236,7 @@ def record_offer() -> List[LiftRecords]:
     return _offered()
 
 
-def _record_card(board: LiftRecords) -> Dict[str, Any]:
+def record_card(board: LiftRecords) -> Dict[str, Any]:
     """What a post keeps about a record. It stays as it was, even if the workout is changed later."""
     best = board.best
     before = board.history[1]
@@ -244,6 +247,12 @@ def _record_card(board: LiftRecords) -> Dict[str, Any]:
         "gain": f"{round(best.e1rm - before.e1rm, 1):g}",
         "days": (best.day - before.day).days,
     }
+
+
+def post_records(boards: Sequence[LiftRecords]) -> int:
+    title = "New record" if len(boards) == 1 else f"{len(boards)} new records"
+    records = [record_card(board) for board in boards]
+    return posts.add(get_db(), g.user.id, clock(), title=title, records=records)
 
 
 @bp.post("/feed/record")
@@ -258,13 +267,11 @@ def share_record():
     if not boards:
         flash("That record has changed since, so nothing was shared.", "error")
         return _back(url_for("main.dashboard"))
-    problem = _too_much()
+    problem = too_much()
     if problem:
         flash(problem, "error")
         return _back(url_for("main.dashboard"))
-    title = "New record" if len(boards) == 1 else f"{len(boards)} new records"
-    records = [_record_card(board) for board in boards]
-    post_id = posts.add(get_db(), g.user.id, clock(), title=title, records=records)
+    post_id = post_records(boards)
     flash("Shared with your friends.", "success")
     return redirect(url_for("feed.post", post_id=post_id), code=303)
 
@@ -280,7 +287,7 @@ def join():
             posts.join(get_db(), g.user.id, "no", on=today())
             flash("Stories and posts are off. You can turn them on from Friends.", "success")
             return redirect(url_for("main.dashboard"), code=303)
-        error = _turn_on(request.form)
+        error = turn_on(request.form)
         if error is None:
             flash("Stories and posts are on.", "success")
             return redirect(url_for("main.dashboard"), code=303)
@@ -301,44 +308,57 @@ def turn_off():
 # ---------- Sharing ----------
 
 
-def _too_much() -> Optional[str]:
+def too_much() -> Optional[str]:
     if posts.shared_since(get_db(), g.user.id, clock() - 86400) >= posts.MOST_A_DAY:
         return f"That's {posts.MOST_A_DAY} shares in a day, which is the most. Try again tomorrow."
     return None
+
+
+def share_picture(data: bytes, *, story: bool, post: bool, caption: str, title: str) -> Optional[str]:
+    """Put a picture in your story, your posts or both. Returns what's wrong, if anything is."""
+    if not (story or post):
+        return "Pick your story, a post or both."
+    size = pictures.acceptable_post(data)
+    if size is None:
+        return "That picture didn't work. Try another style or photo."
+    conn = get_db()
+    posts.forget_old_stories(conn, clock())
+    problem = too_much()
+    if problem:
+        return problem
+    if not posts.room_left(conn):
+        return "There's no room for more pictures right now. Save it to your phone instead."
+    said = {
+        "caption": " ".join(caption.split())[:CAPTION_MOST],
+        "title": " ".join(title.split())[:40],
+        "picture": data,
+        "size": size,
+    }
+    if post:
+        posts.add(conn, g.user.id, clock(), **said)
+    if story:
+        posts.add(conn, g.user.id, clock(), story=True, **said)
+    return None
+
+
+def picked_places(form: Mapping[str, str]) -> Tuple[bool, bool]:
+    return form.get("story") == "1", form.get("post") == "1"
 
 
 @bp.post("/feed/share")
 def share():
     """Put a picture made on the photo page in your story, your posts or both. Answers with JSON."""
     if feed_state() != "on":
-        error = _turn_on(request.form)
+        error = turn_on(request.form)
         if error:
             return jsonify(error=error), 400
-    to_story, to_posts = request.form.get("story") == "1", request.form.get("post") == "1"
-    if not (to_story or to_posts):
-        return jsonify(error="Pick your story, a post or both."), 400
+    to_story, to_posts = picked_places(request.form)
     file = request.files.get("picture")
     data = file.read(pictures.POST_MOST_BYTES + 1) if file else b""
-    size = pictures.acceptable_post(data)
-    if size is None:
-        return jsonify(error="That picture didn't work. Try another style or photo."), 400
-    conn = get_db()
-    posts.forget_old_stories(conn, clock())
-    problem = _too_much()
-    if not problem and not posts.room_left(conn):
-        problem = "There's no room for more pictures right now. Save it to your phone instead."
-    if problem:
-        return jsonify(error=problem), 400
-    said = {
-        "caption": " ".join(request.form.get("caption", "").split())[:CAPTION_MOST],
-        "title": " ".join(request.form.get("title", "").split())[:40],
-        "picture": data,
-        "size": size,
-    }
-    if to_posts:
-        posts.add(conn, g.user.id, clock(), **said)
-    if to_story:
-        posts.add(conn, g.user.id, clock(), story=True, **said)
+    said = {name: request.form.get(name, "") for name in ("caption", "title")}
+    error = share_picture(data, story=to_story, post=to_posts, **said)
+    if error:
+        return jsonify(error=error), 400
     where = "your story and posts" if to_story and to_posts else "your story" if to_story else "your posts"
     flash(f"Shared to {where}.", "success")
     return jsonify(next=url_for("main.dashboard") if to_story else url_for("feed.feed"))
@@ -426,20 +446,23 @@ def react(post_id: int):
     return redirect(url_for("feed.post", post_id=post_id), code=303)
 
 
+def say(post_id: int, words: str) -> Optional[str]:
+    """Comment on a post, or reply to a story. Returns what's wrong, if anything is."""
+    body, conn = " ".join(words.split())[:COMMENT_MOST], get_db()
+    if not body:
+        return "Write something first."
+    if posts.comments_since(conn, g.user.id, clock() - 86400) >= posts.MOST_COMMENTS_A_DAY:
+        return "That's a lot of comments for one day. Try again tomorrow."
+    posts.add_comment(conn, g.user.id, post_id, body, clock())
+    return None
+
+
 @bp.post("/posts/<int:post_id>/comment")
 def comment(post_id: int):
     found = find_post(post_id)
     if found is None:
         return _gone()
-    body = " ".join(request.form.get("body", "").split())[:COMMENT_MOST]
-    conn = get_db()
-    problem = None
-    if not body:
-        problem = "Write something first."
-    elif posts.comments_since(conn, g.user.id, clock() - 86400) >= posts.MOST_COMMENTS_A_DAY:
-        problem = "That's a lot of comments for one day. Try again tomorrow."
-    else:
-        posts.add_comment(conn, g.user.id, post_id, body, clock())
+    problem = say(post_id, request.form.get("body", ""))
     if _wants_json():
         return (jsonify(error=problem), 400) if problem else jsonify(sent=True)
     if problem:
@@ -449,13 +472,19 @@ def comment(post_id: int):
     return redirect(url_for(where, _anchor=None if found.is_story else "talk", **values), code=303)
 
 
-@bp.post("/comments/<int:comment_id>/delete")
-def delete_comment(comment_id: int):
-    """Your own comment, or anyone's on something of yours."""
+def take_back(comment_id: int) -> bool:
+    """Delete your own comment, or anyone's on something of yours. Returns whether there was one."""
     found = posts.find_comment(get_db(), g.user.id, comment_id, clock()) if feed_state() == "on" else None
     if found is None or g.user.id not in (found[0].user.id, found[1].user.id):
-        return _gone()
+        return False
     posts.delete_comment(get_db(), comment_id)
+    return True
+
+
+@bp.post("/comments/<int:comment_id>/delete")
+def delete_comment(comment_id: int):
+    if not take_back(comment_id):
+        return _gone()
     flash("Comment deleted.", "success")
     return _back(url_for("feed.feed"))
 
@@ -513,7 +542,7 @@ def seen(post_id: int):
 # ---------- Reporting and blocking ----------
 
 
-def _reported(kind: str, item_id: int) -> Tuple[Optional[posts.Post], Optional[posts.Comment]]:
+def reported(kind: str, item_id: int) -> Tuple[Optional[posts.Post], Optional[posts.Comment]]:
     if kind == "post":
         return find_post(item_id), None
     found = posts.find_comment(get_db(), g.user.id, item_id, clock()) if feed_state() == "on" else None
@@ -522,7 +551,7 @@ def _reported(kind: str, item_id: int) -> Tuple[Optional[posts.Post], Optional[p
 
 @bp.route("/report/<kind>/<int:item_id>", methods=["GET", "POST"])
 def report(kind: str, item_id: int):
-    found, said = _reported(kind, item_id)
+    found, said = reported(kind, item_id)
     who = said.user if said else found.user if found else None
     if found is None or who is None or who.id == g.user.id:
         return _gone()

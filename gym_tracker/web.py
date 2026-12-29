@@ -18,6 +18,7 @@ from . import (  # noqa: F401 - these add their addresses to api.bp
     accounts,
     api,
     api_food,
+    api_friends,
     api_you,
     badges,
     context,
