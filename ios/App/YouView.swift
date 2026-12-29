@@ -54,10 +54,6 @@ struct YouView: View {
                 }
                 .listRowBackground(Theme.card)
                 if Health.available { healthSection }
-                Section("On the website") {
-                    website("Food scanner", "camera.viewfinder", "food/scan")
-                }
-                .listRowBackground(Theme.card)
                 Section {
                     link("Account settings", "gearshape.fill") { AccountView(me: me) { take($0) } }
                     website("Privacy", "hand.raised", "privacy")

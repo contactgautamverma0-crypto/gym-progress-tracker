@@ -9,7 +9,7 @@ final class WalkThrough: XCTestCase {
         add(shot)
     }
 
-    @MainActor private func open(key: Bool = true) throws -> XCUIApplication {
+    @MainActor private func open(key: Bool = true, scan: String? = nil) throws -> XCUIApplication {
         let settings = ProcessInfo.processInfo.environment
         guard let server = settings["SPOT_SERVER"], let secret = settings["SPOT_KEY"] else {
             throw XCTSkip("Needs a test copy of the website. See ios/README.md.")
@@ -17,6 +17,7 @@ final class WalkThrough: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchEnvironment["SPOT_SERVER"] = server
+        app.launchEnvironment["SPOT_SCAN"] = scan
         if key { app.launchEnvironment["SPOT_KEY"] = secret } else { app.launchEnvironment["SPOT_FRESH"] = "1" }
         app.launch()
         return app
@@ -403,6 +404,39 @@ final class WalkThrough: XCTestCase {
         app.buttons["close-photo"].tap()
         sleep(1)
         picture("128-back")
+    }
+
+    /// Downloads the real scanner from the test copy, and scans a photo of an apple.
+    @MainActor func testScanner() throws {
+        let app = try open(scan: "/static/img/meals/apple.webp")
+        app.tabBars.buttons["Food"].tap()
+        XCTAssertTrue(app.buttons["scan-food"].waitForExistence(timeout: 30))
+        app.buttons["scan-food"].tap()
+        XCTAssertTrue(app.buttons["choose-photo"].waitForExistence(timeout: 20))
+        sleep(2)
+        picture("130-scanner")
+        let apple = app.buttons["guess-apple"]
+        XCTAssertTrue(apple.waitForExistence(timeout: 180))
+        sleep(2)
+        picture("131-guesses")
+        let photo = app.descendants(matching: .any)["scan-photo"].firstMatch
+        photo.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.55)).tap()
+        XCTAssertTrue(app.buttons["Whole photo"].waitForExistence(timeout: 90))
+        sleep(2)
+        picture("132-closer")
+        app.buttons["Whole photo"].tap()
+        reach(apple, in: app)
+        apple.tap()
+        XCTAssertTrue(app.buttons["add-food"].waitForExistence(timeout: 20))
+        app.buttons["add-food"].tap()
+        XCTAssertTrue(app.buttons["share-meal"].waitForExistence(timeout: 20))
+        sleep(1)
+        picture("133-added")
+        reach(app.buttons["share-meal"], in: app)
+        app.buttons["share-meal"].tap()
+        XCTAssertTrue(app.buttons["share-photo"].waitForExistence(timeout: 20))
+        sleep(4)
+        picture("134-on-a-photo")
     }
 
     @MainActor func testFinder() throws {

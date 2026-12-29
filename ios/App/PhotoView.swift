@@ -7,6 +7,8 @@ struct PhotoStart: Identifiable, Hashable {
     /// A day, or a day and a meal like "2026-12-29:lunch". Nil is the latest.
     var which: String?
     var shape = "portrait"
+    /// A photo you've just taken, to put it on.
+    var photo: Data?
     var id = UUID()
 }
 
@@ -46,7 +48,10 @@ struct PhotoView: View {
         }
         .background { (studio.live ? Color.black : Theme.background).ignoresSafeArea() }
         .overlay { if studio.live { LiveControls(studio: studio) } }
-        .task { await show(start.kind, start.which) }
+        .task {
+            await show(start.kind, start.which)
+            if let photo = start.photo { await studio.use(photo: photo) }
+        }
         .onChange(of: studio.options) { studio.draw() }
         .onChange(of: picked) { _, now in
             guard let now else { return }
@@ -83,7 +88,7 @@ struct PhotoView: View {
 
     private var stage: some View {
         ZStack {
-            StudioStage(web: studio.web)
+            PageView(page: studio.page)
                 .opacity(nothing == nil ? 1 : 0)
                 .accessibilityElement().accessibilityLabel(words).accessibilityIdentifier("photo")
             if let nothing {

@@ -6,7 +6,7 @@
   "use strict";
 
   const canvas = document.getElementById("photo");
-  const tell = (name, value = null) => window.webkit.messageHandlers.studio.postMessage({ name, value });
+  const tell = (name, value = null) => window.webkit.messageHandlers.page.postMessage({ name, value });
 
   let data = null; // the workout or the meal
   let options = {}; // what the app's buttons are set to

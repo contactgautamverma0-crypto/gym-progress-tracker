@@ -7,6 +7,8 @@ arcs become curves here. A test checks that the file is up to date.
 
 ``ios/App/Studio.bundle`` is the photo page's drawing code, with the fonts and pictures it uses, so a photo made
 in the app looks the same as one made on the website. ``index.html`` and ``studio.js`` in there are the app's own.
+``Scanner.bundle`` has the food scanner's code in the same way. Its models are too big to keep twice, so the app
+downloads those from the website the first time you scan something.
 
 ``ios/Shared/Fonts`` is the website's font at the weights the app uses, one file each, because an app can't use
 a web font. That part needs ``pip install fonttools brotli``, and is only run with ``--fonts``.
@@ -35,8 +37,12 @@ STUDIO_FILES = (
     "img/gym-rack.webp",
     "img/gym-neon.webp",
     "fonts/archivo-latin-wdth-normal.woff2",
-    *(f"fonts/photo-{name}.woff2" for name in "brush hand manga mono pen serif serif-italic tall".split()),
+    *(
+        f"fonts/photo-{name}.woff2"
+        for name in ("brush", "hand", "manga", "mono", "pen", "serif", "serif-italic", "tall")
+    ),
 )
+SCANNER = ROOT / "ios" / "App" / "Scanner.bundle"
 LICENCES = STATIC / "vendor" / "LICENSES.md"
 # Each weight and width the app uses. Narrow is for the numbers on medals.
 WEIGHTS = (("Regular", 450, 100), ("Bold", 700, 100), ("ExtraBold", 850, 96), ("Narrow", 800, 72))
@@ -151,6 +157,7 @@ def plain(path: Path) -> bytes:
 
 def files() -> List[Tuple[Path, bytes]]:
     copies = [(STUDIO / Path(name).name, plain(STATIC / name)) for name in STUDIO_FILES]
+    copies.append((SCANNER / "food-model.js", plain(STATIC / "js" / "food-model.js")))
     return [(BODY_OUT, body().encode()), *copies]
 
 

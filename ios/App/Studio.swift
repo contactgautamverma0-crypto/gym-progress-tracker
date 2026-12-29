@@ -1,6 +1,5 @@
 import AVFoundation
 import SwiftUI
-import WebKit
 
 /// The photo studio. The drawing is the website's own code, in a page that's part of the app (Studio.bundle), so a
 /// photo comes out the same in both. Nothing leaves the phone unless you share it.
@@ -97,29 +96,11 @@ final class Studio {
 
     var styles: [Style] { kind == .meal ? Self.mealStyles : Self.workoutStyles }
 
-    @ObservationIgnored let web: WKWebView
-    @ObservationIgnored private let files = StudioFiles()
-    @ObservationIgnored private let ears = StudioEars()
-    @ObservationIgnored private var ready = false
-    @ObservationIgnored private var waiting: [CheckedContinuation<Void, Never>] = []
+    @ObservationIgnored let page = LocalPage("Studio")
+    /// What's on it, to put back if the phone stops the page.
+    @ObservationIgnored private var last: Data?
 
-    init() {
-        let settings = WKWebViewConfiguration()
-        settings.setURLSchemeHandler(files, forURLScheme: StudioFiles.scheme)
-        settings.userContentController.add(ears, name: "studio")
-        settings.allowsInlineMediaPlayback = true
-        settings.mediaTypesRequiringUserActionForPlayback = []
-        settings.websiteDataStore = .nonPersistent()
-        web = WKWebView(frame: CGRect(x: 0, y: 0, width: 300, height: 340), configuration: settings)
-        web.isOpaque = false
-        web.backgroundColor = .clear
-        web.scrollView.backgroundColor = .clear
-        web.scrollView.isScrollEnabled = false
-        web.scrollView.contentInsetAdjustmentBehavior = .never
-        web.uiDelegate = ears
-        ears.studio = self
-        web.load(URLRequest(url: StudioFiles.address("index.html")))
-    }
+    init() { page.heard = { [weak self] in self?.heard($0, $1) } }
 
     // MARK: What's on it
 
@@ -137,7 +118,7 @@ final class Studio {
         options.title = answer.photo.title
         options.minutes = answer.photo.minutes
         if !styles.contains(where: { $0.id == options.style }) { options.style = styles[0].id }
-        await untilReady()
+        last = data
         let places: [String: Place] = Shelf.read("photo-places") ?? [:]
         try await run(
             "await app.open(photo, options, styles, places)",
@@ -148,7 +129,7 @@ final class Studio {
     /// Passes on what the buttons say.
     func draw() {
         guard shown else { return }
-        web.callAsyncJavaScript("app.set(options)", arguments: ["options": sent], in: nil, in: .page, completionHandler: nil)
+        page.tell("app.set(options)", ["options": sent])
     }
 
     private var sent: [String: Any] {
@@ -186,7 +167,7 @@ final class Studio {
     private func use(_ jpeg: Data) async {
         problem = nil
         do {
-            try await run("await app.picture(url, true)", ["url": files.keep(jpeg)])
+            try await run("await app.picture(url, true)", ["url": page.lend(jpeg)])
             backdrop = nil
             touched = false
         } catch {
@@ -257,27 +238,15 @@ final class Studio {
 
     // MARK: Talking to the page
 
-    @discardableResult func run(_ script: String, _ values: [String: Any] = [:]) async throws -> Any? {
-        try await web.callAsyncJavaScript(script, arguments: values, in: nil, contentWorld: .page)
-    }
+    @discardableResult func run(_ script: String, _ values: [String: Any] = [:]) async throws -> Any? { try await page.run(script, values) }
 
-    /// For things that happen many times a second, and don't need an answer.
-    private func tell(_ script: String) {
-        guard shown else { return }
-        web.evaluateJavaScript(script, completionHandler: nil)
-    }
+    private func tell(_ script: String) { if shown { page.tell(script) } }
 
-    private func untilReady() async {
-        guard !ready else { return }
-        await withCheckedContinuation { waiting.append($0) }
-    }
-
-    fileprivate func heard(_ name: String, _ value: Any?) {
+    private func heard(_ name: String, _ value: Any?) {
         switch name {
-        case "ready":
-            ready = true
-            waiting.forEach { $0.resume() }
-            waiting = []
+        case "stopped":
+            (shown, live, backdrop) = (false, false, "gym-rack")
+            if let last { Task { try? await show(kind, last) } }
         case "size":
             guard let now = value as? [String: Any], let least = now["least"] as? Double, let most = now["most"] as? Double, let value = now["value"] as? Double else { return }
             size = Size(least: least, most: most, value: value, usual: now["usual"] as? Bool ?? true)
@@ -296,61 +265,6 @@ final class Studio {
             break
         }
     }
-}
-
-/// Hears what the page says. The page would keep whoever listens alive, so this isn't the studio itself.
-private final class StudioEars: NSObject, WKScriptMessageHandler, WKUIDelegate {
-    weak var studio: Studio?
-
-    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
-        guard let said = message.body as? [String: Any], let name = said["name"] as? String else { return }
-        studio?.heard(name, said["value"])
-    }
-
-    /// The phone has already asked about the camera, so the page doesn't ask again.
-    func webView(
-        _ webView: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin, initiatedByFrame frame: WKFrameInfo, type: WKMediaCaptureType,
-        decisionHandler: @escaping @MainActor (WKPermissionDecision) -> Void
-    ) { decisionHandler(type == .camera ? .grant : .deny) }
-}
-
-/// Hands the page its own files, and the photo you picked.
-private final class StudioFiles: NSObject, WKURLSchemeHandler {
-    static let scheme = "spot"
-    private static let types = ["html": "text/html", "js": "text/javascript", "svg": "image/svg+xml", "webp": "image/webp", "woff2": "font/woff2", "jpg": "image/jpeg"]
-    private var photo: Data?
-    private var count = 0
-
-    /// Calling it localhost makes it a page the camera is allowed in.
-    static func address(_ file: String) -> URL { URL(string: "\(scheme)://localhost/\(file)")! }
-
-    /// Keeps a photo for the page to pick up. A new name each time, so it never gets an old one.
-    func keep(_ jpeg: Data) -> String {
-        photo = jpeg
-        count += 1
-        return "photo-\(count).jpg"
-    }
-
-    func webView(_ webView: WKWebView, start task: any WKURLSchemeTask) {
-        let url = task.request.url ?? Self.address("")
-        let folder = Bundle.main.url(forResource: "Studio", withExtension: "bundle")
-        let kept = url.pathExtension == "jpg" ? photo : folder.flatMap { try? Data(contentsOf: $0.appendingPathComponent(url.lastPathComponent)) }
-        guard let data = kept, let answer = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": Self.types[url.pathExtension] ?? "text/plain", "Content-Length": "\(data.count)"]) else {
-            return task.didFailWithError(URLError(.fileDoesNotExist))
-        }
-        task.didReceive(answer)
-        task.didReceive(data)
-        task.didFinish()
-    }
-
-    func webView(_ webView: WKWebView, stop task: any WKURLSchemeTask) {}
-}
-
-struct StudioStage: UIViewRepresentable {
-    var web: WKWebView
-
-    func makeUIView(context: Context) -> WKWebView { web }
-    func updateUIView(_ view: WKWebView, context: Context) {}
 }
 
 /// The phone's own camera, for when the one with the words on won't open.

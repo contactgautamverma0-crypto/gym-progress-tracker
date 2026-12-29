@@ -248,8 +248,8 @@ final class SpotTests: XCTestCase {
             """
         let studio = Studio()
         let window = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first)
-        window.addSubview(studio.web)
-        defer { studio.web.removeFromSuperview() }
+        window.addSubview(studio.page.web)
+        defer { studio.page.web.removeFromSuperview() }
         try await studio.show(.workout, Data(workout.utf8))
         XCTAssertEqual(studio.options.title, "Full body")
         XCTAssertEqual(studio.options.minutes, 62)
@@ -301,6 +301,52 @@ final class SpotTests: XCTestCase {
         } catch {
             XCTAssertEqual(error as? Problem, .offline)
         }
+    }
+
+    // MARK: Scanning food
+
+    func testLookingAroundASpot() {
+        let size = CGSize(width: 1000, height: 600)
+        XCTAssertEqual(Scanner.around(CGPoint(x: 0.5, y: 0.5), in: size), CGRect(x: 365, y: 165, width: 270, height: 270))
+        XCTAssertEqual(Scanner.around(CGPoint(x: 0, y: 1), in: size), CGRect(x: 0, y: 330, width: 270, height: 270), "it stays inside the photo")
+    }
+
+    /// Downloads the real scanner from the test copy of the website, and names a photo of an apple.
+    @MainActor func testTheScanner() async throws {
+        let settings = ProcessInfo.processInfo.environment
+        guard let server = settings["SPOT_SERVER"].flatMap(URL.init(string:)), let key = settings["SPOT_KEY"] else { throw XCTSkip("Needs a test copy of the website.") }
+        Shelf.empty()
+        try? FileManager.default.removeItem(at: Scanner.folder.appendingPathComponent("versions.json"))
+        let api = API(server: server, key: key), scanner = Scanner()
+        let window = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first)
+        window.addSubview(scanner.page.web)
+        defer { scanner.page.web.removeFromSuperview() }
+        await scanner.check(api)
+        XCTAssertEqual(scanner.about?.foods, 700)
+        XCTAssertFalse(scanner.downloaded)
+        let (photo, _) = try await URLSession.shared.data(from: XCTUnwrap(URL(string: "/static/img/meals/apple.webp", relativeTo: server)))
+        await scanner.scan(photo, api: api)
+        XCTAssertNil(scanner.problem)
+        XCTAssertTrue(scanner.downloaded)
+        let look = try XCTUnwrap(scanner.look)
+        XCTAssertTrue(look.food)
+        XCTAssertEqual(look.guesses.count, 12)
+        XCTAssertEqual(look.guesses.first?.label, "apple")
+        XCTAssertNotNil(scanner.choices["apple"]?.food)
+
+        // Adding it makes the same food surer next time.
+        scanner.add("apple")
+        XCTAssertEqual(scanner.added, ["apple"])
+        let before = try XCTUnwrap(look.guesses.first?.chance)
+        await scanner.look(at: nil, api: api)
+        XCTAssertGreaterThan(try XCTUnwrap(scanner.look?.guesses.first?.chance), before)
+        await scanner.look(at: CGPoint(x: 0.4, y: 0.6), api: api)
+        XCTAssertEqual(scanner.looks.count, 2)
+        scanner.wholePhoto()
+        XCTAssertNil(scanner.look?.spot)
+        scanner.forgetLearned()
+        XCTAssertEqual(Scanner().learned, [])
+        Shelf.empty()
     }
 
     // MARK: Friends
