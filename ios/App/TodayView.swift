@@ -5,7 +5,6 @@ struct TodayView: View {
     @Environment(Route.self) private var route
     @Environment(Social.self) private var social
     @Environment(\.log) private var log
-    @Environment(\.openURL) private var openURL
     @State private var finishing = false
 
     var body: some View {
@@ -14,7 +13,7 @@ struct TodayView: View {
                 VStack(spacing: 14) {
                     if let home = gym.home {
                         if let feed = social.home {
-                            if feed.state == "on", !(feed.friends.isEmpty && feed.stories.isEmpty) { StoryRow(home: feed) { openURL(gym.server.appendingPathComponent("photo")) } }
+                            if feed.state == "on", !(feed.friends.isEmpty && feed.stories.isEmpty) { StoryRow(home: feed) { route.open(PhotoStart(shape: "story")) }.modifier(Sideways()) }
                             if feed.state == "ask", !feed.friends.isEmpty { FeedInvite(home: feed) }
                         }
                         RecordOffer()
@@ -57,18 +56,20 @@ struct TodayView: View {
                 await social.refresh()
             }
             .screen()
+            .modifier(SwipeToPhoto())
             .navigationTitle(title)
             .toolbar {
                 ToolbarItem(placement: .principal) {
                     Image("Word").resizable().scaledToFit().frame(height: 21).accessibilityLabel("Spot Me Bro")
                 }
                 ToolbarItem(placement: .topBarLeading) {
-                    NavigationLink { PlanView() } label: { Image(systemName: "calendar") }.accessibilityLabel("Weekly plan")
+                    Button { route.open(PhotoStart()) } label: { Image(systemName: "plus.app") }.accessibilityLabel("Make a photo").accessibilityIdentifier("make-photo")
                 }
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItemGroup(placement: .topBarTrailing) {
                     if !gym.outbox.isEmpty {
                         Label("\(gym.outbox.count) to send", systemImage: "arrow.up.circle").font(.spot(14, .bold)).foregroundStyle(Theme.quiet)
                     }
+                    NavigationLink { PlanView() } label: { Image(systemName: "calendar") }.accessibilityLabel("Weekly plan")
                 }
             }
             .sheet(isPresented: $finishing) { FinishView() }
@@ -220,6 +221,7 @@ struct TodayView: View {
                 }
                 .scrollIndicators(.hidden)
                 .scrollClipDisabled()
+                .modifier(Sideways())
             }
             .padding(.top, 8)
         }

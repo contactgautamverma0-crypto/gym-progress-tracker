@@ -5,6 +5,7 @@ struct YouView: View {
     @Environment(Gym.self) private var gym
     @Environment(Rest.self) private var rest
     @Environment(Social.self) private var social
+    @Environment(Route.self) private var route
     @AppStorage("health") private var health = false
     @State private var me: Me? = Shelf.read("me")
     @State private var weighed: Double?
@@ -35,6 +36,7 @@ struct YouView: View {
                 }
                 .listRowBackground(Theme.card)
                 Section("Friends") {
+                    Button { route.open(PhotoStart()) } label: { icon("Make a photo", "camera.fill").frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect) }
                     link("Friends", "person.2.fill", detail: friendsLine) { FriendsView() }
                     if social.on {
                         link("Posts", "photo.on.rectangle.angled") { FeedView() }
@@ -54,7 +56,6 @@ struct YouView: View {
                 if Health.available { healthSection }
                 Section("On the website") {
                     website("Food scanner", "camera.viewfinder", "food/scan")
-                    website("Workout photos", "camera", "photo")
                 }
                 .listRowBackground(Theme.card)
                 Section {

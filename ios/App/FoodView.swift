@@ -3,6 +3,7 @@ import SwiftUI
 /// What you've eaten in a day, against what you're aiming for.
 struct FoodView: View {
     @Environment(Gym.self) private var gym
+    @Environment(Route.self) private var route
     @Environment(\.scenePhase) private var phase
     /// Nil is today, so the page moves on by itself at midnight.
     @State private var day: String?
@@ -62,6 +63,11 @@ struct FoodView: View {
             Text(meal.name).font(.spot(22, .black, relativeTo: .title3)).foregroundStyle(Theme.text).accessibilityAddTraits(.isHeader)
             if !meal.entries.isEmpty { Text("\(meal.kcal.whole) kcal").font(.spot(16)).foregroundStyle(Theme.quiet) }
             Spacer(minLength: 4)
+            if !meal.entries.isEmpty {
+                Button { route.open(PhotoStart(kind: .meal, which: "\(shown):\(meal.key)")) } label: { IconLabel(icon: "camera") }
+                    .buttonStyle(.plain).foregroundStyle(Theme.quiet).accessibilityLabel("Put \(meal.name.lowercased()) on a photo").accessibilityIdentifier("photo-\(meal.key)")
+                    .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 6 }
+            }
             Button { adding = Adding(meal: meal.key) } label: { Label("Add", systemImage: "plus") }
                 .buttonStyle(ChipStyle(resting: Theme.raised))
                 .accessibilityLabel("Add to \(meal.name.lowercased())").accessibilityIdentifier("add-\(meal.key)")

@@ -11,6 +11,10 @@
 		<key>UIColorName</key>
 		<string>LaunchBackground</string>
 	</dict>
+	<key>NSCameraUsageDescription</key>
+	<string>Take a photo to put your workout or meal on.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Save the photos you make.</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsLocalNetworking</key>

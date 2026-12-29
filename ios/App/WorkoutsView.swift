@@ -89,6 +89,7 @@ struct WorkoutsView: View {
 
 struct WorkoutView: View {
     @Environment(Gym.self) private var gym
+    @Environment(Route.self) private var route
     @Environment(\.dismiss) private var dismiss
     @State private var summary: WorkoutSummary
     @State private var detail: WorkoutDetail?
@@ -111,6 +112,10 @@ struct WorkoutView: View {
                 }
                 ForEach(summary.cardio, id: \.self) { words in
                     Card { Label(words, systemImage: "figure.run").font(.spot(17, .bold)).foregroundStyle(Theme.text) }
+                }
+                if summary.sets > 0 {
+                    Button { route.open(PhotoStart(which: summary.day)) } label: { RowLabel(name: "Put it on a photo", icon: "camera.fill") }
+                        .buttonStyle(.plain).background(Theme.card, in: .rect(cornerRadius: 20))
                 }
                 if let detail {
                     ForEach(detail.exercises) { entry in card(entry) }
