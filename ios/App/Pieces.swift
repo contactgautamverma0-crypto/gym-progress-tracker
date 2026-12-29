@@ -267,7 +267,10 @@ func clock(_ seconds: TimeInterval) -> String {
 }
 
 extension View {
-    func restBar() -> some View { modifier(RestOver()) }
+    @ViewBuilder func restBar() -> some View {
+        // TEMPORARY
+        if ProcessInfo.processInfo.environment["SPOT_ROOM"] == "old" { safeAreaInset(edge: .bottom, spacing: 0) { RestBar() } } else { modifier(RestOver()) }
+    }
 
     /// Leaves room at the bottom for the rest timer. For the page and whatever is fixed to the bottom of it.
     func restRoom() -> some View { modifier(RestRoom()) }
@@ -333,7 +336,7 @@ private struct RestRoom: ViewModifier {
     func body(content: Content) -> some View {
         switch ProcessInfo.processInfo.environment["SPOT_ROOM"] ?? "" {  // TEMPORARY
         case "inset": content.environment(\.restHeight, 0).safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: height) }
-        case "none": content
+        case "none", "old": content
         default: content.environment(\.restHeight, 0).safeAreaPadding(.bottom, height)
         }
     }

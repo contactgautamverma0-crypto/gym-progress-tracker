@@ -23,9 +23,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {os: macos-26-intel, part: padding, room: padding, only: "SpotMeBroUITests/WalkThrough/testLiftAndEditing SpotMeBroUITests/WalkThrough/testLogASet SpotMeBroUITests/WalkThrough/testFinder"}
-          - {os: macos-26-intel, part: inset, room: inset, only: "SpotMeBroUITests/WalkThrough/testLiftAndEditing SpotMeBroUITests/WalkThrough/testLogASet SpotMeBroUITests/WalkThrough/testFinder"}
-          - {os: macos-26-intel, part: none, room: none, only: "SpotMeBroUITests/WalkThrough/testLiftAndEditing SpotMeBroUITests/WalkThrough/testLogASet SpotMeBroUITests/WalkThrough/testFinder"}
+          - {os: macos-26-intel, part: padding, room: padding, only: "SpotMeBroUITests/WalkThrough/testOverAndOver"}
+          - {os: macos-26-intel, part: inset, room: inset, only: "SpotMeBroUITests/WalkThrough/testOverAndOver"}
+          - {os: macos-26-intel, part: none, room: none, only: "SpotMeBroUITests/WalkThrough/testOverAndOver"}
+          - {os: macos-26-intel, part: old, room: old, only: "SpotMeBroUITests/WalkThrough/testOverAndOver"}
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
@@ -58,7 +59,18 @@ jobs:
           set -o pipefail
           export TEST_RUNNER_SPOT_KEY="$SPOT_KEY"
           export TEST_RUNNER_SPOT_ROOM="${{ matrix.room }}"
-          xcodebuild test-without-building -project ios/SpotMeBro.xcodeproj -scheme SpotMeBro -destination "id=$PHONE" -derivedDataPath build -resultBundlePath result.xcresult $(for t in ${{ matrix.only }}; do echo "-only-testing:$t"; done) 2>&1 | tee test.log | grep -E "Test (Case|Suite)|error:|XCTAssert|EXECUTE" 
+          mkdir -p pictures
+          ( BUSY=0; N=0; SEEN=0
+            while sleep 4; do
+              PID=$(pgrep -f "SpotMeBro.app/SpotMeBro" | head -1); [ -n "$PID" ] || continue
+              CPU=$(ps -o %cpu= -p "$PID" | tr -d ' ' | cut -d. -f1); [ "${CPU:-0}" -ge 80 ] && BUSY=$((BUSY+1)) || BUSY=0
+              NOW=$(grep -cE "not received|Timed out" test.log 2>/dev/null || true)
+              if [ "$BUSY" -ge 5 ] || [ "${NOW:-0}" -gt "$SEEN" ]; then
+                SEEN=${NOW:-0}; N=$((N+1)); [ "$N" -le 8 ] || continue
+                echo "BUSY $(date +%T) cpu $CPU" >> pictures/busy.txt; sample "$PID" 3 -file "pictures/sample-$N.txt" >/dev/null 2>&1 || true; BUSY=0
+              fi
+            done ) &
+          xcodebuild test-without-building -project ios/SpotMeBro.xcodeproj -scheme SpotMeBro -destination "id=$PHONE" -derivedDataPath build -resultBundlePath result.xcresult $(for t in ${{ matrix.only }}; do echo "-only-testing:$t"; done) 2>&1 | tee test.log | grep -E "Test (Case|Suite)|error:|XCTAssert|EXECUTE|ROUND" 
       - name: Pictures
         if: always()
         run: |

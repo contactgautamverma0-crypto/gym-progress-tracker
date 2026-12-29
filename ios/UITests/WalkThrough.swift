@@ -486,6 +486,35 @@ final class WalkThrough: XCTestCase {
         picture("134-on-a-photo")
     }
 
+    // TEMPORARY: does it ever get stuck?
+    @MainActor func testOverAndOver() throws {
+        for round in 0..<10 {
+            let app = try open()
+            XCTAssertTrue(app.buttons["streak"].waitForExistence(timeout: 60), "round \(round): Today")
+            if round == 5 {
+                app.buttons["plan-Bench press"].tap()
+                XCTAssertTrue(app.buttons["log-set"].waitForExistence(timeout: 20), "round \(round): logging")
+                app.buttons["log-set"].tap()
+                allow()
+                app.buttons["Done"].firstMatch.tap()
+            }
+            app.tabBars.buttons["Progress"].tap()
+            let lift = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Est. max'")).firstMatch
+            XCTAssertTrue(lift.waitForExistence(timeout: 40), "round \(round): Progress")
+            app.tabBars.buttons["Log"].tap()
+            let search = app.searchFields.firstMatch
+            XCTAssertTrue(search.waitForExistence(timeout: 20), "round \(round): Log")
+            search.tap()
+            search.typeText("cable cur")
+            app.buttons.matching(NSPredicate(format: "label IN {'close', 'Close', 'Cancel'}")).firstMatch.tap()
+            app.tabBars.buttons["Progress"].tap()
+            XCTAssertTrue(lift.waitForExistence(timeout: 40), "round \(round): Progress again")
+            lift.tap()
+            XCTAssertTrue(app.staticTexts["Next workout"].waitForExistence(timeout: 30), "round \(round): a lift")
+            print("ROUND \(round) done")
+        }
+    }
+
     @MainActor func testFinder() throws {
         let app = try open()
         app.tabBars.buttons["Log"].tap()
