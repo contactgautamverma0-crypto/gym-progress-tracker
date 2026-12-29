@@ -49,6 +49,20 @@ struct ExercisesView: View {
                 .scrollIndicators(.hidden)
                 .listRowInsets(EdgeInsets())
                 .row()
+                if search.isEmpty, group == nil {
+                    NavigationLink { CardioView() } label: {
+                        HStack(spacing: 13) {
+                            Image(systemName: "figure.run").font(.system(size: 22, weight: .bold)).foregroundStyle(Theme.onLime)
+                                .frame(width: 52, height: 52).background(Theme.lime, in: .rect(cornerRadius: 13))
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Cardio").font(.spot(17, .bold)).foregroundStyle(Theme.text)
+                                Text("Treadmill, stairs, bike and more").font(.spot(15, relativeTo: .subheadline)).foregroundStyle(Theme.quiet)
+                            }
+                        }
+                    }
+                    .accessibilityIdentifier("cardio")
+                    .row()
+                }
                 ForEach(found) { item in
                     Button { log(item) } label: { ExerciseRow(item: item) }.buttonStyle(.plain).row()
                 }

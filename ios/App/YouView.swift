@@ -39,11 +39,15 @@ struct YouView: View {
                     }
                 }
                 .listRowBackground(Theme.card)
+                Section("Training") {
+                    NavigationLink { PlanView() } label: { Label("Weekly plan", systemImage: "calendar").foregroundStyle(Theme.text) }
+                    NavigationLink { CardioView() } label: { Label("Cardio", systemImage: "figure.run").foregroundStyle(Theme.text) }
+                }
+                .listRowBackground(Theme.card)
                 Section("On the website") {
                     website("Food log and scanner", "fork.knife", "food")
                     website("Workout photos", "camera", "photo")
                     website("Friends, stories and posts", "person.2", "sharing")
-                    website("Weekly plan", "calendar", "plan")
                     website("Badges", "medal", "badges")
                 }
                 .listRowBackground(Theme.card)
@@ -137,7 +141,7 @@ struct FinishView: View {
                         Stat(value: "\(sets)", label: sets == 1 ? "set" : "sets")
                         let exercises = gym.home?.today.count ?? 0
                         Stat(value: "\(exercises)", label: exercises == 1 ? "exercise" : "exercises")
-                        if let minutes { Stat(value: "\(minutes)", label: "minutes") }
+                        if let minutes { Stat(value: "\(minutes)", label: minutes == 1 ? "minute" : "minutes") }
                     }
                     if let heart {
                         HStack {

@@ -223,6 +223,55 @@ def test_a_set_needs_an_id(phone):
         assert phone.send("POST", "/sets", {"exercise": "Row", "weight": 50, "reps": 10, **wrong}).status_code == 400
 
 
+def test_cardio(browser, phone):
+    cardio = phone.get("/cardio")
+    treadmill = cardio["kinds"][0]
+    assert treadmill["picture"].startswith("/static/cardio/") and treadmill["last"] == {}
+    assert [ask["key"] for ask in treadmill["asks"]] == ["speed", "incline"]
+    body = {"id": "g" * 12, "kind": "treadmill", "minutes": 30, "speed": 10.5, "incline": 2}
+    first = phone.send("POST", "/cardio", body).get_json()
+    assert first["words"] == "30 min, 10.5 km/h, 2% incline" and first["streak"] == 1
+    assert phone.send("POST", "/cardio", body).get_json() == first
+    cardio = phone.get("/cardio")
+    assert cardio["kinds"][0]["last"] == {"minutes": 30, "speed": 10.5, "incline": 2}
+    assert len(cardio["sessions"]) == 1 and cardio["week"]["minutes"] == 30
+    assert cardio["sessions"][0]["more"] == "about 5.2 km"
+    wrong = phone.send("POST", "/cardio", {"id": "h" * 12, "kind": "treadmill", "minutes": 0, "speed": 99})
+    assert wrong.status_code == 422 and set(wrong.get_json()["fields"]) == {"minutes", "speed"}
+    assert phone.send("POST", "/cardio", {"id": "h" * 12, "kind": "swim", "minutes": 5}).status_code == 422
+    where = f"/cardio/{cardio['sessions'][0]['id']}"
+    assert phone.send("DELETE", where).status_code == 200 and phone.send("DELETE", where).status_code == 404
+
+
+def test_the_plan(phone):
+    plan = phone.get("/plan")
+    assert [day["title"] for day in plan["days"]] == ["Rest day"] * 7
+    chest = plan["parts"][0]
+    assert chest["name"] == "Chest" and len(chest["options"]) >= chest["usual"]
+    body = {"parts": ["cardio", "chest", "nope"], "exercises": ["Bench press", "bench  press", 3, "Dips"]}
+    plan = phone.send("PUT", "/plan/2", {**body, "cardio": ["bike", "hover"]}).get_json()
+    assert plan["days"][2] == {
+        "weekday": 2,
+        "title": "Chest and cardio",
+        "parts": ["chest", "cardio"],
+        "exercises": ["Bench press", "Dips"],
+        "cardio": ["bike"],
+    }
+    plan = phone.send("PUT", "/plan/order", {"order": [2, 1, 0, 3, 4, 5, 6]}).get_json()
+    assert plan["days"][0]["title"] == "Chest and cardio" and plan["days"][2]["title"] == "Rest day"
+    for wrong in (None, [0, 1], [0] * 7, ["0", 1, 2, 3, 4, 5, 6], [True, 0, 2, 3, 4, 5, 6]):
+        assert phone.send("PUT", "/plan/order", {"order": wrong}).status_code == 422
+    assert phone.send("PUT", "/plan/0", {}).get_json()["days"][0]["title"] == "Rest day"
+    assert phone.send("PUT", "/plan/7", {}).status_code == 404
+
+
+def test_a_guide(phone):
+    guide = phone.get("/guide?name=barbell%20bench%20press")
+    assert guide["name"] == "Bench press" and len(guide["steps"]) == 3 and "Chest" in guide["mainly"]
+    assert [picture["label"] for picture in guide["pictures"]] == ["Start", "Finish"]
+    assert phone.send("GET", "/guide?name=Sled%20thing").status_code == 404
+
+
 def test_deleting_a_set(phone):
     phone.send("POST", "/sets", {"id": "e" * 12, "exercise": "Row", "weight": 50, "reps": 10})
     set_id = phone.get("/home")["today"][0]["sets"][0]["id"]

@@ -21,12 +21,13 @@ from urllib.parse import urlencode
 
 from flask import Blueprint, Response, g, jsonify, make_response, redirect, render_template, request
 
-from . import badges, db, streaks, week
+from . import badges, cardio, db, streaks, week
 from . import exercise_library as library
+from . import plan as planning
 from .accounts import login_required
 from .context import get_db, today
 from .formatting import asset
-from .forms import MAX_BODYWEIGHT, MIN_BODYWEIGHT, FormErrors, name_key, parse_entry
+from .forms import MAX_BODYWEIGHT, MAX_NAME_LENGTH, MIN_BODYWEIGHT, FormErrors, name_key, parse_entry
 from .lifts import load_lifts
 from .training import day_cards
 from .views import badge_collection, day_streak, recent_workouts, workout_lifts
@@ -305,6 +306,113 @@ def workout(day: str):
     )
 
 
+@bp.get("/guide")
+def guide():
+    """How to do an exercise, by its name."""
+    found = library.find(request.args.get("name", "")[:MAX_NAME_LENGTH])
+    if found is None:
+        return problem(404, "There's no guide for that one yet.")
+    labels = {"start": "Start", "peak": "Finish", "main": "Hold"}
+    return jsonify(
+        name=found.name,
+        group=found.group_name,
+        equipment=found.equipment_name,
+        summary=found.summary,
+        steps=list(found.steps),
+        tip=found.tip,
+        pictures=[{"label": labels[which], "url": asset(found.picture(which))} for which in found.pictures],
+        mainly=[library.MUSCLE_NAMES[key] for key in found.primary],
+        also=[library.MUSCLE_NAMES[key] for key in found.secondary],
+    )
+
+
+def _day(day: week.PlanDay) -> Dict[str, Any]:
+    return {
+        "weekday": day.weekday,
+        "title": day.title,
+        "parts": list(day.parts),
+        "exercises": list(day.exercises),
+        "cardio": list(day.cardio),
+    }
+
+
+def _week():
+    """The seven days, and what there is to choose from for each part."""
+    saved = db.plan_week(get_db(), g.user.id)
+    options = planning.suggestions(load_lifts(get_db(), g.user.id))
+    return jsonify(
+        days=[_day(saved.get(at, week.PlanDay(at))) for at in range(7)],
+        parts=[
+            {
+                "key": part.key,
+                "name": part.name,
+                "usual": part.usual,
+                "options": [
+                    {"name": option.name, "picture": asset(option.picture), "yours": option.yours}
+                    for option in options.get(part.key, [])
+                ],
+            }
+            for part in week.PARTS
+        ],
+        cardio=[{"key": kind.key, "name": kind.name} for kind in cardio.KINDS],
+    )
+
+
+@bp.get("/plan")
+def plan():
+    return _week()
+
+
+@bp.get("/cardio")
+def cardio_log():
+    """Each machine with what it asks, what you set it to last time, and your latest sessions."""
+    sessions = [item for item in db.cardio_sessions(get_db(), g.user.id) if item.kind in cardio.BY_KEY]
+    latest: Dict[str, Any] = {}
+    for item in sessions:
+        latest.setdefault(item.kind, item)
+    monday = today() - timedelta(days=today().weekday())
+    lately = [item for item in sessions if item.day >= monday]
+    return jsonify(
+        kinds=[
+            {
+                "key": kind.key,
+                "name": kind.name,
+                "picture": asset(f"cardio/{kind.picture}.webp"),
+                "asks": [
+                    {
+                        "key": ask.key,
+                        "label": ask.label,
+                        "unit": ask.unit,
+                        "least": ask.least,
+                        "most": ask.most,
+                        "step": ask.step,
+                        "start": ask.start,
+                        "whole": ask.whole,
+                    }
+                    for ask in kind.asks
+                ],
+                "last": {key: float(value) for key, value in cardio.remembered(latest.get(kind.key)).items()},
+            }
+            for kind in cardio.KINDS
+        ],
+        sessions=[
+            {
+                "id": item.id,
+                "kind": item.kind,
+                "name": cardio.BY_KEY[item.kind].name,
+                "day": item.day.isoformat(),
+                "words": cardio.summary(item),
+                "more": cardio.worked_out(item),
+            }
+            for item in sessions[:RECENT]
+        ],
+        week={
+            "minutes": sum(item.minutes for item in lately),
+            "km": round(sum(cardio.distance(item) or 0 for item in lately), 1),
+        },
+    )
+
+
 # ---------- What the app changes ----------
 
 
@@ -315,16 +423,31 @@ def _text(value: object) -> str:
     return str(value).strip() if isinstance(value, (str, int, float)) and not isinstance(value, bool) else ""
 
 
+def _seen(sent_id: str) -> Optional[Response]:
+    """What to answer without logging anything: it had no id, or it's already been logged."""
+    if not _SENT_ID.match(sent_id):
+        return problem(400, "That had no id, so it wasn't logged.")
+    before = db.app_answer(get_db(), g.user.id, sent_id)
+    return None if before is None else Response(before, mimetype="application/json")
+
+
+def _logged(sent_id: str, earned: frozenset, **answer: Any) -> Response:
+    """The answer to something logged, with what it earned. Kept, in case the app asks again."""
+    fresh = badges.newly_earned(earned, badge_collection(get_db()))
+    answer.update(badges=[status.badge.name for status in fresh], streak=day_streak(get_db()).days)
+    text = json.dumps(answer)
+    db.keep_app_answer(get_db(), g.user.id, sent_id, text, clock())
+    return Response(text, mimetype="application/json")
+
+
 @bp.post("/sets")
 def log_sets():
     """Log some sets. ``id`` is the app's own, so a set sent again after a lost connection is only logged once."""
     conn, body = get_db(), _sent()
     sent_id = str(body.get("id", ""))
-    if not _SENT_ID.match(sent_id):
-        return problem(400, "That set had no id.")
-    before = db.app_answer(conn, g.user.id, sent_id)
+    before = _seen(sent_id)
     if before is not None:
-        return Response(before, mimetype="application/json")
+        return before
     fields = ("exercise", "weight", "reps", "sets", "rest", "equipment")
     form = {name: _text(body[name]) for name in fields if body.get(name) is not None}
     form["session_date"] = _text(body.get("day")) or today().isoformat()
@@ -336,19 +459,14 @@ def log_sets():
         return problem(422, " ".join(wrong.errors.values()), fields=wrong.errors)
     earned = badge_collection(conn).earned_ids
     result = db.add_sets(conn, g.user.id, entry)
-    fresh = badges.newly_earned(earned, badge_collection(conn))
-    answer = json.dumps(
-        {
-            "exercise": result.exercise.name,
-            "sets": result.count,
-            "max": round(result.e1rm, 1),
-            "record": result.is_record,
-            "badges": [status.badge.name for status in fresh],
-            "streak": day_streak(conn).days,
-        }
+    return _logged(
+        sent_id,
+        earned,
+        exercise=result.exercise.name,
+        sets=result.count,
+        max=round(result.e1rm, 1),
+        record=result.is_record,
     )
-    db.keep_app_answer(conn, g.user.id, sent_id, answer, clock())
-    return Response(answer, mimetype="application/json")
 
 
 @bp.delete("/sets/<int:set_id>")
@@ -356,6 +474,62 @@ def delete_set(set_id: int):
     if db.delete_set(get_db(), g.user.id, set_id) is None:
         return problem(404, "That set is already gone.")
     return jsonify(done=True)
+
+
+@bp.post("/cardio")
+def log_cardio():
+    body = _sent()
+    sent_id = str(body.get("id", ""))
+    before = _seen(sent_id)
+    if before is not None:
+        return before
+    form = {name: _text(value) for name, value in body.items() if value is not None}
+    form["session_date"] = form.get("day") or today().isoformat()
+    try:
+        entry = cardio.parse(form, today())
+    except FormErrors as wrong:
+        return problem(422, " ".join(wrong.errors.values()), fields=wrong.errors)
+    earned = badge_collection(get_db()).earned_ids
+    db.add_cardio(get_db(), g.user.id, entry)
+    return _logged(sent_id, earned, name=cardio.BY_KEY[entry.kind].name, words=cardio.summary(entry))
+
+
+@bp.delete("/cardio/<int:session_id>")
+def delete_cardio(session_id: int):
+    if not db.delete_cardio(get_db(), g.user.id, session_id):
+        return problem(404, "That's already gone.")
+    return jsonify(done=True)
+
+
+def _names(value: object) -> List[str]:
+    return [item for item in value if isinstance(item, str)] if isinstance(value, list) else []
+
+
+@bp.put("/plan/<int:weekday>")
+def save_day(weekday: int):
+    """Save one day of the week. Nothing chosen makes it a rest day."""
+    if weekday > 6:
+        return problem(404, "There's no such day.")
+    body = _sent()
+    parts, kinds = _names(body.get("parts")), _names(body.get("cardio"))
+    day = week.PlanDay(
+        weekday,
+        tuple(part.key for part in week.PARTS if part.key in parts),
+        planning.clean(_names(body.get("exercises")), MAX_NAME_LENGTH),
+        tuple(kind.key for kind in cardio.KINDS if kind.key in kinds),
+    )
+    db.save_plan_day(get_db(), g.user.id, week.PlanDay(weekday) if day.rest else day)
+    return _week()
+
+
+@bp.put("/plan/order")
+def reorder():
+    """Move workouts to other days: ``order`` says which old day each new day takes its workout from."""
+    order = _sent().get("order")
+    if not isinstance(order, list) or not all(type(day) is int for day in order) or sorted(order) != list(range(7)):
+        return problem(422, "That isn't a whole week.")
+    db.reorder_plan(get_db(), g.user.id, order)
+    return _week()
 
 
 @bp.put("/bodyweight")

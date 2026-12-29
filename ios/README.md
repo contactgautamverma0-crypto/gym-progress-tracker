@@ -1,6 +1,6 @@
 # Spot Me Bro for iPhone and Apple Watch
 
-A SwiftUI app that uses the same account and workouts as the website. It has today's plan, logging with drop sets, progress charts, Apple Health, a rest timer on the Lock Screen, widgets, and an Apple Watch app with live heart rate.
+A SwiftUI app that uses the same account and workouts as the website. It has today's plan, logging with drop sets, cardio, editing your week, exercise guides, progress charts, Apple Health, a rest timer on the Lock Screen, widgets, and an Apple Watch app with live heart rate.
 
 ![The app on a simulated iPhone and Apple Watch: today's plan, a set logged, the rest timer on the Lock Screen, a lift's chart, a finished workout, the watch and the widgets](../docs/iphone-app.webp)
 
