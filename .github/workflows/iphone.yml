@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write  # for the temporary pictures branch
 
 concurrency:
   group: iphone-${{ github.ref }}
@@ -42,7 +42,7 @@ jobs:
       - name: Build
         run: |
           set -o pipefail
-          xcodebuild build-for-testing -project ios/SpotMeBro.xcodeproj -scheme SpotMeBro -destination "id=$PHONE" -derivedDataPath build 2>&1 | tee build.log | grep -E "error:|warning: .*\.swift|\.swift.*warning:|BUILD|FAILED" || { grep -B2 -A12 -E "error:" build.log | tail -80; exit 1; }
+          xcodebuild build-for-testing -project ios/SpotMeBro.xcodeproj -scheme SpotMeBro -destination "id=$PHONE" -derivedDataPath build -IDEBuildingContinueBuildingAfterErrors=YES 2>&1 | tee build.log | grep -E "error:|warning: .*\.swift|\.swift.*warning:|BUILD|FAILED" || { grep -B2 -A12 -E "error:" build.log | tail -80; exit 1; }
       - name: Test
         env:
           TEST_RUNNER_SPOT_SERVER: http://localhost:8000
@@ -71,6 +71,13 @@ jobs:
             SIMCTL_CHILD_SPOT_PAGE=$page SIMCTL_CHILD_SPOT_SERVER=http://localhost:8000 SIMCTL_CHILD_SPOT_KEY="$SPOT_KEY" xcrun simctl launch "$WATCH" com.gautamverma.spotmebro.watch
             sleep 8; xcrun simctl io "$WATCH" screenshot pictures/watch-$page.png
           done
+      - name: Keep the pictures on a branch
+        if: always() && github.ref == 'refs/heads/iphone-app'
+        run: |
+          mkdir -p out && cp -R pictures/. out/ && cp build.log test.log server.log out/ 2>/dev/null || true
+          cd out && git init -q -b ios-pictures && git add -A
+          git -c user.name=Claude -c user.email=noreply@anthropic.com commit -qm "Pictures from the last run"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ios-pictures
       - uses: actions/upload-artifact@v4
         if: always()
         with:
