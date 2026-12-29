@@ -375,7 +375,7 @@ struct LiftChart: View {
             }
         }
         .chartXAxis {
-            AxisMarks(values: .automatic(desiredCount: 4)) { AxisValueLabel(format: .dateTime.day().month(.abbreviated)).foregroundStyle(Theme.quiet) }
+            AxisMarks(preset: .aligned, values: .automatic(desiredCount: 4)) { AxisValueLabel(format: .dateTime.day().month(.abbreviated)).foregroundStyle(Theme.quiet) }
         }
         .frame(height: 220)
         .accessibilityLabel("Chart of \(measure.rawValue.lowercased()) over \(plural(sessions.count, "workout"))")

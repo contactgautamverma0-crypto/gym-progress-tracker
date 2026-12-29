@@ -13,6 +13,11 @@ struct DetailsView: View {
     @State private var target: FoodPlan?
 
     var body: some View {
+        // The target takes this screen's place, so leaving it goes back to where you came from.
+        if let target { YourTargetView(plan: target) { dismiss() } } else { form }
+    }
+
+    private var form: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 if let me, let details {
@@ -36,7 +41,6 @@ struct DetailsView: View {
                             hint("Averages only appear once at least 2 people are in them, and never show names. You can see averages either way.")
                         }
                     }
-                    if let problem { Text(problem).font(.spot(16, .bold)).foregroundStyle(Theme.flame) }
                 } else {
                     Waiting(problem: problem) { await load() }
                 }
@@ -45,14 +49,14 @@ struct DetailsView: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .screen()
-        .safeAreaInset(edge: .bottom) {
+        .footer {
             if details != nil {
+                if let problem { Text(problem).font(.spot(16, .bold)).foregroundStyle(Theme.flame) }
                 Button(action: save) { if saving { ProgressView().tint(Theme.onLime) } else { Text("Save") } }
-                    .buttonStyle(BigButton()).disabled(saving).padding(.horizontal, 16).padding(.vertical, 10).column().accessibilityIdentifier("save-details")
+                    .buttonStyle(BigButton()).disabled(saving).accessibilityIdentifier("save-details")
             }
         }
         .navigationTitle("About you").navigationBarTitleDisplayMode(.inline)
-        .navigationDestination(item: $target) { YourTargetView(plan: $0) { dismiss() } }
         .task { await load() }
     }
 

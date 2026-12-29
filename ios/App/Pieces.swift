@@ -244,6 +244,21 @@ struct RestBar: View {
     }
 }
 
+/// Puts the number pad away. It has no return key of its own.
+struct KeyboardDone: ToolbarContent {
+    var focused: Bool
+    var done: () -> Void
+
+    var body: some ToolbarContent {
+        ToolbarItemGroup(placement: .keyboard) {
+            if focused {
+                Spacer()
+                Button(action: done) { Text("Done").font(.spot(17, .bold)).fixedSize() }
+            }
+        }
+    }
+}
+
 func clock(_ seconds: TimeInterval) -> String {
     let whole = Int(max(0, seconds).rounded(.up))
     return String(format: "%d:%02d", whole / 60, whole % 60)
@@ -252,6 +267,21 @@ func clock(_ seconds: TimeInterval) -> String {
 extension View {
     func restBar() -> some View {
         safeAreaInset(edge: .bottom, spacing: 0) { RestBar() }
+    }
+
+    /// A button that stays at the bottom, with the page fading out behind it.
+    func footer(@ViewBuilder _ content: () -> some View) -> some View {
+        safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack(spacing: 10, content: content)
+                .padding(.horizontal, 16).padding(.top, 24).padding(.bottom, 10).column()
+                .background {
+                    LinearGradient(
+                        stops: [.init(color: Theme.background.opacity(0), location: 0), .init(color: Theme.background.opacity(0.95), location: 0.35), .init(color: Theme.background, location: 1)],
+                        startPoint: .top, endPoint: .bottom
+                    )
+                    .ignoresSafeArea(edges: .bottom)
+                }
+        }
     }
 
     /// Keeps lines a comfortable length on an iPad.

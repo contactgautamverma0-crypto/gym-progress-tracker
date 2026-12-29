@@ -23,7 +23,7 @@ struct FoodView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    WeekStrip(week: food?.week ?? [], shown: shown) { pick($0) }
+                    WeekStrip(week: food?.week ?? [], shown: shown) { pick($0) }.padding(.top, 6)
                     if let food, food.day == shown {
                         PlateCard(food: food) { targeting = true }
                         Button { adding = Adding(meal: MealName.now()) } label: {
@@ -45,12 +45,7 @@ struct FoodView: View {
             }
             .refreshable { await load() }
             .screen()
-            .navigationTitle("Food")
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Text(Day.words(shown)).font(.spot(16, .bold)).foregroundStyle(Theme.quiet)
-                }
-            }
+            .navigationTitle(day.map { Day.words($0) } ?? "Food")
             .sheet(item: $adding) { FoodSearchView(meal: $0.meal, day: shown, added: added) }
             .sheet(isPresented: $targeting) {
                 if let food { TargetsView(food: food) { Task { await load() } } }

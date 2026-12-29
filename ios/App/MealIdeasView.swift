@@ -26,7 +26,7 @@ struct IdeaCard<Page: View>: View {
             }
             .clipShape(.rect(cornerRadius: 22)).contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.plain).accessibilityIdentifier("idea-\(idea.slug)")
         .overlay(alignment: .topTrailing) {
             Button(action: add) {
                 Image(systemName: "plus").font(.system(size: 18, weight: .bold)).foregroundStyle(Theme.onLime)
@@ -163,13 +163,12 @@ struct IdeaView: View {
             .padding(16).column()
         }
         .screen()
-        .safeAreaInset(edge: .bottom) {
+        .footer {
             HStack(spacing: 10) {
                 Picker("Meal", selection: $meal) { ForEach(MealName.all, id: \.0) { Text($0.1).tag($0.0) } }
                     .tint(Theme.text).labelsHidden().frame(minWidth: 118, minHeight: 54).background(Theme.raised, in: .rect(cornerRadius: 17))
                 Button("Log this meal") { log(idea, id, leaves: true) }.buttonStyle(BigButton()).disabled(sending).accessibilityIdentifier("log-meal")
             }
-            .padding(.horizontal, 16).padding(.vertical, 10).column()
         }
         .navigationTitle(idea.name).navigationBarTitleDisplayMode(.inline)
     }

@@ -221,7 +221,8 @@ struct WorkoutEdit: Encodable {
 }
 
 struct WorkoutEdited: Decodable {
-    var changed: Bool
+    /// How many sets.
+    var changed: Int
     var day: String
     /// Whether there's anything left of it.
     var left: Bool

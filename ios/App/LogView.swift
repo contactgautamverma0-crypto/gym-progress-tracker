@@ -186,11 +186,7 @@ struct WeightDial: View {
             weight = min(1000, (Double(now.replacingOccurrences(of: ",", with: ".")) ?? 0))
         }
         .onChange(of: focused) { _, now in if !now { typing = weight.plain } }
-        .toolbar {
-            ToolbarItemGroup(placement: .keyboard) {
-                if focused { Spacer(); Button("Done") { focused = false }.font(.spot(17, .bold)) }
-            }
-        }
+        .toolbar { KeyboardDone(focused: focused) { focused = false } }
     }
 
     private func step(_ icon: String, _ by: Double) -> some View {

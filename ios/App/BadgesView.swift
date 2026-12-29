@@ -16,7 +16,8 @@ struct BadgesView: View {
                     let next = list.next.compactMap { all[$0] }
                     if !next.isEmpty {
                         SectionTitle(words: "Closest to unlocking").padding(.top, 16)
-                        ForEach(next, id: \.id) { BadgeRow(badge: $0) }
+                        // Their own ids, because the same badges are further down too.
+                        ForEach(Array(next.enumerated()), id: \.offset) { BadgeRow(badge: $1) }
                     }
                     ForEach(list.groups) { group in
                         HStack(alignment: .firstTextBaseline) {

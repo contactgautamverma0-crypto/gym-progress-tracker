@@ -115,8 +115,8 @@ final class WalkThrough: XCTestCase {
         let app = try open()
         app.tabBars.buttons["Food"].tap()
         XCTAssertTrue(app.buttons["search-foods"].waitForExistence(timeout: 30))
-        let idea = app.buttons.matching(NSPredicate(format: "label CONTAINS 'g protein'")).firstMatch
-        reach(app.buttons["add-snacks"], in: app)
+        let idea = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'idea-'")).firstMatch
+        reach(app.buttons["add-dinner"], in: app)
         XCTAssertTrue(idea.waitForExistence(timeout: 20))
         idea.tap()
         XCTAssertTrue(app.buttons["log-meal"].waitForExistence(timeout: 15))
@@ -273,6 +273,7 @@ final class WalkThrough: XCTestCase {
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS '30 min, 8.5 km/h'")).firstMatch.waitForExistence(timeout: 20))
         picture("32-cardio-logged")
 
+        sleep(5)  // the good news at the top covers the button for a few seconds
         app.tabBars.buttons["Today"].tap()
         app.buttons["Weekly plan"].firstMatch.tap()
         let day = app.buttons["day-6"]

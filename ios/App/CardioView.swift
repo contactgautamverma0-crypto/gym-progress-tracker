@@ -212,11 +212,7 @@ struct NumberDial: View {
             value = Double(now.replacingOccurrences(of: ",", with: ".")).map { min(most, $0) }
         }
         .onChange(of: focused) { _, now in if !now { typing = value?.plain ?? "" } }
-        .toolbar {
-            ToolbarItemGroup(placement: .keyboard) {
-                if focused { Spacer(); Button("Done") { focused = false }.font(.spot(17, .bold)) }
-            }
-        }
+        .toolbar { KeyboardDone(focused: focused) { focused = false } }
     }
 
     private func key(_ icon: String, _ by: Double) -> some View {

@@ -124,15 +124,14 @@ struct PlanDayView: View {
                     }
                     Button { adding = true } label: { Label("Add another exercise", systemImage: "plus").font(.spot(17, .bold)).frame(minHeight: 44) }
                         .buttonStyle(.plain).foregroundStyle(Theme.lime)
-                    if let problem { Text(problem).font(.spot(16, .bold)).foregroundStyle(Theme.flame) }
                 }
                 .padding(16).column()
             }
             .screen()
-            .safeAreaInset(edge: .bottom) {
+            .footer {
+                if let problem { Text(problem).font(.spot(16, .bold)).foregroundStyle(Theme.flame) }
                 Button(action: save) { Text(day.rest ? "Save as a rest day" : "Save \(plural(day.exercises.count + day.cardio.count, "exercise"))") }
-                    .buttonStyle(BigButton()).disabled(saving).padding(.horizontal, 16).padding(.vertical, 10)
-                    .accessibilityIdentifier("save-day")
+                    .buttonStyle(BigButton()).disabled(saving).accessibilityIdentifier("save-day")
             }
             .navigationTitle(Day.name(day.weekday))
             .navigationBarTitleDisplayMode(.inline)

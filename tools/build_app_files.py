@@ -68,7 +68,8 @@ def _arc(x0: float, y0: float, rx: float, ry: float, turn: float, large: float, 
     return curves
 
 
-def without_arcs(path: str) -> str:
+def without_arcs(path: str, across: float = 0) -> str:
+    """The same path with curves for its arcs, moved ``across``."""
     tokens, at, out, here, start, command = _TOKEN.findall(path), 0, [], (0.0, 0.0), (0.0, 0.0), ""
     while at < len(tokens):
         if tokens[at].isalpha():
@@ -76,6 +77,8 @@ def without_arcs(path: str) -> str:
         count = _TAKES[command]
         numbers = [float(token) for token in tokens[at : at + count]]
         at += count
+        for x in range(5, 6) if command == "A" else range(0, count, 2):
+            numbers[x] += across
         if command == "Z":
             out.append("Z")
             here = start
@@ -93,17 +96,18 @@ def without_arcs(path: str) -> str:
 
 def licence(name: str) -> str:
     """The licence that has to travel with something, from the list the website keeps."""
-    section = LICENCES.read_text().split(f"## {name}", 1)[1]
+    section = LICENCES.read_text(encoding="utf-8").split(f"## {name}", 1)[1]
     return section.split("```", 2)[1].strip()
 
 
 def body() -> str:
-    svg = BODY.read_text()
+    svg = BODY.read_text(encoding="utf-8")
     view = [int(number) for number in re.search(r'viewBox="([^"]+)"', svg).group(1).split()]
     sides: Dict[str, Dict[str, str]] = {"front": {}, "back": {}}
-    for name, path in re.findall(r'<path id="([^"]+)"[^>]* d="([^"]+)"', svg):
+    for name, more, path in re.findall(r'<path id="([^"]+)"([^>]*) d="([^"]+)"', svg):
         side, area = name.split("-", 1)
-        sides[side][area] = without_arcs(path)
+        moved = re.search(r"translate\((-?[\d.]+) 0\)", more)
+        sides[side][area] = without_arcs(path, float(moved.group(1)) if moved else 0)
     return json.dumps({"licence": licence("react-native-body-highlighter"), "view": view, **sides}, indent=1) + "\n"
 
 

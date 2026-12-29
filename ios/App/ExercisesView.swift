@@ -218,9 +218,7 @@ struct FilterView: View {
                 .padding(16).column()
             }
             .screen()
-            .safeAreaInset(edge: .bottom) {
-                Button("Show \(plural(count, "exercise"))") { dismiss() }.buttonStyle(BigButton()).padding(.horizontal, 16).padding(.vertical, 10).accessibilityIdentifier("show-exercises")
-            }
+            .footer { Button("Show \(plural(count, "exercise"))") { dismiss() }.buttonStyle(BigButton()).accessibilityIdentifier("show-exercises") }
             .navigationTitle("Find an exercise").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Clear") { filter = .init() }.disabled(!filter.on) } }
         }

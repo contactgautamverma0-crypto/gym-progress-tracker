@@ -210,15 +210,15 @@ struct WorkoutEditor: View {
                     ForEach($edit.exercises, id: \.id) { $exercise in lift($exercise) }
                     Text("Tap a set's number to make it a drop set. Sets you tap the bin on are deleted when you save.")
                         .font(.spot(15, relativeTo: .subheadline)).foregroundStyle(Theme.quiet)
-                    if let problem { Text(problem).font(.spot(16, .bold)).foregroundStyle(Theme.flame) }
                 }
                 .padding(16).column()
             }
             .scrollDismissesKeyboard(.interactively)
             .screen()
-            .safeAreaInset(edge: .bottom) {
+            .footer {
+                if let problem { Text(problem).font(.spot(16, .bold)).foregroundStyle(Theme.flame) }
                 Button(action: save) { if saving { ProgressView().tint(Theme.onLime) } else { Text("Save changes") } }
-                    .buttonStyle(BigButton()).disabled(saving).padding(.horizontal, 16).padding(.vertical, 10).accessibilityIdentifier("save-workout")
+                    .buttonStyle(BigButton()).disabled(saving).accessibilityIdentifier("save-workout")
             }
             .navigationTitle("Edit workout").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
@@ -261,7 +261,7 @@ struct WorkoutEditor: View {
             do {
                 let answer = try await gym.api.save(edit, of: workout.day)
                 await gym.changedLog()
-                if let badge = answer.badges.first { gym.say("Badge unlocked: \(badge)", .record) } else { gym.say(answer.left ? "Workout saved" : "Workout deleted") }
+                if let badge = answer.badges.first { gym.say("Badge unlocked: \(badge)", .record) } else { gym.say(answer.changed == 0 ? "Nothing changed" : answer.left ? "Workout saved" : "Workout deleted") }
                 dismiss()
                 saved(answer)
             } catch {
@@ -318,10 +318,6 @@ struct SmallBox: View {
         }
         .onChange(of: value) { _, now in if !focused { typing = now?.plain ?? "" } }
         .onChange(of: focused) { _, now in if !now { typing = value?.plain ?? "" } }
-        .toolbar {
-            ToolbarItemGroup(placement: .keyboard) {
-                if focused { Spacer(); Button("Done") { focused = false }.font(.spot(17, .bold)) }
-            }
-        }
+        .toolbar { KeyboardDone(focused: focused) { focused = false } }
     }
 }
