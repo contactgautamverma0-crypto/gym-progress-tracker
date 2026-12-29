@@ -84,7 +84,7 @@ struct Medal: View {
 
     // MARK: Paint and shapes, from templates/_medal_defs.html
 
-    static let emblems = [
+    nonisolated static let emblems = [
         "dumbbell": "dumbbell.fill", "calendar": "calendar", "flame": "flame.fill", "trophy": "trophy.fill", "user": "figure.stand", "trending-up": "chart.line.uptrend.xyaxis",
     ]
 

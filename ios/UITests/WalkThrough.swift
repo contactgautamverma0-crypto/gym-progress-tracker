@@ -45,13 +45,16 @@ final class WalkThrough: XCTestCase {
         app.buttons["Sign in"].tap()
         let ask = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Continue"]
         if ask.waitForExistence(timeout: 10) { ask.tap() }
-        let name = app.webViews.textFields.firstMatch
-        if name.waitForExistence(timeout: 30) {
-            name.tap()
-            name.typeText("gautam\n")
+        let name = app.webViews.textFields.firstMatch, connect = app.webViews.buttons["Connect"]
+        var there = false
+        for _ in 0..<3 where !there {  // what you type while the page is still loading is lost
+            if name.waitForExistence(timeout: 30) {
+                sleep(2)
+                name.tap()
+                name.typeText("gautam\n")
+            }
+            there = connect.waitForExistence(timeout: 20)
         }
-        let connect = app.webViews.buttons["Connect"]
-        let there = connect.waitForExistence(timeout: 30)
         picture("1b-connect")
         XCTAssertTrue(there)
         connect.tap()

@@ -77,9 +77,9 @@ struct LogView: View {
                             Button { drops.removeLast() } label: { IconLabel(icon: "xmark.circle", size: 18) }.foregroundStyle(Theme.quiet).accessibilityLabel("Remove the last drop")
                         }
                         Spacer(minLength: 0)
-                        few("minus", "Fewer sets", -1).disabled(count == 1)
+                        few("minus", "Fewer sets", -1, on: count > 1)
                         Text(plural(count, "set")).font(.spot(17, .black)).foregroundStyle(Theme.text).monospacedDigit().lineLimit(1).frame(minWidth: 58)
-                        few("plus", "More sets", 1).disabled(count == 10)
+                        few("plus", "More sets", 1, on: count < 10)
                     }
                     .buttonStyle(.plain).foregroundStyle(Theme.lime).padding(.leading, 4)
                     Button(action: log) { Text(count > 1 ? "Log \(count) sets" : sets.isEmpty ? "Log set" : "Log another set") }
@@ -136,11 +136,11 @@ struct LogView: View {
         }
     }
 
-    private func few(_ icon: String, _ name: String, _ by: Int) -> some View {
+    private func few(_ icon: String, _ name: String, _ by: Int, on: Bool) -> some View {
         Button { count += by } label: {
             Image(systemName: icon).font(.system(size: 15, weight: .bold)).foregroundStyle(Theme.text).frame(width: 40, height: 40).background(Theme.card, in: .circle).frame(width: 44, height: 44)
         }
-        .accessibilityLabel(name)
+        .disabled(!on).opacity(on ? 1 : 0.35).accessibilityLabel(name)
     }
 
     private var sensible: Bool {

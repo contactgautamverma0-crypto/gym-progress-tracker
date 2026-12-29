@@ -146,8 +146,10 @@ def terms():
     return render_template("terms.html", page="terms", contact_url=CONTACT_URL)
 
 
-def _send(path: Path, mimetype: str, immutable: bool) -> Response:
-    response = send_file(path, mimetype=mimetype, conditional=True, max_age=YEAR if immutable else 0)
+def _send(path: Path, mimetype: str, immutable: bool, name: Optional[str] = None) -> Response:
+    """``name`` is what the file is called once it's unpacked. An iPhone won't unpack something called ".gz"."""
+    age = YEAR if immutable else 0
+    response = send_file(path, mimetype=mimetype, download_name=name or path.name, conditional=True, max_age=age)
     if immutable:
         response.headers["Cache-Control"] = f"public, max-age={YEAR}, immutable"
     return response
@@ -166,7 +168,7 @@ def runtime(name: str):
     if not packed.is_file():
         abort(404)
     if "gzip" in request.headers.get("Accept-Encoding", ""):
-        response = _send(packed, RUNTIME_TYPES[suffix], immutable=True)
+        response = _send(packed, RUNTIME_TYPES[suffix], immutable=True, name=name)
         response.headers["Content-Encoding"] = "gzip"
         response.headers["Vary"] = "Accept-Encoding"
         return response

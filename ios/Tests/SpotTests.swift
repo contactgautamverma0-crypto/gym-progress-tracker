@@ -1,5 +1,6 @@
 import SwiftUI
 import WidgetKit
+import WebKit
 import XCTest
 
 @testable import SpotMeBro
@@ -348,6 +349,21 @@ final class SpotTests: XCTestCase {
             return out.join("\\n");
             """
         do { print(try await scanner.page.run(script) ?? "PARTS nothing") } catch { print("PARTS stopped: \(scanner.page.trouble ?? "")") }
+        // What the website's own page gets in Safari
+        let safari = WKWebView(frame: CGRect(x: 0, y: 0, width: 300, height: 300))
+        window.addSubview(safari)
+        defer { safari.removeFromSuperview() }
+        safari.load(URLRequest(url: server.appendingPathComponent("privacy")))
+        try await Task.sleep(for: .seconds(6))
+        let web = """
+            const out = [];
+            for (const path of ["/old-engine", "/runtime/ort/ort-wasm-simd-threaded.wasm"]) {
+              const r = await fetch(path), b = new Uint8Array(await r.arrayBuffer());
+              out.push("PARTS safari " + path + " " + r.status + " " + r.headers.get("content-disposition") + " " + b.length + " " + Array.from(b.slice(0, 4)));
+            }
+            return out.join("\\n");
+            """
+        do { print(try await safari.callAsyncJavaScript(web, contentWorld: .page) ?? "PARTS nothing") } catch { print("PARTS safari \(error)") }
     }
 
     @MainActor func testTheScanner() async throws {
