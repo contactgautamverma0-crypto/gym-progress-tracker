@@ -72,7 +72,7 @@
 
   const chosen = (name) => (all(name).find((input) => input.checked) || {}).value || "";
 
-  const styleNow = () => chosen("style") || "clean";
+  const styleNow = () => chosen("style") || "receipt";
   const placeNow = () => places[styleNow()] || placeFor(styleNow());
 
   function settings() {
@@ -638,9 +638,6 @@
     }
   }
 
-  // A record gets the style made for one.
-  const first = all("style").find((input) => input.value === (data.records && data.records.length ? "big" : "clean"));
-  if (first && !all("style").some((input) => input.checked && !input.defaultChecked)) first.checked = true;
   markStyle();
   writeCaption();
   const backdrop = all("backdrop")[0];

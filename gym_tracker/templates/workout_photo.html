@@ -17,7 +17,7 @@
 {% else %}
 <div class="studio" data-studio>
   {% set label %}Your workout photo: {{ photo.title }} on {{ photo.date }}, {{ photo.sets }} {{ 'set' if photo.sets == 1 else 'sets' }}, heaviest {{ photo.top.name|lower }} {{ photo.top.best }}{% if photo.records %}, {{ photo.records|length }} {{ 'record' if photo.records|length == 1 else 'records' }}{% endif %}.{% endset %}
-  {% set choices = [("clean", "Clean"), ("manga", "Manga"), ("big", "Big lift"), ("movie", "Movie"), ("receipt", "Receipt"), ("muscles", "Muscles"), ("cover", "Cover"), ("snapshot", "Snapshot")] %}
+  {% set choices = [("receipt", "Receipt"), ("muscles", "Muscles"), ("manga", "Manga"), ("brush", "Ink brush"), ("clean", "Clean"), ("big", "Big lift"), ("movie", "Movie"), ("cover", "Cover"), ("snapshot", "Snapshot")] %}
   {{ studio.stage(label, choices) }}
 
   {{ studio.sources() }}
