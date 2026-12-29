@@ -460,27 +460,35 @@ def celebrate_badges(before: frozenset, after: badges.Collection) -> None:
         session["new_badges"] = [status.badge.id for status in fresh]
 
 
-@bp.get("/photo")
-def workout_photo():
-    """Put a workout's stats on a photo to share. The photo itself never leaves the browser."""
+def photo_of_workout(asked: str) -> Optional[Tuple[dict, List[date]]]:
+    """What goes on a photo of one day's workout, and the days to choose from, newest first.
+
+    The latest workout if there wasn't one on the day asked for. None before the first workout.
+    """
     conn = get_db()
     days = db.workout_days(conn, g.user.id)
     if not days:
-        return render_template("workout_photo.html", page="photo", day=None, days=[])
+        return None
     try:
-        day = date.fromisoformat(request.args.get("day", ""))
+        day = date.fromisoformat(asked)
     except ValueError:
         day = days[-1]
     if day not in days:
         day = days[-1]
     photo = photo_data(conn, load_lifts(conn, g.user.id), db.active_days(conn, g.user.id), day)
+    return photo, list(reversed(days))[:PHOTO_DAYS]
+
+
+@bp.get("/photo")
+def workout_photo():
+    """Put a workout's stats on a photo to share. The photo itself never leaves the browser."""
+    found = photo_of_workout(request.args.get("day", ""))
+    if found is None:
+        return render_template("workout_photo.html", page="photo", day=None, days=[])
+    photo, days = found
+    day = date.fromisoformat(photo["day"])
     return render_template(
-        "workout_photo.html",
-        page="photo",
-        day=day,
-        days=list(reversed(days))[:PHOTO_DAYS],
-        photo=photo,
-        minutes=photo["minutes"],
+        "workout_photo.html", page="photo", day=day, days=days, photo=photo, minutes=photo["minutes"]
     )
 
 

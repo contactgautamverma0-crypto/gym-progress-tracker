@@ -4,6 +4,7 @@ import pytest
 from conftest import TODAY
 from phone import connect
 from test_feed import jpeg
+from test_medals_and_photos import ago, photo_data, text
 
 from gym_tracker import db, pictures
 
@@ -121,6 +122,30 @@ def test_daily_targets(phone):
 
 
 # --- badges, the streak and averages ---
+
+
+def test_a_workouts_photo_is_the_same_as_the_websites(browser, phone):
+    assert phone.send("GET", "/photo").status_code == 404
+    browser.log(exercise="Back squat", session_date=ago(3), weight="100")
+    browser.log(exercise="Back squat", session_date=ago(1), weight="105", sets="3")
+    found = phone.get("/photo")
+    assert found["photo"] == photo_data(text(browser.get("/photo"))) and found["photo"]["records"]
+    assert found["chosen"] == "2026-12-10"
+    assert [each["label"] for each in found["choices"]] == ["Yesterday", "Tue 8 Dec"]
+    assert phone.get("/photo?day=2026-12-08")["photo"]["top"]["best"] == "100 kg \u00d7 5"
+    assert phone.get("/photo?day=nope")["chosen"] == "2026-12-10"
+
+
+def test_a_meals_photo_is_the_same_as_the_websites(browser, phone):
+    assert phone.send("GET", "/food/photo").status_code == 404
+    add(phone)
+    add(phone, "b" * 12, meal="dinner", count=2)
+    found = phone.get("/food/photo")
+    assert found["photo"] == photo_data(text(browser.get("/food/photo"))) and found["photo"]["kind"] == "meal"
+    assert [each["label"] for each in found["choices"]] == ["Today, dinner", "Today, lunch", "Today, everything"]
+    dinner = phone.get(f"/food/photo?of={TODAY}:dinner")
+    assert dinner["photo"]["title"] == "Dinner" and dinner["chosen"] == f"{TODAY}:dinner"
+    assert phone.get(f"/food/photo?of={TODAY}")["photo"]["title"] == "Day of eating"
 
 
 def test_badges_and_the_streak(browser, phone):

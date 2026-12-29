@@ -30,6 +30,7 @@ from .formatting import asset, avatar_letter, avatar_plate, trend_parts
 from .forms import MAX_BODYWEIGHT, MAX_NAME_LENGTH, MIN_BODYWEIGHT, FormErrors, name_key, parse_entry, parse_equipment
 from .lifts import load_lifts, record_board
 from .muscles import muscle_week
+from .nutrition import day_label
 from .training import day_cards
 from .views import (
     apply_edits,
@@ -38,6 +39,7 @@ from .views import (
     day_streak,
     food_today,
     latest_record,
+    photo_of_workout,
     pick_next_up,
     recent_workouts,
     week_volume,
@@ -535,6 +537,17 @@ def workout(day: str):
             for entry in entries
         ],
     )
+
+
+@bp.get("/photo")
+def workout_photo():
+    """What goes on a photo of a workout, the way photo-styles.js draws it, and the workouts to choose from."""
+    found = photo_of_workout(request.args.get("day", ""))
+    if found is None:
+        return problem(404, "Log a workout first. Then you can put its stats on a photo.")
+    photo, days = found
+    choices = [{"value": day.isoformat(), "label": day_label(day)} for day in days]
+    return jsonify(photo=photo, choices=choices, chosen=photo["day"])
 
 
 @bp.get("/guide")

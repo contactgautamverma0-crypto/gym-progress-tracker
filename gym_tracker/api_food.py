@@ -15,7 +15,7 @@ from .api import bp, keep, problem, seen_already, sent
 from .context import get_db, today
 from .food_data import NUTRIENTS
 from .formatting import asset
-from .nutrition import MEAL_NAMES, TARGET_LIMITS, day_photo, suggested_protein, totals, week_of
+from .nutrition import MEAL_NAMES, TARGET_LIMITS, day_photo, photo_of_meal, suggested_protein, totals, week_of
 from .targets import Plan
 
 SHOWN = ("kcal", "protein", "carbs", "fat")
@@ -149,6 +149,17 @@ def food_day():
         plan=plan_card(plan, targets),
         hint=None if plan else suggested_protein(g.user.bodyweight),
     )
+
+
+@bp.get("/food/photo")
+def food_photo():
+    """What goes on a photo of a meal, and the meals to choose from. ``of`` is like "2026-12-27:lunch"."""
+    day, _, meal = request.args.get("of", "").partition(":")
+    found = photo_of_meal(day or None, meal)
+    if found is None:
+        return problem(404, "Log some food first. Then you can put its calories and protein on a photo.")
+    photo, choices, chosen = found
+    return jsonify(photo=photo, choices=choices, chosen=chosen)
 
 
 @bp.get("/food/search")
