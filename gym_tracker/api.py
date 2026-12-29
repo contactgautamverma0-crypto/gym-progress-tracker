@@ -269,6 +269,7 @@ def _next_up(lifts) -> Optional[Dict[str, Any]]:
         "picture": picture_of(guide),
         **lifted(found.advice),
         "change": found.change,
+        "why": found.why,
         "last": lifted(found.last),
         "lastDay": found.last.day.isoformat(),
     }

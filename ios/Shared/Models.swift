@@ -81,6 +81,56 @@ struct Home: Codable, Hashable, Sendable {
     struct User: Codable, Hashable, Sendable {
         var username: String
         var bodyweight: Double?
+        var picture: String?
+        var plate: String?
+        var letter: String?
+    }
+
+    /// The lift that's most due, for a day without a plan.
+    struct NextUp: Codable, Hashable, Sendable {
+        var name: String
+        var equipment: String
+        var picture: String?
+        var weight: Double
+        var reps: Int
+        var change: String
+        var why: String
+        var last: Lifted
+        var lastDay: String
+    }
+
+    struct Muscles: Codable, Hashable, Sendable {
+        struct Area: Codable, Hashable, Identifiable, Sendable {
+            var key: String
+            var name: String
+            var sets: Int
+            /// How bright it is on the body map, 0 to 4.
+            var level: Int
+            var id: String { key }
+        }
+
+        var areas: [Area]
+        /// Exercises the library doesn't know, which can't be counted.
+        var unknown: [String]
+    }
+
+    struct Food: Codable, Hashable, Sendable {
+        var eaten: Macros
+        var targets: Targets
+    }
+
+    struct Record: Codable, Hashable, Sendable {
+        var id: Int
+        var name: String
+        var weight: Double
+        var reps: Int
+        var day: String
+    }
+
+    struct Volume: Codable, Hashable, Sendable {
+        var week: Double
+        /// The last eight weeks, each out of 100.
+        var bars: [Double]
     }
 
     struct Badges: Codable, Hashable, Sendable {
@@ -97,6 +147,49 @@ struct Home: Codable, Hashable, Sendable {
     var workouts: [WorkoutSummary]
     var badges: Badges
     var workoutCount: Int
+    // These came later. An older copy of the website doesn't send them.
+    var nextUp: NextUp?
+    var muscles: Muscles?
+    var food: Food?
+    var record: Record?
+    var volume: Volume?
+    var nextBadge: Badge?
+    var sample: Bool?
+}
+
+struct Macros: Codable, Hashable, Sendable {
+    var kcal: Double
+    var protein: Double
+    var carbs: Double
+    var fat: Double
+}
+
+/// What you're aiming for in a day. Nil is just tracked.
+struct Targets: Codable, Hashable, Sendable {
+    var kcal: Int?
+    var protein: Int?
+    var carbs: Int?
+    var fat: Int?
+}
+
+/// A badge, what's on its medal, and how far along it is.
+struct Badge: Codable, Hashable, Identifiable, Sendable {
+    var id: String
+    var group: String
+    var name: String
+    var requirement: String
+    /// 1 to 4, from bronze to elite.
+    var tier: Int
+    var metal: String
+    var shape: String
+    var emblem: String
+    var label: String
+    var unit: String
+    /// The day you earned it.
+    var earned: String?
+    var percent: Double
+    var note: String
+    var needsBodyweight: Bool
 }
 
 struct Exercise: Codable, Hashable, Identifiable, Sendable {
@@ -109,6 +202,10 @@ struct Exercise: Codable, Hashable, Identifiable, Sendable {
     var reps: Int?
     var last: Lifted?
     var yours: Bool
+    /// The equipment and the muscles, for finding one. Areas are the ones it's for, helps the ones that join in.
+    var kind: String?
+    var areas: [String]?
+    var helps: [String]?
     var id: String { name }
 }
 
@@ -123,27 +220,29 @@ struct Lift: Codable, Hashable, Identifiable, Sendable {
         var date: Date { Day.date(day) }
     }
 
+    var id: Int
     var name: String
+    var equipment: String
     var group: String
     var picture: String?
     var best: Double
     var bestDay: String
     var heaviest: Lifted
     var points: [Point]
-    var id: String { name }
 }
 
-struct WorkoutDetail: Codable, Hashable, Sendable {
+struct WorkoutDetail: Codable, Hashable, Identifiable, Sendable {
     struct Entry: Codable, Hashable, Identifiable, Sendable {
+        var id: Int
         var name: String
         var picture: String?
         var record: Bool
         var sets: [LoggedSet]
-        var id: String { name }
     }
 
     var day: String
     var exercises: [Entry]
+    var id: String { day }
 }
 
 /// A set on its way to the website. Its id means it's only ever logged once, however often it's sent.
@@ -195,6 +294,16 @@ enum Day {
         if text == self.text(now) { return "Today" }
         if let before = calendar.date(byAdding: .day, value: -1, to: now), text == self.text(before) { return "Yesterday" }
         return when.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))
+    }
+
+    /// The same, to go in the middle of a sentence.
+    static func inWords(_ text: String, now: Date = .now) -> String {
+        let words = words(text, now: now)
+        return ["Today", "Yesterday"].contains(words) ? words.lowercased() : words
+    }
+
+    static func add(_ days: Int, to text: String) -> String {
+        self.text(calendar.date(byAdding: .day, value: days, to: date(text)) ?? date(text))
     }
 }
 
@@ -307,9 +416,22 @@ struct Guide: Codable, Hashable, Sendable {
         var id: String { url }
     }
 
+    struct Other: Codable, Hashable, Identifiable, Sendable {
+        var name: String
+        var group: String
+        var picture: String?
+        var id: String { name }
+    }
+
     var name: String
     var group: String
     var equipment: String
+    /// How it's logged: with a barbell, dumbbells or something else.
+    var logsAs: String?
+    var picture: String?
+    var related: [Other]?
+    var areas: [String]?
+    var helps: [String]?
     var summary: String
     var steps: [String]
     var tip: String

@@ -54,6 +54,207 @@ final class WalkThrough: XCTestCase {
         XCTAssertTrue(today)
     }
 
+    /// Scrolls until something is on screen and can be tapped.
+    @MainActor private func reach(_ item: XCUIElement, in app: XCUIApplication, up: Bool = true) {
+        for _ in 0..<14 {
+            if item.exists, item.isHittable, item.frame.maxY < app.frame.maxY - 120, item.frame.minY > 90 { return }
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.96, dy: up ? 0.7 : 0.35)), to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.96, dy: up ? 0.35 : 0.7))
+            from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .fast, thenHoldForDuration: 0.1)
+        }
+    }
+
+    @MainActor private func said(_ words: String, in app: XCUIApplication) -> Bool {
+        app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", words)).firstMatch.waitForExistence(timeout: 20)
+    }
+
+    @MainActor func testFood() throws {
+        let app = try open()
+        app.tabBars.buttons["Food"].tap()
+        XCTAssertTrue(app.buttons["search-foods"].waitForExistence(timeout: 30))
+        sleep(4)
+        picture("40-food")
+        app.buttons["search-foods"].tap()
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 15))
+        sleep(3)
+        picture("41-everyday")
+        search.tap()
+        search.typeText("greek yog")
+        let yoghurt = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'food-Greek yog'")).firstMatch
+        XCTAssertTrue(yoghurt.waitForExistence(timeout: 20))
+        sleep(2)
+        picture("42-search")
+        yoghurt.tap()
+        XCTAssertTrue(app.buttons["add-food"].waitForExistence(timeout: 20))
+        app.buttons["More how many"].firstMatch.tap()
+        sleep(2)
+        picture("43-portion")
+        app.buttons["add-food"].tap()
+        XCTAssertTrue(said("Added Greek yog", in: app))
+        sleep(2)
+        picture("44-added")
+        reach(app.buttons["add-dinner"], in: app)
+        sleep(3)
+        picture("45-ideas")
+        reach(app.staticTexts["Macros and fats"], in: app)
+        picture("46-nutrients")
+        reach(app.buttons["targets"], in: app)
+        app.buttons["targets"].tap()
+        XCTAssertTrue(app.buttons["Use this target"].waitForExistence(timeout: 10))
+        sleep(1)
+        picture("47-targets")
+        app.buttons["Use this target"].tap()
+        XCTAssertTrue(said("Targets saved", in: app))
+        app.swipeDown(velocity: .fast)
+        app.swipeDown(velocity: .fast)
+        sleep(2)
+        picture("48-with-a-target")
+    }
+
+    @MainActor func testMealIdeas() throws {
+        let app = try open()
+        app.tabBars.buttons["Food"].tap()
+        XCTAssertTrue(app.buttons["search-foods"].waitForExistence(timeout: 30))
+        let idea = app.buttons.matching(NSPredicate(format: "label CONTAINS 'g protein'")).firstMatch
+        reach(app.buttons["add-snacks"], in: app)
+        XCTAssertTrue(idea.waitForExistence(timeout: 20))
+        idea.tap()
+        XCTAssertTrue(app.buttons["log-meal"].waitForExistence(timeout: 15))
+        sleep(3)
+        picture("49-idea")
+        app.buttons["log-meal"].tap()
+        XCTAssertTrue(said("Added", in: app))
+    }
+
+    @MainActor func testBadgesStreakAndAverages() throws {
+        let app = try open()
+        XCTAssertTrue(app.buttons["streak"].waitForExistence(timeout: 30))
+        reach(app.buttons["food-card"], in: app)
+        sleep(2)
+        picture("50-today-more")
+        reach(app.buttons["next-badge"], in: app)
+        sleep(1)
+        picture("51-today-rest")
+        app.buttons["next-badge"].tap()
+        XCTAssertTrue(app.staticTexts["Closest to unlocking"].waitForExistence(timeout: 20))
+        sleep(1)
+        picture("52-badges")
+        reach(app.staticTexts["Showing up"], in: app)
+        app.swipeUp()
+        sleep(1)
+        picture("53-badges-more")
+        app.navigationBars.buttons.firstMatch.tap()
+
+        app.tabBars.buttons["You"].tap()
+        sleep(3)
+        picture("54-you")
+        reach(app.buttons["Averages"], in: app)
+        sleep(1)
+        picture("55-you-more")
+        app.buttons["Averages"].tap()
+        XCTAssertTrue(app.staticTexts["For your size and time lifting"].waitForExistence(timeout: 20))
+        sleep(1)
+        picture("56-averages")
+        reach(app.staticTexts["People on Spot Me Bro"], in: app)
+        app.swipeUp()
+        sleep(1)
+        picture("57-people")
+        app.navigationBars.buttons.firstMatch.tap()
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Streak'")).firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Milestones"].waitForExistence(timeout: 20))
+        sleep(1)
+        picture("58-streak")
+        reach(app.staticTexts["How streaks work"], in: app)
+        picture("59-streak-more")
+    }
+
+    @MainActor func testDetailsAndAccount() throws {
+        let app = try open()
+        app.tabBars.buttons["You"].tap()
+        XCTAssertTrue(app.buttons["details"].waitForExistence(timeout: 30))
+        app.buttons["details"].tap()
+        XCTAssertTrue(app.buttons["save-details"].waitForExistence(timeout: 20))
+        sleep(1)
+        picture("60-details")
+        let stronger = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Get stronger'")).firstMatch
+        reach(stronger, in: app)
+        stronger.tap()
+        reach(app.staticTexts["Sex"], in: app)
+        picture("61-details-more")
+        app.buttons["save-details"].tap()
+        XCTAssertTrue(app.staticTexts["Your daily target"].firstMatch.waitForExistence(timeout: 20))
+        sleep(1)
+        picture("62-target")
+        app.buttons["Not now"].tap()
+
+        reach(app.buttons["Account settings"], in: app)
+        app.buttons["Account settings"].tap()
+        XCTAssertTrue(app.textFields["username"].waitForExistence(timeout: 20))
+        sleep(1)
+        picture("63-account")
+        app.buttons["Export your sets"].tap()
+        sleep(5)
+        picture("64-export")
+    }
+
+    @MainActor func testLiftAndEditing() throws {
+        let app = try open()
+        app.tabBars.buttons["Progress"].tap()
+        let lift = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Deadlift'")).firstMatch
+        XCTAssertTrue(lift.waitForExistence(timeout: 30))
+        lift.tap()
+        XCTAssertTrue(app.staticTexts["Next workout"].waitForExistence(timeout: 20))
+        sleep(2)
+        picture("70-lift")
+        reach(app.staticTexts["History"], in: app)
+        sleep(1)
+        picture("71-lift-chart")
+        let edit = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Edit '")).firstMatch
+        reach(edit, in: app)
+        picture("72-history")
+        edit.tap()
+        XCTAssertTrue(app.buttons["save-workout"].waitForExistence(timeout: 20))
+        sleep(1)
+        picture("73-edit")
+        let weight = app.textFields.matching(NSPredicate(format: "label == 'Set 1 weight'")).firstMatch
+        weight.tap()
+        weight.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 6) + "160")
+        app.buttons["Done"].firstMatch.tap()
+        app.buttons["save-workout"].tap()
+        XCTAssertTrue(said("saved", in: app))
+        XCTAssertTrue(app.staticTexts["160 kg × 5"].firstMatch.waitForExistence(timeout: 20))
+        picture("74-edited")
+        app.tabBars.buttons["Today"].tap()
+        reach(app.buttons["all-workouts"], in: app)
+        app.buttons["all-workouts"].tap()
+        sleep(2)
+        picture("75-workouts")
+    }
+
+    @MainActor func testFinder() throws {
+        let app = try open()
+        app.tabBars.buttons["Log"].tap()
+        XCTAssertTrue(app.buttons["filter"].waitForExistence(timeout: 30))
+        app.buttons["filter"].tap()
+        XCTAssertTrue(app.buttons["show-exercises"].waitForExistence(timeout: 10))
+        app.buttons["Chest"].firstMatch.tap()
+        app.buttons["Cable"].firstMatch.tap()
+        sleep(1)
+        picture("80-finder")
+        app.buttons["show-exercises"].tap()
+        sleep(3)
+        picture("81-found")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'How to do'")).firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["How to do it"].waitForExistence(timeout: 20))
+        reach(app.staticTexts["Similar exercises"], in: app)
+        sleep(2)
+        picture("82-muscles")
+        app.buttons["Log it"].tap()
+        XCTAssertTrue(app.buttons["log-set"].waitForExistence(timeout: 10))
+        sleep(1)
+        picture("83-log-it")
+    }
+
     @MainActor func testCardioPlanAndGuide() throws {
         let app = try open()
         app.tabBars.buttons["Log"].tap()

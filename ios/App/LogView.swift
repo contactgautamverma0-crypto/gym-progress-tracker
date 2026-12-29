@@ -6,6 +6,10 @@ struct LogView: View {
     @Environment(Rest.self) private var rest
     @Environment(\.dismiss) private var dismiss
     let exercise: Exercise
+    /// The day it was, for a workout you forgot to log.
+    @State private var date = Date.now
+    /// What's logged on that day, when it isn't today.
+    @State private var older: [LoggedSet] = []
     @State private var weight: Double
     @State private var reps: Int
     @State private var drops: [Lifted] = []
@@ -17,8 +21,12 @@ struct LogView: View {
         _reps = State(initialValue: exercise.reps ?? 8)
     }
 
+    private var day: String { Day.text(date) }
+    private var isToday: Bool { day == Day.text() }
+
     private var sets: [LoggedSet] {
-        gym.home?.today.first { $0.name.caseInsensitiveCompare(exercise.name) == .orderedSame }?.sets ?? []
+        guard isToday else { return older }
+        return gym.home?.today.first { $0.name.caseInsensitiveCompare(exercise.name) == .orderedSame }?.sets ?? []
     }
 
     var body: some View {
@@ -35,7 +43,7 @@ struct LogView: View {
                         Spacer(minLength: 0)
                     }
                     if exercise.picture != nil {
-                        NavigationLink { GuideView(name: exercise.name) } label: {
+                        NavigationLink { GuideView(name: exercise.name, logging: true) } label: {
                             Label("How to do it", systemImage: "book").font(.spot(16, .bold)).foregroundStyle(Theme.lime)
                                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(.rect)
                         }
@@ -43,7 +51,13 @@ struct LogView: View {
                     }
                     Card {
                         VStack(spacing: 16) {
-                            WeightDial(title: "Weight", weight: $weight)
+                            WeightDial(title: exercise.equipment == "dumbbell" ? "Each" : "Weight", weight: $weight)
+                            if exercise.equipment == "barbell", let plates = Plates(weight), !plates.side.isEmpty {
+                                VStack(spacing: 5) {
+                                    Barbell(plates: plates)
+                                    Text(plates.words).font(.spot(14, relativeTo: .footnote)).foregroundStyle(Theme.quiet)
+                                }
+                            }
                             Divider().overlay(Theme.line.opacity(0.5))
                             RepsDial(title: "Reps", reps: $reps)
                             ForEach(drops.indices, id: \.self) { at in
@@ -70,10 +84,15 @@ struct LogView: View {
                     if !sensible, !drops.isEmpty {
                         Text("Each drop has to be lighter than the weight before it.").font(.spot(15)).foregroundStyle(Theme.flame)
                     }
-                    if !sets.isEmpty { today }
+                    if !sets.isEmpty { logs }
+                    Card(padding: 12) {
+                        DatePicker("Date", selection: $date, in: ...Date.now, displayedComponents: .date).font(.spot(17, .bold)).foregroundStyle(Theme.quiet).tint(Theme.lime)
+                    }
                 }
                 .padding(16).column()
             }
+            .scrollDismissesKeyboard(.interactively)
+            .task(id: "\(day) \(gym.edits)") { await look() }
             .screen()
             .restBar()
             .overlay(alignment: .top) { BannerView() }
@@ -84,17 +103,17 @@ struct LogView: View {
         .sensoryFeedback(.impact, trigger: logged)
     }
 
-    private var today: some View {
+    private var logs: some View {
         Card {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Today").font(.spot(17, .black)).foregroundStyle(Theme.text).accessibilityAddTraits(.isHeader)
+                Text(Day.words(day)).font(.spot(17, .black)).foregroundStyle(Theme.text).accessibilityAddTraits(.isHeader)
                 ForEach(sets) { item in
                     HStack {
                         Text((item.drop ? "Drop: " : "") + setText(item.weight, item.reps)).font(.spot(17)).monospacedDigit()
                             .foregroundStyle(item.drop ? Theme.quiet : Theme.text)
                         Spacer()
                         if item.id > 0 {
-                            Button { Task { await gym.delete(item) } } label: { Image(systemName: "trash").frame(width: 44, height: 44) }
+                            Button { Task { await gym.delete(item) } } label: { IconLabel(icon: "trash") }
                                 .foregroundStyle(Theme.quiet).accessibilityLabel("Delete \(setText(item.weight, item.reps))")
                         } else {
                             Image(systemName: "arrow.up.circle").foregroundStyle(Theme.quiet).frame(width: 44, height: 44).accessibilityLabel("Waiting to send")
@@ -122,11 +141,20 @@ struct LogView: View {
 
     private func log() {
         let item = SetToSend(
-            exercise: exercise.name, day: Day.text(), weight: weight, reps: reps, rest: rest.rested(), equipment: exercise.equipment, drops: drops)
+            exercise: exercise.name, day: day, weight: weight, reps: reps, rest: isToday ? rest.rested() : nil, equipment: exercise.equipment, drops: drops)
         logged += 1
-        rest.start(after: exercise.name)
+        if isToday { rest.start(after: exercise.name) }
         drops = []
         Task { await gym.log(item) }
+    }
+
+    /// What's already logged on an older day.
+    private func look() async {
+        guard !isToday else { return }
+        let asked = day
+        let found = try? await gym.api.workout(asked)
+        guard asked == day else { return }
+        older = found?.exercises.first { $0.name.caseInsensitiveCompare(exercise.name) == .orderedSame }?.sets ?? []
     }
 }
 

@@ -22,7 +22,12 @@ def test_an_empty_day_of_food(phone):
     food = phone.get("/food")
     assert food["day"] == str(TODAY) and len(food["week"]) == 7 and food["cover"].startswith("/static/img/meals/")
     assert [meal["name"] for meal in food["meals"]] == ["Breakfast", "Lunch", "Dinner", "Snacks"]
-    assert food["totals"]["kcal"] is None and food["targets"]["kcal"] is None and food["plan"] is None
+    assert (
+        food["totals"]["kcal"] == 0
+        and food["nutrients"][0]["amount"] is None
+        and food["targets"]["kcal"] is None
+        and food["plan"] is None
+    )
     assert [each["key"] for each in food["nutrients"]][:4] == ["kcal", "protein", "carbs", "fat"]
     # A day that hasn't happened yet is today.
     assert phone.get("/food?day=2099-01-01")["day"] == str(TODAY)
@@ -45,7 +50,7 @@ def test_food_by_the_gram_on_another_day(phone):
     assert add(phone, portion=None, grams=80, day="2026-12-09", meal="nope").get_json()["meal"] == "Snacks"
     food = phone.get("/food?day=2026-12-09")
     assert food["meals"][3]["entries"][0]["portion"] == "80 g"
-    assert phone.get("/food")["totals"]["kcal"] is None
+    assert phone.get("/food")["totals"]["kcal"] == 0
 
 
 @pytest.mark.parametrize(
@@ -63,7 +68,7 @@ def test_food_by_the_gram_on_another_day(phone):
 )
 def test_food_that_makes_no_sense(phone, change, status):
     assert add(phone, **change).status_code == status
-    assert phone.get("/food")["totals"]["kcal"] is None
+    assert phone.get("/food")["totals"]["kcal"] == 0
 
 
 def test_finding_food(phone):
@@ -71,7 +76,11 @@ def test_finding_food(phone):
     hit = phone.get("/food/search?q=schnitzel")["foods"][0]
     assert hit["dish"] == "schnitzel" and hit["kcal"] > 100
     item = phone.get(f"/food/item/{hit['food']}?dish=schnitzel")
-    assert item["name"] == hit["name"] and item["portions"][item["portion"]]["grams"] > 0 and item["per100"]["kcal"]
+    assert (
+        item["name"] == hit["name"]
+        and item["portions"][item["portion"]]["grams"] > 0
+        and item["nutrients"][0]["amount"] > 0
+    )
     plain = phone.get(f"/food/item/{BREAST}?dish=schnitzel")  # a dish that isn't this food
     assert plain["dish"] is None and plain["name"] == "Chicken breast, cooked"
     assert plain["portions"][-1]["grams"] == 100
@@ -85,6 +94,10 @@ def test_meal_ideas(phone):
     ideas = phone.get("/food/ideas")
     assert len(ideas["ideas"]) >= 20 and [want["key"] for want in ideas["wants"]] == ["protein", "light", "veggie"]
     idea = ideas["ideas"][0]
+    assert all(item["food"] for item in idea["items"]) and "credit" in idea
+    first = idea["items"][0]
+    alone = phone.get(f"/food/item/{first['food']}?dish={first['dish'] or ''}")
+    assert alone["food"] == first["food"] and alone["portions"]
     body = {"id": "i" * 12, "meal": "dinner"}
     answer = phone.send("POST", f"/food/ideas/{idea['slug']}", body).get_json()
     assert answer == {"name": idea["name"], "meal": "Dinner", "kcal": idea["kcal"]}

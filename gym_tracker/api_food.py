@@ -6,7 +6,7 @@ These add to the addresses in api.py, which checks who's asking.
 from __future__ import annotations
 
 from datetime import date, timedelta
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 from flask import g, jsonify, request
 
@@ -37,6 +37,28 @@ def _numbers(nutrients: Dict[str, Optional[float]]) -> Dict[str, float]:
     return {key: nutrients.get(key) or 0 for key in SHOWN}
 
 
+def _nutrients(amounts: Dict[str, Optional[float]]) -> List[Dict[str, Any]]:
+    """Every nutrient with how much of it there is, or None where USDA has no value."""
+    return [
+        {
+            "key": each.key,
+            "name": each.label,
+            "unit": each.unit,
+            "group": each.group,
+            "daily": each.daily_value,
+            "decimals": each.decimals,
+            "amount": amounts.get(each.key),
+        }
+        for each in NUTRIENTS
+    ]
+
+
+def _credit(picture: str) -> Optional[str]:
+    """Who took a food's photo, for the ones that ask to be named."""
+    found = foods.photo_credits().get(picture)
+    return f"Photo: {found['credit']}, {found['licence']}" if found else None
+
+
 def _idea(idea: meals.Meal) -> Dict[str, Any]:
     return {
         "slug": idea.slug,
@@ -45,6 +67,7 @@ def _idea(idea: meals.Meal) -> Dict[str, Any]:
         "about": idea.about,
         "card": asset(idea.card),
         "photo": asset(idea.photo),
+        "credit": _credit(idea.picture),
         "wants": idea.wants,
         "kcal": idea.kcal,
         "protein": idea.protein,
@@ -52,6 +75,8 @@ def _idea(idea: meals.Meal) -> Dict[str, Any]:
         "fat": idea.fat,
         "items": [
             {
+                "food": item.food_id,
+                "dish": item.dish or None,
                 "name": item.name,
                 "picture": _food_picture(item.picture),
                 "portion": item.portion,
@@ -117,11 +142,8 @@ def food_day():
             }
             for meal, name in MEAL_NAMES.items()
         ],
-        totals=added,
-        nutrients=[
-            {"key": each.key, "name": each.label, "unit": each.unit, "group": each.group, "daily": each.daily_value}
-            for each in NUTRIENTS
-        ],
+        totals=_numbers(added),
+        nutrients=_nutrients(added),
         missing=any(value is None for entry in entries for value in entry.nutrients.values()),
         targets=targets,
         plan=plan_card(plan, targets),
@@ -160,7 +182,6 @@ def food_item(food_id: str):
         start = foods.scan_choices()[dish.label]
         portion, count = start["portion"], start["count"]
     picture = dish.picture if dish else food.picture
-    credit = foods.photo_credits().get(picture)
     return jsonify(
         food=food.id,
         dish=dish.label if dish else None,
@@ -169,8 +190,8 @@ def food_item(food_id: str):
         note=dish.note if dish else "",
         recipe=food.from_recipe,
         picture=_food_picture(picture),
-        credit=f"Photo: {credit['credit']}, {credit['licence']}" if credit else None,
-        per100=food.per_100g,
+        credit=_credit(picture),
+        nutrients=_nutrients(food.per_100g),
         portions=[{"name": foods.tidy(each.label), "text": each.text, "grams": each.grams} for each in choices],
         portion=portion,
         count=count,

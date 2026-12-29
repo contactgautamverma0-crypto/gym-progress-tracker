@@ -27,6 +27,98 @@ struct BigButton: ButtonStyle {
     }
 }
 
+/// A round button for picking one of a few things. All of it can be tapped, not just the words.
+struct ChipStyle: ButtonStyle {
+    var on = false
+    var resting = Theme.card
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.spot(15, .bold, relativeTo: .subheadline))
+            .foregroundStyle(on ? Theme.onLime : Theme.text)
+            .padding(.horizontal, 15).frame(minHeight: 44)
+            .background(on ? Theme.lime : resting, in: .capsule)
+            .opacity(configuration.isPressed ? 0.7 : 1)
+            .contentShape(.capsule)
+    }
+}
+
+struct Chip: View {
+    var name: String
+    var on: Bool
+    var tap: () -> Void
+
+    var body: some View {
+        Button(name, action: tap).buttonStyle(ChipStyle(on: on)).accessibilityAddTraits(on ? .isSelected : [])
+    }
+}
+
+/// A small picture button, with room around it for a thumb.
+struct IconLabel: View {
+    var icon: String
+    var size: CGFloat = 17
+
+    var body: some View {
+        Image(systemName: icon).font(.system(size: size, weight: .semibold)).frame(width: 44, height: 44).contentShape(.rect)
+    }
+}
+
+/// How far along something is, from 0 to 1.
+struct Meter: View {
+    var share: Double
+    var colour = Theme.lime
+    var track = Theme.raised
+    var height: CGFloat = 6
+
+    var body: some View {
+        GeometryReader { space in
+            ZStack(alignment: .leading) {
+                Capsule().fill(track)
+                if share > 0 { Capsule().fill(colour).frame(width: max(height, space.size.width * CGFloat(min(share, 1)))) }
+            }
+        }
+        .frame(height: height)
+        .accessibilityHidden(true)
+    }
+}
+
+/// While a screen loads, or why it couldn't.
+struct Waiting: View {
+    var problem: String?
+    var again: () async -> Void
+
+    var body: some View {
+        if let problem {
+            VStack(spacing: 14) {
+                Text(problem).font(.spot(17)).foregroundStyle(Theme.quiet).multilineTextAlignment(.center)
+                Button("Try again") { Task { await again() } }.buttonStyle(ChipStyle())
+            }
+            .frame(maxWidth: .infinity).padding(.top, 60)
+        } else {
+            ProgressView().frame(maxWidth: .infinity).padding(.top, 90)
+        }
+    }
+}
+
+/// A row that opens something, inside a card with others.
+struct RowLabel: View {
+    var name: String
+    var icon: String
+    var detail = ""
+    var opens = "chevron.right"
+
+    var body: some View {
+        HStack(spacing: 13) {
+            Image(systemName: icon).font(.system(size: 18, weight: .semibold)).foregroundStyle(Theme.lime).frame(width: 26)
+            Text(name).font(.spot(17, .bold)).foregroundStyle(Theme.text)
+            Spacer(minLength: 6)
+            if !detail.isEmpty { Text(detail).font(.spot(15, relativeTo: .subheadline)).foregroundStyle(Theme.quiet).lineLimit(1) }
+            if !opens.isEmpty { Image(systemName: opens).font(.system(size: 13, weight: .bold)).foregroundStyle(Theme.quiet) }
+        }
+        .padding(.horizontal, 16).frame(minHeight: 54).contentShape(.rect)
+    }
+}
+
 struct SectionTitle: View {
     var words: String
     var body: some View {
@@ -40,14 +132,11 @@ struct SectionTitle: View {
 
 /// An exercise's picture, or a dumbbell when there isn't one.
 struct LiftPicture: View {
-    @Environment(Gym.self) private var gym
     var path: String?
     var size: CGFloat = 56
 
     var body: some View {
-        AsyncImage(url: gym.api.picture(path)) { image in
-            image.resizable().scaledToFill()
-        } placeholder: {
+        Picture(path: path, size: size) {
             Image(systemName: "dumbbell.fill")
                 .font(.system(size: size * 0.34))
                 .foregroundStyle(Theme.quiet)
@@ -137,10 +226,9 @@ struct RestBar: View {
                             .font(.spot(13, relativeTo: .caption)).monospacedDigit().opacity(0.75)
                     }
                     Spacer(minLength: 4)
-                    Button("+30 s") { rest.add(30) }
-                        .font(.spot(15, .bold)).frame(minWidth: 58, minHeight: 44)
+                    Button { rest.add(30) } label: { Text("+30 s").font(.spot(15, .bold)).frame(minWidth: 58, minHeight: 44).contentShape(.rect) }
                         .accessibilityLabel("Rest 30 seconds longer")
-                    Button { rest.stop() } label: { Image(systemName: "xmark").font(.system(size: 15, weight: .bold)).frame(width: 44, height: 44) }
+                    Button { rest.stop() } label: { IconLabel(icon: "xmark", size: 15) }
                         .accessibilityLabel("Stop the rest timer")
                 }
                 .foregroundStyle(Theme.onLime)

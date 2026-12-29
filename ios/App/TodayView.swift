@@ -2,7 +2,8 @@ import SwiftUI
 
 struct TodayView: View {
     @Environment(Gym.self) private var gym
-    var log: (Exercise) -> Void
+    @Environment(Route.self) private var route
+    @Environment(\.log) private var log
     @State private var finishing = false
 
     var body: some View {
@@ -10,11 +11,24 @@ struct TodayView: View {
             ScrollView {
                 VStack(spacing: 14) {
                     if let home = gym.home {
-                        StreakCard(streak: home.streak)
-                        plan(home)
+                        NavigationLink { StreakView() } label: { StreakCard(streak: home.streak) }.buttonStyle(.plain).accessibilityIdentifier("streak")
+                        if home.plan == nil, gym.weekday == nil, let next = home.nextUp {
+                            NextUpCard(next: next)
+                            if home.week.isEmpty {
+                                NavigationLink { PlanView() } label: { RowLabel(name: "Plan your week", icon: "calendar") }
+                                    .buttonStyle(.plain).background(Theme.card, in: .rect(cornerRadius: 20))
+                            }
+                        } else {
+                            plan(home)
+                        }
                         if !home.today.isEmpty { finish }
                         others(home)
+                        if home.workouts.isEmpty, home.today.isEmpty { start }
+                        if let food = home.food { Button { route.tab = .food } label: { FoodCard(food: food) }.buttonStyle(.plain).accessibilityIdentifier("food-card") }
+                        if let muscles = home.muscles, !home.workouts.isEmpty { MusclesCard(muscles: muscles) }
+                        tiles(home)
                         recent(home)
+                        if home.sample == true { SampleCard() }
                     } else if gym.loading {
                         ProgressView().padding(.top, 120)
                     } else {
@@ -43,7 +57,6 @@ struct TodayView: View {
                     }
                 }
             }
-            .navigationDestination(for: WorkoutSummary.self) { WorkoutView(summary: $0) }
             .sheet(isPresented: $finishing) { FinishView() }
         }
     }
@@ -111,6 +124,70 @@ struct TodayView: View {
         }
     }
 
+    /// Nothing logged yet.
+    private var start: some View {
+        Card {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Start with your first set").font(.spot(24, .black, relativeTo: .title2)).foregroundStyle(Theme.text)
+                Text("Log what you lifted and this page fills up with your progress: records, streaks and what to lift next.").font(.spot(16)).foregroundStyle(Theme.quiet)
+                Button("Log a set") { route.tab = .log }.buttonStyle(BigButton()).padding(.top, 6)
+                Button("Add sample workouts") { Task { await sample() } }.buttonStyle(BigButton(quiet: true))
+                Text("Sample workouts are ten weeks of example training, so you can look around. You can remove them at any time.").font(.spot(14, relativeTo: .footnote)).foregroundStyle(Theme.quiet)
+            }
+        }
+    }
+
+    private func sample() async {
+        do { try await gym.api.addSample() } catch { gym.meet(error) }
+        await gym.changedLog()
+    }
+
+    @ViewBuilder private func tiles(_ home: Home) -> some View {
+        if home.record != nil || home.volume != nil, !home.workouts.isEmpty {
+            HStack(spacing: 12) {
+                if let record = home.record {
+                    NavigationLink { LiftView(id: record.id, name: record.name) } label: {
+                        Tile(name: "Latest record", icon: "trophy.fill") {
+                            Text(record.weight.plain).font(.spot(29, .black, relativeTo: .title)) + Text(" kg × \(record.reps)").font(.spot(15, .bold)).foregroundStyle(Theme.quiet)
+                        } more: {
+                            Text("\(record.name), \(Day.inWords(record.day))").font(.spot(14, relativeTo: .footnote)).foregroundStyle(Theme.quiet).multilineTextAlignment(.leading)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                }
+                if let volume = home.volume {
+                    Button { route.tab = .progress } label: {
+                        Tile(name: "Lifted this week", icon: "scalemass.fill") {
+                            let tonnes = volume.week >= 1000
+                            Text(tonnes ? (volume.week / 1000).estimate : volume.week.whole).font(.spot(29, .black, relativeTo: .title)) + Text(tonnes ? " tonnes" : " kg").font(.spot(15, .bold)).foregroundStyle(Theme.quiet)
+                        } more: {
+                            WeekBars(bars: volume.bars)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        if let badge = home.nextBadge, !home.workouts.isEmpty {
+            NavigationLink { BadgesView() } label: {
+                Card {
+                    HStack(spacing: 15) {
+                        Medal(badge: badge, size: 56)
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text("Next badge").font(.spot(14, .bold, relativeTo: .footnote)).foregroundStyle(Theme.quiet)
+                            Text(badge.name).font(.spot(18, .black)).foregroundStyle(Theme.text)
+                            Meter(share: badge.percent / 100)
+                            Text(badge.note).font(.spot(14, relativeTo: .footnote)).foregroundStyle(Theme.quiet)
+                        }
+                        .multilineTextAlignment(.leading)
+                    }
+                }
+            }
+            .buttonStyle(.plain).accessibilityIdentifier("next-badge")
+        }
+    }
+
     private var finish: some View {
         Button("Finish workout") { finishing = true }.buttonStyle(BigButton())
     }
@@ -149,9 +226,13 @@ struct TodayView: View {
     @ViewBuilder private func recent(_ home: Home) -> some View {
         if !home.workouts.isEmpty {
             VStack(spacing: 10) {
-                SectionTitle(words: "Recent workouts")
-                ForEach(home.workouts.prefix(12)) { item in
-                    NavigationLink(value: item) { WorkoutRow(item: item) }.buttonStyle(.plain)
+                HStack {
+                    SectionTitle(words: "Recent workouts")
+                    NavigationLink { WorkoutsView() } label: { Text("See all").font(.spot(16, .bold)).foregroundStyle(Theme.lime).frame(minHeight: 44).contentShape(.rect) }
+                        .buttonStyle(.plain).fixedSize().accessibilityIdentifier("all-workouts")
+                }
+                ForEach(home.workouts.prefix(4)) { item in
+                    NavigationLink { WorkoutView(summary: item) } label: { WorkoutRow(item: item) }.buttonStyle(.plain)
                 }
             }
             .padding(.top, 8)
@@ -228,78 +309,185 @@ struct PlanRow: View {
     }
 }
 
-struct WorkoutRow: View {
-    var item: WorkoutSummary
+/// What to lift next, on a day without a plan.
+struct NextUpCard: View {
+    @Environment(\.log) private var log
+    var next: Home.NextUp
 
     var body: some View {
-        Card(padding: 15) {
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack(spacing: 8) {
-                        Text(item.title).font(.spot(17, .bold)).foregroundStyle(Theme.text)
-                        if item.records > 0 {
-                            Label("\(item.records)", systemImage: "trophy.fill").font(.spot(13, .bold, relativeTo: .caption))
-                                .foregroundStyle(Theme.lime).accessibilityLabel(plural(item.records, "record"))
-                        }
-                    }
-                    Text(([Day.words(item.day)] + (item.sets > 0 ? [plural(item.sets, "set")] : []) + item.cardio).joined(separator: " · "))
-                        .font(.spot(15, relativeTo: .subheadline)).foregroundStyle(Theme.quiet).lineLimit(1)
-                }
-                Spacer()
-                if item.sets > 0 { Image(systemName: "chevron.right").font(.system(size: 13, weight: .bold)).foregroundStyle(Theme.quiet) }
+        VStack(alignment: .leading, spacing: 7) {
+            HStack(spacing: 10) {
+                Text("Next up").font(.spot(15, .bold, relativeTo: .subheadline)).foregroundStyle(Theme.lime)
+                Text(next.change).font(.spot(14, .bold, relativeTo: .footnote)).foregroundStyle(Theme.lime).padding(.horizontal, 11).padding(.vertical, 5).background(Theme.lime.opacity(0.2), in: .capsule)
             }
+            Text(next.name).font(.spot(25, .black, relativeTo: .title2)).tracking(-0.5).foregroundStyle(Theme.text)
+            HStack(alignment: .firstTextBaseline, spacing: 7) {
+                Text(next.weight.plain).font(.spot(56, .black, relativeTo: .largeTitle)).tracking(-2)
+                Text("kg\(next.equipment == "dumbbell" ? " each" : "") × \(next.reps)").font(.spot(21, .black, relativeTo: .title3))
+            }
+            .foregroundStyle(Theme.text).accessibilityElement(children: .combine)
+            Text("\(next.why) Last time \(setText(next.last.weight, next.last.reps)), \(Day.inWords(next.lastDay)).").font(.spot(16)).foregroundStyle(Theme.text.opacity(0.8))
+            if next.equipment == "barbell", let plates = Plates(next.weight) { Text(plates.words).font(.spot(15, relativeTo: .subheadline)).foregroundStyle(Theme.quiet) }
+            Button("Log this set") {
+                log(Exercise(name: next.name, equipment: next.equipment, group: "", picture: next.picture, words: "", weight: next.weight, reps: next.reps, last: next.last, yours: true))
+            }
+            .buttonStyle(BigButton()).padding(.top, 9).accessibilityIdentifier("log-next")
         }
-        .contentShape(.rect)
+        .padding(20).frame(maxWidth: .infinity, alignment: .leading)
+        .background {
+            Image("Plates").resizable().scaledToFill()
+                .overlay(LinearGradient(colors: [Theme.card.opacity(0.94), Theme.card.opacity(0.45)], startPoint: .leading, endPoint: .trailing))
+                .accessibilityHidden(true)
+        }
+        .clipShape(.rect(cornerRadius: 24))
     }
 }
 
-struct WorkoutView: View {
-    @Environment(Gym.self) private var gym
-    var summary: WorkoutSummary
-    @State private var detail: WorkoutDetail?
-    @State private var problem: String?
+struct FoodCard: View {
+    var food: Home.Food
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 12) {
-                Card {
-                    HStack {
-                        Stat(value: "\(summary.sets)", label: "sets")
-                        Stat(value: "\(summary.heaviest.plain) kg", label: "heaviest")
-                        Stat(value: "\(summary.records)", label: summary.records == 1 ? "record" : "records")
+        Card {
+            VStack(alignment: .leading, spacing: 13) {
+                HStack {
+                    Text("Food today").font(.spot(18, .black)).foregroundStyle(Theme.text)
+                    Spacer()
+                    Image(systemName: "chevron.right").font(.system(size: 13, weight: .bold)).foregroundStyle(Theme.quiet)
+                }
+                HStack(spacing: 18) {
+                    KcalRing(eaten: food.eaten.kcal, target: food.targets.kcal, size: 100, left: true, hole: Theme.card)
+                    VStack(spacing: 10) {
+                        row("Protein", food.eaten.protein, food.targets.protein, Theme.protein)
+                        row("Carbs", food.eaten.carbs, food.targets.carbs, Theme.carbs)
+                        row("Fat", food.eaten.fat, food.targets.fat, Theme.fat)
                     }
                 }
-                if let detail {
-                    ForEach(detail.exercises) { entry in
-                        Card {
-                            HStack(alignment: .top, spacing: 13) {
-                                LiftPicture(path: entry.picture)
-                                VStack(alignment: .leading, spacing: 6) {
-                                    HStack(spacing: 7) {
-                                        Text(entry.name).font(.spot(17, .bold)).foregroundStyle(Theme.text)
-                                        if entry.record { Image(systemName: "trophy.fill").font(.footnote).foregroundStyle(Theme.lime).accessibilityLabel("New record") }
-                                    }
-                                    ForEach(entry.sets) { item in
-                                        Text((item.drop ? "Drop: " : "") + setText(item.weight, item.reps))
-                                            .font(.spot(16)).foregroundStyle(item.drop ? Theme.quiet : Theme.text).monospacedDigit()
-                                    }
-                                }
+            }
+        }
+        .contentShape(.rect)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func row(_ name: String, _ value: Double, _ target: Int?, _ colour: Color) -> some View {
+        VStack(spacing: 5) {
+            HStack {
+                Text(name).font(.spot(14, relativeTo: .footnote)).foregroundStyle(Theme.quiet)
+                Spacer()
+                Text(target.map { "\(value.whole) / \($0) g" } ?? "\(value.whole) g").font(.spot(15, .bold, relativeTo: .subheadline)).foregroundStyle(Theme.text)
+            }
+            Meter(share: target.map { $0 > 0 ? value / Double($0) : 0 } ?? 0, colour: colour)
+        }
+    }
+}
+
+/// What the last seven days trained, on the body.
+struct MusclesCard: View {
+    @Environment(Route.self) private var route
+    var muscles: Home.Muscles
+
+    var body: some View {
+        let trained = muscles.areas.filter { $0.sets > 0 }.sorted { $0.sets > $1.sets }
+        let missed = muscles.areas.filter { $0.sets == 0 }
+        Card {
+            VStack(alignment: .leading, spacing: 14) {
+                Text("Muscles, last 7 days").font(.spot(18, .black)).foregroundStyle(Theme.text)
+                HStack(spacing: 16) {
+                    let levels = Dictionary(uniqueKeysWithValues: muscles.areas.map { ($0.key, $0.level) })
+                    HStack(spacing: 8) {
+                        BodyMap(front: true, levels: levels)
+                        BodyMap(front: false, levels: levels)
+                    }
+                    .frame(width: 176)
+                    VStack(spacing: 9) {
+                        if trained.isEmpty { Text("Nothing yet this week.").font(.spot(16)).foregroundStyle(Theme.quiet).frame(maxWidth: .infinity, alignment: .leading) }
+                        ForEach(trained.prefix(5)) { area in
+                            HStack {
+                                Text(area.name).font(.spot(15, relativeTo: .subheadline)).foregroundStyle(Theme.text).lineLimit(1).minimumScaleFactor(0.8)
+                                Spacer(minLength: 4)
+                                Text(plural(area.sets, "set")).font(.spot(15, .bold, relativeTo: .subheadline)).foregroundStyle(Theme.text).fixedSize()
                             }
                         }
                     }
-                } else if let problem {
-                    Text(problem).font(.spot(16)).foregroundStyle(Theme.quiet).padding(.top, 30)
-                } else {
-                    ProgressView().padding(.top, 40)
+                }
+                if !missed.isEmpty {
+                    Text(trained.isEmpty ? "Find exercises for" : "Still to train").font(.spot(14, relativeTo: .footnote)).foregroundStyle(Theme.quiet)
+                    Flow(spacing: 8) {
+                        ForEach(missed.prefix(4)) { area in
+                            Button(area.name) {
+                                route.filter = .init(muscle: area.key)
+                                route.tab = .log
+                            }
+                            .buttonStyle(ChipStyle(resting: Theme.raised))
+                        }
+                    }
+                }
+                if !muscles.unknown.isEmpty {
+                    Text("Doesn't count \(muscles.unknown.prefix(2).joined(separator: " or "))\(muscles.unknown.count > 2 ? " and others" : ""), as the exercise list doesn't have \(muscles.unknown.count == 1 ? "it" : "them").")
+                        .font(.spot(14, relativeTo: .footnote)).foregroundStyle(Theme.quiet)
                 }
             }
-            .padding(16).column()
         }
-        .screen()
-        .navigationTitle(summary.title)
-        .navigationBarTitleDisplayMode(.inline)
-        .task {
-            do { detail = try await gym.api.workout(summary.day) } catch { problem = error.localizedDescription }
+    }
+}
+
+/// Half a row on Today: a big number with a line under it.
+struct Tile<More: View>: View {
+    var name: String
+    var icon: String
+    @ViewBuilder var value: () -> Text
+    @ViewBuilder var more: () -> More
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Label(name, systemImage: icon).font(.spot(14, .bold, relativeTo: .footnote)).foregroundStyle(Theme.quiet).lineLimit(1).minimumScaleFactor(0.8)
+            value().foregroundStyle(Theme.text).lineLimit(1).minimumScaleFactor(0.6)
+            more()
+            Spacer(minLength: 0)
+        }
+        .padding(15).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(Theme.card, in: .rect(cornerRadius: 22)).contentShape(.rect)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// The last eight weeks, with this one lit up.
+struct WeekBars: View {
+    var bars: [Double]
+
+    var body: some View {
+        HStack(alignment: .bottom, spacing: 4) {
+            ForEach(Array(bars.enumerated()), id: \.offset) { at, share in
+                UnevenRoundedRectangle(topLeadingRadius: 4, topTrailingRadius: 4).fill(at == bars.count - 1 ? Theme.lime : Theme.line.opacity(0.75))
+                    .frame(height: max(3, 38 * CGFloat(share) / 100))
+            }
+        }
+        .frame(height: 38, alignment: .bottom).padding(.top, 4)
+        .accessibilityHidden(true)
+    }
+}
+
+/// The example workouts, and how to be rid of them.
+struct SampleCard: View {
+    @Environment(Gym.self) private var gym
+    @State private var removing = false
+
+    var body: some View {
+        Card {
+            HStack(spacing: 12) {
+                Text("These are sample workouts. Remove them when you're ready to log your own.").font(.spot(16)).foregroundStyle(Theme.text)
+                Spacer(minLength: 0)
+                Button("Remove") { removing = true }.buttonStyle(ChipStyle(resting: Theme.raised)).fixedSize()
+            }
+        }
+        .confirmationDialog("Remove the sample workouts?", isPresented: $removing, titleVisibility: .visible) {
+            Button("Remove them", role: .destructive) {
+                Task {
+                    do { try await gym.api.removeSample() } catch { gym.meet(error) }
+                    await gym.changedLog()
+                }
+            }
+        } message: {
+            Text("Anything you've logged yourself stays.")
         }
     }
 }

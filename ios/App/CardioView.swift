@@ -22,7 +22,7 @@ struct CardioView: View {
                         ForEach(log.kinds) { kind in
                             NavigationLink { CardioForm(key: kind.key, name: kind.name) } label: {
                                 VStack(spacing: 8) {
-                                    AsyncImage(url: gym.api.picture(kind.picture)) { $0.resizable().scaledToFill() } placeholder: { Theme.raised }
+                                    Picture(path: kind.picture, size: 76) { Theme.raised }
                                         .frame(width: 76, height: 76).clipShape(.rect(cornerRadius: 18)).accessibilityHidden(true)
                                     Text(kind.name).font(.spot(15, .bold, relativeTo: .subheadline)).foregroundStyle(Theme.text)
                                         .lineLimit(2, reservesSpace: true).multilineTextAlignment(.center)
@@ -66,7 +66,7 @@ struct CardioView: View {
                         await load()
                         await gym.refresh()
                     }
-                } label: { Image(systemName: "trash").frame(width: 44, height: 44) }
+                } label: { IconLabel(icon: "trash") }
                     .buttonStyle(.plain).foregroundStyle(Theme.quiet).accessibilityLabel("Delete \(item.name), \(item.words)")
             }
         }
@@ -101,7 +101,7 @@ struct CardioForm: View {
         ScrollView {
             VStack(spacing: 14) {
                 if let kind {
-                    AsyncImage(url: gym.api.picture(kind.picture)) { $0.resizable().scaledToFit() } placeholder: { Theme.card }
+                    Picture(path: kind.picture, size: 170, fit: true) { Theme.card }
                         .frame(height: 170).clipShape(.rect(cornerRadius: 24)).accessibilityHidden(true)
                     Card {
                         VStack(spacing: 16) {

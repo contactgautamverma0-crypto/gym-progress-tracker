@@ -3,7 +3,9 @@ import SwiftUI
 /// How to do an exercise: the start and finish, three steps, a tip and what it trains.
 struct GuideView: View {
     @Environment(Gym.self) private var gym
+    @Environment(\.log) private var log
     var name: String
+    var logging = false
     @State private var guide: Guide?
     @State private var problem: String?
 
@@ -33,6 +35,37 @@ struct GuideView: View {
                     }
                     SectionTitle(words: "Muscles")
                     Text(muscles(guide)).font(.spot(17)).foregroundStyle(Theme.text)
+                    if let areas = guide.areas {
+                        let lit = Dictionary((guide.helps ?? []).map { ($0, 2) } + areas.map { ($0, 4) }) { max($0, $1) }
+                        Card {
+                            HStack(spacing: 24) {
+                                BodyMap(front: true, levels: lit)
+                                BodyMap(front: false, levels: lit)
+                            }
+                            .frame(maxWidth: 300).frame(maxWidth: .infinity)
+                        }
+                    }
+                    if let related = guide.related, !related.isEmpty {
+                        SectionTitle(words: "Similar exercises")
+                        VStack(spacing: 0) {
+                            ForEach(related) { other in
+                                NavigationLink { GuideView(name: other.name) } label: {
+                                    HStack(spacing: 13) {
+                                        LiftPicture(path: other.picture, size: 48)
+                                        VStack(alignment: .leading, spacing: 1) {
+                                            Text(other.name).font(.spot(17, .bold)).foregroundStyle(Theme.text).multilineTextAlignment(.leading)
+                                            Text(other.group).font(.spot(14, relativeTo: .footnote)).foregroundStyle(Theme.quiet)
+                                        }
+                                        Spacer(minLength: 4)
+                                        Image(systemName: "chevron.right").font(.system(size: 13, weight: .bold)).foregroundStyle(Theme.quiet)
+                                    }
+                                    .padding(.horizontal, 13).padding(.vertical, 8).contentShape(.rect)
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                        .background(Theme.card, in: .rect(cornerRadius: 22))
+                    }
                     Text("Pictures: [Exercise data by RepDB (repdb.co)](https://repdb.co)").font(.spot(13, relativeTo: .footnote)).foregroundStyle(Theme.quiet)
                 } else if let problem {
                     Text(problem).font(.spot(17)).foregroundStyle(Theme.quiet).padding(.top, 40)
@@ -44,9 +77,17 @@ struct GuideView: View {
         }
         .screen()
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if let exercise { ToolbarItem(placement: .topBarTrailing) { Button("Log it") { log(exercise) }.font(.spot(17, .bold)) } }
+        }
         .task {
             do { guide = try await gym.api.guide(name) } catch { problem = error.localizedDescription }
         }
+    }
+
+    /// Not while you're already logging something.
+    private var exercise: Exercise? {
+        logging ? nil : gym.exercises.first { $0.name.caseInsensitiveCompare(guide?.name ?? name) == .orderedSame || $0.name.caseInsensitiveCompare(name) == .orderedSame }
     }
 
     private func muscles(_ guide: Guide) -> String {
@@ -57,7 +98,6 @@ struct GuideView: View {
 
 /// Goes between the start and the finish, so you see the movement. Side by side for people who've asked for less motion.
 struct MovingPictures: View {
-    @Environment(Gym.self) private var gym
     @Environment(\.accessibilityReduceMotion) private var still
     var pictures: [Guide.Picture]
     var name: String
@@ -80,11 +120,7 @@ struct MovingPictures: View {
     }
 
     private func frame(_ picture: Guide.Picture) -> some View {
-        AsyncImage(url: gym.api.picture(picture.url)) { image in
-            image.resizable().scaledToFit()
-        } placeholder: {
-            Theme.card.aspectRatio(1, contentMode: .fit)
-        }
+        Picture(path: picture.url, size: 400, fit: true) { Theme.card.aspectRatio(1, contentMode: .fit) }
         .overlay(alignment: .bottomLeading) {
             Text(picture.label).font(.spot(14, .bold, relativeTo: .footnote)).foregroundStyle(Theme.text)
                 .padding(.horizontal, 12).padding(.vertical, 6).background(Theme.background.opacity(0.82), in: .capsule).padding(12)

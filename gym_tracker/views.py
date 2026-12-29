@@ -135,6 +135,14 @@ def week_volume(lifts: List[Lift], day: date, count: int = VOLUME_WEEKS) -> Week
     return WeekVolume(tuple(weeks))
 
 
+WHY = {
+    "add_weight": "Time to add weight.",
+    "add_rep": "Same weight, one more rep.",
+    "repeat": "Repeat it and add a rep.",
+    "deload": "Go lighter to break the plateau.",
+}
+
+
 @dataclass(frozen=True)
 class NextUp:
     """The lift to do next, and what to try on it."""
@@ -162,6 +170,10 @@ class NextUp:
         if extra > 0:
             return f"+{extra} rep" if extra == 1 else f"+{extra} reps"
         return "Same again"
+
+    @property
+    def why(self) -> str:
+        return WHY[self.advice.kind]
 
 
 def usual_gap(sessions, day: date) -> float:
