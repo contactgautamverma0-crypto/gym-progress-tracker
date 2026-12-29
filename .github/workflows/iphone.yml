@@ -44,6 +44,7 @@ jobs:
           echo "PHONE=$PHONE" >> "$GITHUB_ENV"; echo "WATCH=$WATCH" >> "$GITHUB_ENV"
           (xcrun simctl boot "$PHONE" || true)
       - name: Build
+        id: build
         run: |
           set -o pipefail
           xcodebuild build-for-testing -project ios/SpotMeBro.xcodeproj -scheme SpotMeBro -destination "id=$PHONE" -derivedDataPath build -IDEBuildingContinueBuildingAfterErrors=YES 2>&1 | tee build.log | grep -E "error:|warning: .*\.swift|\.swift.*warning:|BUILD|FAILED" || { grep -B2 -A12 -E "error:" build.log | tail -80; exit 1; }
@@ -61,7 +62,7 @@ jobs:
           if [ -d result.xcresult ]; then xcrun xcresulttool export attachments --path result.xcresult --output-path pictures || true; fi
           tail -5 server.log
       - name: The watch
-        if: always()
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.os == 'macos-latest' }}
         run: |
           [ -n "$WATCH" ] || { echo "No watch here"; exit 0; }
           xcrun simctl boot "$WATCH" || true

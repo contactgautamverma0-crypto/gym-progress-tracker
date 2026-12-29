@@ -458,6 +458,8 @@ final class WalkThrough: XCTestCase {
         app.buttons["filter"].tap()
         XCTAssertTrue(app.buttons["show-exercises"].waitForExistence(timeout: 10))
         app.buttons["Chest"].firstMatch.tap()
+        sleep(1)
+        picture("79-body")
         reach(app.buttons["Cable"].firstMatch, in: app)  // the big button at the bottom covers it until you scroll
         app.buttons["Cable"].firstMatch.tap()
         sleep(1)

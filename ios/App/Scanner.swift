@@ -58,7 +58,6 @@ final class Scanner {
     }
 
     static let sure = 0.5
-    private static let spot = 0.45  // how much of the photo's shorter side a tap looks at
     private static let kept = 12  // guesses for each look
     private static let mostLearned = 200
 
@@ -248,9 +247,10 @@ final class Scanner {
     /// Back from one part of the photo to all of it.
     func wholePhoto() { at = 0 }
 
-    /// The square around a spot, kept inside the photo. The website's scanner looks at the same one.
-    static func around(_ spot: CGPoint, in size: CGSize) -> CGRect {
-        let side = min(size.width, size.height) * CGFloat(Self.spot)
+    /// The square around a spot, 45% as wide as the photo's shorter side and kept inside it. The website's scanner
+    /// looks at the same one.
+    nonisolated static func around(_ spot: CGPoint, in size: CGSize) -> CGRect {
+        let side = min(size.width, size.height) * 0.45
         func inside(_ middle: CGFloat, _ most: CGFloat) -> CGFloat { min(max(0, middle - side / 2), most - side) }
         return CGRect(x: inside(spot.x * size.width, size.width), y: inside(spot.y * size.height, size.height), width: side, height: side)
     }

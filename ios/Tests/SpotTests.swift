@@ -259,7 +259,8 @@ final class SpotTests: XCTestCase {
         for style in studio.styles {
             studio.options.style = style.id
             studio.draw()
-            let image = try XCTUnwrap(UIImage(data: try await studio.finished()), style.name)
+            let jpeg = try await studio.finished()
+            let image = try XCTUnwrap(UIImage(data: jpeg), style.name)
             XCTAssertEqual(image.size, CGSize(width: 1080, height: 1350), style.name)
             drawn.append(image)
         }
@@ -269,7 +270,8 @@ final class SpotTests: XCTestCase {
         studio.options.shape = "story"
         studio.options.look = "film"
         studio.draw()
-        XCTAssertEqual(UIImage(data: try await studio.finished())?.size, CGSize(width: 1080, height: 1920))
+        let tall = try await studio.finished()
+        XCTAssertEqual(UIImage(data: tall)?.size, CGSize(width: 1080, height: 1920))
         let small = try await studio.small()
         XCTAssertLessThanOrEqual(small.count, 200 * 1024)
         XCTAssertEqual(UIImage(data: small)?.size, CGSize(width: 900, height: 1600))
