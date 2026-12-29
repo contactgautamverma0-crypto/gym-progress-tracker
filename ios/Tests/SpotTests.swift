@@ -1,3 +1,5 @@
+import SwiftUI
+import WidgetKit
 import XCTest
 
 @testable import SpotMeBro
@@ -95,6 +97,48 @@ final class SpotTests: XCTestCase {
         XCTAssertEqual(ExercisesView.matching(all, "press inc", group: nil).map(\.name), ["Incline bench press"])
         XCTAssertEqual(ExercisesView.matching(all, "", group: "Yours").count, 1)
         XCTAssertEqual(ExercisesView.matching(all, "zzz", group: nil).count, 0)
+    }
+
+    // MARK: Widgets
+
+    func testTheWidgetIsRightEachDay() throws {
+        let home = try decoded()
+        let tuesday = Glance(home, on: Day.date("2026-12-29"))
+        XCTAssertEqual([tuesday.title, tuesday.next], ["Chest and triceps", "Bench press"])
+        XCTAssertEqual(tuesday.streak, 6)
+        XCTAssertNil(Glance(home, on: Day.date("2026-12-30")).title, "a rest day")
+        let thursday = Glance(home, on: Day.date("2026-12-31"))
+        XCTAssertEqual(thursday.title, "Legs")
+        XCTAssertEqual([thursday.done, thursday.total], [0, 5])
+        XCTAssertEqual(thursday.week, home.streak.week)
+        XCTAssertEqual(Glance(home, on: Day.date("2027-01-01")).streak, 6)
+        let late = Glance(home, on: Day.date("2027-01-04"))
+        XCTAssertEqual(late.streak, 0, "the last day to train has gone")
+        XCTAssertEqual(late.week, Array(repeating: false, count: 7), "a new week")
+        XCTAssertFalse(Glance(nil, on: .now).signedIn)
+    }
+
+    @MainActor func testDrawTheWidgets() throws {
+        let small = CGSize(width: 170, height: 170), wide = CGSize(width: 364, height: 170)
+        func drawn(_ view: some View, _ size: CGSize) -> some View {
+            view.padding(16).frame(width: size.width, height: size.height)
+                .background(Theme.background, in: .rect(cornerRadius: 24))
+        }
+        let all = VStack(spacing: 18) {
+            HStack(spacing: 24) {
+                drawn(TodayGlance(glance: .sample, family: .systemSmall), small)
+                drawn(StreakGlance(glance: .sample, family: .systemSmall), small)
+            }
+            drawn(TodayGlance(glance: .sample, family: .systemMedium), wide)
+            drawn(TodayGlance(glance: Glance(nil, on: .now), family: .systemMedium), wide)
+        }
+        .padding(24).background(Color.gray)
+        let renderer = ImageRenderer(content: all)
+        renderer.scale = 3
+        let shot = XCTAttachment(image: try XCTUnwrap(renderer.uiImage))
+        shot.name = "20-widgets"
+        shot.lifetime = .keepAlways
+        add(shot)
     }
 
     // MARK: Resting

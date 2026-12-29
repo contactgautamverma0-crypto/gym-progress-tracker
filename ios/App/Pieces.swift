@@ -165,6 +165,9 @@ extension View {
         safeAreaInset(edge: .bottom, spacing: 0) { RestBar() }
     }
 
+    /// Keeps lines a comfortable length on an iPad.
+    func column() -> some View { frame(maxWidth: 700).frame(maxWidth: .infinity) }
+
     func screen() -> some View {
         frame(maxWidth: .infinity, maxHeight: .infinity).background(Theme.background.ignoresSafeArea())
     }

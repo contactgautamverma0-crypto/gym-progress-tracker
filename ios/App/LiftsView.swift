@@ -20,7 +20,7 @@ struct LiftsView: View {
                         ProgressView().padding(.top, 120)
                     }
                 }
-                .padding(.horizontal, 16).padding(.bottom, 24)
+                .padding(.horizontal, 16).padding(.bottom, 24).column()
             }
             .refreshable { await gym.loadLifts() }
             .screen()
@@ -96,7 +96,7 @@ struct LiftView: View {
                     }
                 }
             }
-            .padding(16)
+            .padding(16).column()
         }
         .screen()
         .navigationTitle(lift.name)

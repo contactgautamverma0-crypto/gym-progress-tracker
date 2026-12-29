@@ -65,7 +65,7 @@ struct LogView: View {
                     }
                     if !sets.isEmpty { today }
                 }
-                .padding(16)
+                .padding(16).column()
             }
             .screen()
             .restBar()
@@ -130,17 +130,18 @@ struct WeightDial: View {
     @FocusState private var focused: Bool
 
     var body: some View {
-        HStack(spacing: 10) {
-            Text(title).font(.spot(17, .bold)).foregroundStyle(Theme.quiet)
+        HStack(spacing: 6) {
+            Text(title).font(.spot(17, .bold)).foregroundStyle(Theme.quiet).lineLimit(1).minimumScaleFactor(0.7)
             Spacer(minLength: 0)
             step("minus", -2.5)
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 TextField("0", text: $typing)
                     .keyboardType(.decimalPad).focused($focused).multilineTextAlignment(.trailing)
-                    .font(.spot(32, .black, relativeTo: .title)).foregroundStyle(Theme.text).frame(width: 92)
+                    .font(.spot(32, .black, relativeTo: .title)).foregroundStyle(Theme.text).frame(width: 88)
                     .accessibilityLabel("\(title) in kilograms")
-                Text("kg").font(.spot(16, .bold)).foregroundStyle(Theme.quiet)
+                Text("kg").font(.spot(16, .bold)).foregroundStyle(Theme.quiet).fixedSize()
             }
+            .frame(width: 118)
             step("plus", 2.5)
         }
         .onAppear { typing = weight.plain }
@@ -175,7 +176,7 @@ struct RepsDial: View {
     @Binding var reps: Int
 
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 6) {
             Text(title).font(.spot(17, .bold)).foregroundStyle(Theme.quiet)
             Spacer(minLength: 0)
             Button { reps = max(1, reps - 1) } label: { DialKey(icon: "minus") }.accessibilityLabel("Fewer reps")

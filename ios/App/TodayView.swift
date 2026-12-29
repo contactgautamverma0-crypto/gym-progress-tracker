@@ -25,12 +25,15 @@ struct TodayView: View {
                         }
                     }
                 }
-                .padding(.horizontal, 16).padding(.bottom, 24)
+                .padding(.horizontal, 16).padding(.bottom, 24).column()
             }
             .refreshable { await gym.refresh() }
             .screen()
             .navigationTitle(title)
             .toolbar {
+                ToolbarItem(placement: .principal) {
+                    Image("Word").resizable().scaledToFit().frame(height: 21).accessibilityLabel("Spot Me Bro")
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     if !gym.outbox.isEmpty {
                         Label("\(gym.outbox.count) to send", systemImage: "arrow.up.circle").font(.spot(14, .bold)).foregroundStyle(Theme.quiet)
@@ -286,7 +289,7 @@ struct WorkoutView: View {
                     ProgressView().padding(.top, 40)
                 }
             }
-            .padding(16)
+            .padding(16).column()
         }
         .screen()
         .navigationTitle(summary.title)

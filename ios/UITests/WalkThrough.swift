@@ -33,6 +33,27 @@ final class WalkThrough: XCTestCase {
         picture("1-sign-in")
     }
 
+    /// The real thing: Apple's sheet, the website's sign-in, and back with a key.
+    @MainActor func testSigningIn() throws {
+        let app = try open(key: false)
+        app.buttons["Sign in"].tap()
+        let ask = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Continue"]
+        if ask.waitForExistence(timeout: 10) { ask.tap() }
+        let name = app.webViews.textFields.firstMatch
+        if name.waitForExistence(timeout: 30) {
+            name.tap()
+            name.typeText("gautam\n")
+        }
+        let connect = app.webViews.buttons["Connect"]
+        let there = connect.waitForExistence(timeout: 30)
+        picture("1b-connect")
+        XCTAssertTrue(there)
+        connect.tap()
+        let today = app.buttons["plan-Bench press"].waitForExistence(timeout: 30)
+        picture("1c-signed-in")
+        XCTAssertTrue(today)
+    }
+
     @MainActor func testLogASet() throws {
         let app = try open()
         let bench = app.buttons["plan-Bench press"]
@@ -56,8 +77,15 @@ final class WalkThrough: XCTestCase {
         picture("5-resting")
 
         XCUIDevice.shared.press(.home)
-        sleep(2)
+        sleep(6)
         picture("6-island")
+        XCUIDevice.shared.perform(NSSelectorFromString("pressLockButton"))
+        sleep(2)
+        XCUIDevice.shared.perform(NSSelectorFromString("pressLockButton"))
+        sleep(3)
+        picture("6b-lock-screen")
+        XCUIDevice.shared.press(.home)
+        sleep(2)
         app.activate()
 
         app.tabBars.buttons["Log"].tap()
@@ -68,6 +96,7 @@ final class WalkThrough: XCTestCase {
         app.searchFields.firstMatch.typeText("cable cur")
         sleep(2)
         picture("8-search")
+        app.buttons.matching(NSPredicate(format: "label IN {'close', 'Close', 'Cancel'}")).firstMatch.tap()
 
         app.tabBars.buttons["Progress"].tap()
         let lift = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Est. max'")).firstMatch
@@ -81,6 +110,18 @@ final class WalkThrough: XCTestCase {
         app.tabBars.buttons["You"].tap()
         sleep(2)
         picture("11-you")
+        let health = app.switches.matching(NSPredicate(format: "label CONTAINS 'Apple Health'")).firstMatch
+        if health.waitForExistence(timeout: 5) {
+            health.switches.firstMatch.tap()
+            let all = app.staticTexts["Turn On All"].firstMatch
+            if all.waitForExistence(timeout: 12) {
+                all.tap()
+                picture("11b-health")
+                app.buttons["Allow"].firstMatch.tap()
+                sleep(3)
+            }
+            picture("11c-health-on")
+        }
 
         app.tabBars.buttons["Today"].tap()
         app.swipeUp()
