@@ -16,6 +16,7 @@ from werkzeug.exceptions import HTTPException
 
 from . import (
     accounts,
+    api,
     badges,
     context,
     db,
@@ -142,6 +143,8 @@ def create_app(config: Optional[Mapping[str, Any]] = None, instance_path: Option
     app.register_blueprint(nutrition.bp)
     app.register_blueprint(pwa.bp)
     feed.register(app)
+    app.register_blueprint(api.bp)
+    app.register_blueprint(api.connect)
 
     @app.context_processor
     def inject_globals():
@@ -159,6 +162,8 @@ def create_app(config: Optional[Mapping[str, Any]] = None, instance_path: Option
     # after logging the traceback to the terminal.
     @app.errorhandler(HTTPException)
     def http_error(error: HTTPException):
+        if request.path.startswith(api.PREFIX):
+            return api.problem(error.code or 500, error.name)
         return render_template("error.html", error=error), error.code
 
     @app.after_request

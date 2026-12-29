@@ -25,7 +25,18 @@ def close_db(_error: Optional[BaseException] = None) -> None:
 
 
 OFFSET_COOKIE = "utc_offset"  # minutes ahead of UTC, set by static/js/page-transitions.js
+OFFSET_HEADER = "Utc-Offset"  # the same, from the iPhone app
 FURTHEST_BEHIND, FURTHEST_AHEAD = -12 * 60, 14 * 60
+
+
+def utc_offset() -> Optional[int]:
+    """The visitor's time zone, in minutes ahead of UTC, if the browser or the iPhone app has said."""
+    if not has_request_context():
+        return None
+    offset = request.headers.get(OFFSET_HEADER, type=int)
+    if offset is None:
+        offset = request.cookies.get(OFFSET_COOKIE, type=int)
+    return offset if offset is not None and FURTHEST_BEHIND <= offset <= FURTHEST_AHEAD else None
 
 
 def today() -> date:
@@ -36,16 +47,16 @@ def today() -> date:
     pinned = current_app.config.get("TODAY")
     if pinned:
         return pinned
-    offset = request.cookies.get(OFFSET_COOKIE, type=int) if has_request_context() else None
-    if offset is None or not FURTHEST_BEHIND <= offset <= FURTHEST_AHEAD:
+    offset = utc_offset()
+    if offset is None:
         return date.today()
     return (now_utc() + timedelta(minutes=offset)).date()
 
 
 def local_time(at: float) -> datetime:
     """When something happened, in the visitor's time. ``at`` is in seconds since 1970."""
-    offset = request.cookies.get(OFFSET_COOKIE, type=int) if has_request_context() else None
-    if offset is None or not FURTHEST_BEHIND <= offset <= FURTHEST_AHEAD:
+    offset = utc_offset()
+    if offset is None:
         return datetime.fromtimestamp(at)
     return datetime.fromtimestamp(at, timezone(timedelta(minutes=offset))).replace(tzinfo=None)
 

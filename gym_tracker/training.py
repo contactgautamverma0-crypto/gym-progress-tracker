@@ -95,7 +95,7 @@ def edit_day(weekday: int):
 # ---------- Doing it ----------
 
 
-def _cards(day: week.PlanDay) -> list:
+def day_cards(day: week.PlanDay) -> list:
     """Each exercise of a planned day: what to lift, going by last time, and what's done already today."""
     conn = get_db()
     lifts = {name_key(lift.exercise.name): lift for lift in load_lifts(conn, g.user.id)}
@@ -153,7 +153,7 @@ def cardio_words():
 
 def _render_today(day: Optional[week.PlanDay], errors: Dict[str, str], typed: Dict[str, str]):
     saved = db.plan_week(get_db(), g.user.id)
-    cards = _cards(day) if day else []
+    cards = day_cards(day) if day else []
     runs = _cardio_cards(day) if day else []
     for card in cards:
         if typed and name_key(card["name"]) == name_key(typed["exercise"]):
@@ -188,7 +188,7 @@ def workout():
         day = None
     if request.method == "POST" and day is not None:
         form = {name: request.form.get(name, "").strip() for name in ("exercise", "weight", "reps", "sets", "rest")}
-        card = next((card for card in _cards(day) if name_key(card["name"]) == name_key(form["exercise"])), None)
+        card = next((card for card in day_cards(day) if name_key(card["name"]) == name_key(form["exercise"])), None)
         if card is None:
             abort(400)
         try:
@@ -200,7 +200,7 @@ def workout():
             safe = {name: value if value.replace(".", "", 1).isdigit() else "" for name, value in safe.items()}
             return _render_today(day, exc.errors, {**form, **safe})
         save_sets(conn, entry)
-        following = next((at for at, item in enumerate(_cards(day)) if not item["done"]), None)
+        following = next((at for at, item in enumerate(day_cards(day)) if not item["done"]), None)
         anchor = f"lift-{following}" if following is not None else "after-lifts"
         return redirect(url_for("training.workout", day=weekday, _anchor=anchor), code=303)
     return _render_today(day, {}, {})
