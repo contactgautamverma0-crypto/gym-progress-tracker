@@ -21,6 +21,7 @@ from . import (
     db,
     delivery,
     exercise_library,
+    feed,
     google_auth,
     library,
     nutrition,
@@ -102,7 +103,7 @@ def create_app(config: Optional[Mapping[str, Any]] = None, instance_path: Option
         GOOGLE_AUTH_URL=google_auth.AUTH_URL,
         GOOGLE_TOKEN_URL=google_auth.TOKEN_URL,
         PERMANENT_SESSION_LIFETIME=timedelta(days=30),
-        MAX_CONTENT_LENGTH=160 * 1024,  # enough for a profile banner, which the browser shrinks first
+        MAX_CONTENT_LENGTH=280 * 1024,  # enough for a shared photo, which the browser shrinks first
     )
     if config:
         app.config.update(config)
@@ -140,6 +141,7 @@ def create_app(config: Optional[Mapping[str, Any]] = None, instance_path: Option
     app.register_blueprint(training.bp)
     app.register_blueprint(nutrition.bp)
     app.register_blueprint(pwa.bp)
+    feed.register(app)
 
     @app.context_processor
     def inject_globals():

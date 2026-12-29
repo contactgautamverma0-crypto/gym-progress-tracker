@@ -22,7 +22,7 @@ from .forms import EQUIPMENT, MAX_BODYWEIGHT, MAX_HEIGHT, MIN_BODYWEIGHT, MIN_HE
 from .targets import Plan, suggest
 from .week import PlanDay
 
-SCHEMA_VERSION = 12
+SCHEMA_VERSION = 13
 
 # Shared by a new database and the upgrade from version 2, which rebuilds the table.
 EXERCISE_COLUMNS = """(
@@ -155,6 +155,79 @@ SCHEMA = (
         PRIMARY KEY (user_id, weekday)
     )
     """,
+    # Version 13 added stories and posts (posts.py). Times are in seconds since 1970, as a story lasts 24 hours.
+    """
+    CREATE TABLE IF NOT EXISTS posts (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        is_story INTEGER NOT NULL DEFAULT 0 CHECK (is_story IN (0, 1)),
+        caption TEXT NOT NULL DEFAULT '',
+        title TEXT NOT NULL DEFAULT '',
+        records TEXT NOT NULL DEFAULT '[]',
+        width INTEGER NOT NULL DEFAULT 0,
+        height INTEGER NOT NULL DEFAULT 0,
+        at REAL NOT NULL,
+        expires_at REAL
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_posts_user ON posts (user_id, id)",
+    "CREATE INDEX IF NOT EXISTS idx_posts_expires ON posts (expires_at)",
+    """
+    CREATE TABLE IF NOT EXISTS post_pictures (
+        post_id INTEGER PRIMARY KEY REFERENCES posts (id) ON DELETE CASCADE,
+        jpeg BLOB NOT NULL
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS reactions (
+        post_id INTEGER NOT NULL REFERENCES posts (id) ON DELETE CASCADE,
+        user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        kind TEXT NOT NULL,
+        at REAL NOT NULL,
+        PRIMARY KEY (post_id, user_id)
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_reactions_user ON reactions (user_id)",
+    """
+    CREATE TABLE IF NOT EXISTS comments (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        post_id INTEGER NOT NULL REFERENCES posts (id) ON DELETE CASCADE,
+        user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        body TEXT NOT NULL,
+        at REAL NOT NULL
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_comments_post ON comments (post_id, id)",
+    "CREATE INDEX IF NOT EXISTS idx_comments_user ON comments (user_id, at)",
+    """
+    CREATE TABLE IF NOT EXISTS story_views (
+        post_id INTEGER NOT NULL REFERENCES posts (id) ON DELETE CASCADE,
+        user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        PRIMARY KEY (post_id, user_id)
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS blocks (
+        user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        blocked_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        at REAL NOT NULL,
+        PRIMARY KEY (user_id, blocked_id)
+    )
+    """,
+    # What was reported is copied, so it's still there to look at once a story is over.
+    """
+    CREATE TABLE IF NOT EXISTS reports (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        reporter_id INTEGER REFERENCES users (id) ON DELETE SET NULL,
+        user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        post_id INTEGER NOT NULL,
+        comment_id INTEGER,
+        reason TEXT NOT NULL,
+        words TEXT NOT NULL,
+        jpeg BLOB,
+        at REAL NOT NULL
+    )
+    """,
 )
 
 # Version 4 added Google sign-in. Each Google account can belong to one account here.
@@ -173,6 +246,8 @@ PROFILE_COLUMNS = {
     "goal": "TEXT",
     "lifting_since": "TEXT",  # version 9
     "banner": "TEXT",  # version 11: changes with the banner, like picture
+    "feed_joined": "TEXT",  # version 13: the day they turned on stories and posts, "no", or nothing yet
+    "feed_seen": "REAL NOT NULL DEFAULT 0",  # when they last looked at what people said about their posts
 }
 
 # Version 12 added what each kind of cardio is set to and counts, like a treadmill's speed and incline.
@@ -228,6 +303,8 @@ class User:
     goal: Optional[str] = None  # a key of targets.GOALS
     lifting_since: Optional[date] = None  # about when they started, so their time lifting goes up by itself
     banner: Optional[str] = None  # like picture, for the photo behind it
+    feed_joined: Optional[str] = None  # the day they turned on stories and posts, "no", or None if not asked yet
+    feed_seen: float = 0  # when they last looked at reactions and comments
 
     def months_lifting(self, today: date) -> Optional[int]:
         """Whole months since they started lifting."""
@@ -540,7 +617,7 @@ def set_food_targets(conn: sqlite3.Connection, user_id: int, targets: Dict[str, 
 
 USER_COLUMNS = (
     "id, username, session_key, created_on, bodyweight, height, in_averages, is_demo, email, picture, seen_tour, "
-    "age, age_on, sex, activity, goal, lifting_since, banner"
+    "age, age_on, sex, activity, goal, lifting_since, banner, feed_joined, feed_seen"
 )
 
 
@@ -564,6 +641,8 @@ def _to_user(row: sqlite3.Row) -> User:
         goal=row["goal"],
         lifting_since=date.fromisoformat(row["lifting_since"]) if row["lifting_since"] else None,
         banner=row["banner"],
+        feed_joined=row["feed_joined"],
+        feed_seen=row["feed_seen"],
     )
 
 

@@ -6,12 +6,13 @@ import argparse
 import getpass
 import os
 import sys
-from datetime import date
+from datetime import date, datetime
+from pathlib import Path
 from typing import Callable, Dict, List, Optional
 
 from flask import Flask
 
-from . import APP_NAME, __version__, auth, db, google_auth
+from . import APP_NAME, __version__, auth, db, feed, google_auth, posts
 from .demo_people import DEMO_PEOPLE, add_demo_people
 from .web import create_app
 
@@ -51,6 +52,13 @@ def build_parser() -> argparse.ArgumentParser:
         help=f"add {len(DEMO_PEOPLE)} demo lifters who share their progress with every account",
     )
     actions.add_argument("--remove-demo-people", action="store_true", help="remove the demo lifters and their workouts")
+    actions.add_argument("--reports", action="store_true", help="show the posts and comments people have reported")
+    actions.add_argument(
+        "--take-down", metavar="NUMBER", type=int, help="delete what a report is about, and finish with the report"
+    )
+    actions.add_argument(
+        "--dismiss-report", metavar="NUMBER", type=int, help="finish with a report, leaving what it's about up"
+    )
     return parser
 
 
@@ -164,6 +172,51 @@ def remove_demo(app: Flask) -> int:
     return 0
 
 
+def show_reports(app: Flask) -> int:
+    """List what's been reported, with any picture saved next to the database so it can be opened."""
+    conn = db.connect(app.config["DATABASE"])
+    try:
+        found = posts.reports(conn)
+    finally:
+        conn.close()
+    if not found:
+        print("Nothing has been reported.")
+        return 0
+    reasons = dict(feed.REASONS)
+    folder = Path(app.config["DATABASE"]).resolve().parent / "reported"
+    for row in found:
+        when = datetime.fromtimestamp(row["at"]).strftime("%d %b %Y, %H:%M")
+        thing = "comment" if row["comment_id"] else "story or post"
+        print(f"\nReport {row['id']}, {when}: a {thing} by {row['who']}")
+        print(f"  Reason: {reasons.get(row['reason'], row['reason'])}. Reported by {row['by'] or 'a deleted account'}.")
+        if row["words"]:
+            print(f"  It says: {row['words']}")
+        if row["jpeg"]:
+            folder.mkdir(exist_ok=True)
+            picture = folder / f"report-{row['id']}.jpg"
+            picture.write_bytes(row["jpeg"])
+            print(f"  Picture: {picture}")
+    print("\nTo delete it:    python -m gym_tracker --take-down NUMBER")
+    print("To leave it up:  python -m gym_tracker --dismiss-report NUMBER")
+    return 0
+
+
+def settle_report(app: Flask, number: int, *, remove: bool) -> int:
+    conn = db.connect(app.config["DATABASE"])
+    try:
+        done = posts.settle_report(conn, number, remove=remove)
+    finally:
+        conn.close()
+    if not done:
+        print(f"There's no report {number}. See them with: python -m gym_tracker --reports", file=sys.stderr)
+        return 1
+    picture = Path(app.config["DATABASE"]).resolve().parent / "reported" / f"report-{number}.jpg"
+    if picture.exists():
+        picture.unlink()
+    print("Deleted what was reported." if remove else "Left it up, and finished with the report.")
+    return 0
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     args = build_parser().parse_args(argv)
     config: Dict[str, object] = {"DATABASE": args.db} if args.db else {}
@@ -182,6 +235,12 @@ def main(argv: Optional[List[str]] = None) -> int:
         return add_demo(app)
     if args.remove_demo_people:
         return remove_demo(app)
+    if args.reports:
+        return show_reports(app)
+    if args.take_down is not None:
+        return settle_report(app, args.take_down, remove=True)
+    if args.dismiss_report is not None:
+        return settle_report(app, args.dismiss_report, remove=False)
 
     settings = app.config["GOOGLE"]
     on_this_computer = args.host in LOOPBACK

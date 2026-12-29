@@ -42,6 +42,14 @@ def today() -> date:
     return (now_utc() + timedelta(minutes=offset)).date()
 
 
+def local_time(at: float) -> datetime:
+    """When something happened, in the visitor's time. ``at`` is in seconds since 1970."""
+    offset = request.cookies.get(OFFSET_COOKIE, type=int) if has_request_context() else None
+    if offset is None or not FURTHEST_BEHIND <= offset <= FURTHEST_AHEAD:
+        return datetime.fromtimestamp(at)
+    return datetime.fromtimestamp(at, timezone(timedelta(minutes=offset))).replace(tzinfo=None)
+
+
 def now_utc() -> datetime:
     return datetime.now(timezone.utc)
 

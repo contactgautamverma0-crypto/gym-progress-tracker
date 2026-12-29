@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% import "_feed.html" as f with context %}
+
+{% block title %}{{ "Your post" if post.user.id == current_user.id else post.user.username ~ "'s post" }} | {% endblock %}
+
+{% block content %}
+<div class="page-head page-head--slim">
+  <a class="back-link" href="{{ url_for('feed.feed') }}">{{ m.icon("chevron-left") }}<span>Posts</span></a>
+  <h1 class="sr-only">{{ "Your post" if post.user.id == current_user.id else post.user.username ~ "'s post" }}</h1>
+</div>
+
+<div class="post-page">
+  {{ f.post_card(post, open=true, eager=true) }}
+  <section class="talk" id="talk" aria-labelledby="talk-title" tabindex="-1">
+    <h2 class="card-title" id="talk-title">Comments</h2>
+    {% if talk %}
+    <ul class="talk__list">{% for item in talk %}{{ f.comment(item, post) }}{% endfor %}</ul>
+    {% else %}
+    <p class="quiet-line">No comments yet.</p>
+    {% endif %}
+    {{ f.say(post, most) }}
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}<script src="{{ asset('js/feed.js') }}" defer></script>{% endblock %}

@@ -49,6 +49,7 @@ Built with Python, Flask and SQLite, plus plain JavaScript and Chart.js. Run it 
 - **A quick tour.** Five short cards show a new person what the app does, once. Profile has a button to see them again.
 - **Personal records.** Every lift has a card with its best set and how much it has gone up. Tap it for the chart, each record along the way, and the set to aim for next.
 - **Friends.** Home and your profile show the score between you and each friend. Share your progress with someone by entering their username. They get a head-to-head page: a score, workouts, streaks and badges as bars, every lift you both do with the set that would take the lead, both progress lines on one chart, who trains which muscles, and the last two weeks day by day. Sharing works one way, and you can stop at any time.
+- **Stories and posts.** Put a workout photo in your story for 24 hours, or post it to stay. Friends can react and comment, and only people who share with each other see any of it. After a new record the app asks whether to share it, and nothing is ever posted for you. They're off until you turn them on, for ages 16 and up, and everything can be deleted, reported or blocked.
 - **Averages for people your size.** Add your bodyweight and height, and each lift shows the average best of people within 5 kg of your bodyweight, people in your height class, people with the same time lifting, and everyone. It appears once enough people have joined.
 - **What people like you usually lift.** Add how long you've been lifting, and the Averages page shows the usual squat, bench press and deadlift for your time, bodyweight and sex, how far you are from it, and what powerlifters your size lift.
 - **Sign in with Google.** No password to make up or forget. You choose a username for other people to see, your email address stays private, and nobody can see your lifts unless you share them.
@@ -175,6 +176,9 @@ python -m gym_tracker --debug                      # reload when the code change
 python -m gym_tracker --setup-google               # save the Google sign-in details (see below)
 python -m gym_tracker --add-demo-people            # add the demo lifters
 python -m gym_tracker --remove-demo-people         # remove them again
+python -m gym_tracker --reports                    # see the posts and comments people have reported
+python -m gym_tracker --take-down NUMBER           # delete what a report is about
+python -m gym_tracker --dismiss-report NUMBER      # leave it up, and finish with the report
 python -m gym_tracker --reset-password USERNAME    # for an account from before Google sign-in (see Upgrading)
 python -m gym_tracker --help                       # list every option
 ```
@@ -269,6 +273,7 @@ Open `https://yourname.pythonanywhere.com`, press **Continue with Google**, and 
   ```
 
 - **To back it up,** open the **Files** tab, go to `gym-progress-tracker/instance` and download `gym.db`.
+- **Reports.** If your friends use stories and posts, check now and then for anything reported: `python -m gym_tracker --reports`.
 - **Demo lifters** count in everyone's averages, so leave them off a site your friends use for real.
 
 ### Google sign-in on your own computer
@@ -332,6 +337,8 @@ There are over 3,000 tests. They cover the maths, form validation, the database 
 | `gym_tracker/views.py` | The workout pages: Home and what's next, logging, progress, workout photos, exercise history, deleting, sample workouts, CSV export |
 | `gym_tracker/pictures.py` | Checks a profile picture really is a small square JPEG |
 | `gym_tracker/social.py` | Sharing, profiles and their pictures, the comparison page and averages |
+| `gym_tracker/feed.py` | Stories and posts: the pages, turning them on, sharing, reacting, commenting and reporting |
+| `gym_tracker/posts.py` | Stories and posts in the database, and who's allowed to see each one |
 | `gym_tracker/data/exercises.txt` | The 259 exercise guides: names and other names they go by, muscles, steps and pictures. Add one here, then run `tools/copy_exercise_pictures.py` |
 | `gym_tracker/exercise_library.py` | Reads the exercise guides, filters them, and searches them with typos forgiven |
 | `gym_tracker/library.py` | The exercise finder and guide pages |
@@ -361,6 +368,8 @@ There are over 3,000 tests. They cover the maths, form validation, the database 
 | `gym_tracker/static/js/race-chart.js` | The side-by-side chart on the comparison page |
 | `gym_tracker/static/js/photo-styles.js` | Draws workout and meal photos on a canvas: the nine styles, the colour looks and the three shapes |
 | `gym_tracker/static/js/workout-photo.js` | The photo pages: picking, moving and zooming your photo, then sharing or saving it |
+| `gym_tracker/static/js/story.js`, `feed.js` | Watching stories, and reactions |
+| `gym_tracker/static/js/tabs.js` | The tabs on your profile |
 | `gym_tracker/static/body.svg` | The front and back body map, built by `tools/build_body_map.py` |
 | `gym_tracker/static/css/app.css` | All the styles |
 | `tests/` | The pytest suite |

@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% import "_macros.html" as m %}
+{% import "_feed.html" as f with context %}
 
 {% block title %}You and {{ other.username }} | {% endblock %}
 
@@ -62,6 +63,19 @@
   </form>
   {% endif %}
 </div>
+
+{% set their_posts = posts_by(other, 6) %}
+{% set their_story = story_of(other) %}
+{% if their_posts or their_story %}
+<section class="profile-section person-posts" aria-labelledby="person-posts-title">
+  <div class="profile-section__head">
+    <h2 class="section-title" id="person-posts-title">{{ other.username }}'s posts</h2>
+    {% if their_posts %}<a class="profile-section__link" href="{{ url_for('feed.feed', by=other.username) }}"><span>See them all</span>{{ m.icon("chevron-right") }}</a>{% endif %}
+  </div>
+  {% if their_story %}<a class="home-feed__news" href="{{ url_for('feed.story', username=other.username) }}">{{ m.icon("history") }}<span>See {{ other.username }}'s story</span>{{ m.icon("chevron-right") }}</a>{% endif %}
+  {% if their_posts %}{{ f.grid(their_posts) }}{% endif %}
+</section>
+{% endif %}
 
 {% if not they_have_lifts %}
 {{ faceoff() }}

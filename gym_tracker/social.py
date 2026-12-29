@@ -12,7 +12,7 @@ from typing import Dict, Optional
 
 from flask import Blueprint, Response, abort, current_app, flash, g, redirect, render_template, request, url_for
 
-from . import auth, badges, db, friends, standards, versus
+from . import auth, badges, db, friends, posts, standards, versus
 from .accounts import require_login
 from .compare import compare_with_groups, group_sizes, height_band, race_data, weight_range
 from .context import get_db, today
@@ -44,6 +44,7 @@ def render_sharing(errors: Optional[Dict[str, str]] = None, typed: str = ""):
         sharing_with=db.people_i_share_with(conn, g.user.id),
         friends=friends.friends_board(conn, g.user.id, today(), most=ON_THE_PAGE),
         shared_with_me=db.people_sharing_with_me(conn, g.user.id),
+        blocked=posts.blocked(conn, g.user.id),
         errors=errors or {},
         typed=typed,
     )
@@ -68,6 +69,10 @@ def share():
         error = "That's you. Enter someone else's username."
     elif other.is_demo:
         error = f"{other.username} is a demo lifter. Nobody can log in as them, so there's no one to share with."
+    elif posts.has_blocked(get_db(), g.user.id, other.id):
+        error = f"You've blocked {other.username}. Unblock them below first."
+    elif posts.has_blocked(get_db(), other.id, g.user.id):
+        error = f"You can't share with {other.username}."
     if error or other is None:
         return render_sharing({"username": error or ""}, typed[:60])
 

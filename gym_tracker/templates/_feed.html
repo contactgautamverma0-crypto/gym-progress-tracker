@@ -1,0 +1,151 @@
+{# Stories and posts, wherever they show. #}
+{% import "_macros.html" as m %}
+
+{# The emoji to react with. Each is a button, with how many people picked it. #}
+{% macro reacts(post, big=false) -%}
+<form class="reacts{% if big %} reacts--big{% endif %}" method="post" action="{{ url_for('feed.react', post_id=post.id) }}" data-react>
+  {{ m.csrf_field() }}
+  {% for kind, emoji, label in reactions %}
+  {% set many = post.reactions.get(kind, 0) %}
+  <button class="react" type="submit" name="kind" value="{{ kind }}" aria-pressed="{{ "true" if post.mine == kind else "false" }}"><span aria-hidden="true">{{ emoji }}</span><span class="sr-only">{{ label }}</span><span class="react__count" data-count>{{ many or "" }}</span></button>
+  {% endfor %}
+</form>
+{%- endmacro %}
+
+{# Delete your own, or report and block someone else's. #}
+{% macro menu(kind, item, who, whose, yours_too=false) -%}
+<details class="dots" data-dots>
+  <summary class="dots__button" aria-label="More about {{ whose }}">{{ m.icon("ellipsis") }}</summary>
+  <div class="dots__panel">
+    {% if who.id == current_user.id or yours_too %}
+    <form method="post" action="{{ url_for('feed.delete_comment', comment_id=item.id) if kind == "comment" else url_for('feed.delete', post_id=item.id) }}" data-confirm="It'll be gone for everyone. You can't undo this." data-confirm-title="Delete this {{ kind }}?" data-confirm-button="Delete">{{ m.csrf_field() }}<button class="dots__item" type="submit">{{ m.icon("trash-2") }}<span>Delete</span></button></form>
+    {% endif %}
+    {% if who.id != current_user.id %}
+    <a class="dots__item" href="{{ url_for('feed.report', kind="comment" if kind == "comment" else "post", item_id=item.id) }}">{{ m.icon("flag") }}<span>Report</span></a>
+    <form method="post" action="{{ url_for('feed.block', username=who.username) }}" data-confirm="You'll stop sharing with each other, and won't see each other's posts or comments. They aren't told." data-confirm-title="Block {{ who.username }}?" data-confirm-button="Block">{{ m.csrf_field() }}<button class="dots__item" type="submit">{{ m.icon("ban") }}<span>Block {{ who.username }}</span></button></form>
+    {% endif %}
+  </div>
+</details>
+{%- endmacro %}
+
+{% macro record_card(record) -%}
+{% set guide = guide_for(record.name) %}
+<div class="shared-record">
+  {{ m.exercise_pic(guide, record.equipment) }}
+  <div class="shared-record__text">
+    <span class="shared-record__kicker">{{ m.icon("trophy") }}<span>New record</span></span>
+    <strong>{{ record.name }}</strong>
+    <span>{{ record.best }}</span>
+  </div>
+  <p class="shared-record__gain"><strong>+{{ record.gain }} kg</strong><span>est. max</span></p>
+</div>
+{%- endmacro %}
+
+{% macro post_card(post, open=false, eager=false) -%}
+<article class="post" id="post-{{ post.id }}" aria-label="{{ "Your post" if post.user.id == current_user.id else post.user.username ~ "'s post" }}">
+  <header class="post__head">
+    <a class="post__who" href="{{ url_for('social.person', username=post.user.username) }}">{{ m.avatar(post.user) }}<span class="post__by"><strong>{{ "You" if post.user.id == current_user.id else post.user.username }}</strong><span>{{ post.at|ago }}{% if post.title and not post.records %}, {{ post.title|lower }}{% endif %}</span></span></a>
+    {{ menu("post", post, post.user, "this post") }}
+  </header>
+  {% if post.width %}
+  {% set picture %}<img class="post__picture" src="{{ url_for('feed.picture', post_id=post.id) }}" alt="{{ "Your" if post.user.id == current_user.id else post.user.username ~ "'s" }} photo{% if post.title %}: {{ post.title }}{% endif %}" width="{{ post.width }}" height="{{ post.height }}"{% if not eager %} loading="lazy"{% endif %} decoding="async">{% endset %}
+  {% if open %}{{ picture }}{% else %}<a class="post__open" href="{{ url_for('feed.post', post_id=post.id) }}">{{ picture }}</a>{% endif %}
+  {% endif %}
+  {% for record in post.records %}{{ record_card(record) }}{% endfor %}
+  {% if post.caption %}<p class="post__caption">{{ post.caption }}</p>{% endif %}
+  <footer class="post__foot">
+    {{ reacts(post) }}
+    {% if not open %}<a class="post__talk" href="{{ url_for('feed.post', post_id=post.id) }}#talk">{{ m.icon("message-circle") }}<span>{{ post.comments or "" }}</span><span class="sr-only">{{ "comment" if post.comments == 1 else "comments" }}</span></a>{% endif %}
+  </footer>
+</article>
+{%- endmacro %}
+
+{# The row of circles at the top of Home. A lime ring means there's something you haven't seen. #}
+{% macro story_row(feed) -%}
+<nav class="stories" aria-label="Stories">
+  <ul class="stories__list">
+    <li class="stories__item">
+      {% if feed.mine %}
+      <a class="stories__link" href="{{ url_for('feed.story', username=current_user.username) }}"><span class="story-ring">{{ m.avatar(current_user, size="story") }}</span><span class="stories__name">Your story</span></a>
+      <a class="stories__add" href="{{ url_for('main.workout_photo') }}">{{ m.icon("plus") }}<span class="sr-only">Add to your story</span></a>
+      {% else %}
+      <a class="stories__link" href="{{ url_for('main.workout_photo') }}"><span class="story-ring story-ring--none">{{ m.avatar(current_user, size="story") }}</span><span class="stories__add" aria-hidden="true">{{ m.icon("plus") }}</span><span class="stories__name"><span class="sr-only">Add </span>Your story</span></a>
+      {% endif %}
+    </li>
+    {% for own in feed.theirs %}
+    {% set seen = own|rejectattr("seen")|list|length == 0 %}
+    <li class="stories__item"><a class="stories__link{% if seen %} is-seen{% endif %}" href="{{ url_for('feed.story', username=own[0].user.username) }}"{% if loop.first %} data-soon{% endif %}><span class="story-ring{% if seen %} story-ring--seen{% endif %}">{{ m.avatar(own[0].user, size="story") }}</span><span class="stories__name">{{ own[0].user.username }}</span><span class="sr-only">{{ ", seen" if seen else ", new" }}</span></a></li>
+    {% endfor %}
+  </ul>
+</nav>
+{%- endmacro %}
+
+{# Says what stories and posts are, to someone who hasn't turned them on. #}
+{% macro invite(feed) -%}
+<section class="feed-invite" aria-labelledby="feed-invite-title">
+  <div>
+    <h2 class="feed-invite__title" id="feed-invite-title">New: stories and posts</h2>
+    <p>Share your workout photos and records with {{ feed.friends|names }}. For ages {{ feed_age }} and up.</p>
+  </div>
+  <div class="feed-invite__actions">
+    <a class="button button--primary button--small" href="{{ url_for('feed.join') }}">Turn on</a>
+    <form method="post" action="{{ url_for('feed.join') }}">{{ m.csrf_field() }}<button class="button button--secondary button--small" type="submit" name="answer" value="no">No thanks</button></form>
+  </div>
+</section>
+{%- endmacro %}
+
+{# After a new record: asks before anything is shared. #}
+{% macro ask_record() -%}
+{% set boards = record_offer() %}
+{% if boards %}
+<section class="feed-invite feed-invite--record" aria-label="Share your new record">
+  {{ m.icon("trophy") }}
+  <p>{% if boards|length == 1 %}New record on <strong>{{ boards[0].lift.exercise.name }}</strong>: {{ boards[0].best.best_set.weight|weight }} kg &times; {{ boards[0].best.best_set.reps }}.{% else %}{{ boards|length }} new records today.{% endif %} Share {{ "it" if boards|length == 1 else "them" }} with {{ share_audience()|names }}?</p>
+  <form class="feed-invite__actions" method="post" action="{{ url_for('feed.share_record') }}">
+    {{ m.csrf_field() }}
+    <button class="button button--primary button--small" type="submit">{{ m.icon("send") }}<span>Share</span></button>
+    <button class="button button--secondary button--small" type="submit" name="skip" value="1">Not now</button>
+  </form>
+</section>
+{% endif %}
+{%- endmacro %}
+
+{# Asked once, before the first share. #}
+{% macro agree(typed="") -%}
+{% if current_user.age(today) is none %}
+<div class="field">
+  <label class="field__label" for="feed-age">Your age <span class="field__unit">(only you see this)</span></label>
+  <input class="field__input feed-age" id="feed-age" name="age" type="number" inputmode="numeric" min="13" max="100" step="1" value="{{ typed if typed is string and typed.isdigit() else "" }}" required>
+</div>
+{% endif %}
+<label class="check feed-agree"><input class="check__box" type="checkbox" name="agree" value="1" required><span>I'll keep it friendly, and only share pictures I'm allowed to. <a href="{{ url_for('pwa.terms') }}">The rules</a></span></label>
+{%- endmacro %}
+
+{% macro comment(item, post) -%}
+<li class="comment" id="comment-{{ item.id }}">
+  {{ m.avatar(item.user) }}
+  <div class="comment__text"><p class="comment__by"><strong>{{ "You" if item.user.id == current_user.id else item.user.username }}</strong> <span>{{ item.at|ago }}</span></p><p>{{ item.body }}</p></div>
+  {{ menu("comment", item, item.user, "this comment", yours_too=post.user.id == current_user.id) }}
+</li>
+{%- endmacro %}
+
+{% macro say(post, most, label="Say something") -%}
+<form class="say" method="post" action="{{ url_for('feed.comment', post_id=post.id) }}" data-say>
+  {{ m.csrf_field() }}
+  <label class="sr-only" for="say-{{ post.id }}">{{ label }}</label>
+  <input class="field__input say__box" id="say-{{ post.id }}" name="body" type="text" maxlength="{{ most }}" placeholder="{{ label }}" autocomplete="off" required>
+  <button class="say__send" type="submit">{{ m.icon("send") }}<span class="sr-only">Send</span></button>
+</form>
+{%- endmacro %}
+
+{# Small squares of someone's posts, for their profile. #}
+{% macro grid(found) -%}
+<ul class="post-grid">
+  {% for post in found %}
+  <li><a class="post-grid__item" href="{{ url_for('feed.post', post_id=post.id) }}">
+    {%- if post.width -%}<img src="{{ url_for('feed.picture', post_id=post.id) }}" alt="{{ post.title or "Photo" }}, {{ post.at|ago|lower }}" width="{{ post.width }}" height="{{ post.height }}" loading="lazy" decoding="async">
+    {%- else -%}<span class="post-grid__record">{{ m.icon("trophy") }}<strong>{{ post.records[0].best if post.records else post.title }}</strong><span>{{ post.records[0].name if post.records else "" }}</span></span>{%- endif -%}
+  </a></li>
+  {% endfor %}
+</ul>
+{%- endmacro %}

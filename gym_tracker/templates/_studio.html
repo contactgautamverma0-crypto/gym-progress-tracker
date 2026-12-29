@@ -1,5 +1,6 @@
 {# The parts the workout photo and meal photo pages share. photo-styles.js draws the picture and workout-photo.js runs the page. #}
 {% import "_macros.html" as m %}
+{% import "_feed.html" as f with context %}
 
 {% macro stage(label, choices) -%}
 <div class="studio__stage" data-photo-stage>
@@ -97,11 +98,42 @@
 {%- endmacro %}
 
 {% macro save() -%}
+{% set in_app = feed_state() in ("on", "ask") %}
 <div class="studio__save">
+  {% if in_app %}<button class="button button--primary button--large" type="button" data-photo-friends hidden>{{ m.icon("send") }}<span>Share</span></button>{% endif %}
   <button class="button button--primary button--large" type="button" data-photo-share hidden>{{ m.icon("share") }}<span>Share</span></button>
   <button class="button button--secondary button--large" type="button" data-photo-save>{{ m.icon("download") }}<span>Save</span></button>
 </div>
-<p class="studio__private">{{ m.icon("lock") }}<span>Your photo never leaves this device. The picture is made right here.</span></p>
+<p class="studio__private">{{ m.icon("lock") }}<span>The picture is made right here, and stays on this device unless you share it.</span></p>
+{%- endmacro %}
+
+{# Where to share it: your story, your posts, or out of the app. #}
+{% macro share_sheet() -%}
+{% if feed_state() in ("on", "ask") %}
+{% set friends = share_audience() %}
+<dialog class="sheet" aria-labelledby="sheet-title" data-share-sheet>
+  <form class="sheet__form" method="post" action="{{ url_for('feed.share') }}" novalidate data-share-form>
+    {{ m.csrf_field() }}
+    <header class="sheet__head">
+      <button class="icon-button" type="button" data-share-close>{{ m.icon("x") }}<span class="sr-only">Close</span></button>
+      <h2 class="sheet__title" id="sheet-title">Share</h2>
+    </header>
+    <canvas class="sheet__preview" width="1080" height="1350" role="img" aria-label="The picture you're sharing" data-share-preview></canvas>
+    <label class="sr-only" for="share-caption">Caption</label>
+    <input class="field__input" id="share-caption" name="caption" type="text" maxlength="200" placeholder="Add a caption" autocomplete="off">
+    {% for name, label, note, icon_name, on in [("story", "Your story", "Gone after 24 hours", "history", true), ("post", "Post", "Stays in the feed and on your profile", "grid", true), ("save", "Save to phone", "For Instagram and the rest", "download", false)] %}
+    <label class="share-to"><span class="share-to__icon">{{ m.icon(icon_name) }}</span><span class="share-to__text"><strong>{{ label }}</strong><span>{{ note }}</span></span><input class="share-to__box" type="checkbox" name="{{ name }}" value="1"{% if on %} checked{% endif %}></label>
+    {% endfor %}
+    <div class="sheet__who">
+      {% if friends %}<span class="sheet__faces" aria-hidden="true">{% for user in friends[:3] %}{{ m.avatar(user) }}{% endfor %}</span><p>Only friends can see this: {{ friends|names }}</p>
+      {% else %}<p>No one can see it yet. <a href="{{ url_for('social.sharing') }}">Add a friend</a> and ask them to share back.</p>{% endif %}
+    </div>
+    {% if feed_state() == "ask" %}<fieldset class="sheet__agree" data-share-agree><legend class="field__label">Stories and posts are for ages {{ feed_age }} and up</legend>{{ f.agree() }}</fieldset>{% endif %}
+    <p class="studio__error" role="alert" data-share-error hidden></p>
+    <button class="button button--primary button--large" type="submit" data-share-go>{{ m.icon("send") }}<span>Share</span></button>
+  </form>
+</dialog>
+{% endif %}
 {%- endmacro %}
 
 {% macro caption() -%}

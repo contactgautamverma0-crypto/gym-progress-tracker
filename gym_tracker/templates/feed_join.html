@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% import "_feed.html" as f with context %}
+
+{% block title %}Stories and posts | {% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <h1 class="page-title">Stories and posts</h1>
+  <p class="page-sub">Share your workout photos and records with friends, inside the app.</p>
+</div>
+
+{% if feed_state() == "young" %}
+<div class="quiet"><p>{{ error or "Stories and posts are for people " ~ feed_age ~ " and over. The rest of the app works the same." }}</p></div>
+{% else %}
+<form class="feed-join panel" method="post" action="{{ url_for('feed.join') }}" novalidate>
+  {{ m.csrf_field() }}
+  <ul class="feed-join__list">
+    <li>{{ m.icon("users") }}<span><strong>Only friends see them.</strong> That's people you share with who share with you too.</span></li>
+    <li>{{ m.icon("history") }}<span><strong>Stories go after 24 hours.</strong> Posts stay until you delete them.</span></li>
+    <li>{{ m.icon("lock") }}<span><strong>Nothing is shared for you.</strong> You choose each time.</span></li>
+    <li>{{ m.icon("flag") }}<span><strong>You can report or block</strong> anyone who isn't being friendly.</span></li>
+  </ul>
+  {% if error %}{{ m.form_alert(error) }}{% endif %}
+  {{ f.agree(typed) }}
+  <div class="feed-join__actions">
+    <button class="button button--primary button--large" type="submit" name="answer" value="yes">Turn on</button>
+    <button class="button button--secondary button--large" type="submit" name="answer" value="no" formnovalidate>No thanks</button>
+  </div>
+</form>
+{% endif %}
+{% endblock %}

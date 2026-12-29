@@ -1,9 +1,11 @@
 {% extends "base.html" %}
 {% import "_macros.html" as m %}
+{% import "_feed.html" as f with context %}
 
 {% block title %}Log a set | {% endblock %}
 
 {% block content %}
+{{ f.ask_record() }}
 {{ m.log_tabs("weights", has_plan_days()) }}
 {% if not has_plan_days() %}
 <a class="plan-strip" href="{{ url_for('training.index') }}">{{ m.icon("calendar") }}<span><strong>Plan your week</strong><span>Then your day's exercises are lined up here</span></span>{{ m.icon("chevron-right") }}</a>

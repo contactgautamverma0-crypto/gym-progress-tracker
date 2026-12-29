@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% import "_macros.html" as m %}
-{% import "_studio.html" as studio %}
+{% import "_studio.html" as studio with context %}
 
 {% block title %}Workout photo | {% endblock %}
 
@@ -70,6 +70,7 @@
     </section>
   </div>
 </div>
+{{ studio.share_sheet() }}
 <script type="application/json" id="photo-data">{{ photo|tojson }}</script>
 {% endif %}
 {% endblock %}

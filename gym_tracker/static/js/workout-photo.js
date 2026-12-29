@@ -2,7 +2,8 @@
   The workout and meal photo pages: pick a picture, a style and a shape, then share it.
 
   photo-styles.js does the drawing. Everything happens here in the browser: the
-  finished picture is handed to your phone to share or save, and nothing is uploaded.
+  finished picture is handed to your phone to share or save. It's only uploaded if you
+  share it with your friends in the app.
 */
 (() => {
   "use strict";
@@ -594,18 +595,113 @@
       return false;
     }
   }
-  if (canShare()) shareButton.hidden = false;
+  const friendsButton = find("friends");
+  const sheet = document.querySelector("[data-share-sheet]");
+  if (friendsButton && sheet && sheet.showModal) friendsButton.hidden = false;
+  else if (canShare()) shareButton.hidden = false;
   else saveButton.classList.replace("button--secondary", "button--primary");
 
-  shareButton.addEventListener("click", async () => {
-    showError("");
+  async function shareOut() {
     try {
       // Only the picture: with a title or text as well, some phones leave out Instagram.
       await navigator.share({ files: [await make()] });
     } catch (error) {
       if (error && error.name !== "AbortError") showError("Sharing didn't work. Try Save instead.");
     }
+  }
+  shareButton.addEventListener("click", () => {
+    showError("");
+    shareOut();
   });
+
+  // ---------- Sharing with friends in the app ----------
+
+  const UPLOAD_WIDTH = 900;
+  const UPLOAD_MOST = 200 * 1024; // bytes
+
+  // A smaller copy to send, squeezed harder until it's light enough.
+  async function toSend() {
+    const small = document.createElement("canvas");
+    small.width = UPLOAD_WIDTH;
+    small.height = Math.round((UPLOAD_WIDTH * canvas.height) / canvas.width);
+    const context = small.getContext("2d");
+    context.imageSmoothingQuality = "high";
+    context.drawImage(canvas, 0, 0, small.width, small.height);
+    let blob = null;
+    for (let quality = 0.86; quality > 0.3; quality -= 0.08) {
+      blob = await new Promise((resolve) => small.toBlob(resolve, "image/jpeg", quality));
+      if (!blob) throw new Error("no picture");
+      if (blob.size <= UPLOAD_MOST) break;
+    }
+    return blob;
+  }
+
+  if (friendsButton && sheet) {
+    const form = sheet.querySelector("[data-share-form]");
+    const preview = sheet.querySelector("[data-share-preview]");
+    const problem = sheet.querySelector("[data-share-error]");
+    const go = sheet.querySelector("[data-share-go]");
+    const agree = sheet.querySelector("[data-share-agree]");
+    const inApp = () => form.elements.story.checked || form.elements.post.checked;
+    const say = (message) => {
+      problem.textContent = message || "";
+      problem.hidden = !message;
+      if (message) problem.scrollIntoView({ block: "nearest" });
+    };
+    const check = () => {
+      go.disabled = !inApp() && !form.elements.save.checked;
+      if (agree) agree.hidden = !inApp();
+    };
+
+    friendsButton.addEventListener("click", async () => {
+      showError("");
+      say("");
+      try {
+        await make(); // so it's ready to hand to the phone as soon as you tap Share
+      } catch (error) {
+        showError("Your browser couldn't make the picture.");
+        return;
+      }
+      preview.width = canvas.width / 2;
+      preview.height = canvas.height / 2;
+      preview.getContext("2d").drawImage(canvas, 0, 0, preview.width, preview.height);
+      check();
+      sheet.showModal();
+    });
+    sheet.querySelector("[data-share-close]").addEventListener("click", () => sheet.close());
+    form.addEventListener("change", check);
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      say("");
+      go.disabled = true;
+      // The phone's own sharing has to start straight from the tap, so it goes first.
+      const out = form.elements.save.checked ? (canShare() ? shareOut() : Promise.resolve(saveButton.click())) : Promise.resolve();
+      if (!inApp()) {
+        await out;
+        go.disabled = false;
+        sheet.close();
+        return;
+      }
+      try {
+        const body = new FormData(form);
+        body.delete("save");
+        body.set("title", titleField.value.trim() || data.title);
+        body.set("picture", await toSend(), "photo.jpg");
+        const response = await fetch(form.action, { method: "POST", body, headers: { Accept: "application/json" }, credentials: "same-origin" });
+        const answer = response.headers.get("Content-Type") === "application/json" ? await response.json() : {};
+        await out;
+        if (answer.next) {
+          window.location.assign(answer.next);
+          return;
+        }
+        say(answer.error || "That didn't send. Refresh the page and try again.");
+      } catch (error) {
+        say("That didn't send. Check your connection and try again.");
+      }
+      go.disabled = false;
+    });
+  }
 
   copyButton.addEventListener("click", async () => {
     const label = copyButton.querySelector("span");

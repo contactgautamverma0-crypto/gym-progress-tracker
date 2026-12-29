@@ -1,9 +1,11 @@
 {% extends "base.html" %}
 {% import "_macros.html" as m %}
+{% import "_feed.html" as f with context %}
 
 {% block title %}{{ day.title if day else "Today" }} | {% endblock %}
 
 {% block content %}
+{{ f.ask_record() }}
 {{ m.log_tabs("plan", true) }}
 {% if not day %}
 <div class="page-head">
