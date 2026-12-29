@@ -3,10 +3,12 @@
 A SwiftUI app that uses the same account and workouts as the website. Five tabs:
 
 - **Today:** your friends' stories and posts, your streak, today's plan, how you're doing against each friend, food, muscles trained this week, your next badge and recent workouts. A new record offers itself to your friends, and nothing is shared until you say so.
-- **Food:** log food by day and meal, search 14,000 foods, meal ideas you log with one tap, daily targets and the full breakdown.
+- **Food:** log food by day and meal, search 14,000 foods, scan your plate, meal ideas you log with one tap, daily targets and the full breakdown.
 - **Log:** find an exercise by name, muscle or equipment, then log sets with drops and the plates to load. Cardio too, with what each machine shows.
 - **Progress:** each lift's chart, records, advice for next time and what people like you lift. Edit or delete anything you logged.
 - **You:** your picture and banner, details and goal, badges, streak, averages, friends, weekly plan and account.
+
+**Photos** are a swipe away, like a camera kept beside Today: put a workout or a meal on a picture in nine styles, line the words up with the camera live, then share it to your story, your posts or Instagram.
 
 There's also Apple Health, a rest timer on the Lock Screen, widgets, and an Apple Watch app with live heart rate.
 
@@ -48,5 +50,6 @@ This starts a copy of the website with made-up workouts and prints a key. In Xco
 
 - **Signing in** happens on the website, in Apple's sign-in sheet, so the app never sees a Google password. The website gives the app a code that works once. The app swaps it for its own key using PKCE and keeps the key in the keychain.
 - **No signal?** Sets are kept on the phone and sent later. Each has its own id, so none is logged twice.
-- **One source for the drawings.** The body map and fonts come from the website's files (`python tools/build_app_files.py`), and a test fails if the two drift apart.
+- **One source for both.** The body map, the fonts, and the code that draws photos and names food come from the website's files (`python tools/build_app_files.py`), and a test fails if the two drift apart. Photos and the scanner run in a small web page inside the app (`LocalPage.swift`), so they come out the same as on the website.
+- **The scanner's models** are too big to keep twice in this repository, so the app downloads them from the website the first time you scan something, and again only when they change.
 - **GitHub builds it** on a Mac for every change, runs the tests on a simulated iPhone and keeps pictures of each screen.

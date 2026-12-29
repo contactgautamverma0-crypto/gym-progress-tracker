@@ -47,6 +47,7 @@ struct ScannerView: View {
             .navigationTitle("Scan food").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button(scanner.added.isEmpty ? "Cancel" : "Done") { dismiss() } } }
             .task {
+                scanner.open()
                 await scanner.check(gym.api)
                 await scanner.warmUp()
                 #if DEBUG

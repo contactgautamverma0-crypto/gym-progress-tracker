@@ -62,7 +62,7 @@ final class Scanner {
     private static let kept = 12  // guesses for each look
     private static let mostLearned = 200
 
-    private(set) var about: About? = Shelf.read("scanner")
+    private(set) var about: About?
     private(set) var choices: [String: Choice] = [:]
     private(set) var photo: UIImage?
     private(set) var looks: [Look] = []
@@ -70,17 +70,25 @@ final class Scanner {
     /// The foods you've added from this photo.
     private(set) var added: Set<String> = []
     private(set) var busy: Busy?
-    private(set) var learned: [Learned] = Shelf.read("scan-learned") ?? []
+    private(set) var learned: [Learned] = []
     var problem: String?
 
     var look: Look? { looks.indices.contains(at) ? looks[at] : nil }
 
-    @ObservationIgnored let page = LocalPage("Scanner", kept: Scanner.folder)
+    /// Made when it's first needed. SwiftUI makes a new scanner each time it draws the screen it's on and only keeps
+    /// the first, so making one has to cost nothing.
+    @ObservationIgnored private(set) lazy var page: LocalPage = {
+        let page = LocalPage("Scanner", kept: Scanner.folder)
+        page.heard = { [weak self] name, _ in if name == "stopped" { self?.ready = false } }
+        return page
+    }()
     @ObservationIgnored private var jpeg: Data?
     @ObservationIgnored private var ready = false
 
-    init() {
-        page.heard = { [weak self] name, _ in if name == "stopped" { self?.ready = false } }
+    /// Picks up what's on the phone from last time.
+    func open() {
+        about = Shelf.read("scanner")
+        learned = Shelf.read("scan-learned") ?? []
         readChoices()
     }
 

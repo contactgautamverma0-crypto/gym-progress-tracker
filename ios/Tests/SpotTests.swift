@@ -321,6 +321,7 @@ final class SpotTests: XCTestCase {
         let window = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first)
         window.addSubview(scanner.page.web)
         defer { scanner.page.web.removeFromSuperview() }
+        scanner.open()
         await scanner.check(api)
         XCTAssertEqual(scanner.about?.foods, 700)
         XCTAssertFalse(scanner.downloaded)
@@ -344,8 +345,13 @@ final class SpotTests: XCTestCase {
         XCTAssertEqual(scanner.looks.count, 2)
         scanner.wholePhoto()
         XCTAssertNil(scanner.look?.spot)
+        let again = Scanner()
+        again.open()
+        XCTAssertEqual(again.learned.map(\.label), ["apple"], "it still knows next time")
+        XCTAssertTrue(again.downloaded)
         scanner.forgetLearned()
-        XCTAssertEqual(Scanner().learned, [])
+        again.open()
+        XCTAssertEqual(again.learned, [])
         Shelf.empty()
     }
 

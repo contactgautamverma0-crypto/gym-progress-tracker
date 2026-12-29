@@ -96,11 +96,15 @@ final class Studio {
 
     var styles: [Style] { kind == .meal ? Self.mealStyles : Self.workoutStyles }
 
-    @ObservationIgnored let page = LocalPage("Studio")
+    /// Made when it's first needed. SwiftUI makes a new studio each time it draws the screen it's on and only keeps
+    /// the first, so making one has to cost nothing.
+    @ObservationIgnored private(set) lazy var page: LocalPage = {
+        let page = LocalPage("Studio")
+        page.heard = { [weak self] in self?.heard($0, $1) }
+        return page
+    }()
     /// What's on it, to put back if the phone stops the page.
     @ObservationIgnored private var last: Data?
-
-    init() { page.heard = { [weak self] in self?.heard($0, $1) } }
 
     // MARK: What's on it
 
