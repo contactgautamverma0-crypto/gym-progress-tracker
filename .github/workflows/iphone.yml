@@ -2,14 +2,14 @@ name: iPhone app
 
 on:
   push:
-    branches: [main, iphone-food-and-profile]
+    branches: [main]
     paths: ["ios/**", "gym_tracker/api*.py", ".github/workflows/iphone.yml"]
   pull_request:
     paths: ["ios/**", "gym_tracker/api*.py", ".github/workflows/iphone.yml"]
   workflow_dispatch:
 
 permissions:
-  contents: write  # for the temporary pictures branch
+  contents: read
 
 concurrency:
   group: iphone-${{ github.ref }}
@@ -71,13 +71,6 @@ jobs:
             SIMCTL_CHILD_SPOT_PAGE=$page SIMCTL_CHILD_SPOT_SERVER=http://localhost:8000 SIMCTL_CHILD_SPOT_KEY="$SPOT_KEY" xcrun simctl launch "$WATCH" com.gautamverma.spotmebro.watch
             sleep 8; xcrun simctl io "$WATCH" screenshot pictures/watch-$page.png
           done
-      - name: Keep the pictures on a branch
-        if: always() && github.ref == 'refs/heads/iphone-food-and-profile'
-        run: |
-          mkdir -p out && cp -R pictures/. out/ && cp build.log test.log server.log out/ 2>/dev/null || true
-          cd out && git init -q -b ios-pictures && git add -A
-          git -c user.name=Claude -c user.email=noreply@anthropic.com commit -qm "Pictures from the last run"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ios-pictures
       - uses: actions/upload-artifact@v4
         if: always()
         with:

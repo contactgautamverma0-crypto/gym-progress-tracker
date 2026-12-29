@@ -2,11 +2,12 @@
 
 import gzip
 import re
+import time
 
 import pytest
 
 from gym_tracker import __version__, csrf
-from gym_tracker.delivery import YEAR
+from gym_tracker.delivery import DAY, YEAR
 from gym_tracker.formatting import asset
 
 GZIP = {"Accept-Encoding": "gzip, deflate, br"}
@@ -65,10 +66,29 @@ def test_pages_are_not_cached_by_the_browser(browser):
 # Pages loaded ahead of time
 
 
-def test_loading_a_page_ahead_leaves_the_session_alone(browser):
-    assert browser.get("/food").headers.get("Set-Cookie")  # normally each page renews the session
-    response = browser.get("/food", headers=PRELOAD)
-    assert response.status_code == 200 and "Set-Cookie" not in response.headers
+def test_only_a_page_you_open_renews_the_session_once_a_day(browser, monkeypatch):
+    now = [time.time()]
+    monkeypatch.setattr(time, "time", lambda: now[0])
+    browser.get("/food")
+    assert "Set-Cookie" not in browser.get("/food").headers
+    now[0] += DAY
+    ahead = browser.get("/food", headers=PRELOAD)
+    assert ahead.status_code == 200 and "Set-Cookie" not in ahead.headers
+    # These are asked for at the same time as a page. Answering last, they'd undo what the page changed.
+    for path in ("/sw.js", "/manifest.webmanifest", "/static/css/app.css", "/people/lifter/picture"):
+        assert "Set-Cookie" not in browser.get(path).headers, path
+    assert "Expires=" in browser.get("/food").headers["Set-Cookie"]
+
+
+def test_a_form_still_works_when_something_else_was_asked_for_first(app, browser):
+    """Right after signing in, the browser asks for the page and the service worker at once."""
+    before = browser.client.get_cookie("session").value
+    browser.get("/log")  # its form has a token, which is in the cookie from now on
+    after = browser.client.get_cookie("session").value
+    slow = app.test_client()
+    slow.set_cookie("session", before)
+    assert slow.get("/sw.js").status_code == 200
+    assert slow.get_cookie("session").value == before != after  # so there's nothing for it to put back
 
 
 def test_a_waiting_message_is_kept_for_the_page_you_open(browser):
