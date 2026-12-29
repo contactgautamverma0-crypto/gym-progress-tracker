@@ -2,7 +2,7 @@ name: iPhone app
 
 on:
   push:
-    branches: [main, iphone-food-and-profile]
+    branches: [main, iphone-friends]
     paths: ["ios/**", "gym_tracker/api*.py", ".github/workflows/iphone.yml"]
   pull_request:
     paths: ["ios/**", "gym_tracker/api*.py", ".github/workflows/iphone.yml"]
@@ -72,7 +72,7 @@ jobs:
             sleep 8; xcrun simctl io "$WATCH" screenshot pictures/watch-$page.png
           done
       - name: Keep the pictures on a branch
-        if: always() && github.ref == 'refs/heads/iphone-food-and-profile'
+        if: always() && github.ref == 'refs/heads/iphone-friends'
         run: |
           mkdir -p out && cp -R pictures/. out/ && cp build.log test.log server.log out/ 2>/dev/null || true
           cd out && git init -q -b ios-pictures && git add -A

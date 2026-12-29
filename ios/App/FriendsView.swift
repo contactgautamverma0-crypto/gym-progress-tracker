@@ -270,7 +270,8 @@ struct JoinFeedView: View {
                 dismiss()
             } catch {
                 problem = error.localizedDescription
-                young = (age ?? 99) < 16 && (age ?? 0) >= 13
+                await social.refresh()
+                young = social.home?.state == "young"
             }
         }
     }

@@ -235,6 +235,42 @@ final class SpotTests: XCTestCase {
         XCTAssertEqual(Nutrient(key: "kcal", name: "", unit: "kcal", group: "energy", daily: nil, decimals: 0, amount: 1234.4).words, "1,234")
     }
 
+    // MARK: Friends
+
+    func testNamingPeople() {
+        XCTAssertEqual(listed(["Ana"]), "Ana")
+        XCTAssertEqual(listed(["Ana", "Ben"]), "Ana and Ben")
+        XCTAssertEqual(listed(["Ana", "Ben", "Cy", "Di"]), "Ana, Ben, Cy and Di")
+        XCTAssertEqual(listed(["Ana", "Ben", "Cy", "Di", "Ed"]), "Ana, Ben, Cy and 2 more")
+    }
+
+    /// With no signal a reaction goes back to how it was, and a record waits to be shared.
+    @MainActor func testFriendsWithNoSignal() async throws {
+        Shelf.empty()
+        let person = Person(username: "ana", plate: "20", letter: "A", demo: false)
+        let post = Post(
+            id: 1, person: person, yours: false, story: false, title: "", caption: "", when: "", width: 0, height: 0, records: [], counts: ["fire": 2, "clap": 1], mine: "clap", comments: 0, seen: false)
+        let home = FeedHome(state: "on", age: 16, friends: ["ana"], rivals: [], more: 0, waiting: [], stories: [], posts: [post], news: 0, newsLine: "")
+        Shelf.write("feed-home", home)
+        let gym = Gym(server: URL(string: "http://localhost:1")!, key: "nope"), social = Social(gym: gym)
+        XCTAssertTrue(social.on)
+        await social.react(.fire, to: post)
+        XCTAssertEqual(social.now(post), post)
+        XCTAssertEqual(gym.banner?.kind, .problem)
+
+        let answer = SetAnswer(exercise: "Bench press", lift: 7, sets: 1, max: 100, record: true, badges: [], streak: 1)
+        social.got(answer, SetToSend(exercise: "Bench press", day: Day.add(-1, to: Day.text()), weight: 90, reps: 3))
+        XCTAssertTrue(social.todaysOffers.isEmpty, "an old workout's record isn't news")
+        social.got(answer, SetToSend(exercise: "Bench press", day: Day.text(), weight: 90, reps: 3))
+        social.got(answer, SetToSend(exercise: "Bench press", day: Day.text(), weight: 92.5, reps: 3))
+        XCTAssertEqual(social.todaysOffers.map(\.words), ["92.5 kg × 3"], "only the latest on each lift")
+        await social.shareOffers()
+        XCTAssertEqual(social.todaysOffers.count, 1, "it's still there to try again")
+        social.skipOffers()
+        XCTAssertEqual(Social(gym: gym).offers, [])
+        Shelf.empty()
+    }
+
     // MARK: What the website sends
 
     /// Every address, against a real copy of the website. A name that's changed on one side only shows up here.
@@ -274,6 +310,20 @@ final class SpotTests: XCTestCase {
         _ = try await api.averages()
         let me = try await api.me()
         XCTAssertEqual(me.choices.activity.isEmpty, false)
+        let friends = try await api.friends()
+        XCTAssertEqual(friends.mine.map(\.person.username), ["marcus", "sofia"])
+        let feed = try await api.feedHome()
+        XCTAssertEqual(feed.state, "on")
+        XCTAssertFalse(feed.stories.isEmpty)
+        let page = try await api.feed(by: nil, before: nil)
+        let talk = try await api.post(try XCTUnwrap(page.posts.first).id)
+        XCTAssertEqual(talk.post.id, page.posts[0].id)
+        let marcus = try await api.profile("marcus")
+        let versus = try XCTUnwrap(marcus.versus)
+        XCTAssertTrue(versus.duels.indices.contains(versus.chartFirst))
+        XCTAssertEqual(versus.days.count, 14)
+        let mine = try await api.profile(home.user.username)
+        XCTAssertNil(mine.versus)
         let sets = try await api.bytes("GET", "/export/sets.csv")
         XCTAssertTrue(String(decoding: sets, as: UTF8.self).contains("Bench press"))
     }

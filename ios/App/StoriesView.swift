@@ -19,6 +19,7 @@ struct StoriesView: View {
     @State private var watchers = false
     @State private var menu = false
     @State private var problem: String?
+    @State private var replyProblem: String?
     @FocusState private var typing: Bool
 
     static let lasts = 6.0  // seconds each
@@ -120,7 +121,11 @@ struct StoriesView: View {
             .buttonStyle(.plain).padding(.horizontal, 14).padding(.vertical, 8)
         } else {
             VStack(spacing: 11) {
-                if let said = item.replies.last { Text("You said: \(said.words)").font(.spot(15)).foregroundStyle(.white.opacity(0.8)).lineLimit(2) }
+                if let replyProblem {
+                    Text(replyProblem).font(.spot(15, .bold)).foregroundStyle(Theme.flame)
+                } else if let said = item.replies.last {
+                    Text("You said: \(said.words)").font(.spot(15)).foregroundStyle(.white.opacity(0.8)).lineLimit(2)
+                }
                 Reactions(post: social.now(item.post), big: true)
                 SayBox(prompt: "Reply to \(reel.person.username)", words: $words, sending: sending) { reply(item) }.focused($typing)
             }
@@ -173,6 +178,7 @@ struct StoriesView: View {
         guard let item, let reel else { return }
         progress = 0
         menu = false
+        replyProblem = nil
         if !reel.yours, !item.post.seen { Task { try? await social.api.saw(story: item.post.id) } }
         while progress < 1 {
             try? await Task.sleep(for: .milliseconds(50))
@@ -202,6 +208,7 @@ struct StoriesView: View {
 
     private func reply(_ item: Reel.Item) {
         sending = true
+        replyProblem = nil
         Task {
             defer { sending = false }
             do {
@@ -210,7 +217,7 @@ struct StoriesView: View {
                 words = ""
                 typing = false
             } catch {
-                problem = error.localizedDescription
+                replyProblem = error.localizedDescription
             }
         }
     }

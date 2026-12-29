@@ -231,6 +231,126 @@ final class WalkThrough: XCTestCase {
         picture("75-workouts")
     }
 
+    @MainActor func testStoriesAndPosts() throws {
+        let app = try open()
+        let story = app.buttons["story-marcus"]
+        XCTAssertTrue(story.waitForExistence(timeout: 40))
+        sleep(3)
+        picture("90-stories")
+        story.tap()
+        XCTAssertTrue(app.buttons["Close"].waitForExistence(timeout: 20))
+        sleep(2)
+        picture("91-a-story")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)).tap()  // the right side goes on to the next one
+        sleep(2)
+        picture("92-the-next")
+        if app.buttons["Close"].exists { app.buttons["Close"].tap() }
+        reach(app.buttons["news"], in: app)
+        sleep(2)
+        picture("93-from-friends")
+        app.buttons["news"].tap()
+        XCTAssertTrue(said("commented", in: app))
+        sleep(1)
+        picture("94-news")
+        app.navigationBars.buttons.firstMatch.tap()
+        app.buttons["all-posts"].tap()
+        let talk = app.buttons.matching(NSPredicate(format: "label ENDSWITH ' comment'")).firstMatch
+        XCTAssertTrue(talk.waitForExistence(timeout: 20))
+        sleep(2)
+        picture("95-posts")
+        talk.tap()
+        XCTAssertTrue(app.staticTexts["Comments"].waitForExistence(timeout: 20))
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Fire'")).firstMatch.tap()
+        let box = app.descendants(matching: .any)["say"].firstMatch
+        box.tap()
+        box.typeText("Respect")
+        app.buttons["send"].tap()
+        XCTAssertTrue(app.staticTexts["Respect"].firstMatch.waitForExistence(timeout: 20))
+        sleep(1)
+        picture("96-a-post")
+    }
+
+    /// A record offers itself to your friends, and nothing is shared until you say so.
+    @MainActor func testSharingARecord() throws {
+        let app = try open()
+        app.tabBars.buttons["Log"].tap()
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Overhead press'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 30))
+        reach(row, in: app)
+        row.tap()
+        XCTAssertTrue(app.buttons["log-set"].waitForExistence(timeout: 20))
+        for _ in 0..<6 { app.buttons["More weight"].tap() }
+        app.buttons["log-set"].tap()
+        XCTAssertTrue(said("New record on Overhead press", in: app))
+        app.buttons["Done"].firstMatch.tap()
+        app.tabBars.buttons["Today"].tap()
+        let share = app.buttons["share-record"]
+        XCTAssertTrue(share.waitForExistence(timeout: 30))
+        sleep(1)
+        picture("97-share-a-record")
+        share.tap()
+        XCTAssertTrue(said("Shared with your friends", in: app))
+    }
+
+    @MainActor func testFriends() throws {
+        let app = try open()
+        let rival = app.buttons["rival-marcus"]
+        XCTAssertTrue(app.buttons["streak"].waitForExistence(timeout: 30))
+        XCTAssertTrue(rival.waitForExistence(timeout: 40))
+        reach(rival, in: app)
+        sleep(1)
+        picture("100-against-friends")
+        rival.tap()
+        XCTAssertTrue(app.staticTexts["Lift by lift"].waitForExistence(timeout: 20))
+        sleep(2)
+        picture("101-head-to-head")
+        reach(app.staticTexts["Lift by lift"], in: app)
+        app.swipeUp()
+        sleep(1)
+        picture("102-lifts")
+        reach(app.staticTexts["Progress"], in: app)
+        app.swipeUp()
+        sleep(1)
+        picture("103-progress")
+        reach(app.staticTexts["Last 2 weeks"], in: app)
+        sleep(1)
+        picture("104-two-weeks")
+        reach(app.staticTexts["marcus's records"], in: app)
+        app.swipeUp()
+        sleep(1)
+        picture("105-records")
+
+        app.tabBars.buttons["You"].tap()
+        reach(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Friends'")).firstMatch, in: app)
+        picture("106-you")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Friends'")).firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Shared with you"].waitForExistence(timeout: 20))
+        sleep(2)
+        picture("107-friends")
+        let name = app.textFields["friend-name"]
+        reach(name, in: app)
+        name.tap()
+        name.typeText("nobody-here\n")
+        sleep(2)
+        picture("108-share")
+        let off = app.buttons["Turn off"].firstMatch
+        reach(off, in: app)
+        sleep(1)
+        picture("109-turn-off")
+        off.tap()
+        app.buttons["Turn off"].firstMatch.tap()
+        let on = app.buttons["Turn on"].firstMatch
+        XCTAssertTrue(on.waitForExistence(timeout: 20))
+        on.tap()
+        let agree = app.switches["agree"]
+        XCTAssertTrue(agree.waitForExistence(timeout: 20))
+        (agree.switches.firstMatch.exists ? agree.switches.firstMatch : agree).tap()
+        sleep(1)
+        picture("110-join")
+        app.buttons["turn-on"].tap()
+        XCTAssertTrue(said("Stories and posts are on", in: app))
+    }
+
     @MainActor func testFinder() throws {
         let app = try open()
         app.tabBars.buttons["Log"].tap()
