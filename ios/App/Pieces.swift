@@ -331,6 +331,10 @@ private struct RestRoom: ViewModifier {
     @Environment(\.restHeight) private var height
 
     func body(content: Content) -> some View {
-        content.environment(\.restHeight, 0).safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: height) }
+        switch ProcessInfo.processInfo.environment["SPOT_ROOM"] ?? "" {  // TEMPORARY
+        case "inset": content.environment(\.restHeight, 0).safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: height) }
+        case "none": content
+        default: content.environment(\.restHeight, 0).safeAreaPadding(.bottom, height)
+        }
     }
 }

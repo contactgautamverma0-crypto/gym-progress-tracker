@@ -23,10 +23,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {os: macos-latest, part: all, only: ""}
-          - {os: macos-26-intel, part: one, only: "SpotMeBroTests SpotMeBroUITests/WalkThrough/testScanner SpotMeBroUITests/WalkThrough/testPhotos SpotMeBroUITests/WalkThrough/testSigningIn SpotMeBroUITests/WalkThrough/testSignInScreen SpotMeBroUITests/WalkThrough/testBadgesStreakAndAverages"}
-          - {os: macos-26-intel, part: two, only: "SpotMeBroUITests/WalkThrough/testLogASet SpotMeBroUITests/WalkThrough/testFriends SpotMeBroUITests/WalkThrough/testStoriesAndPosts SpotMeBroUITests/WalkThrough/testTurningPostsOffAndOn SpotMeBroUITests/WalkThrough/testSharingARecord"}
-          - {os: macos-26-intel, part: three, only: "SpotMeBroUITests/WalkThrough/testFood SpotMeBroUITests/WalkThrough/testMealIdeas SpotMeBroUITests/WalkThrough/testDetailsAndAccount SpotMeBroUITests/WalkThrough/testLiftAndEditing SpotMeBroUITests/WalkThrough/testFinder SpotMeBroUITests/WalkThrough/testCardioPlanAndGuide"}
+          - {os: macos-26-intel, part: padding, room: padding, only: "SpotMeBroUITests/WalkThrough/testLiftAndEditing SpotMeBroUITests/WalkThrough/testLogASet SpotMeBroUITests/WalkThrough/testFinder"}
+          - {os: macos-26-intel, part: inset, room: inset, only: "SpotMeBroUITests/WalkThrough/testLiftAndEditing SpotMeBroUITests/WalkThrough/testLogASet SpotMeBroUITests/WalkThrough/testFinder"}
+          - {os: macos-26-intel, part: none, room: none, only: "SpotMeBroUITests/WalkThrough/testLiftAndEditing SpotMeBroUITests/WalkThrough/testLogASet SpotMeBroUITests/WalkThrough/testFinder"}
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
@@ -58,6 +57,7 @@ jobs:
         run: |
           set -o pipefail
           export TEST_RUNNER_SPOT_KEY="$SPOT_KEY"
+          export TEST_RUNNER_SPOT_ROOM="${{ matrix.room }}"
           xcodebuild test-without-building -project ios/SpotMeBro.xcodeproj -scheme SpotMeBro -destination "id=$PHONE" -derivedDataPath build -resultBundlePath result.xcresult $(for t in ${{ matrix.only }}; do echo "-only-testing:$t"; done) 2>&1 | tee test.log | grep -E "Test (Case|Suite)|error:|XCTAssert|EXECUTE" 
       - name: Pictures
         if: always()

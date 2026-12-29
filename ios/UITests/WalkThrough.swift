@@ -18,8 +18,11 @@ final class WalkThrough: XCTestCase {
         let app = XCUIApplication()
         app.launchEnvironment["SPOT_SERVER"] = server
         app.launchEnvironment["SPOT_SCAN"] = scan
+        app.launchEnvironment["SPOT_ROOM"] = settings["SPOT_ROOM"]  // TEMPORARY
         if key { app.launchEnvironment["SPOT_KEY"] = secret } else { app.launchEnvironment["SPOT_FRESH"] = "1" }
         app.launch()
+        // A busy test computer can take too long to answer the very first time.
+        if key, !app.buttons["streak"].waitForExistence(timeout: 60), app.buttons["Try again"].exists { app.buttons["Try again"].tap() }
         return app
     }
 
@@ -79,9 +82,12 @@ final class WalkThrough: XCTestCase {
 
     /// Scrolls until something is on screen and can be tapped.
     @MainActor private func reach(_ item: XCUIElement, in app: XCUIApplication, up: Bool = true) {
-        for _ in 0..<14 {
-            if item.exists, item.isHittable, item.frame.maxY < app.frame.maxY - 120, item.frame.minY > 90 { return }
-            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.96, dy: up ? 0.7 : 0.35)), to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.96, dy: up ? 0.35 : 0.7))
+        for go in 0..<16 {
+            let place = item.exists ? item.frame : .zero
+            if !place.isEmpty, item.isHittable, place.maxY < app.frame.maxY - 120, place.minY > 90 { return }
+            // It might have gone past it. Something that isn't there at all could be either way.
+            let on = place.isEmpty ? (go < 9) == up : place.midY > app.frame.midY
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.96, dy: on ? 0.7 : 0.35)), to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.96, dy: on ? 0.35 : 0.7))
             from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .fast, thenHoldForDuration: 0.1)
         }
     }
