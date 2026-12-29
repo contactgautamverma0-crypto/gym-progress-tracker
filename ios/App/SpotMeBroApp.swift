@@ -6,11 +6,14 @@ import WidgetKit
 struct SpotMeBroApp: App {
     @State private var gym: Gym
     @State private var rest: Rest
+    @State private var social: Social
     @Environment(\.scenePhase) private var phase
 
     init() {
-        let gym = Gym(), rest = Rest()
+        let gym = Gym(), rest = Rest(), social = Social(gym: gym)
         _gym = State(initialValue: gym)
+        _social = State(initialValue: social)
+        gym.gotRecord = { [weak social] in social?.got($0, $1) }
         _rest = State(initialValue: rest)
         let wrist = WatchLink.shared
         gym.changed = { [weak gym] in
@@ -32,14 +35,21 @@ struct SpotMeBroApp: App {
             }
             .environment(gym)
             .environment(rest)
+            .environment(social)
             .tint(Theme.lime)
             .preferredColorScheme(.dark)
         }
-        .onChange(of: gym.key) { Pictures.shared.forget() }  // someone else's pictures don't stay on the phone
+        .onChange(of: gym.key) {
+            Pictures.shared.forget()  // someone else's pictures don't stay on the phone
+            social.forget()
+        }
         .onChange(of: phase) { _, now in
             guard now == .active else { return }
             rest.reload()
-            Task { await gym.refresh() }
+            Task {
+                await gym.refresh()
+                await social.refresh()  // after the rest, because it takes the website longer
+            }
         }
     }
 }
@@ -56,6 +66,7 @@ final class Route {
 
 struct MainView: View {
     @Environment(Gym.self) private var gym
+    @Environment(Social.self) private var social
     @State private var route = Route()
     @State private var logging: Exercise?
 
@@ -88,6 +99,7 @@ struct MainView: View {
         .overlay(alignment: .top) { if logging == nil { BannerView() } }
         .task {
             await gym.refresh()
+            await social.refresh()
             await gym.loadExercises()  // so the list is there straight away, and with no signal
         }
         .onOpenURL { url in

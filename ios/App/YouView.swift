@@ -4,6 +4,7 @@ import SwiftUI
 struct YouView: View {
     @Environment(Gym.self) private var gym
     @Environment(Rest.self) private var rest
+    @Environment(Social.self) private var social
     @AppStorage("health") private var health = false
     @State private var me: Me? = Shelf.read("me")
     @State private var weighed: Double?
@@ -33,6 +34,15 @@ struct YouView: View {
                     link("Workouts", "clock.arrow.circlepath") { WorkoutsView() }
                 }
                 .listRowBackground(Theme.card)
+                Section("Friends") {
+                    link("Friends", "person.2.fill", detail: friendsLine) { FriendsView() }
+                    if social.on {
+                        link("Posts", "photo.on.rectangle.angled") { FeedView() }
+                        link("Reactions and comments", "bubble.left.and.bubble.right.fill", detail: (social.home?.news ?? 0) > 0 ? "\(social.home?.news ?? 0) new" : nil) { NewsView() }
+                    }
+                    link("See your profile like they do", "eye.fill") { ProfileView(username: name) }
+                }
+                .listRowBackground(Theme.card)
                 Section("Training") {
                     link("Weekly plan", "calendar") { PlanView() }
                     link("Cardio", "figure.run") { CardioView() }
@@ -45,7 +55,6 @@ struct YouView: View {
                 Section("On the website") {
                     website("Food scanner", "camera.viewfinder", "food/scan")
                     website("Workout photos", "camera", "photo")
-                    website("Friends, stories and posts", "person.2", "sharing")
                 }
                 .listRowBackground(Theme.card)
                 Section {
@@ -178,6 +187,8 @@ struct YouView: View {
         }
         .accessibilityIdentifier("details")
     }
+
+    private var friendsLine: String? { social.home.map { home in home.rivals.isEmpty ? "Add one" : plural(home.rivals.count + home.more, "friend") } }
 
     private var goal: String? { me.flatMap { me in me.choices.goal.first { $0.key == me.details.goal }?.name } }
 

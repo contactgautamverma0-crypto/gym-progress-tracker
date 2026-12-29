@@ -43,10 +43,13 @@ def _friends():
         age=feed.OLD_ENOUGH,
         username=g.user.username,
         theirs=[
-            {**face(share.user), "since": share.since.isoformat(), "score": scores.get(share.user.id)}
+            {"person": face(share.user), "since": share.since.isoformat(), "score": scores.get(share.user.id)}
             for share in theirs
         ],
-        mine=[{**face(share.user), "since": share.since.isoformat(), "both": share.user.id in both} for share in mine],
+        mine=[
+            {"person": face(share.user), "since": share.since.isoformat(), "both": share.user.id in both}
+            for share in mine
+        ],
         blocked=[face(user) for user in posts.blocked(conn, g.user.id)],
     )
 
@@ -167,7 +170,7 @@ def _shared(user: db.User, lifts: Sequence[Lift], awards: badges.Collection) -> 
     """What anyone's friends see: records, badges and posts."""
     story = feed.story_of(user)
     return {
-        **face(user),
+        "person": face(user),
         "banner": f"{PREFIX}/people/{user.username}/banner?v={user.banner}" if user.banner else None,
         "records": _records(record_board(list(lifts))),
         "badges": [badge_card(status) for status in badges.showcase(awards)],
@@ -261,9 +264,13 @@ def _stories(everyone: Sequence[Sequence[posts.Post]]) -> List[Dict[str, Any]]:
         items = []
         for item in own:
             seen_by = posts.viewers(get_db(), item.id) if yours else []
-            replies = {"replies": _comments(item) if yours or item.comments else []}
-            viewers = {"viewers": [{**face(user), "reaction": kind} for user, kind in seen_by]}
-            items.append({**_post(item), **replies, **viewers})
+            items.append(
+                {
+                    "post": _post(item),
+                    "replies": _comments(item) if yours or item.comments else [],
+                    "viewers": [{"person": face(user), "reaction": kind} for user, kind in seen_by],
+                }
+            )
         found.append(
             {
                 "person": face(own[0].user),
@@ -285,7 +292,7 @@ def feed_on_home():
         state=feed.feed_state(),
         age=feed.OLD_ENOUGH,
         friends=[user.username for user in (home.friends if home else feed.share_audience())],
-        rivals=[{**face(rival.user), "score": _score(rival)} for rival in board.rivals],
+        rivals=[{"person": face(rival.user), "score": _score(rival)} for rival in board.rivals],
         more=board.more,
         waiting=[user.username for user in board.waiting],
         stories=_stories(home.stories) if home else [],

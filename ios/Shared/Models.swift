@@ -259,6 +259,8 @@ struct SetToSend: Codable, Hashable, Identifiable, Sendable {
 
 struct SetAnswer: Codable, Hashable, Sendable {
     var exercise: String
+    /// The lift's own number, for sharing a record on it.
+    var lift: Int?
     var sets: Int
     var max: Double
     var record: Bool

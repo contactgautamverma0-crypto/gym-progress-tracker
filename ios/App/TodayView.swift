@@ -3,7 +3,9 @@ import SwiftUI
 struct TodayView: View {
     @Environment(Gym.self) private var gym
     @Environment(Route.self) private var route
+    @Environment(Social.self) private var social
     @Environment(\.log) private var log
+    @Environment(\.openURL) private var openURL
     @State private var finishing = false
 
     var body: some View {
@@ -11,6 +13,11 @@ struct TodayView: View {
             ScrollView {
                 VStack(spacing: 14) {
                     if let home = gym.home {
+                        if let feed = social.home {
+                            if feed.state == "on", !(feed.friends.isEmpty && feed.stories.isEmpty) { StoryRow(home: feed) { openURL(gym.server.appendingPathComponent("photo")) } }
+                            if feed.state == "ask", !feed.friends.isEmpty { FeedInvite(home: feed) }
+                        }
+                        RecordOffer()
                         NavigationLink { StreakView() } label: { StreakCard(streak: home.streak) }.buttonStyle(.plain).accessibilityIdentifier("streak")
                         if home.plan == nil, gym.weekday == nil, let next = home.nextUp {
                             NextUpCard(next: next)
@@ -24,6 +31,10 @@ struct TodayView: View {
                         if !home.today.isEmpty { finish }
                         others(home)
                         if home.workouts.isEmpty, home.today.isEmpty { start }
+                        if let feed = social.home {
+                            FromFriends(home: feed)
+                            RivalsCard(home: feed)
+                        }
                         if let food = home.food { Button { route.tab = .food } label: { FoodCard(food: food) }.buttonStyle(.plain).accessibilityIdentifier("food-card") }
                         if let muscles = home.muscles, !home.workouts.isEmpty { MusclesCard(muscles: muscles) }
                         tiles(home)
@@ -41,7 +52,10 @@ struct TodayView: View {
                 }
                 .padding(.horizontal, 16).padding(.bottom, 24).column()
             }
-            .refreshable { await gym.refresh() }
+            .refreshable {
+                await gym.refresh()
+                await social.refresh()
+            }
             .screen()
             .navigationTitle(title)
             .toolbar {

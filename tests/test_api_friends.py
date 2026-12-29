@@ -73,9 +73,11 @@ def test_sharing_and_stopping(phone, friend):
         "blocked": [],
     }
     found = phone.send("POST", "/friends", {"username": " Friend "}).get_json()
-    assert [(each["username"], each["both"]) for each in found["mine"]] == [("friend", False)] and found["theirs"] == []
+    assert [(each["person"]["username"], each["both"]) for each in found["mine"]] == [("friend", False)] and found[
+        "theirs"
+    ] == []
     theirs = friend.get("/friends")["theirs"]
-    assert theirs[0]["username"] == "lifter" and theirs[0]["score"]["verdict"] == "No workouts yet"
+    assert theirs[0]["person"]["username"] == "lifter" and theirs[0]["score"]["verdict"] == "No workouts yet"
     friend.send("POST", "/friends", {"username": "lifter"})
     assert phone.get("/friends")["mine"][0]["both"]
     for wrong, words in (("", "Enter the username"), ("nobody", "no account called nobody"), ("lifter", "That's you")):
@@ -96,7 +98,7 @@ def test_head_to_head(browser, make_browser, phone, friend):
     )
     friend.send("POST", "/friends", {"username": "lifter"})
     found = phone.get("/people/friend")
-    assert found["username"] == "friend" and not found["you"] and not found["sharesBack"]
+    assert found["person"]["username"] == "friend" and not found["you"] and not found["sharesBack"]
     against = found["versus"]
     assert against["score"] == {"verdict": "You're winning", "started": True, "mine": 3, "theirs": 1}
     assert [tally["name"] for tally in against["tallies"]] == ["Workouts", "Day streak", "Badges", "Records broken"]
@@ -122,7 +124,9 @@ def test_home_shows_who_youre_up_against(browser, phone, friend):
     assert empty["rivals"] == [] and empty["stories"] == [] and empty["state"] == "ask"
     friend.send("POST", "/friends", {"username": "lifter"})
     found = phone.get("/feed/home")
-    assert [(rival["username"], rival["score"]["started"]) for rival in found["rivals"]] == [("friend", False)]
+    assert [(rival["person"]["username"], rival["score"]["started"]) for rival in found["rivals"]] == [
+        ("friend", False)
+    ]
     phone.send("POST", "/friends", {"username": "friend"})
     assert phone.get("/feed/home")["friends"] == ["friend"] and phone.get("/feed/home")["waiting"] == []
 
@@ -259,17 +263,17 @@ def test_stories(pair, now):
     now[0] += 60
     share(phone, post="", story="1")
     (yours,) = phone.get("/stories")["stories"]
-    assert yours["yours"] and len(yours["items"]) == 2 and yours["items"][0]["left"] == "23 hours left"
+    assert yours["yours"] and len(yours["items"]) == 2 and yours["items"][0]["post"]["left"] == "23 hours left"
     (theirs,) = friend.get("/feed/home")["stories"]
     assert theirs["person"]["username"] == "lifter" and not theirs["seen"] and theirs["items"][0]["viewers"] == []
     for item in theirs["items"]:
-        friend.send("POST", f"/posts/{item['id']}/seen")
+        friend.send("POST", f"/posts/{item['post']['id']}/seen")
     assert friend.get("/stories")["stories"][0]["seen"] and friend.get("/people/lifter")["storySeen"]
-    first = theirs["items"][0]["id"]
+    first = theirs["items"][0]["post"]["id"]
     friend.send("POST", f"/posts/{first}/react", {"kind": "fire"})
     friend.send("POST", f"/posts/{first}/comments", {"words": "Nice"})
     item = phone.get("/stories")["stories"][0]["items"][0]
-    assert [(each["username"], each["reaction"]) for each in item["viewers"]] == [("friend", "fire")]
+    assert [(each["person"]["username"], each["reaction"]) for each in item["viewers"]] == [("friend", "fire")]
     assert [each["words"] for each in item["replies"]] == ["Nice"]
     now[0] += 25 * 3600
     assert phone.get("/stories") == {"stories": []} and friend.send("GET", f"/posts/{first}").status_code == 404

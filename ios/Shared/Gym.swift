@@ -26,6 +26,8 @@ final class Gym {
 
     /// Told after anything changes that the widgets or the watch show.
     @ObservationIgnored var changed: () -> Void = {}
+    /// Told about each new record, so the app can offer to share it.
+    @ObservationIgnored var gotRecord: (SetAnswer, SetToSend) -> Void = { _, _ in }
     @ObservationIgnored private var sending = false
 
     let server: URL
@@ -188,6 +190,7 @@ final class Gym {
                 let answer = try await api.log(next)
                 drop(next)
                 celebrate(answer)
+                if answer.record { gotRecord(answer, next) }
             } catch Problem.said(let words) {
                 drop(next)  // it'll never be right, so trying again won't help
                 banner = Banner(kind: .problem, words: "\(next.exercise): \(words)")
