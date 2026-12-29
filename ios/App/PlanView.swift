@@ -17,7 +17,7 @@ struct PlanView: View {
                     }
                     .onMove(perform: move)
                 } footer: {
-                    Text("Tap a day to change it. Hold and drag a workout to swap it to another day.").font(.spot(14, relativeTo: .footnote))
+                    Text("Tap a day to change it. Hold and drag a workout to move it to another day.").font(.spot(14, relativeTo: .footnote))
                 }
                 .listRowBackground(Theme.card)
             } else if let problem {
