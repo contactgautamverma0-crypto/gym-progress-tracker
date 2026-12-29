@@ -56,6 +56,9 @@ final class Gym {
         #endif
     }
 
+    /// Signed in with a test's key, so there's nobody to show around.
+    static var testing: Bool { testKey != nil }
+
     // MARK: Signing in and out
 
     func signIn(_ key: String) {

@@ -56,6 +56,7 @@ struct YouView: View {
                 if Health.available { healthSection }
                 Section {
                     link("Account settings", "gearshape.fill") { AccountView(me: me) { take($0) } }
+                    Button { route.touring = true } label: { icon("Take the tour", "sparkles").frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect) }
                     website("Privacy", "hand.raised", "privacy")
                     website("Terms", "doc.text", "terms")
                     website("Credits", "heart", "credits")

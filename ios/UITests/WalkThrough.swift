@@ -50,8 +50,20 @@ final class WalkThrough: XCTestCase {
         picture("1b-connect")
         XCTAssertTrue(there)
         connect.tap()
+        // Someone who's just signed in gets shown around, once.
+        let next = app.buttons["next-slide"]
+        let tour = next.waitForExistence(timeout: 30)
+        sleep(2)
+        picture("1c-tour")
+        XCTAssertTrue(tour)
+        for slide in 2...5 {
+            next.tap()
+            sleep(1)
+            picture("1c-tour-\(slide)")
+        }
+        next.tap()
         let today = app.buttons["plan-Bench press"].waitForExistence(timeout: 30)
-        picture("1c-signed-in")
+        picture("1d-signed-in")
         XCTAssertTrue(today)
     }
 

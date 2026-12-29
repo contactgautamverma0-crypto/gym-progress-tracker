@@ -62,6 +62,8 @@ final class Route {
     var tab = Tab.today
     /// What the exercise list is narrowed down to.
     var filter = ExercisesView.Filter()
+    /// The first-time tour is showing.
+    var touring = false
     /// The photo studio, while it's over everything.
     private(set) var photo: PhotoStart?
     /// Where dragging sideways scrolls something, so it doesn't open the photo studio as well.
@@ -99,6 +101,7 @@ struct MainView: View {
     @Environment(Social.self) private var social
     @State private var route = Route()
     @State private var logging: Exercise?
+    @AppStorage("toured") private var toured = false
 
     var body: some View {
         TabView(selection: $route.tab) {
@@ -130,8 +133,10 @@ struct MainView: View {
         .environment(route)
         .environment(\.log, { logging = $0 })
         .sheet(item: $logging) { LogView(exercise: $0) }
+        .fullScreenCover(isPresented: $route.touring) { TourView().onDisappear { toured = true } }
         .overlay(alignment: .top) { if logging == nil { BannerView() } }
         .task {
+            if !toured, !Gym.testing { route.touring = true }
             await gym.refresh()
             await social.refresh()
             await gym.loadExercises()  // so the list is there straight away, and with no signal

@@ -168,7 +168,8 @@ struct BannerView: View {
     @Environment(Gym.self) private var gym
 
     var body: some View {
-        ZStack {
+        ZStack(alignment: .top) {
+            if let banner = gym.banner, banner.kind == .record { Confetti().id(banner.words) }
             if let banner = gym.banner {
                 HStack(spacing: 11) {
                     Image(systemName: icon(banner.kind)).foregroundStyle(banner.kind == .problem ? Theme.flame : Theme.lime)
