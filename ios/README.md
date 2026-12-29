@@ -6,7 +6,7 @@ A SwiftUI app that uses the same account and workouts as the website. Five tabs:
 - **Food:** log food by day and meal, search 14,000 foods, scan your plate, meal ideas you log with one tap, daily targets and the full breakdown.
 - **Log:** find an exercise by name, muscle or equipment, then log sets with drops and the plates to load. Cardio too, with what each machine shows.
 - **Progress:** each lift's chart, records, advice for next time and what people like you lift. Edit or delete anything you logged.
-- **You:** your picture and banner, details and goal, badges, streak, averages, friends, weekly plan and account.
+- **You:** your picture and banner, details and goal, records, badges, streak, averages, friends, weekly plan and account.
 
 **Photos** are a swipe away, like a camera kept beside Today: put a workout or a meal on a picture in nine styles, line the words up with the camera live, then share it to your story, your posts or Instagram.
 

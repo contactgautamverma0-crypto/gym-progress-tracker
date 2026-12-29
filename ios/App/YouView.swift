@@ -29,6 +29,7 @@ struct YouView: View {
                 Section { header.listRowInsets(EdgeInsets()) }.listRowBackground(Theme.card).listRowSeparator(.hidden)
                 Section { about }.listRowBackground(Theme.card)
                 Section("Your progress") {
+                    link("Records", "trophy.fill") { RecordsView(username: name) }
                     link("Badges", "medal.fill", detail: gym.home.map { "\($0.badges.earned) of \($0.badges.total)" }) { BadgesView() }
                     link("Streak", "flame.fill", detail: gym.home.map { plural($0.streak.days, "day") }) { StreakView() }
                     link("Averages", "chart.bar.fill") { AveragesView() }
