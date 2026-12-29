@@ -22,7 +22,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, macos-26-intel]
+        include:
+          - {os: macos-latest, part: all, only: ""}
+          - {os: macos-26-intel, part: one, only: "SpotMeBroTests SpotMeBroUITests/WalkThrough/testScanner SpotMeBroUITests/WalkThrough/testPhotos SpotMeBroUITests/WalkThrough/testSigningIn SpotMeBroUITests/WalkThrough/testSignInScreen SpotMeBroUITests/WalkThrough/testBadgesStreakAndAverages"}
+          - {os: macos-26-intel, part: two, only: "SpotMeBroUITests/WalkThrough/testLogASet SpotMeBroUITests/WalkThrough/testFriends SpotMeBroUITests/WalkThrough/testStoriesAndPosts SpotMeBroUITests/WalkThrough/testTurningPostsOffAndOn SpotMeBroUITests/WalkThrough/testSharingARecord"}
+          - {os: macos-26-intel, part: three, only: "SpotMeBroUITests/WalkThrough/testFood SpotMeBroUITests/WalkThrough/testMealIdeas SpotMeBroUITests/WalkThrough/testDetailsAndAccount SpotMeBroUITests/WalkThrough/testLiftAndEditing SpotMeBroUITests/WalkThrough/testFinder SpotMeBroUITests/WalkThrough/testCardioPlanAndGuide"}
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
@@ -54,7 +58,7 @@ jobs:
         run: |
           set -o pipefail
           export TEST_RUNNER_SPOT_KEY="$SPOT_KEY"
-          xcodebuild test-without-building -project ios/SpotMeBro.xcodeproj -scheme SpotMeBro -destination "id=$PHONE" -derivedDataPath build -resultBundlePath result.xcresult 2>&1 | tee test.log | grep -E "Test (Case|Suite)|error:|XCTAssert|EXECUTE" 
+          xcodebuild test-without-building -project ios/SpotMeBro.xcodeproj -scheme SpotMeBro -destination "id=$PHONE" -derivedDataPath build -resultBundlePath result.xcresult $(for t in ${{ matrix.only }}; do echo "-only-testing:$t"; done) 2>&1 | tee test.log | grep -E "Test (Case|Suite)|error:|XCTAssert|EXECUTE" 
       - name: Pictures
         if: always()
         run: |
@@ -80,13 +84,13 @@ jobs:
         if: always() && github.ref == 'refs/heads/iphone-scanner'
         run: |
           mkdir -p out && cp -R pictures/. out/ && cp build.log test.log server.log out/ 2>/dev/null || true
-          cd out && git init -q -b ios-pictures-${{ matrix.os }} && git add -A
+          cd out && git init -q -b ios-pictures-${{ matrix.part }} && git add -A
           git -c user.name=Claude -c user.email=noreply@anthropic.com commit -qm "Pictures from the last run"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ios-pictures-${{ matrix.os }}
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ios-pictures-${{ matrix.part }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: pictures-${{ matrix.os }}
+          name: pictures-${{ matrix.part }}
           path: |
             pictures
             build.log
