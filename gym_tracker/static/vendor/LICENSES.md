@@ -10,6 +10,7 @@ This app bundles a few open-source files so it works offline, with no CDN. Their
 | `static/fonts/photo-serif*.woff2` | [Instrument Serif](https://github.com/Instrument/instrument-serif), via Fontsource, for workout photos | SIL Open Font License 1.1 |
 | `static/fonts/photo-mono.woff2` | A renamed cut of [IBM Plex Mono](https://github.com/IBM/plex), via Fontsource, for workout photos | SIL Open Font License 1.1 |
 | `static/fonts/photo-hand.woff2` | [Covered By Your Grace](https://fonts.google.com/specimen/Covered+By+Your+Grace), via Fontsource, for workout photos | SIL Open Font License 1.1 |
+| `static/fonts/photo-manga.woff2` | The Latin letters and a few katakana of [Dela Gothic One](https://github.com/syakuzen/DelaGothic), via Fontsource, for workout photos | SIL Open Font License 1.1 |
 | `static/body.svg` | The body map, from [react-native-body-highlighter](https://github.com/HichamELBSI/react-native-body-highlighter) 3.2.0 | MIT |
 | `static/icons.svg` | Icons from [Lucide](https://lucide.dev) 1.89.0 | ISC (some icons MIT, from Feather) |
 | `static/img/foods/*.webp` | Food photos, cropped to squares. [`data/food_photos.csv`](../../data/food_photos.csv) and the app's Credits page list each one's author, licence and source. | CC0, public domain, CC BY, CC BY-SA, Unsplash License, or MIT ([Grocery Store Dataset](https://github.com/marcusklasson/GroceryStoreDataset)) |
@@ -54,6 +55,7 @@ Archivo: Copyright 2020 The Archivo Project Authors (https://github.com/Omnibus-
 Instrument Serif: Copyright 2022 The Instrument Serif Project Authors (https://github.com/Instrument/instrument-serif)
 IBM Plex Mono: Copyright © 2017 IBM Corp. with Reserved Font Name "Plex"
 Covered By Your Grace: Copyright (c) 2010, Kimberly Geswein (kimberlygeswein.com)
+Dela Gothic One: Copyright 2020 The Dela Gothic Project Authors (https://github.com/syakuzen/DelaGothic)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

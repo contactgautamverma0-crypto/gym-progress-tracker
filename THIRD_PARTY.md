@@ -16,7 +16,7 @@ Checked on 28 December 2026. "Paid app" says whether the licence allows it in an
 | Competition lifts | [OpenPowerlifting](https://www.openpowerlifting.org) | Public domain | Yes | Nothing. We credit it anyway |
 | Body map | [react-native-body-highlighter](https://github.com/HichamELBSI/react-native-body-highlighter) | MIT | Yes | Keep the notice |
 | App icons | [Lucide](https://lucide.dev) | ISC, some MIT | Yes | Keep the notice |
-| Fonts | Archivo, Instrument Serif, IBM Plex Mono, Covered By Your Grace | SIL Open Font License 1.1 | Yes | Keep the notice. Don't sell the fonts on their own |
+| Fonts | Archivo, Instrument Serif, IBM Plex Mono, Covered By Your Grace, Dela Gothic One | SIL Open Font License 1.1 | Yes | Keep the notice. Don't sell the fonts on their own |
 | Charts | [Chart.js](https://www.chartjs.org) | MIT | Yes | Keep the notice |
 | Flask | [Pallets](https://flask.palletsprojects.com) | BSD 3-Clause | Yes | Keep the notice if you ship a copy |
 | Requests | [Python Software Foundation](https://requests.readthedocs.io) | Apache 2.0 | Yes | Keep the notice if you ship a copy |

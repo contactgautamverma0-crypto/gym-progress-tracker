@@ -283,3 +283,12 @@ def test_the_profile_can_crop_and_leaves_out_kg_lifted(browser):
     page = text(browser.get("/people/lifter"))
     assert "data-crop-canvas" in page and "data-crop-size" in page
     assert " lifted</span>" not in page
+
+
+def test_every_photo_style_can_be_drawn(browser):
+    """The pages offer styles by name, and photo-styles.js has to know each one."""
+    browser.log(exercise="Deadlift", weight="140", reps="5")
+    script = text(browser.get("/static/js/photo-styles.js"))
+    known = set(re.findall(r'\{ id: "(\w+)", name: "[^"]+", look:', script))
+    offered = set(re.findall(r'name="photo-style" value="(\w+)"', text(browser.get("/photo"))))
+    assert offered == known and "manga" in offered
