@@ -6,6 +6,7 @@ from datetime import date
 from urllib.parse import parse_qs, urlencode, urlsplit
 
 import pytest
+from phone import now, phone  # noqa: F401 - fixtures
 
 from gym_tracker import accounts, csrf, google_auth
 from gym_tracker.web import create_app
@@ -56,7 +57,7 @@ class FakeGoogle:
         assert query["response_type"] == "code"
         assert query["scope"] == "openid email profile"
         assert query["code_challenge_method"] == "S256"
-        now = int(accounts._now())
+        clock = int(accounts._now())
         token_claims = {
             "iss": "https://accounts.google.com",
             "aud": CLIENT_ID,
@@ -64,8 +65,8 @@ class FakeGoogle:
             "email": email,
             "email_verified": True,
             "nonce": query["nonce"],
-            "iat": now,
-            "exp": now + 3600,
+            "iat": clock,
+            "exp": clock + 3600,
         }
         if name:
             token_claims["given_name"] = name

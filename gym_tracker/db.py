@@ -839,6 +839,12 @@ def device_user(conn: sqlite3.Connection, key: str) -> Optional[User]:
     return _to_user(row) if row else None
 
 
+def keep_device(conn: sqlite3.Connection, key: str, session_key: str) -> None:
+    """Keep one phone signed in after its account was logged out everywhere."""
+    with conn:
+        conn.execute("UPDATE app_devices SET session_key = ? WHERE key = ?", (session_key, key))
+
+
 def delete_device(conn: sqlite3.Connection, key: str) -> None:
     with conn:
         conn.execute("DELETE FROM app_devices WHERE key = ?", (key,))

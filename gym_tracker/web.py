@@ -14,9 +14,11 @@ from typing import Any, Mapping, Optional
 from flask import Flask, abort, current_app, g, render_template, request, session
 from werkzeug.exceptions import HTTPException
 
-from . import (
+from . import (  # noqa: F401 - these add their addresses to api.bp
     accounts,
     api,
+    api_food,
+    api_you,
     badges,
     context,
     db,
