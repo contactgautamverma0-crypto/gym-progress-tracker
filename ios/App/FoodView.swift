@@ -58,7 +58,7 @@ struct FoodView: View {
             .navigationTitle(day.map { Day.words($0) } ?? "Food")
             .sheet(item: $adding) { FoodSearchView(meal: $0.meal, day: shown, added: added) }
             .fullScreenCover(isPresented: $scanning) {
-                ScannerView(day: shown, meal: MealName.now(), added: added) { photo in route.open(PhotoStart(kind: .meal, which: shown, photo: photo)) }
+                ScannerView(day: shown, meal: MealName.now(), added: added) { which, photo in route.open(PhotoStart(kind: .meal, which: which, photo: photo)) }
             }
             .sheet(isPresented: $targeting) {
                 if let food { TargetsView(food: food) { Task { await load() } } }

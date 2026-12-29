@@ -265,13 +265,17 @@ struct SayBox: View {
     var prompt: String
     @Binding var words: String
     var sending: Bool
+    /// Told when the keyboard opens and closes.
+    var typing: (Bool) -> Void = { _ in }
     var send: () -> Void
+    @FocusState private var focused: Bool
 
     var body: some View {
         HStack(spacing: 8) {
-            TextField(prompt, text: $words, axis: .vertical).lineLimit(1...4).font(.spot(17)).foregroundStyle(Theme.text)
+            TextField(prompt, text: $words, axis: .vertical).lineLimit(1...4).focused($focused).font(.spot(17)).foregroundStyle(Theme.text)
                 .padding(.horizontal, 17).padding(.vertical, 13).background(Theme.raised, in: .rect(cornerRadius: 24)).accessibilityIdentifier("say")
                 .onChange(of: words) { _, now in if now.count > 300 { words = String(now.prefix(300)) } }
+                .onChange(of: focused) { _, now in typing(now) }
             Button(action: send) {
                 Image(systemName: "arrow.up").font(.system(size: 18, weight: .bold)).foregroundStyle(Theme.onLime).frame(width: 46, height: 46).background(Theme.lime, in: .circle)
             }

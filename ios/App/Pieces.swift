@@ -259,6 +259,8 @@ struct KeyboardDone: ToolbarContent {
     }
 }
 
+@MainActor func hideKeyboard() { UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) }
+
 func clock(_ seconds: TimeInterval) -> String {
     let whole = Int(max(0, seconds).rounded(.up))
     return String(format: "%d:%02d", whole / 60, whole % 60)

@@ -8,13 +8,15 @@ struct ScannerView: View {
     var day: String
     var meal: String
     var added: (FoodAdded) -> Void
-    /// Opens the photo studio with this meal on the photo you just took.
-    var share: (Data) -> Void
+    /// Opens the photo studio with this meal, like "2026-12-29:lunch", on the photo you just took.
+    var share: (String, Data) -> Void
     @State private var scanner = Scanner()
     @State private var picked: PhotosPickerItem?
     @State private var shooting = false
     @State private var all = false
     @State private var searching: Searching?
+    /// The meal you last added something to.
+    @State private var into = ""
 
     private struct Searching: Identifiable {
         var words: String
@@ -146,6 +148,7 @@ struct ScannerView: View {
                         NavigationLink {
                             FoodItemView(food: food, dish: guess.label, name: choice.name, day: day, meal: meal, scanned: true) { answer in
                                 scanner.add(guess.label)
+                                into = answer.meal.lowercased()
                                 added(answer)
                             }
                         } label: { row(guess, choice, first) }
@@ -165,7 +168,7 @@ struct ScannerView: View {
                 Button("Done") { dismiss() }.buttonStyle(BigButton())
                 Button("Share this meal") {
                     dismiss()
-                    share(photo)
+                    share("\(day):\(into)", photo)
                 }
                 .buttonStyle(BigButton(quiet: true)).accessibilityIdentifier("share-meal")
             }

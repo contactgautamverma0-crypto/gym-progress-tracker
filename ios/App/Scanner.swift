@@ -133,7 +133,8 @@ final class Scanner {
         busy = .downloading(0)
         for file in files {
             guard let url = URL(string: file.path, relativeTo: api.server) else { throw Problem.offline }
-            let place = try await Self.fetch(url) { [weak self] received in self?.busy = .downloading(min(1, (done + min(received, Double(file.bytes))) / total)) }
+            let before = done
+            let place = try await Self.fetch(url) { [weak self] received in self?.busy = .downloading(min(1, (before + min(received, Double(file.bytes))) / total)) }
             let home = Self.folder.appendingPathComponent(file.name)
             try? FileManager.default.removeItem(at: home)
             try FileManager.default.moveItem(at: place, to: home)

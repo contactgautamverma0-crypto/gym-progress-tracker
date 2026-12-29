@@ -20,7 +20,7 @@ struct StoriesView: View {
     @State private var menu = false
     @State private var problem: String?
     @State private var replyProblem: String?
-    @FocusState private var typing: Bool
+    @State private var typing = false
 
     static let lasts = 6.0  // seconds each
 
@@ -100,7 +100,7 @@ struct StoriesView: View {
                     .onEnded { touch in
                         let quick = touched.map { Date.now.timeIntervalSince($0) < 0.28 } ?? false
                         touched = nil
-                        if typing { typing = false; pulled = 0; return }
+                        if typing { pulled = 0; return hideKeyboard() }
                         if pulled > 110 { dismiss(); return }
                         withAnimation(.snappy) { pulled = 0 }
                         guard quick, abs(touch.translation.width) < 24, abs(touch.translation.height) < 24 else { return }
@@ -127,7 +127,7 @@ struct StoriesView: View {
                     Text("You said: \(said.words)").font(.spot(15)).foregroundStyle(.white.opacity(0.8)).lineLimit(2)
                 }
                 Reactions(post: social.now(item.post), big: true)
-                SayBox(prompt: "Reply to \(reel.person.username)", words: $words, sending: sending) { reply(item) }.focused($typing)
+                SayBox(prompt: "Reply to \(reel.person.username)", words: $words, sending: sending) { typing = $0 } send: { reply(item) }
             }
             .padding(12).column()
         }
@@ -215,7 +215,7 @@ struct StoriesView: View {
                 let talk = try await social.api.comment(words, on: item.post.id)
                 if let at = reels?[person].items.firstIndex(where: { $0.id == item.id }) { reels?[person].items[at].replies = talk.comments }
                 words = ""
-                typing = false
+                hideKeyboard()
             } catch {
                 replyProblem = error.localizedDescription
             }
