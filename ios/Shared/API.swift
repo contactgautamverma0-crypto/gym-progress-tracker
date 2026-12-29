@@ -89,6 +89,44 @@ struct API: Sendable {
 
     func workout(_ day: String) async throws -> WorkoutDetail { try await call("GET", "/workouts/\(day)") }
 
+    func cardio() async throws -> CardioLog { try await call("GET", "/cardio") }
+
+    /// What was filled in goes next to the machine's name, like {"kind": "treadmill", "minutes": 30, "speed": 10}.
+    func log(cardio kind: String, id: String, answers: [String: Double]) async throws -> CardioAnswer {
+        struct Sent: Encodable {
+            var words: [String: String]
+            var numbers: [String: Double]
+            struct Key: CodingKey {
+                var stringValue: String
+                init(stringValue: String) { self.stringValue = stringValue }
+                var intValue: Int? { nil }
+                init?(intValue: Int) { nil }
+            }
+            func encode(to encoder: Encoder) throws {
+                var box = encoder.container(keyedBy: Key.self)
+                for (name, value) in words { try box.encode(value, forKey: Key(stringValue: name)) }
+                for (name, value) in numbers { try box.encode(value, forKey: Key(stringValue: name)) }
+            }
+        }
+        return try await call("POST", "/cardio", Sent(words: ["id": id, "kind": kind, "day": Day.text()], numbers: answers))
+    }
+
+    func delete(cardio id: Int) async throws { let _: Done = try await call("DELETE", "/cardio/\(id)") }
+
+    func plan() async throws -> WeekPlan { try await call("GET", "/plan") }
+
+    func save(_ day: WeekPlan.Day) async throws -> WeekPlan {
+        try await call("PUT", "/plan/\(day.weekday)", ["parts": day.parts, "exercises": day.exercises, "cardio": day.cardio])
+    }
+
+    func reorder(_ order: [Int]) async throws -> WeekPlan { try await call("PUT", "/plan/order", ["order": order]) }
+
+    func guide(_ name: String) async throws -> Guide {
+        var parts = URLComponents()
+        parts.queryItems = [URLQueryItem(name: "name", value: name)]
+        return try await call("GET", "/guide?" + (parts.percentEncodedQuery ?? ""))
+    }
+
     func log(_ item: SetToSend) async throws -> SetAnswer { try await call("POST", "/sets", item) }
 
     func delete(set id: Int) async throws { let _: Done = try await call("DELETE", "/sets/\(id)") }

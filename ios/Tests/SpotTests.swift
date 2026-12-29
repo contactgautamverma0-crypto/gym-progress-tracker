@@ -99,6 +99,15 @@ final class SpotTests: XCTestCase {
         XCTAssertEqual(ExercisesView.matching(all, "zzz", group: nil).count, 0)
     }
 
+    // MARK: The plan
+
+    func testDraggingADay() {
+        XCTAssertEqual(WeekPlan.order(moving: [0], to: 3), [1, 2, 0, 3, 4, 5, 6], "Monday's workout to Wednesday")
+        XCTAssertEqual(WeekPlan.order(moving: [6], to: 0), [6, 0, 1, 2, 3, 4, 5])
+        XCTAssertEqual(WeekPlan.order(moving: [2], to: 2), Array(0..<7))
+        XCTAssertEqual(WeekPlan.order(moving: [0], to: 7), [1, 2, 3, 4, 5, 6, 0])
+    }
+
     // MARK: Widgets
 
     func testTheWidgetIsRightEachDay() throws {

@@ -34,6 +34,9 @@ struct TodayView: View {
                 ToolbarItem(placement: .principal) {
                     Image("Word").resizable().scaledToFit().frame(height: 21).accessibilityLabel("Spot Me Bro")
                 }
+                ToolbarItem(placement: .topBarLeading) {
+                    NavigationLink { PlanView() } label: { Image(systemName: "calendar") }.accessibilityLabel("Weekly plan")
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     if !gym.outbox.isEmpty {
                         Label("\(gym.outbox.count) to send", systemImage: "arrow.up.circle").font(.spot(14, .bold)).foregroundStyle(Theme.quiet)
@@ -72,19 +75,21 @@ struct TodayView: View {
                         .accessibilityIdentifier("plan-\(item.name)")
                 }
                 ForEach(plan.cardio) { item in
-                    Link(destination: gym.server.appendingPathComponent("today")) {
+                    NavigationLink { CardioForm(key: item.kind, name: item.name) } label: {
                         HStack(spacing: 13) {
                             Image(systemName: "figure.run").font(.system(size: 22, weight: .bold)).foregroundStyle(Theme.lime)
                                 .frame(width: 56, height: 56).background(Theme.raised, in: .rect(cornerRadius: 14))
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(item.name).font(.spot(17, .bold)).foregroundStyle(Theme.text)
-                                Text(item.done ? "Done" : "Log it on the website").font(.spot(15, relativeTo: .subheadline)).foregroundStyle(Theme.quiet)
+                                Text(item.done ? "Done" : "Tap to log it").font(.spot(15, relativeTo: .subheadline)).foregroundStyle(Theme.quiet)
                             }
                             Spacer()
-                            Image(systemName: item.done ? "checkmark.circle.fill" : "arrow.up.right").foregroundStyle(item.done ? Theme.lime : Theme.quiet)
+                            Image(systemName: item.done ? "checkmark.circle.fill" : "chevron.right").font(.system(size: item.done ? 18 : 14, weight: .bold)).foregroundStyle(item.done ? Theme.lime : Theme.quiet)
                         }
-                        .padding(.horizontal, 14).padding(.vertical, 9)
+                        .padding(.horizontal, 14).padding(.vertical, 9).contentShape(.rect)
                     }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("cardio-\(item.kind)")
                 }
             }
             .padding(.bottom, 6)
@@ -95,12 +100,11 @@ struct TodayView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(home.week.isEmpty ? "No plan yet" : "Rest day").font(.spot(26, .black, relativeTo: .title2)).foregroundStyle(Theme.text)
                     Text(home.week.isEmpty
-                        ? "Set up your week on the website and it shows up here. Or tap Log to train without one."
+                        ? "Set up your week and each day's workout shows up here. Or tap Log to train without one."
                         : "Nothing planned. Pick another day below, or tap Log to train anyway.")
                         .font(.spot(16)).foregroundStyle(Theme.quiet)
                     if home.week.isEmpty {
-                        Link("Plan my week", destination: gym.server.appendingPathComponent("plan"))
-                            .font(.spot(16, .bold)).frame(minHeight: 44)
+                        NavigationLink("Plan my week") { PlanView() }.buttonStyle(BigButton()).padding(.top, 6)
                     }
                 }
             }

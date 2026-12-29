@@ -205,6 +205,9 @@ final class Gym {
         await refresh()
     }
 
+    /// Says something at the top of the screen.
+    func say(_ words: String, _ kind: Banner.Kind = .good) { banner = Banner(kind: kind, words: words) }
+
     func use(bodyweight: Double) async {
         do {
             try await api.bodyweight(bodyweight)

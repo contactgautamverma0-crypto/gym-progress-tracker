@@ -20,24 +20,46 @@ enum Health {
     /// Whether workouts can be saved. Apple never says whether reading is allowed.
     static var canSave: Bool { available && store.authorizationStatus(for: .workoutType()) == .sharingAuthorized }
 
-    static var configuration: HKWorkoutConfiguration {
+    static var configuration: HKWorkoutConfiguration { configuration(for: .traditionalStrengthTraining) }
+
+    static func configuration(for type: HKWorkoutActivityType, outdoors: Bool = false) -> HKWorkoutConfiguration {
         let configuration = HKWorkoutConfiguration()
-        configuration.activityType = .traditionalStrengthTraining
-        configuration.locationType = .indoor
+        configuration.activityType = type
+        configuration.locationType = outdoors ? .outdoor : .indoor
         return configuration
     }
 
-    /// Saves a strength workout, unless the watch or another app already has one for then. Returns whether it saved.
-    static func save(from start: Date, to end: Date) async throws -> Bool {
+    /// Apple's name for each kind of cardio, and whether it's done outside.
+    static func activity(for kind: String) -> (type: HKWorkoutActivityType, outdoors: Bool) {
+        switch kind {
+        case "treadmill": (.running, false)
+        case "run", "jog": (.running, true)
+        case "incline-walk": (.walking, false)
+        case "walk": (.walking, true)
+        case "stairs": (.stairClimbing, false)
+        case "bike": (.cycling, false)
+        case "cycle": (.cycling, true)
+        case "elliptical": (.elliptical, false)
+        case "rower": (.rowing, false)
+        case "rope": (.jumpRope, false)
+        default: (.mixedCardio, false)
+        }
+    }
+
+    /// Saves a workout, unless the watch or another app already has one for then. Returns whether it saved.
+    static func save(
+        from start: Date, to end: Date, as type: HKWorkoutActivityType = .traditionalStrengthTraining, outdoors: Bool = false
+    ) async throws -> Bool {
         guard canSave, end > start else { return false }
         let during = HKQuery.predicateForSamples(withStart: start, end: end)
-        let strength = HKQuery.predicateForWorkouts(with: .traditionalStrengthTraining)
-        let both = NSCompoundPredicate(andPredicateWithSubpredicates: [during, strength])
+        let same = HKQuery.predicateForWorkouts(with: type)
+        let both = NSCompoundPredicate(andPredicateWithSubpredicates: [during, same])
         let already = try await HKSampleQueryDescriptor(
             predicates: [.workout(both)], sortDescriptors: [], limit: 1
         ).result(for: store)
         guard already.isEmpty else { return false }
-        let builder = HKWorkoutBuilder(healthStore: store, configuration: configuration, device: .local())
+        let builder = HKWorkoutBuilder(
+            healthStore: store, configuration: configuration(for: type, outdoors: outdoors), device: .local())
         try await builder.beginCollection(at: start)
         try await builder.endCollection(at: end)
         _ = try await builder.finishWorkout()

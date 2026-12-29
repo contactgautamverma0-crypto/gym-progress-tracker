@@ -197,3 +197,123 @@ enum Day {
         return when.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))
     }
 }
+
+// MARK: Cardio
+
+struct CardioKind: Codable, Hashable, Identifiable, Sendable {
+    struct Ask: Codable, Hashable, Identifiable, Sendable {
+        var key: String
+        var label: String
+        var unit: String
+        var least: Double
+        var most: Double
+        /// How much a press adds, or 0 for something you type.
+        var step: Double
+        var start: Double
+        var whole: Bool
+        var id: String { key }
+    }
+
+    var key: String
+    var name: String
+    var picture: String
+    var asks: [Ask]
+    /// What you set the machine to last time, and for how many minutes.
+    var last: [String: Double]
+    var id: String { key }
+}
+
+struct CardioSession: Codable, Hashable, Identifiable, Sendable {
+    var id: Int
+    var kind: String
+    var name: String
+    var day: String
+    var words: String
+    var more: String
+}
+
+struct CardioLog: Codable, Hashable, Sendable {
+    struct Week: Codable, Hashable, Sendable {
+        var minutes: Int
+        var km: Double
+    }
+
+    var kinds: [CardioKind]
+    var sessions: [CardioSession]
+    var week: Week
+}
+
+struct CardioAnswer: Codable, Hashable, Sendable {
+    var name: String
+    var words: String
+    var badges: [String]
+}
+
+// MARK: The weekly plan
+
+struct WeekPlan: Codable, Hashable, Sendable {
+    struct Day: Codable, Hashable, Identifiable, Sendable {
+        /// 0 is Monday.
+        var weekday: Int
+        var title: String
+        var parts: [String]
+        var exercises: [String]
+        var cardio: [String]
+        var id: Int { weekday }
+        var rest: Bool { exercises.isEmpty && cardio.isEmpty }
+    }
+
+    struct Option: Codable, Hashable, Identifiable, Sendable {
+        var name: String
+        var picture: String?
+        var yours: Bool
+        var id: String { name }
+    }
+
+    struct Part: Codable, Hashable, Identifiable, Sendable {
+        var key: String
+        var name: String
+        var usual: Int
+        var options: [Option]
+        var id: String { key }
+    }
+
+    struct Machine: Codable, Hashable, Identifiable, Sendable {
+        var key: String
+        var name: String
+        var id: String { key }
+    }
+
+    var days: [Day]
+    var parts: [Part]
+    var cardio: [Machine]
+
+    /// Which old day each new day's workout comes from, after a drag in the list.
+    static func order(moving from: IndexSet, to: Int) -> [Int] {
+        var order = Array(0..<7)
+        let moved = from.filter(order.indices.contains).map { order[$0] }
+        let place = to - from.filter { $0 < to }.count
+        order.removeAll(where: moved.contains)
+        order.insert(contentsOf: moved, at: min(max(place, 0), order.count))
+        return order
+    }
+}
+
+/// How to do an exercise.
+struct Guide: Codable, Hashable, Sendable {
+    struct Picture: Codable, Hashable, Identifiable, Sendable {
+        var label: String
+        var url: String
+        var id: String { url }
+    }
+
+    var name: String
+    var group: String
+    var equipment: String
+    var summary: String
+    var steps: [String]
+    var tip: String
+    var pictures: [Picture]
+    var mainly: [String]
+    var also: [String]
+}

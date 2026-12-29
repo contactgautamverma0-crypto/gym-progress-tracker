@@ -54,6 +54,49 @@ final class WalkThrough: XCTestCase {
         XCTAssertTrue(today)
     }
 
+    @MainActor func testCardioPlanAndGuide() throws {
+        let app = try open()
+        app.tabBars.buttons["Log"].tap()
+        app.buttons["cardio"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["machine-treadmill"].waitForExistence(timeout: 20))
+        sleep(3)
+        picture("30-cardio")
+        app.buttons["machine-treadmill"].tap()
+        XCTAssertTrue(app.buttons["log-cardio"].waitForExistence(timeout: 20))
+        app.buttons["More speed"].tap()
+        app.buttons["More speed"].tap()
+        app.buttons["More incline"].tap()
+        sleep(1)
+        picture("31-treadmill")
+        app.buttons["log-cardio"].tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS '30 min, 8.5 km/h'")).firstMatch.waitForExistence(timeout: 20))
+        picture("32-cardio-logged")
+
+        app.tabBars.buttons["Today"].tap()
+        app.buttons["Weekly plan"].firstMatch.tap()
+        let day = app.buttons["day-6"]
+        XCTAssertTrue(day.waitForExistence(timeout: 20))
+        sleep(1)
+        picture("33-week")
+        day.tap()
+        XCTAssertTrue(app.buttons["Shoulders"].waitForExistence(timeout: 10))
+        app.buttons["Shoulders"].tap()
+        sleep(3)
+        picture("34-day")
+        app.buttons["save-day"].tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'shoulders'")).firstMatch.waitForExistence(timeout: 20))
+        sleep(2)
+        picture("35-saved")
+        app.navigationBars.buttons.firstMatch.tap()
+
+        XCTAssertTrue(app.buttons["plan-Triceps pushdown"].waitForExistence(timeout: 15))
+        app.buttons["plan-Triceps pushdown"].tap()
+        app.buttons["guide"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["How to do it"].waitForExistence(timeout: 20))
+        sleep(4)
+        picture("36-guide")
+    }
+
     @MainActor func testLogASet() throws {
         let app = try open()
         let bench = app.buttons["plan-Bench press"]

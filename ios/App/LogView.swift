@@ -34,6 +34,13 @@ struct LogView: View {
                         }
                         Spacer(minLength: 0)
                     }
+                    if exercise.picture != nil {
+                        NavigationLink { GuideView(name: exercise.name) } label: {
+                            Label("How to do it", systemImage: "book").font(.spot(16, .bold)).foregroundStyle(Theme.lime)
+                                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(.rect)
+                        }
+                        .buttonStyle(.plain).accessibilityIdentifier("guide")
+                    }
                     Card {
                         VStack(spacing: 16) {
                             WeightDial(title: "Weight", weight: $weight)
