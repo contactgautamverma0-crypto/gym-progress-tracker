@@ -19,14 +19,15 @@ window.SpotPhoto = (() => {
     square: { t: 60, r: 60, b: 62, l: 60 },
   };
   const STYLES = [
+    { id: "receipt", name: "Receipt", look: "original" },
+    { id: "muscles", name: "Muscles", look: "midnight" },
+    { id: "manga", name: "Manga", look: "original" },
+    { id: "brush", name: "Ink brush", look: "original" },
     { id: "clean", name: "Clean", look: "original" },
     { id: "big", name: "Big lift", look: "mono" },
     { id: "movie", name: "Movie", look: "midnight" },
-    { id: "receipt", name: "Receipt", look: "original" },
-    { id: "muscles", name: "Muscles", look: "midnight" },
     { id: "cover", name: "Cover", look: "original" },
     { id: "snapshot", name: "Snapshot", look: "film" },
-    { id: "manga", name: "Manga", look: "original" },
   ];
   const LOOKS = [
     { id: "original", name: "Original" },
@@ -42,11 +43,14 @@ window.SpotPhoto = (() => {
     tall: '"Photo Tall", "Archivo", "Arial Narrow", sans-serif',
     serif: '"Photo Serif", Georgia, serif',
     mono: '"Photo Mono", ui-monospace, Menlo, Consolas, monospace',
+    brush: '"Photo Brush", "Hiragino Mincho ProN", "Yu Mincho", serif',
+    pen: '"Photo Pen", "Archivo", sans-serif',
     manga: '"Photo Manga", "Archivo", "Arial Black", sans-serif',
     hand: '"Photo Hand", "Marker Felt", "Comic Sans MS", cursive',
   };
   const FONTS = ['800 60px "Archivo"', '500 30px "Archivo"', '850 60px "Photo Tall"', '500 30px "Photo Tall"', '400 60px "Photo Serif"', 'italic 400 60px "Photo Serif"', '500 30px "Photo Mono"', '400 60px "Photo Hand"'];
-  const MANGA_FONT = ['400 60px "Photo Manga"', "A1×ガシャンドモグ！"]; // the Japanese has to be asked for
+  // The Japanese letters have to be asked for by name.
+  const JAPANESE = [['400 60px "Photo Manga"', "A1×ガシャンドモグ！"], ['400 60px "Photo Brush"', "力限界突破鍛錬食栄養鉄味"], ['400 60px "Photo Pen"', "A1×"]];
   const TROPHY = "M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3M4 22h16M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1zM6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3";
 
   const whole = new Intl.NumberFormat("en-AU", { maximumFractionDigits: 0 });
@@ -75,7 +79,7 @@ window.SpotPhoto = (() => {
   /** Gets the fonts, the logo and the body map ready. Drawing still works if any of them fail. */
   async function load({ brand, body }) {
     const jobs = [];
-    if (document.fonts && document.fonts.load) jobs.push(...FONTS.map((font) => document.fonts.load(font)), document.fonts.load(...MANGA_FONT));
+    if (document.fonts && document.fonts.load) jobs.push(...FONTS.map((font) => document.fonts.load(font)), ...JAPANESE.map((each) => document.fonts.load(...each)));
     jobs.push(
       shapes(brand).then((svg) => {
         const paths = (id) => [...svg.getElementById(id).querySelectorAll("path")].map((path) => new Path2D(path.getAttribute("d")));
@@ -315,6 +319,12 @@ window.SpotPhoto = (() => {
     mono: { ink: [32, 32, 34], paper: [240, 239, 235] },
     film: { ink: [70, 14, 20], paper: [255, 240, 214] },
   };
+  const WASHES = {
+    original: { ink: [22, 20, 24], paper: [240, 232, 216], stamp: [176, 32, 42] },
+    midnight: { ink: [20, 32, 78], paper: [232, 238, 246], stamp: [190, 52, 48] },
+    mono: { ink: [18, 18, 20], paper: [250, 250, 248], stamp: [18, 18, 20] },
+    film: { ink: [74, 40, 20], paper: [246, 230, 200], stamp: [186, 48, 26] },
+  };
   const rgb = ([r, g, b]) => `rgb(${r}, ${g}, ${b})`;
   const DOT = 9; // pixels between dots at full size
   const BLUR = 28; // how far around a pixel counts as its surroundings, at full size
@@ -340,11 +350,11 @@ window.SpotPhoto = (() => {
   }
 
   /**
-   * Turns a photo into ink on paper: solid blacks, dots for the greys, and edges picked out like pen lines.
-   * It evens out the light first, as gym photos are often dark. Moving pictures are done at half the size.
+   * Redraws a photo with one ink on paper. `mark` gets how light a pixel is, how light its surroundings are, and
+   * where it is, and answers from 0 for ink to 1 for paper. The light is evened out first, as gym photos are often
+   * dark. Moving pictures are done at a smaller size.
    */
-  function inked(canvas, print) {
-    const { ink, paper } = print;
+  function develop(canvas, { ink, paper }, press) {
     const small = live || quick ? Math.min(1, 480 / canvas.width) : 1;
     const w = Math.max(1, Math.round(canvas.width * small));
     const h = Math.max(1, Math.round(canvas.height * small));
@@ -369,13 +379,11 @@ window.SpotPhoto = (() => {
     const range = Math.max(0.12, at(0.97) - low);
     const middle = Math.min(0.9, Math.max(0.05, (at(0.5) - low) / range));
     const bend = Math.min(1.25, Math.max(0.45, Math.log(0.5) / Math.log(middle)));
-    const { size, tile } = screen(Math.max(2.6, (DOT * w) / 1080));
-    const crisp = 7; // how sharp the edge of a dot is
+    const mark = press(w, h);
     for (let y = 0; y < h; y += 1) {
       const fy = Math.min(sh - 1.001, Math.max(0, ((y + 0.5) * sh) / h - 0.5));
       const row = Math.floor(fy) * sw;
       const ty = fy - Math.floor(fy);
-      const line = (y % size) * size;
       for (let x = 0; x < w; x += 1) {
         const i = (y * w + x) * 4;
         const fx = Math.min(sw - 1.001, Math.max(0, ((x + 0.5) * sw) / w - 0.5));
@@ -385,25 +393,86 @@ window.SpotPhoto = (() => {
         const light = (0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]) / 255;
         const level = Math.min(1, Math.max(0, (light - low) / range)) ** bend;
         const base = Math.min(1, Math.max(0, (near - low) / range)) ** bend;
-        // 0 to 1, pushed apart so shadows go solid and highlights stay clean, plus the pen lines.
-        const tone = (level - 0.5) * 1.5 + 0.54 + (level - base) * 1.1;
-        const mark = Math.min(1, Math.max(0, (tone - (0.08 + tile[line + (x % size)] * 0.84)) * crisp + 0.5));
-        data[i] = ink[0] + (paper[0] - ink[0]) * mark;
-        data[i + 1] = ink[1] + (paper[1] - ink[1]) * mark;
-        data[i + 2] = ink[2] + (paper[2] - ink[2]) * mark;
+        const share = Math.min(1, Math.max(0, mark(level, base, x, y)));
+        data[i] = ink[0] + (paper[0] - ink[0]) * share;
+        data[i + 1] = ink[1] + (paper[1] - ink[1]) * share;
+        data[i + 2] = ink[2] + (paper[2] - ink[2]) * share;
         data[i + 3] = 255;
       }
     }
     g.putImageData(pixels, 0, 0);
-    const out = canvas.getContext("2d");
-    out.drawImage(inkwell.photo, 0, 0, canvas.width, canvas.height);
+    canvas.getContext("2d").drawImage(inkwell.photo, 0, 0, canvas.width, canvas.height);
+  }
+
+  // Manga: solid blacks, dots for the greys, and edges picked out like pen lines.
+  function dots(w) {
+    const { size, tile } = screen(Math.max(2.6, (DOT * w) / 1080));
+    const crisp = 7; // how sharp the edge of a dot is
+    return (level, base, x, y) => {
+      const tone = (level - 0.5) * 1.5 + 0.54 + (level - base) * 1.1;
+      return (tone - (0.08 + tile[(y % size) * size + (x % size)] * 0.84)) * crisp + 0.5;
+    };
+  }
+
+  // Uneven like wet paper: smooth noise from 0 to 1 that repeats, 512 across.
+  let damp = null;
+  function dampness() {
+    if (damp) return damp;
+    const size = 512;
+    damp = new Float32Array(size * size);
+    let seed = 23;
+    const chance = () => {
+      seed = (seed * 16807) % 2147483647;
+      return seed / 2147483647;
+    };
+    for (const [cells, weight] of [[12, 0.5], [34, 0.3], [96, 0.2]]) {
+      const grid = Float32Array.from({ length: cells * cells }, chance);
+      for (let y = 0; y < size; y += 1) {
+        const fy = (y * cells) / size;
+        const y0 = Math.floor(fy);
+        const ty = fy - y0;
+        const above = y0 * cells;
+        const below = ((y0 + 1) % cells) * cells;
+        for (let x = 0; x < size; x += 1) {
+          const fx = (x * cells) / size;
+          const x0 = Math.floor(fx);
+          const x1 = (x0 + 1) % cells;
+          const tx = fx - x0;
+          damp[y * size + x] += weight * ((grid[above + x0] * (1 - tx) + grid[above + x1] * tx) * (1 - ty) + (grid[below + x0] * (1 - tx) + grid[below + x1] * tx) * ty);
+        }
+      }
+    }
+    return damp;
+  }
+
+  // Where the wash sits in the frame: left, top, right and bottom, as shares.
+  const WASH = { story: [0.02, 0.13, 0.98, 0.75], portrait: [0.02, 0.02, 0.98, 0.73], square: [0.02, 0.02, 0.98, 0.68] };
+
+  // Ink brush: a few flat washes of grey with soft, wandering edges, fading out into the paper.
+  function wash(w, h) {
+    const paperNoise = dampness();
+    const [left, top, right, bottom] = WASH[h / w > 1.5 ? "story" : h / w > 1.1 ? "portrait" : "square"];
+    const step = 512 / w;
+    const soften = (value) => (value <= 0 ? 0 : value >= 1 ? 1 : value * value * (3 - 2 * value));
+    return (level, base, x, y) => {
+      const wet = paperNoise[(Math.floor(y * step) & 511) * 512 + (Math.floor(x * step) & 511)];
+      // Small differences are mostly grain and squares from the photo's compression, so they're smoothed away.
+      const detail = (level - base) * soften((Math.abs(level - base) - 0.015) * 9);
+      const dark = 1 - base - detail * 1.9 + (wet - 0.5) * 0.16;
+      const grey = 0.05 + 0.2 * soften((dark - 0.2) * 9) + 0.3 * soften((dark - 0.44) * 9) + 0.36 * soften((dark - 0.68) * 9);
+      const edge = Math.min((x / w - left) / 0.2, (right - x / w) / 0.2, (((y / h - top) * h) / w) / 0.2, (((bottom - y / h) * h) / w) / 0.2);
+      const reach = soften((Math.min(1, edge) - (wet - 0.12) * 0.95) * 3.4);
+      return 1 - grey * (0.9 + wet * 0.2) * reach;
+    };
   }
 
   function grade(canvas, look) {
     const g = canvas.getContext("2d");
-    if (look.startsWith("ink-")) {
+    if (look.startsWith("ink-") || look.startsWith("wash-")) {
+      const [kind, name] = look.split("-");
       try {
-        inked(canvas, PRINTS[look.slice(4)] || PRINTS.original);
+        if (kind === "ink") develop(canvas, PRINTS[name] || PRINTS.original, dots);
+        else develop(canvas, WASHES[name] || WASHES.original, wash);
       } catch (error) {
         grade(canvas, "mono"); // some privacy settings block reading a canvas
       }
@@ -498,7 +567,7 @@ window.SpotPhoto = (() => {
   function photoLayer(source, w, h, look, view, scale) {
     if (live) return cameraLayer(source, w, h, look, view, scale);
     if (layers.length && layers[layers.length - 1].source !== source) layers = [];
-    const key = [w, h, look, view.zoom, view.x, view.y, scale, look.startsWith("ink-") && quick].join("|");
+    const key = [w, h, look, view.zoom, view.x, view.y, scale, /^(ink|wash)-/.test(look) && quick].join("|");
     const found = layers.findIndex((layer) => layer.key === key);
     if (found >= 0) {
       const [layer] = layers.splice(found, 1);
@@ -772,11 +841,9 @@ window.SpotPhoto = (() => {
     // Tagline and awards at the top.
     let y = s.t + 34;
     let ceiling = y + 40; // where the title has to stop
-    const bits = f.meal ? [count(f.foods, "food"), `${f.kcal} calories`, `${f.protein} g protein`] : [count(f.sets, "set")];
+    const bits = f.meal ? [`${f.kcal} calories`, `${f.protein} g protein`] : [count(f.sets, "set")];
     if (f.minutes) bits.push(count(f.minutes, "minute"));
-    if (f.records.length) bits.push(count(f.records.length, "record"));
-    else if (f.streak) bits.push(`Day ${f.streak}`);
-    if (bits.length < 3) bits.push(`${split(f.top.best)[0]} kg`);
+    if (bits.length < 2 && f.streak) bits.push(`Day ${f.streak}`);
     const tagline = `${bits.join(". ")}.`;
     type("sans", fit(tagline, "sans", 500, 40, width, 0.03), 500);
     say(tagline, mid, y, { align: "center", track: 0.03, color: "rgba(255, 255, 255, 0.92)" });
@@ -815,19 +882,12 @@ window.SpotPhoto = (() => {
     logo(mid, y, 48, { align: "center" });
     y -= 34;
 
-    const credits = [["", "SPOT ME BRO"], ["presents a", `${(f.name || "bro").toUpperCase()}`], [f.meal ? "production" : "workout", f.title.toUpperCase()]];
-    const cast = f.exercises.slice(0, h > 1200 ? 7 : f.records.length ? 2 : 4);
-    if (f.meal) {
-      cast.forEach((food, index) => credits.push([index ? "with" : "starring", food.name.toUpperCase()]));
-      credits.push(["protein", `${f.protein} G`], ["carbs", `${f.carbs} G`], ["fat", `${f.fat} G`]);
-    } else {
-      for (const exercise of cast) credits.push([count(exercise.sets, "set"), `${exercise.name.toUpperCase()} ${exercise.best.toUpperCase()}`]);
-      if (!f.exercises.length) credits.push(["top set", `${f.top.name.toUpperCase()} ${f.top.best.toUpperCase()}`]);
-    }
-    if (f.time) credits.push(["running time", f.time.toUpperCase()]);
-    if (f.streak) credits.push(["on day", `${f.streak} OF THE STREAK`]);
+    // One star, not the whole cast. A record is already up in the leaves.
+    const credits = [];
+    if (f.meal && f.exercises.length) credits.push(["starring", f.exercises[0].name.toUpperCase()]);
+    if (!f.meal && !f.records.length) credits.push(["starring", `${f.top.name.toUpperCase()} ${f.top.best.toUpperCase()}`]);
     if (f.spotter) credits.push(["spotted by", f.spotter.toUpperCase()]);
-    y -= billing(credits, mid, y, width) + 26;
+    y -= credits.length ? billing(credits, mid, y, width) + 26 : 16;
 
     const date = f.day.toLocaleDateString("en-AU", { day: "numeric", month: "long", year: "numeric" }).toUpperCase();
     type("sans", 30, 650);
@@ -1349,7 +1409,117 @@ window.SpotPhoto = (() => {
     pinned(() => logo(w / 2, h - edge - (tall ? 92 : 56), tall ? 50 : 38, { align: "center", ink: paper }));
   }
 
-  const DRAW = { manga, clean, big, movie, receipt, muscles, cover: coverStyle, snapshot };
+  /* Ink brush: your photo as a wash of ink on paper, with a stroke of the brush under it. */
+  function brush(f, w, h, s, layer, source, options) {
+    onPhoto = false;
+    const print = WASHES[options.look] || WASHES.original;
+    const ink = rgb(print.ink);
+    const paper = rgb(print.paper);
+    const stamp = rgb(print.stamp);
+    const tall = h > 1500;
+    const middle = h > 1200; // a post, rather than a square
+    let seed = 5;
+    const chance = () => {
+      seed = (seed * 16807) % 2147483647;
+      return seed / 2147483647;
+    };
+    const loose = away > 0;
+    // Words on the wash get a line of paper around them, so they read wherever they're moved to.
+    const write = (text, x, y, family, size, color, halo = 0.16) => {
+      type(family, size);
+      c.textAlign = "left";
+      c.lineJoin = "round";
+      if (halo) {
+        c.strokeStyle = paper;
+        c.lineWidth = size * halo;
+        c.strokeText(text, x, y);
+      }
+      c.fillStyle = color;
+      c.fillText(text, x, y);
+    };
+
+    const record = f.records[0];
+    const left = 76;
+    const strokeY = h * (tall ? 0.772 : middle ? 0.76 : 0.72);
+    const strokeWide = tall ? 146 : middle ? 122 : 104;
+
+    // Strength, or food, in red. Down the side: breaking limits, training, or nourishment.
+    const big_ = tall ? 330 : middle ? 236 : 196;
+    const top = tall ? s.t + 10 : 44;
+    write(f.meal ? "食" : "力", w - left - big_ + 14, top + big_ * 0.9, "brush", big_, stamp, 0.05);
+    const side = tall ? 88 : middle ? 68 : 56;
+    [...(f.meal ? "栄養" : record ? "限界突破" : "鍛錬")].forEach((letter, index) => write(letter, left, top + side * (1 + index * 1.16), "brush", side, ink, 0.14));
+
+    // The stroke: many hairs, running dry towards the end.
+    const x0 = left - 6;
+    const x1 = w - left + 10;
+    c.save();
+    c.translate(w / 2, strokeY);
+    c.rotate(-0.05);
+    c.translate(-w / 2, 0);
+    c.strokeStyle = ink;
+    c.lineCap = "round";
+    const hairs = Math.round(strokeWide * 0.8);
+    const long = x1 - x0;
+    for (let i = 0; i < hairs; i += 1) {
+      const across = (i / hairs - 0.5) * strokeWide;
+      const curve = 1 - Math.abs((across / strokeWide) * 2) ** 3;
+      const from = x0 + chance() * 34 - curve * 14;
+      const to = x1 - chance() ** 2 * long * 0.36 * (1.2 - curve * 0.4) + curve * 10;
+      const bow = across + strokeWide * 0.07 + Math.sin(i) * 1.5;
+      c.globalAlpha = 0.6 + chance() * 0.4;
+      c.lineWidth = 1.4 + chance() * 3;
+      c.beginPath();
+      c.moveTo(from, across);
+      c.quadraticCurveTo((from + to) / 2, bow, to, across);
+      if (chance() > 0.5) {
+        c.moveTo(to + 10, across);
+        c.lineTo(to + 10 + chance() * long * 0.09, across);
+      }
+      c.stroke();
+    }
+    c.fillStyle = ink;
+    for (let i = 0; i < 26; i += 1) {
+      c.globalAlpha = 0.3 + chance() * 0.6;
+      c.beginPath();
+      c.arc(w * 0.74 + chance() * w * 0.2, (chance() - 0.5) * strokeWide * 1.7, 1 + chance() ** 2 * 7, 0, Math.PI * 2);
+      c.fill();
+    }
+    c.globalAlpha = 1;
+    const [number, reps] = f.meal ? f.star : split((record || f.top).best);
+    const weight = `${number} ${f.meal ? f.star[1] : "KG"}`;
+    const size = fit(weight, "pen", 400, strokeWide * 0.92, long * 0.66);
+    type("pen", size);
+    say(weight, left + 40, size * 0.36, { color: paper });
+    c.restore();
+
+    // What it was, then the rest in one line, and a red seal.
+    const sealSize = tall ? 122 : middle ? 104 : 88;
+    const room = w - left * 2 - sealSize - 40;
+    const lift = f.meal ? f.star[2] : `${(record || f.top).name} × ${reps}`;
+    const headline = f.meal ? (f.star[2] === f.title ? f.title : `${lift}, ${f.title.toLowerCase()}`) : record ? `${lift}, a new record` : lift;
+    let y = strokeY + strokeWide * 0.5 + (tall ? 92 : middle ? 74 : 62);
+    const first = y;
+    const lineSize = fit(headline, "pen", 400, tall ? 50 : middle ? 43 : 37, room);
+    write(headline, left, y, "pen", lineSize, ink, loose ? 0.3 : 0);
+    const rest = f.meal ? [`${f.kcal} kcal`, `${f.carbs} g carbs`, `${f.fat} g fat`] : [f.title === (record || f.top).name ? "" : f.title, count(f.sets, "set"), f.time, f.streak ? `day ${f.streak}` : "", f.spotter ? `spotted by ${f.spotter}` : ""];
+    const line = rest.filter(Boolean).join(", ");
+    y += tall ? 58 : middle ? 48 : 42;
+    write(line, left, y, "pen", fit(line, "pen", 400, tall ? 34 : middle ? 31 : 28, room), ink, loose ? 0.3 : 0);
+    c.save();
+    c.translate(w - left - sealSize / 2, first + (y - first) / 2 - (tall ? 12 : 10));
+    c.rotate(0.05);
+    c.fillStyle = stamp;
+    box(-sealSize / 2, -sealSize / 2, sealSize, sealSize, sealSize * 0.12);
+    c.fill();
+    type("brush", sealSize * 0.82);
+    say(f.meal ? "味" : "鉄", 0, sealSize * 0.3, { align: "center", color: paper });
+    c.restore();
+    area = [left - 20, top - 10, w - left * 2 + 40, y + 16 - top];
+    pinned(() => logo(left, h - (tall ? 160 : middle ? 78 : 66), tall ? 46 : 38, { ink, plate: ink, bubble: ink, bar: rgb([200, 245, 61]) }));
+  }
+
+  const DRAW = { brush, manga, clean, big, movie, receipt, muscles, cover: coverStyle, snapshot };
 
   /**
    * Draws a workout photo.
@@ -1375,11 +1545,11 @@ window.SpotPhoto = (() => {
     const [ax, ay] = style === "clean" || style === "big" ? [s.l, h - s.b] : [w / 2, h / 2];
     const dx = ax + place.x * w;
     const dy = ay + place.y * h;
-    const onItsOwn = ["receipt", "snapshot", "manga"].includes(style); // on paper, so it reads the same anywhere
+    const onItsOwn = ["receipt", "snapshot", "manga", "brush"].includes(style); // on paper, so it reads the same anywhere
     away = onItsOwn ? Number(place.x !== 0 || place.y !== 0 || place.size !== 1) : Math.min(1, (Math.abs(place.x) + Math.abs(place.y)) / 0.4);
     settled = ([x, y, wide_, tall_]) => [dx + (x - ax) * place.size, dy + (y - ay) * place.size, wide_ * place.size, tall_ * place.size];
     c.save();
-    const layer = photoLayer(source, w, h, style === "manga" ? `ink-${settings.look}` : settings.look, settings.view, scale);
+    const layer = photoLayer(source, w, h, `${{ manga: "ink-", brush: "wash-" }[style] || ""}${settings.look}`, settings.view, scale);
     c.drawImage(layer, 0, 0);
     c.scale(scale, scale);
     if (away && !onItsOwn) {

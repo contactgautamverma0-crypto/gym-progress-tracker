@@ -54,6 +54,20 @@
 }
 
 @font-face {
+  font-family: "Photo Brush";
+  font-weight: 400;
+  font-display: block;
+  src: url("../fonts/photo-brush.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Photo Pen";
+  font-weight: 400;
+  font-display: block;
+  src: url("../fonts/photo-pen.woff2") format("woff2");
+}
+
+@font-face {
   font-family: "Photo Manga";
   font-weight: 400;
   font-display: block;
