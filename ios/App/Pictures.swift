@@ -82,11 +82,12 @@ struct Picture<Empty: View>: View {
 
     var body: some View {
         let shown = image ?? path.flatMap { Pictures.shared.kept($0, pixels) }
-        ZStack {
-            if let shown {
-                Image(uiImage: shown).resizable().aspectRatio(contentMode: fit ? .fit : .fill)
+        Group {
+            if fit {
+                ZStack { if let shown { Image(uiImage: shown).resizable().scaledToFit() } else { empty } }
             } else {
-                empty
+                // Laid over a clear space, so a wide picture fills what it's given and can't push the page wider.
+                Color.clear.overlay { if let shown { Image(uiImage: shown).resizable().scaledToFill() } else { empty } }
             }
         }
         .allowsHitTesting(false)
