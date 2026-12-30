@@ -61,7 +61,7 @@ Each step takes a few minutes on a laptop:
 | --- | --- |
 | `shrink_vision.py` | Shrinks TinyCLIP's photo half from 158 MB to 27 MB, with 4-bit weights (GPTQ), as `vision.onnx` |
 | `build_scanner.py` | Turns the descriptions into numbers and nudges them with the licensed photos: `foods.bin` and `foods.json` |
-| `teach_from_open_images.py` | Teaches it from thousands of openly licensed photos, starting from `scanner_numbers.npz`, which `build_scanner.py` writes |
+| `teach_from_open_images.py` | Teaches it from thousands of openly licensed photos in Open Images and MyFoodRepo, starting from `scanner_numbers.npz`, which `build_scanner.py` writes |
 | `test_scanner.py` | Measures it on a list of labelled photos of your own, and saves the scores the scan page shows |
 | `train_food_model.py` | Trains this app's own model: `model.onnx` and `labels.json` |
 
@@ -78,7 +78,18 @@ No photos or GPU needed.
 
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/contactgautamverma0-crypto/gym-progress-tracker/blob/main/ml/teach_scanner_colab.ipynb)
 
-[`teach_scanner_colab.ipynb`](teach_scanner_colab.ipynb) finds up to 40 photos each of the foods in [`open_images_foods.csv`](open_images_foods.csv) in Google's Open Images, using only ones listed as CC BY. It teaches the scanner from them, tests it on photos by people it hasn't seen, and gives you `scanner.zip`: the new `foods.bin` and `foods.json`, and who took each photo. No GPU needed. Before shipping the result, measure it with `test_scanner.py` and add `photos.csv` to the credits.
+[`teach_scanner_colab.ipynb`](teach_scanner_colab.ipynb) teaches the scanner from up to 80 photos of each food, tests it on photos it hasn't seen, and gives you `scanner.zip`: the new `foods.bin` and `foods.json`, and who took each photo. No GPU needed. Before shipping the result, measure it with `test_scanner.py`, and add `photos.csv` and MyFoodRepo to the credits.
+
+### Photos you can make money with
+
+| Photos | What's in it | Licence | Used by |
+| --- | --- | --- | --- |
+| [Open Images V7](https://storage.googleapis.com/openimages/web/index.html) | Photos of everything, from Flickr. [`open_images_foods.csv`](open_images_foods.csv) lists the foods. | Each is listed as CC BY 2.0. Google asks you to check each one yourself. | The notebook, only the CC BY ones |
+| [MyFoodRepo](https://doi.org/10.3389/fnut.2022.875143) | About 40,000 phone photos of real meals, each food marked. [`myfoodrepo_foods.csv`](myfoodrepo_foods.csv) lists the foods. | CC BY 4.0 | The notebook |
+| [Nutrition5k](https://github.com/google-research-datasets/Nutrition5k) | 5,000 cafeteria plates with every ingredient weighed | CC BY 4.0 | Nothing yet. It could teach portion sizes. |
+| [Wikimedia Commons](https://commons.wikimedia.org) | Dishes from everywhere | Different for each photo: CC0, public domain and CC BY are fine | [`scanner_photos.csv`](scanner_photos.csv) |
+
+CC BY means you may use the photos for anything, including an app that makes money, as long as you credit them. **Not for making money:** Food-101 (scientific fair use only), MM-Food-100K (non-commercial) and Food-5K and Food-11 (research only).
 
 ### Train the app's own model on Google Colab (free)
 
