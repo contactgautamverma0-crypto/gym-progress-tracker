@@ -80,6 +80,19 @@ def day_cards(names: Sequence[str], on: Optional[date] = None) -> List[dict]:
     return cards
 
 
+def set_words(sets: Sequence) -> str:
+    """Sets in a few words, like "3 x 10 at 20 kg". Warm-ups and drops don't count, unless there's nothing else."""
+    working = [item for item in sets if not (item.warmup or item.drop)]
+    if not working:
+        return f"{len(sets)} warm-up {'set' if len(sets) == 1 else 'sets'}"
+    weights, reps = {item.weight for item in working}, [item.reps for item in working]
+    drop = " + drop" if any(item.drop for item in sets) else ""
+    if len(weights) > 1:
+        return f"{len(working)} sets, up to {plain_number(max(weights))} kg{drop}"
+    amount = f"{len(reps)} × {reps[0]}" if len(set(reps)) == 1 else ", ".join(map(str, reps))
+    return f"{amount} at {plain_number(max(weights))} kg{drop}"
+
+
 def _cardio_cards(day: week.PlanDay, on: date) -> list:
     done = {item.kind: item for item in db.cardio_sessions(get_db(), g.user.id) if item.day == on}
     return [{"kind": kind, "done": done.get(kind.key)} for kind in day.cardio_kinds]
@@ -165,12 +178,14 @@ def render_workout(form: Optional[Dict[str, str]] = None, errors: Optional[Dict[
         done=sum(bool(each["done"]) for each in [*cards, *runs]),
         total=len(cards) + len(runs),
         started=any(each["done"] for each in cards),
+        set_count=sum(int(each["sets_done"]) for each in cards),
         planned_rest=planned_rest,
         has_plan=bool(plan),
         others=[other for other in plan.values() if not other.rest and other != day],
         upcoming=upcoming(plan, cycle),
         link=lambda **more: _link(day, on, usual, **more),
-        warmup=warmups.warmup(day.parts, answers.sore) if day else None,
+        # Only before the first set. Nobody warms up after training.
+        warmup=warmups.warmup(day.parts, answers.sore) if day and card and not any(c["done"] for c in cards) else None,
         lighter=warmups.lighter_sets(float(first["weight"] or 0), str(first["equipment"])) if first else [],
         lighter_for=first["name"] if first else None,
         answers=answers,
@@ -278,4 +293,4 @@ def add_sheet(name: str) -> dict:
 
 @bp.app_context_processor
 def workout_words():
-    return {"add_sheet": add_sheet, "date_long": date_long, "all_cardio": cardio.KINDS}
+    return {"add_sheet": add_sheet, "set_words": set_words, "date_long": date_long, "all_cardio": cardio.KINDS}

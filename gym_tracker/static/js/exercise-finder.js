@@ -26,6 +26,8 @@
   const emptyTitle = root.querySelector("[data-finder-empty-title]");
   const emptyText = root.querySelector("[data-finder-empty-text]");
   const own = root.querySelector("[data-finder-own]");
+  const done = root.querySelector("[data-drop-close]");
+  const kit = ({ facts }) => facts.gear || facts.equipment; // Smith machines are a filter of their own
   const picks = [...root.querySelectorAll("[data-pick]")];
   const params = new URLSearchParams(window.location.search);
   const AT_ONCE = 20; // rows to add straight away: more than fit on a screen
@@ -141,19 +143,26 @@
       const { pick: kind, value } = pick.dataset;
       const active = kind === "muscle" ? state.muscle === value : state.equipment.has(value);
       pick.classList.toggle("is-active", active);
-      if (active) pick.setAttribute("aria-current", "true");
+      if (active || (!value && kind === "muscle" && !state.muscle && !state.group) || (!value && kind === "equipment" && !state.equipment.size)) pick.setAttribute("aria-current", "true");
       else pick.removeAttribute("aria-current");
     });
     root.classList.toggle("is-searching", Boolean(state.q.trim()));
-    root.classList.toggle("has-muscle", picks.some((pick) => pick.dataset.pick === "muscle" && pick.dataset.value === state.muscle));
+    const chosen = (name, words) => {
+      root.querySelector(`[data-drop-name="${name}"] [data-drop-value]`).textContent = words || "Any";
+    };
+    chosen("muscle", data.muscles[state.muscle] || data.groups[state.group]);
+    chosen("equipment", [...state.equipment].map((key) => data.equipment[key]).join(", "));
     wipe.hidden = !state.q;
   }
 
   function show() {
     const on = filtering();
     const all = on ? fitting() : exercises;
-    const found = on ? all.filter((entry) => !state.equipment.size || state.equipment.has(entry.facts.equipment)) : [];
-    const kinds = new Set(all.map((entry) => entry.facts.equipment));
+    const found = on ? all.filter((entry) => !state.equipment.size || state.equipment.has(kit(entry))) : [];
+    const kinds = {};
+    all.forEach((entry) => {
+      kinds[kit(entry)] = (kinds[kit(entry)] || 0) + 1;
+    });
     list(found);
     status.hidden = !on;
     matches.hidden = !on;
@@ -163,13 +172,16 @@
     if (!found.length && on) {
       const typed = state.q.trim();
       emptyTitle.textContent = typed ? `Nothing matches “${typed}”` : sentence(0).replace(/^0/, "No");
-      emptyText.textContent = all.length ? "There are some with other equipment." : "Try fewer filters, or log it as your own exercise.";
+      emptyText.textContent = all.length ? "There are some with other equipment." : "Try fewer filters, or do it as your own exercise.";
       own.href = typed ? `${data.logUrl}?lift=${encodeURIComponent(typed)}` : data.logUrl;
-      own.querySelector("span").textContent = typed ? `Log “${typed.length > 24 ? `${typed.slice(0, 23)}…` : typed}” anyway` : "Log your own exercise";
+      own.querySelector("span").textContent = typed ? `Do “${typed.length > 24 ? `${typed.slice(0, 23)}…` : typed}” anyway` : "Do your own exercise";
     }
+    done.textContent = `Show ${found.length || all.length} ${(found.length || all.length) === 1 ? "exercise" : "exercises"}`;
     picks.forEach((pick) => {
       const { pick: kind, value } = pick.dataset;
-      if (kind === "equipment") pick.classList.toggle("is-none", !kinds.has(value) && !state.equipment.has(value));
+      if (kind !== "equipment" || !value) return;
+      pick.classList.toggle("is-none", !kinds[value] && !state.equipment.has(value));
+      pick.querySelector("[data-drop-count]").textContent = kinds[value] || 0;
     });
     if (window.location.search !== address().replace(window.location.pathname, "")) {
       window.history.replaceState(window.history.state, "", address());
@@ -220,6 +232,8 @@
       if (kind === "muscle") {
         state.muscle = state.muscle === value ? "" : value;
         state.group = "";
+      } else if (!value) {
+        state.equipment.clear();
       } else if (!state.equipment.delete(value)) {
         state.equipment.add(value);
       }

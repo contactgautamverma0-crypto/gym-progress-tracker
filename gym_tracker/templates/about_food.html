@@ -1,16 +1,16 @@
 {% extends "base.html" %}
 {% import "_macros.html" as m %}
+{% import "_drop.html" as d with context %}
 
 {% block title %}What you eat | {% endblock %}
 
-{% macro chips(name, legend, options, picked, hint=none) -%}
-<fieldset class="chip-group">
-  <legend class="field__label">{{ legend }}</legend>
+{% macro chips(name, label, options, picked, empty, hint=none) -%}
+<div class="filters filters--one">
+  {% call d.drop(label, options|selectattr(0, "in", picked)|map(attribute=1)|join(", "), many=true, empty=empty) %}
   {% if hint %}<p class="field__hint">{{ hint }}</p>{% endif %}
-  <div class="plan-parts">
-    {% for key, label in options %}<label class="plan-part"><input class="sr-only" type="checkbox" name="{{ name }}" value="{{ key }}"{% if key in picked %} checked{% endif %}><span class="pill">{{ label }}</span></label>{% endfor %}
-  </div>
-</fieldset>
+  {% for key, words in options %}{{ d.tick(name, key, words, key in picked) }}{% endfor %}
+  {% endcall %}
+</div>
 {%- endmacro %}
 
 {% block content %}
@@ -45,11 +45,11 @@
     <p class="field__hint">So the meals are ones you can easily buy or make there.</p>
   </div>
 
-  {{ chips("cuisines", "What kind of food do you like?", cuisines.items(), answers.cuisines) }}
-  {{ chips("likes", "Which of these do you like?", likes.items(), answers.likes, "We'll use these more.") }}
+  {{ chips("cuisines", "What kind of food do you like?", cuisines.items()|list, answers.cuisines, "Anything") }}
+  {{ chips("likes", "Which of these do you like?", likes.items()|list, answers.likes, "Choose", "We'll use these more.") }}
 
   {% set avoid_names = [] %}{% for key, words in avoids.items() %}{% set _ = avoid_names.append((key, words[0])) %}{% endfor %}
-  {{ chips("avoids", "Anything you don't eat, or are allergic to?", avoid_names, answers.avoids, "We'll leave these out.") }}
+  {{ chips("avoids", "Anything you don't eat, or are allergic to?", avoid_names, answers.avoids, "Nothing", "We'll leave these out.") }}
   <p class="food-note">{{ m.icon("circle-alert") }}<span>If you have an allergy, don't rely on this alone. We go by what's usually in a dish, so always check labels and ask when you eat out.</span></p>
 
   <div class="about-form__end">

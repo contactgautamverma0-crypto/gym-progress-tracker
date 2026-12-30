@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% import "_macros.html" as m %}
+{% import "_drop.html" as d with context %}
 
 {% block title %}Injuries | {% endblock %}
 
@@ -26,9 +27,11 @@
   </fieldset>
 
   <fieldset class="chip-group" data-spots>
-    <legend class="field__label">Where?</legend>
-    <div class="plan-parts">
-      {% for key, name in spots.items() %}<label class="plan-part"><input class="sr-only" type="checkbox" name="spots" value="{{ key }}"{% if key in (hurts or ()) %} checked{% endif %}><span class="pill">{{ name }}</span></label>{% endfor %}
+    <legend class="sr-only">Where?</legend>
+    <div class="filters filters--one">
+      {% call d.drop("Where?", spots.items()|list|selectattr(0, "in", hurts or ())|map(attribute=1)|join(", "), many=true, empty="Choose") %}
+      {% for key, name in spots.items() %}{{ d.tick("spots", key, name, key in (hurts or ())) }}{% endfor %}
+      {% endcall %}
     </div>
     <p class="field__hint">If it isn't listed, choose Somewhere else. We can't go round that for you, so ask a doctor or physio what to avoid.</p>
     <p class="food-note">{{ m.icon("circle-alert") }}<span><strong>{{ see_someone }}</strong><br>{{ advice }}</span></p>

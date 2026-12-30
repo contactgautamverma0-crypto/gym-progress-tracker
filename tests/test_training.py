@@ -4,6 +4,7 @@ import json
 import re
 import sqlite3
 from datetime import timedelta
+from types import SimpleNamespace
 
 import pytest
 from conftest import TODAY
@@ -12,6 +13,7 @@ from gym_tracker import cardio, db
 from gym_tracker.exercise_library import GUIDES
 from gym_tracker.plan import GEAR, suggestions
 from gym_tracker.week import PlanDay
+from gym_tracker.workouts import set_words
 
 FRIDAY = 4  # what TODAY is
 PULL = {"parts": ["back", "biceps"], "exercise": ["Lat pulldown", "Barbell row", "Dumbbell curl"]}
@@ -75,7 +77,7 @@ def test_presses_come_flat_incline_and_decline():
 
 def test_the_plan_page_filters_by_equipment(browser):
     chest = text(browser.get("/plan/0")).split('data-plan-group="chest"')[1].split("</fieldset>")[0]
-    assert 'data-gear-pick="smith"' in chest and 'data-gear="smith"' in chest
+    assert 'data-gear-pick="smith"' in text(browser.get("/plan/0")) and 'data-gear="smith"' in chest
     assert "Show all" in chest and "Decline chest press machine" in chest
     sent = browser.post("/plan/0", {"parts": ["forearms"], "exercise": ["Barbell wrist curl"]})
     assert sent.status_code == 303 and "Forearms" in text(browser.get("/plan"))
@@ -137,15 +139,42 @@ def test_todays_workout_is_lined_up_and_logged_one_at_a_time(app, browser):
         assert browser.post("/today", form).headers["Location"] == "/today?lift=Lat+pulldown"
     assert browser.post("/today", form).headers["Location"] == "/today?lift=Barbell+row"
     page = text(browser.get("/today"))
-    assert "Barbell row</h1>" in page and page.count("52.5 kg &times; 8") == 4
+    assert "Barbell row</h1>" in page and "4 × 8 at 52.5 kg" in page
     for name in ("Barbell row", "Dumbbell curl"):
         response = browser.post("/today", {"day": FRIDAY, "exercise": name, "weight": "20", "reps": "10", "sets": "3"})
     assert response.headers["Location"] == "/today?finish=1"
-    assert "All done." in text(browser.get("/today")) and "Workout done" in text(browser.get("/"))
+    page = text(browser.get("/today"))
+    assert "Nice work, bro" in page and "Warm up first" not in page and "For your goals" not in page
+    home = text(browser.get("/"))
+    assert "Done for today" in home and "3 exercises, 10 sets" in home and "Start workout" not in home
     conn = db.connect(app.config["DATABASE"])
     kinds = dict(conn.execute("SELECT name, equipment FROM exercises").fetchall())
     conn.close()
     assert kinds["Dumbbell curl"] == "dumbbell"  # the library knows
+
+
+def test_home_shows_any_day_and_lets_you_do_it_today(browser):
+    browser.post(f"/plan/{FRIDAY}", PULL)
+    browser.post("/plan/0", {"parts": ["chest"], "exercise": ["Bench press"]})
+    page = text(browser.get("/?day=0"))
+    assert "Do this one today" in page and 'href="/today?day=0"' in page and "Barbell row" not in page
+    assert "Nothing on this day" in text(browser.get("/?day=1"))
+    for wrong in ("99", "-1", "x"):
+        assert "Start workout" in text(browser.get(f"/?day={wrong}"))
+    browser.post("/today", {"day": "0", "exercise": "Bench press", "weight": "60", "reps": "8", "sets": "3"})
+    page = text(browser.get("/"))  # Monday's, done on a Friday, still counts as today's
+    assert "Done for today" in page and "3 × 8 at 60 kg" in page
+
+
+def test_sets_in_a_few_words():
+    def item(weight, reps, **more):
+        return SimpleNamespace(**{"weight": weight, "reps": reps, "drop": 0, "warmup": 0, **more})
+
+    assert set_words([item(20, 10)] * 3) == "3 × 10 at 20 kg"
+    assert set_words([item(20, 10), item(20, 8)]) == "10, 8 at 20 kg"
+    assert set_words([item(20, 10), item(22.5, 8)]) == "2 sets, up to 22.5 kg"
+    assert set_words([item(10, 8, warmup=1), item(20, 10), item(15, 6, drop=1)]) == "1 × 10 at 20 kg + drop"
+    assert set_words([item(10, 8, warmup=1)]) == "1 warm-up set"
 
 
 def test_problems_logging_from_the_plan_save_nothing(browser):
@@ -353,24 +382,24 @@ def eight(app, browser):
 
 def test_a_cycle_comes_round_on_its_own_days(app, eight):
     page = text(eight.get("/"))
-    assert "Day 3 of 8" in page and "Bench press" in page
+    assert "day 3 of 8" in page and "Bench press" in page
     assert "8-day cycle" in text(eight.get("/plan")) and eight.get("/plan/7").status_code == 200
     app.config["TODAY"] = TODAY + timedelta(days=5)
-    assert "Curl" in text(eight.get("/")) and "Day 8 of 8" in text(eight.get("/"))
+    assert "Curl" in text(eight.get("/")) and "day 8 of 8" in text(eight.get("/"))
     app.config["TODAY"] = TODAY + timedelta(days=8)  # not the same weekday, but the same workout
     assert "Bench press" in text(eight.get("/"))
 
 
 def test_missing_a_day_pushes_the_rest_back(app, eight):
     eight.post("/plan/today", {"at": "1"})
-    assert "Day 2 of 8" in text(eight.get("/"))
+    assert "day 2 of 8" in text(eight.get("/"))
     app.config["TODAY"] = TODAY + timedelta(days=1)
     assert "Bench press" in text(eight.get("/"))
 
 
 def test_a_shorter_cycle_drops_the_days_past_its_end(app, eight):
     eight.post("/plan/cycle", {"length": "5"})
-    assert set(week(app)) == {0, 2} and "Day 3 of 5" in text(eight.get("/"))
+    assert set(week(app)) == {0, 2} and "day 3 of 5" in text(eight.get("/"))
     eight.post("/plan/cycle", {"length": "7"})
     assert "Every week" in text(eight.get("/plan")) and "Day 3" not in text(eight.get("/"))
     for wrong in ("1", "15", "many"):
@@ -390,7 +419,7 @@ def test_workouts_are_made_for_any_length(app, browser, length):
     browser.post("/plan/make", {"days": str(days), "place": "gym"})
     made = week(app)
     assert len(made) == length and sum(bool(day.exercises) for day in made.values()) == days
-    assert "Day 1 of" in text(browser.get("/")) or length == 7
+    assert "day 1 of" in text(browser.get("/")) or length == 7
 
 
 def test_a_week_plan_from_before_cycles_is_kept(tmp_path):
@@ -444,7 +473,7 @@ def test_logging_for_an_earlier_day(browser):
 
 def test_tips_show_three_times(browser):
     for _ in range(3):
-        assert "Tap a muscle to see what trains it" in text(browser.get("/library"))
+        assert "Choose a muscle to see what trains it" in text(browser.get("/library"))
         assert browser.post("/tips/library").status_code == 204
     assert "Tap a muscle to see what trains it" not in text(browser.get("/library"))
     assert "Scan it instead" in text(browser.get("/food"))

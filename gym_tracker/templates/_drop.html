@@ -1,0 +1,35 @@
+{# A filter: a line with what's chosen, which opens a list. drop.js turns the list into a sheet from the bottom on phones. #}
+{% import "_macros.html" as m with context %}
+
+{% macro drop(label, value, many=false, name="", done="Done", empty="Any", cls="") -%}
+<details class="drop{% if cls %} {{ cls }}{% endif %}"{% if name %} data-drop-name="{{ name }}"{% endif %} data-drop{% if many %} data-drop-many data-drop-empty="{{ empty }}"{% endif %}>
+  <summary class="drop__head"><span class="drop__words"><span class="drop__label">{{ label }}</span><span class="drop__value" data-drop-value>{{ value or empty }}</span></span>{{ m.icon("chevron-down", cls="drop__chevron") }}</summary>
+  <div class="drop__panel" data-drop-panel>
+    <div class="drop__sheet">
+      <p class="drop__title">{{ label }}</p>
+      <div class="drop__options">{{ caller() }}</div>
+      {% if many %}<button class="button button--primary button--large drop__done" type="button" data-drop-close hidden>{{ done }}</button>{% endif %}
+    </div>
+  </div>
+</details>
+{%- endmacro %}
+
+{# What's inside one option, whether it's a link, a button or a tick box. #}
+{% macro inside(name, count=none) -%}
+<span class="drop__mark" aria-hidden="true">{{ m.icon("check") }}</span><span class="drop__name">{{ name }}</span>{% if count is not none %}<span class="drop__count" data-drop-count>{{ count }}</span>{% endif %}
+{%- endmacro %}
+
+{% macro link(name, href, on=false, count=none) -%}
+<a class="drop__option" href="{{ href }}"{% if on %} aria-current="true"{% endif %}>{{ inside(name, count) }}</a>
+{%- endmacro %}
+
+{% macro tick(field, value, name, on=false) -%}
+<label class="drop__option"><input class="sr-only" type="checkbox" name="{{ field }}" value="{{ value }}"{% if on %} checked{% endif %}{% if caller %} {{ caller() }}{% endif %}>{{ inside(name) }}</label>
+{%- endmacro %}
+
+{# Seven days, or however many are in a cycle, in a line across the top. #}
+{% macro days(items, label) -%}
+<nav class="days{% if items|length > 9 %} days--long{% endif %}" aria-label="{{ label }}">
+  {% for item in items %}<a class="days__day{% if item.past %} is-past{% endif %}" href="{{ item.href }}"{% if item.on %} aria-current="true"{% endif %}{% if item.today %} data-today-day{% endif %}><span aria-hidden="true">{{ item.short }}</span><span class="sr-only">{{ item.name }}</span></a>{% endfor %}
+</nav>
+{%- endmacro %}

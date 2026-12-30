@@ -115,7 +115,7 @@ def test_a_planned_exercise_takes_a_drop(browser, app, saved, monkeypatch):
     browser.post("/today", data={**form, "drop_weight": "100", "drop_reps": "4"})
     assert saved()[-2:] == [(120, 6, 0), (100, 4, 1)]
     page = browser.get("/today?lift=Bench+press").text
-    assert "drop 100 kg &times; 4" in page
+    assert "3 × 6 at 120 kg + drop" in page
     assert 'name="weight" type="number" inputmode="decimal" step="any" min="0.25" max="1000" value="120"' in page
 
 

@@ -12,7 +12,7 @@ import sqlite3
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from statistics import median
-from typing import Dict, List, Mapping, Optional, Tuple
+from typing import Dict, List, Mapping, Optional, Sequence, Tuple
 from urllib.parse import urlsplit
 
 from flask import (
@@ -331,18 +331,56 @@ def recent_workouts(
     return workouts
 
 
-def _planned(plan: Dict[int, week.PlanDay], cycle: week.Cycle) -> dict:
-    """Today's exercises for Home, where today is in the cycle, and the next workout if it's a rest day."""
+def _planned(plan: Dict[int, week.PlanDay], cycle: week.Cycle, trained: Sequence[date]) -> dict:
+    """What Home shows of your workouts: every day of the cycle, the one you're looking at, and if today's is done."""
     from .workouts import day_cards, upcoming  # it needs this module
 
-    now = cycle.on(today())
-    day = plan.get(now)
+    conn, now = get_db(), cycle.on(today())
+    logged = {name_key(item.name) for item, _ in db.sets_on(conn, g.user.id, today())}
+    ran = {item.kind for item in db.cardio_sessions(conn, g.user.id) if item.day == today()}
+
+    def left(day: week.PlanDay) -> int:
+        """How much of a day hasn't been done today."""
+        waiting = sum(name_key(name) not in logged for name in day.exercises)
+        return waiting + sum(kind.key not in ran for kind in day.cardio_kinds)
+
+    # Whichever day they did, it's done. Today's own comes first, as another could have the same exercises.
+    days = sorted((day for day in plan.values() if not day.rest), key=lambda day: day.weekday != now)
+    finished = next((day for day in days if not left(day)), None)
+    at = request.args.get("day", now, type=int)
+    if not 0 <= at < cycle.length:
+        at = now
+    shown = finished if finished and at == now else plan.get(at)
+    if shown is not None and shown.rest:
+        shown = None
+    cards = day_cards(shown.exercises) if shown else []
+    strip = []
+    for each in range(cycle.length):
+        name = week.DAYS[each] if cycle.weekly else f"Day {each + 1}"
+        been = today() + timedelta(days=each - now) in trained
+        strip.append(
+            {
+                "short": name[0] if cycle.weekly else str(each + 1),
+                "name": f"{name}{', today' if each == now else ''}{', trained' if been else ''}",
+                "href": url_for("main.dashboard", day=each if each != now else None),
+                "on": each == at,
+                "past": been,
+                "today": each == now,
+            }
+        )
     return {
-        "cards": day_cards(day.exercises) if day else [],
-        "now": now,
-        "days": [bool(plan.get(at) and not plan[at].rest) for at in range(cycle.length)],
+        "cards": cards,
+        "day": shown,
+        "at": at,
+        "name": week.DAYS[at] if cycle.weekly else f"Day {at + 1}",
+        "is_today": at == now,
+        "strip": strip,
+        "length": cycle.length,
         "weekly": cycle.weekly,
         "next": upcoming(plan, cycle),
+        "done": shown.count - left(shown) if shown else 0,
+        "finished": bool(finished and at == now),
+        "sets": sum(card["sets_done"] for card in cards),
     }
 
 
@@ -352,21 +390,12 @@ def dashboard():
     lifts = load_lifts(conn, g.user.id)
     week_plan = db.plan_week(conn, g.user.id)
     cycle = db.cycle(conn, g.user.id)
-    todays = week_plan.get(cycle.on(today()))
-    planned = _planned(week_plan, cycle)
-    plan_done = 0
-    if todays and not todays.rest:
-        logged = {name_key(item.name) for item, _ in db.sets_on(conn, g.user.id, today())}
-        cardio_done = {item.kind for item in db.cardio_sessions(conn, g.user.id) if item.day == today()}
-        plan_done = sum(name_key(name) in logged for name in todays.exercises)
-        plan_done += sum(kind.key in cardio_done for kind in todays.cardio_kinds)
+    planned = _planned(week_plan, cycle, db.active_days(conn, g.user.id))
     if not lifts:
         return render_template(
             "dashboard.html",
             page="dashboard",
             lifts=[],
-            plan_today=todays,
-            plan_done=plan_done,
             planned=planned,
             has_plan=bool(week_plan),
             cardio_count=len(db.cardio_sessions(conn, g.user.id)),
@@ -378,8 +407,6 @@ def dashboard():
         next_up=pick_next_up(lifts, today()),
         food=food_today(conn, g.user.id, today()),
         workouts=recent_workouts(lifts, db.cardio_sessions(conn, g.user.id)),
-        plan_today=todays,
-        plan_done=plan_done,
         planned=planned,
         has_plan=bool(week_plan),
         muscles=muscle_week(lifts, today()),

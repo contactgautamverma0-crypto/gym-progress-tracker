@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% import "_macros.html" as m %}
+{% import "_drop.html" as d with context %}
 
 {% block title %}{{ day.day }} | {% endblock %}
 
@@ -23,31 +24,33 @@
   {{ m.csrf_field() }}
   {% if setup %}<input type="hidden" name="setup" value="1">{% endif %}
 
-  <fieldset class="plan-parts">
-    <legend class="sr-only">Muscles</legend>
-    {% for part in parts %}
-    <label class="plan-part"><input class="sr-only" type="checkbox" name="parts" value="{{ part.key }}"{% if part.key in day.parts %} checked{% endif %} data-plan-part><span class="pill">{{ part.name }}</span></label>
-    {% endfor %}
-  </fieldset>
+  <div class="plan-bar" data-plan-bar>
+    <div class="plan-tabs" role="group" aria-label="Show exercises for" data-plan-tabs hidden></div>
+    {% call d.drop("Muscles", parts|selectattr("key", "in", day.parts)|map(attribute="name")|join(", "), many=true, name="parts", empty="Choose") %}
+    {% for part in parts %}{% call d.tick("parts", part.key, part.name, part.key in day.parts) %}data-plan-part{% endcall %}{% endfor %}
+    {% endcall %}
+  </div>
 
   {% if others and not (is_set and day.count) %}
-  <p class="plan-copy">Same as another day? {% for other in others %}<a class="pill" href="{{ url_for('training.edit_day', weekday=day.weekday, copy=other.weekday, setup=1 if setup else none) }}">{{ other.day }}</a> {% endfor %}</p>
+  <div class="filters filters--one" data-plan-copy>
+    {% call d.drop("Same as another day?", "Choose") %}
+    {% for other in others %}{{ d.link(other.day ~ ": " ~ other.title, url_for("training.edit_day", weekday=day.weekday, copy=other.weekday, setup=1 if setup else none)) }}{% endfor %}
+    {% endcall %}
+  </div>
   {% endif %}
 
   {% if sore %}<p class="section-note">Exercises that can load your {{ sore }} aren't suggested. <a href="{{ url_for('accounts.about_injuries') }}">Change</a></p>{% endif %}
 
-  <p class="plan-hint" data-plan-hint hidden>Pick one or more. The most common exercises come first, and you can filter by equipment.</p>
+  <div class="plan-status" data-plan-status hidden>
+    <span data-plan-count role="status"></span>
+    {% call d.drop("Equipment", "Any equipment", many=true, name="gear", empty="Any equipment", cls="drop--bare") %}
+    {% for key, name in gear %}<button class="drop__option" type="button" data-gear-pick="{{ key }}" aria-pressed="false">{{ d.inside(name, 0) }}</button>{% endfor %}
+    {% endcall %}
+  </div>
 
   {% for part in parts %}
   <fieldset class="plan-group" data-plan-group="{{ part.key }}" data-usual="{{ part.usual }}">
     <legend class="plan-group__title">{{ part.name }}</legend>
-    {% if part.key != "cardio" %}
-    {% set has = options[part.key]|map(attribute="gear")|list %}
-    <div class="plan-gear" role="group" aria-label="{{ part.name }} exercises by equipment" data-plan-gear hidden>
-      <button class="chip is-active" type="button" data-gear-pick="" aria-pressed="true">All <span>{{ has|length }}</span></button>
-      {% for key, name in gear if key in has %}<button class="chip" type="button" data-gear-pick="{{ key }}" aria-pressed="false">{{ name }} <span>{{ has|select("equalto", key)|list|length }}</span></button>{% endfor %}
-    </div>
-    {% endif %}
     <div class="plan-group__list">
       {% if part.key == "cardio" %}
       {% for kind in cardio_kinds %}{{ choice("cardio", kind.key, kind.name, "cardio/" ~ kind.picture ~ ".webp", kind.key in day.cardio) }}{% endfor %}
@@ -55,6 +58,7 @@
       {% for option in options[part.key] %}{{ choice("exercise", option.name, option.name, option.picture, part.key in day.parts and name_key(option.name) in chosen, "You do this" if option.yours, option.gear, option.first) }}{% endfor %}
       {% endif %}
     </div>
+    <p class="plan-none" data-plan-none hidden>None with that equipment. <button type="button" data-plan-any>Show them all</button></p>
     {% if part.key != "cardio" %}<button class="button button--secondary button--small plan-all" type="button" data-plan-all hidden>Show all {{ options[part.key]|length }} {{ part.name|lower }} exercises</button>{% endif %}
   </fieldset>
   {% endfor %}

@@ -132,6 +132,7 @@
   });
 
   function load() {
+    if (document.querySelector("[data-rest-over]")) write(KEY, null); // the workout's done, so there's no next set
     state = read(KEY);
     if (state && state.waiting) {
       // Nothing was saved if the form came back with a mistake in it, so what was there before carries on.

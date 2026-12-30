@@ -24,7 +24,7 @@ TIPS: Dict[str, Tip] = {
     "home": Tip("Put your workout on a photo", "Tap the plus at the top, or swipe right."),
     "workout": Tip("Your rest is timed for you", "The clock starts when you log a set. Pick when it should tell you."),
     "plan": Tip("Hold the lines and drag to swap days", "Missed one? Move it and carry on."),
-    "library": Tip("Tap a muscle to see what trains it", "Then pick your equipment to narrow it down."),
+    "library": Tip("Choose a muscle to see what trains it", "Then pick your equipment to narrow it down."),
     "food": Tip("Scan it instead of typing", "Take a photo of your plate, or scan the barcode on the packet."),
     "profile": Tip("See how you compare", "Invite a friend and you'll see each other's lifts side by side."),
     "progress": Tip("Tap a point on the chart", "It shows what you lifted that day."),
