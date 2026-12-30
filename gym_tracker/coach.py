@@ -184,7 +184,7 @@ def make_week(wish: Wish, lifts: Sequence[Lift] = ()) -> List[PlanDay]:
 
 
 def _group(part: str) -> str:
-    return {"biceps": "arms", "triceps": "arms", "abs": "core"}.get(part, part)
+    return {"biceps": "arms", "triceps": "arms", "forearms": "arms", "abs": "core"}.get(part, part)
 
 
 def _with_cardio(trained: Dict[int, PlanDay], wish: Wish) -> List[PlanDay]:

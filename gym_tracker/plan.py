@@ -7,7 +7,7 @@ do first. No database and no Flask here.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Dict, Iterable, List, Sequence, Tuple
 
 from . import exercise_library as library
@@ -17,7 +17,13 @@ from .lifts import Lift
 from .week import PARTS, Part
 
 MOST = 20  # exercises in a day
-SUGGESTED = 14  # exercises to choose from for each part
+SUGGESTED = 14  # exercises shown first for each part, before "Show all"
+SMITH = "smith"  # shown apart from other machines, as it's what people look for
+GEAR = tuple(
+    pair
+    for key, name in library.EQUIPMENT
+    for pair in (((key, name), (SMITH, "Smith machine")) if key == "machine" else ((key, name),))
+)
 MOST_ALSO = 4  # of those, for a part's "also" muscles
 
 
@@ -26,6 +32,12 @@ class Option:
     name: str
     picture: str
     yours: bool  # you've logged it before
+    gear: str  # a key of GEAR
+    first: bool = False  # shown before "Show all"
+
+
+def gear(guide: library.Guide) -> str:
+    return SMITH if "smith-machine" in guide.slug else guide.equipment
 
 
 def _trains(guide: library.Guide, part: Part) -> bool:
@@ -33,7 +45,9 @@ def _trains(guide: library.Guide, part: Part) -> bool:
 
 
 def suggestions(lifts: Sequence[Lift], sore: Sequence[str] = ()) -> Dict[str, List[Option]]:
-    """For each part but cardio, what to choose from: your own exercises, most done first, then the common ones.
+    """For each part but cardio, every exercise there is: your own, most done first, then the common ones.
+
+    The ones to show first are marked. The iPhone app shows only those.
 
     Any that load a sore spot are left out.
     """
@@ -46,12 +60,13 @@ def suggestions(lifts: Sequence[Lift], sore: Sequence[str] = ()) -> Dict[str, Li
     for part in PARTS:
         if not part.group:
             continue
-        yours = [Option(name, guide.thumbnail, True) for name, guide in known if guide and _trains(guide, part)]
-        common = [
-            Option(guide.name, guide.thumbnail, False)
-            for guide in fine
-            if guide.slug not in done and _trains(guide, part)
+        yours = [
+            Option(name, guide.thumbnail, True, gear(guide)) for name, guide in known if guide and _trains(guide, part)
         ]
+        unused = [guide for guide in fine if guide.slug not in done and _trains(guide, part)]
+        if part.key == "forearms":  # wrist curls before the biceps curls that also work your forearms
+            unused.sort(key=lambda guide: set(guide.primary) != part.muscles)
+        common = [Option(guide.name, guide.thumbnail, False, gear(guide)) for guide in unused]
         options = yours + common
         # Calves and hips, on a leg day: one of each is ticked, and a few more of each come next.
         extras = [
@@ -63,7 +78,9 @@ def suggestions(lifts: Sequence[Lift], sore: Sequence[str] = ()) -> Dict[str, Li
         front = part.usual - len(extras)
         first = [extra[0] for extra in extras]
         more = [option for extra in extras for option in extra[1:]]
-        found[part.key] = (rest[:front] + first + more + rest[front:])[: SUGGESTED + len(more)]
+        ordered_options = rest[:front] + first + more + rest[front:]
+        shown = SUGGESTED + len(more)
+        found[part.key] = [replace(option, first=at < shown) for at, option in enumerate(ordered_options)]
     return found
 
 

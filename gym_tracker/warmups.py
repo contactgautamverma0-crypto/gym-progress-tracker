@@ -69,6 +69,7 @@ FOR_PART = {
     "shoulders": "arms rolls traise wall squeeze open",
     "biceps": "elbows wrists arms squeeze",
     "triceps": "elbows wrists arms wall",
+    "forearms": "wrists elbows arms squeeze",
     "legs": "swings squat bridge lunge ankles hinge",
     "abs": "deadbug birddog plank bridge",
     "full": "arms squat hinge bridge wall birddog lunge",

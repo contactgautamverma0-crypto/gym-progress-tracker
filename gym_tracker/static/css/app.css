@@ -14257,3 +14257,53 @@ body.is-typing .rest {
   font-weight: 650;
   text-decoration: none;
 }
+
+/* ---------- The plan's equipment filter ---------- */
+
+.plan-pick[hidden],
+.plan-all[hidden],
+.plan-gear[hidden] {
+  display: none;
+}
+
+.plan-gear {
+  display: flex;
+  gap: 8px;
+  margin: 0 -16px 12px;
+  padding: 2px 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.plan-gear .chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--mat);
+  color: var(--chalk);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.plan-gear .chip span {
+  opacity: 0.65;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.plan-gear .chip.is-active {
+  background: var(--lime);
+  color: var(--ink-on-lime);
+}
+
+.plan-all {
+  width: 100%;
+  margin-top: 10px;
+}

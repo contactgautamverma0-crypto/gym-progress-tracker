@@ -66,6 +66,7 @@ def test_search_works_with_the_other_filters():
         "Smith machine decline press",
         "Smith machine incline press",
         "Incline chest press machine",
+        "Decline chest press machine",
     ]
     assert names("curl", equipment=("cable", "machine"), group="arms") == [
         "Cable curl",

@@ -33,6 +33,7 @@ PARTS = (
     Part("shoulders", "Shoulders", "shoulders", 4),
     Part("biceps", "Biceps", "arms", 3, frozenset({"biceps", "brachialis"})),
     Part("triceps", "Triceps", "arms", 3, frozenset({"triceps"})),
+    Part("forearms", "Forearms", "arms", 2, frozenset({"forearms"})),
     Part("legs", "Legs", "legs", 6, also=(frozenset({"calves", "soleus"}), HIPS)),
     Part("abs", "Abs", "core", 3),
     Part("full", "Full body", "full", 4),

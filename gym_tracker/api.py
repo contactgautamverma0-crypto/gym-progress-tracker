@@ -186,7 +186,7 @@ def _plan_day(day: week.PlanDay) -> Dict[str, Any]:
                 "picture": asset(card["picture"]) if card["picture"] else None,
                 "weight": _number(card["weight"]),
                 "reps": _number(card["reps"]) and int(card["reps"]),
-                "sets": card["sets"],
+                "sets": card["aim"],
                 "last": {"weight": last.weight, "reps": last.reps} if last else None,
                 "done": [_set(item) for item in card["done"]],
             }
@@ -606,6 +606,7 @@ def _week():
                 "options": [
                     {"name": option.name, "picture": asset(option.picture), "yours": option.yours}
                     for option in options.get(part.key, [])
+                    if option.first
                 ],
             }
             for part in week.PARTS

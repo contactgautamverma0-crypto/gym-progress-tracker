@@ -36,6 +36,46 @@
     });
   });
 
+  // Each muscle starts with its most common exercises. The rest come with a tap, or by picking some equipment.
+  groups.forEach((group) => {
+    const bar = group.querySelector("[data-plan-gear]");
+    const all = group.querySelector("[data-plan-all]");
+    if (!bar) return;
+    const rows = [...group.querySelectorAll(".plan-pick")];
+    let gear = "";
+    let everything = false;
+    const filter = () => {
+      let left = 0;
+      rows.forEach((row) => {
+        const early = everything || !("more" in row.dataset) || row.querySelector("input").checked;
+        row.hidden = gear ? row.dataset.gear !== gear : !early;
+        if (!gear && !early) left += 1;
+      });
+      all.hidden = !left;
+      bar.querySelectorAll("button").forEach((button) => {
+        const on = button.dataset.gearPick === gear;
+        button.classList.toggle("is-active", on);
+        button.setAttribute("aria-pressed", String(on));
+      });
+    };
+    bar.hidden = false;
+    bar.addEventListener("click", (event) => {
+      const button = event.target.closest("button");
+      if (!button) return;
+      gear = button.dataset.gearPick;
+      filter();
+    });
+    all.addEventListener("click", () => {
+      everything = true;
+      filter();
+    });
+    group.addEventListener("plan:show", () => { // one was ticked from the search box, so it has to be on screen
+      gear = "";
+      filter();
+    });
+    filter();
+  });
+
   // An exercise you type or pick is ticked if it's listed, and added if it isn't.
   function add() {
     const name = extra.value.trim();
@@ -44,6 +84,7 @@
     const listed = [...form.querySelectorAll('input[name="exercise"]')].find((box) => key(box.value) === key(name) && !box.closest("fieldset[hidden]"));
     if (listed) {
       listed.checked = true;
+      listed.closest("[data-plan-group]")?.dispatchEvent(new Event("plan:show"));
       listed.closest(".plan-pick").scrollIntoView({ block: "nearest" });
       return;
     }

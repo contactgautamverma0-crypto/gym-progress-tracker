@@ -3,8 +3,8 @@
 
 {% block title %}{{ day.day }} | {% endblock %}
 
-{% macro choice(field, value, name, picture, checked, note=none) -%}
-<label class="plan-pick">
+{% macro choice(field, value, name, picture, checked, note=none, gear=none, first=true) -%}
+<label class="plan-pick"{% if gear %} data-gear="{{ gear }}"{% endif %}{% if not first %} data-more{% endif %}>
   <input class="plan-pick__input" type="checkbox" name="{{ field }}" value="{{ value }}"{% if checked %} checked{% endif %}>
   {% if picture %}<img class="plan-pick__pic" src="{{ asset(picture) }}" alt="" width="224" height="224" loading="lazy" decoding="async">{% else %}<span class="plan-pick__pic"></span>{% endif %}
   <span class="plan-pick__name">{{ name }}{% if note %}<span class="plan-pick__note">{{ note }}</span>{% endif %}</span>
@@ -36,18 +36,26 @@
 
   {% if sore %}<p class="section-note">Exercises that can load your {{ sore }} aren't suggested. <a href="{{ url_for('accounts.about_injuries') }}">Change</a></p>{% endif %}
 
-  <p class="plan-hint" data-plan-hint hidden>Pick one or more. We'll suggest the most common exercises for them.</p>
+  <p class="plan-hint" data-plan-hint hidden>Pick one or more. The most common exercises come first, and you can filter by equipment.</p>
 
   {% for part in parts %}
   <fieldset class="plan-group" data-plan-group="{{ part.key }}" data-usual="{{ part.usual }}">
     <legend class="plan-group__title">{{ part.name }}</legend>
+    {% if part.key != "cardio" %}
+    {% set has = options[part.key]|map(attribute="gear")|list %}
+    <div class="plan-gear" role="group" aria-label="{{ part.name }} exercises by equipment" data-plan-gear hidden>
+      <button class="chip is-active" type="button" data-gear-pick="" aria-pressed="true">All <span>{{ has|length }}</span></button>
+      {% for key, name in gear if key in has %}<button class="chip" type="button" data-gear-pick="{{ key }}" aria-pressed="false">{{ name }} <span>{{ has|select("equalto", key)|list|length }}</span></button>{% endfor %}
+    </div>
+    {% endif %}
     <div class="plan-group__list">
       {% if part.key == "cardio" %}
       {% for kind in cardio_kinds %}{{ choice("cardio", kind.key, kind.name, "cardio/" ~ kind.picture ~ ".webp", kind.key in day.cardio) }}{% endfor %}
       {% else %}
-      {% for option in options[part.key] %}{{ choice("exercise", option.name, option.name, option.picture, part.key in day.parts and name_key(option.name) in chosen, "You do this" if option.yours) }}{% endfor %}
+      {% for option in options[part.key] %}{{ choice("exercise", option.name, option.name, option.picture, part.key in day.parts and name_key(option.name) in chosen, "You do this" if option.yours, option.gear, option.first) }}{% endfor %}
       {% endif %}
     </div>
+    {% if part.key != "cardio" %}<button class="button button--secondary button--small plan-all" type="button" data-plan-all hidden>Show all {{ options[part.key]|length }} {{ part.name|lower }} exercises</button>{% endif %}
   </fieldset>
   {% endfor %}
 
