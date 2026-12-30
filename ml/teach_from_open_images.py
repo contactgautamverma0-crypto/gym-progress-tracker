@@ -3,14 +3,19 @@
 teach_scanner_colab.ipynb runs this for you. On any computer with a good connection it's:
 
     pip install -r requirements.txt
-    python teach_from_open_images.py --out taught
+    python teach_from_open_images.py --out taught --myfoodrepo myfoodrepo.zip
 
-The photos are from Google's Open Images V7 (https://storage.googleapis.com/openimages/web), which people
-have checked and labelled. Only ones listed as CC BY are used, and every one that teaches is credited in
-the photos.csv this writes. The photos themselves aren't kept: each becomes 512 numbers, made by the same
-model that runs on the phone.
+The photos are from two places. Both let you make money from what they teach, as long as you credit them:
 
-1. open_images_foods.csv says which Open Images labels go with which of the scanner's foods.
+- Google's Open Images V7 (https://storage.googleapis.com/openimages/web), which people have checked and
+  labelled. Only ones listed as CC BY are used, and every one that teaches is credited in the photos.csv
+  this writes.
+- MyFoodRepo (https://doi.org/10.3389/fnut.2022.875143), about 40,000 photos people in Switzerland took of
+  their own meals, with each food marked. It's CC BY 4.0. Without --myfoodrepo, it's left out.
+
+The photos themselves aren't kept: each becomes 512 numbers, made by the same model that runs on the phone.
+
+1. open_images_foods.csv and myfoodrepo_foods.csv say which of their labels go with which of the scanner's foods.
 2. A few photos of each food, by different people, become numbers. One in five is put aside for the test.
 3. The foods' numbers are nudged towards their photos, as in build_scanner.py, along with the photos
    that taught the scanner before.
@@ -34,17 +39,21 @@ import time
 import unicodedata
 import urllib.error
 import urllib.request
+import zipfile
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
+from pathlib import Path, PurePosixPath
+from typing import Optional
 
 import numpy as np
 import onnxruntime as ort
 from build_scanner import DISHES, NUMBERS, teach, unit, write_scanner
+from PIL import Image, ImageOps
 from shrink_vision import HERE, views
 
 MODEL_DIR = HERE.parent / "gym_tracker" / "data" / "food_model"
 FOODS = HERE / "open_images_foods.csv"
+MEAL_FOODS = HERE / "myfoodrepo_foods.csv"
 # Where Open Images keeps its lists and its photos. A test can point these at stand-ins.
 LISTS = os.environ.get("OPEN_IMAGES_LISTS", "https://storage.googleapis.com/openimages")
 PHOTOS = os.environ.get("OPEN_IMAGES_PHOTOS", "https://open-images-dataset.s3.amazonaws.com")
@@ -59,7 +68,7 @@ PARTS = {
     ),
 }
 
-EACH = 40  # photos of each food
+EACH = 40  # photos of each food, from each place
 FEWEST = 10  # a food with fewer isn't taught
 PER_PERSON = 3  # photos of one food by the same person
 TEST_SHARE = 0.2
@@ -184,10 +193,94 @@ def pick(rows: list) -> list:
     return [row for row in chosen if enough & set(row["foods"])]
 
 
+# ---------- MyFoodRepo ----------
+
+
+def meal_photos(archive: Path) -> list:
+    """Foods marked in people's photos of their meals, as rows like Open Images' ones.
+
+    A photo with one food is used whole. On a plate with more, each food is cut out with some room round it, as
+    when someone taps one food in the scanner.
+    """
+    foods = defaultdict(list)
+    with open(MEAL_FOODS, encoding="utf-8", newline="") as file:
+        for row in csv.DictReader(file):
+            for name in row["names"].split(";"):
+                foods[name].append(row["food"])
+    rows, seen = [], set()
+    with zipfile.ZipFile(archive) as files:
+        pictures = defaultdict(list)
+        for name in files.namelist():
+            if name.lower().endswith((".jpg", ".jpeg", ".png")):
+                pictures[PurePosixPath(name).name].append(name)
+        for name in sorted(files.namelist()):
+            if not name.endswith(".json"):
+                continue
+            listed = json.loads(files.read(name))
+            if not isinstance(listed, dict) or not {"images", "annotations", "categories"} <= set(listed):
+                continue
+            called = {each["id"]: each["name"] for each in listed["categories"]}
+            marked = defaultdict(list)
+            for each in listed["annotations"]:
+                marked[each["image_id"]].append(each)
+            for image in listed["images"]:
+                file = PurePosixPath(image["file_name"]).name
+                if file in seen or not pictures.get(file):
+                    continue
+                seen.add(file)
+                here = marked[image["id"]]
+                for each in here:
+                    known = foods.get(called.get(each["category_id"], ""), [])
+                    if not known:
+                        continue
+                    _, _, wide, high = each["bbox"]
+                    if wide * high < 0.04 * image["width"] * image["height"]:
+                        continue  # a garnish, too small to learn from
+                    rows.append(
+                        {
+                            "id": f"mfr-{PurePosixPath(file).stem}-{each['id']}",
+                            "part": "myfoodrepo",
+                            "file": pictures[file][0],
+                            "size": [image["width"], image["height"]],
+                            "box": None if len(here) == 1 else each["bbox"],
+                            "foods": sorted(known),
+                            "author": "MyFoodRepo",
+                            "profile": f"mfr-{file}",  # they don't say who took it, so no photo is in both halves
+                            "licence": "https://creativecommons.org/licenses/by/4.0/",
+                            "link": "https://doi.org/10.3389/fnut.2022.875143",
+                        }
+                    )
+    return rows
+
+
+def cut_out(photo: bytes, row: dict) -> io.BytesIO:
+    """One food on a plate, with a fifth of its size left round it."""
+    if not row.get("box"):
+        return io.BytesIO(photo)
+    with Image.open(io.BytesIO(photo)) as opened:
+        image = ImageOps.exif_transpose(opened).convert("RGB")
+    left, top, wide, high = row["box"]
+    grow = image.width / row["size"][0]  # some copies of the photos are smaller than the list says
+    room = 0.2 * max(wide, high)
+    box = (left - room, top - room, left + wide + room, top + high + room)
+    image = image.crop(
+        (
+            max(0, round(box[0] * grow)),
+            max(0, round(box[1] * grow)),
+            min(image.width, round(box[2] * grow)),
+            min(image.height, round(box[3] * grow)),
+        )
+    )
+    out = io.BytesIO()
+    image.save(out, "JPEG", quality=92)
+    out.seek(0)
+    return out
+
+
 # ---------- Turning them into numbers ----------
 
 
-def to_numbers(rows: list, folder: Path) -> dict:
+def to_numbers(rows: list, folder: Path, meals: Optional[Path] = None) -> dict:
     """Downloads each photo, puts it through the model the phone runs, and throws it away."""
     store = folder / "photo_numbers.npz"
     done = {}
@@ -199,11 +292,16 @@ def to_numbers(rows: list, folder: Path) -> dict:
     options.intra_op_num_threads = 1
     session = ort.InferenceSession(str(MODEL_DIR / "vision.onnx"), options, providers=["CPUExecutionProvider"])
 
+    archive = zipfile.ZipFile(meals) if meals else None
+
     def one(row: dict):
         try:
-            photo = fetch(f"{PHOTOS}/{row['part']}/{row['id']}.jpg")
-            both = views(io.BytesIO(photo))
-        except (OSError, ValueError, SyntaxError):  # gone, or not a photo any more
+            if row["part"] == "myfoodrepo":
+                photo = archive.read(row["file"])
+            else:
+                photo = fetch(f"{PHOTOS}/{row['part']}/{row['id']}.jpg")
+            both = views(cut_out(photo, row))
+        except (OSError, ValueError, SyntaxError, zipfile.BadZipFile):  # gone, or not a photo any more
             return row["id"], None
         return row["id"], unit(sum(session.run(None, {"photo": view[None]})[0][0] for view in both))
 
@@ -260,7 +358,11 @@ def shipped(folder: Path) -> np.ndarray:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--out", type=Path, required=True, help="a folder for the results")
+    parser.add_argument("--myfoodrepo", type=Path, help="the MyFoodRepo photos, as one zip file")
     args = parser.parse_args()
+    if args.myfoodrepo and not zipfile.is_zipfile(args.myfoodrepo):
+        print("The MyFoodRepo download isn't a zip file, so it's left out. Open Images still teaches it.")
+        args.myfoodrepo = None
     args.out.mkdir(parents=True, exist_ok=True)
 
     with open(DISHES, encoding="utf-8", newline="") as file:
@@ -288,25 +390,32 @@ def main() -> None:
         rows = pick(found)
         if not rows:
             raise SystemExit("No photos were found. Open Images may have moved its files.")
-        chosen.write_text(json.dumps(rows))
         by = len({row["profile"] for row in rows})
         print(f"  {len(found):,} are openly licensed. Using {len(rows):,}, by {by:,} people")
+        if args.myfoodrepo:
+            marked = meal_photos(args.myfoodrepo)
+            meals = pick(marked)
+            print(f"  MyFoodRepo has {len(marked):,} foods marked. Using {len(meals):,}")
+            rows += meals
+        chosen.write_text(json.dumps(rows))
 
     print("2 of 4: looking at each photo with the phone's own model")
-    numbers = to_numbers(rows, args.out)
+    numbers = to_numbers(rows, args.out, args.myfoodrepo)
 
     print("3 of 4: teaching")
-    good, count = [], defaultdict(int)
+    good, count, taken = [], defaultdict(int), defaultdict(int)
     for row in rows:
         if row["id"] not in numbers:
             continue
         photo = unit(numbers[row["id"]].astype(np.float32))
         near = words @ photo
         ranks = {food: int((near > near[order[food]]).sum()) for food in row["foods"]}
-        food = min((each for each in ranks if count[each] < EACH), key=ranks.get, default=None)
+        place = row["part"] == "myfoodrepo"
+        food = min((each for each in ranks if taken[place, each] < EACH), key=ranks.get, default=None)
         if food is None or ranks[food] >= FURTHEST:
             continue
         count[food] += 1
+        taken[place, food] += 1
         good.append({**row, "food": food, "numbers": photo})
     good = [row for row in good if count[row["food"]] >= FEWEST]
     # Each person's photos are all for teaching or all for the test, so it isn't marked on what it has seen.
@@ -332,10 +441,15 @@ def main() -> None:
 
     print("4 of 4: testing on photos it hasn't seen, by people it hasn't seen")
     photos, answers = np.stack([row["numbers"] for row in test]), [[order[row["food"]], *others(row)] for row in test]
-    before, after = (scores(places(foods, photos, answers)) for foods in (shipped(MODEL_DIR), unit(taught)))
-    print(f"  {'':8}{'first guess right':>20}{'in the first five':>20}")
-    for name, each in (("before", before), ("after", after)):
-        print(f"  {name:8}{each['top1']:>20.1%}{each['top5']:>20.1%}")
+    ranked = [places(foods, photos, answers) for foods in (shipped(MODEL_DIR), unit(taught))]
+    before, after = (scores(found) for found in ranked)
+    ours = np.array([row["part"] == "myfoodrepo" for row in test])
+    print(f"  {'':24}{'first guess right':>20}{'in the first five':>20}")
+    for place, which in (("all", ours | True), ("Open Images", ~ours), ("MyFoodRepo", ours)):
+        if which.any() and (place == "all" or ours.any()):
+            for name, found in zip(("before", "after"), ranked):
+                each = scores(found[which])
+                print(f"  {place + ', ' + name:24}{each['top1']:>20.1%}{each['top5']:>20.1%}")
     print(f"  (on {len(test):,} photos, with the first of the app's two models)")
 
     shutil.copyfile(MODEL_DIR / "foods.json", args.out / "foods.json")  # for its earlier test results
