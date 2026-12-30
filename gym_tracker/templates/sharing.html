@@ -24,7 +24,7 @@
           <span class="person-row__sub">{% if rival %}{{ rival.verdict }}{% if rival.started %}, <span class="person-row__score">{{ rival.score.mine }}&ndash;{{ rival.score.theirs }}</span>{% endif %}{% else %}Sharing since {{ item.since|date_short(today) }}{% endif %}</span>
         </div>
         <div class="person-row__actions">
-          <a class="button button--small button--primary" href="{{ url_for('social.person', username=item.user.username) }}">{{ m.icon("arrow-left-right") }}<span>Compare</span></a>
+          <a class="button button--small button--primary" href="{{ url_for('social.person', username=item.user.username, _anchor='show-compare') }}">{{ m.icon("arrow-left-right") }}<span>Compare</span></a>
           <form method="post" action="{{ url_for('social.remove_shared') }}" data-confirm="You'll stop seeing {{ item.user.username }}'s progress. They can share it with you again later." data-confirm-title="Remove {{ item.user.username }}?" data-confirm-button="Remove">
             {{ m.csrf_field() }}
             <input type="hidden" name="username" value="{{ item.user.username }}">

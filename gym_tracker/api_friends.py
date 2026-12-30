@@ -14,7 +14,7 @@ from . import badges, compare, db, feed, friends, pictures, posts, social, versu
 from . import exercise_library as library
 from .api import PREFIX, badge_card, bp, face, lifted, picture_of, problem, sent
 from .context import get_db, today
-from .lifts import Lift, LiftRecords, load_lifts, record_board
+from .lifts import Lift, LiftRecords, Totals, load_lifts, record_board, totals_for
 
 ON_A_PAGE = 20  # posts
 ON_A_PROFILE = 9
@@ -166,12 +166,15 @@ def _versus(rivals: friends.FaceOff) -> Dict[str, Any]:
     }
 
 
-def _shared(user: db.User, lifts: Sequence[Lift], awards: badges.Collection) -> Dict[str, Any]:
+def _shared(user: db.User, lifts: Sequence[Lift], awards: badges.Collection, totals: Totals) -> Dict[str, Any]:
     """What anyone's friends see: records, badges and posts."""
     story = feed.story_of(user)
     return {
         "person": face(user),
         "banner": f"{PREFIX}/people/{user.username}/banner?v={user.banner}" if user.banner else None,
+        "workoutCount": totals.workouts,
+        "recordCount": totals.records,
+        "postCount": feed.post_count(user) if feed.feed_state() == "on" else 0,
         "records": _records(record_board(list(lifts))),
         "badges": [badge_card(status) for status in badges.showcase(awards)],
         "badgeCount": awards.count,
@@ -188,8 +191,9 @@ def person(username: str):
     conn, other = get_db(), social.find(username)
     if other is not None and other.id == g.user.id:
         lifts = load_lifts(conn, g.user.id, include_sample=False)
-        awards = badges.shared_collection(lifts, today(), db.cardio_days(conn, g.user.id))
-        return jsonify(you=True, since=g.user.created_on.isoformat(), **_shared(g.user, lifts, awards))
+        cardio = db.cardio_days(conn, g.user.id)
+        awards, totals = badges.shared_collection(lifts, today(), cardio), totals_for(lifts, today(), cardio)
+        return jsonify(you=True, since=g.user.created_on.isoformat(), **_shared(g.user, lifts, awards, totals))
     since = db.shared_since(conn, other.id, g.user.id) if other is not None else None
     if other is None or since is None:
         return problem(404, "They don't share with you, or there's no one called that.")
@@ -200,7 +204,7 @@ def person(username: str):
         since=since.isoformat(),
         sharesBack=db.shared_since(conn, g.user.id, other.id) is not None,
         versus=_versus(rivals),
-        **_shared(other, rivals.theirs.lifts, rivals.theirs.awards),
+        **_shared(other, rivals.theirs.lifts, rivals.theirs.awards, rivals.theirs.totals),
     )
 
 

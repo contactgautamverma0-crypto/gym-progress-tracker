@@ -422,6 +422,7 @@ def test_posts_are_on_profiles(pair):
     assert re.search(r"<dt>Posts</dt><dd>1</dd>.*<dt>Friends</dt><dd>1</dd>", page, re.S)
     page = text(friend.get("/people/lifter"))
     assert "lifter&#39;s posts" in page.replace("lifter's", "lifter&#39;s") and 'href="/stories/lifter"' in page
+    assert re.search(r"<dt>Posts</dt><dd>1</dd>", page) and 'data-tab-panel="Posts"' in page
 
 
 def test_the_photo_page_can_share_with_friends(pair):

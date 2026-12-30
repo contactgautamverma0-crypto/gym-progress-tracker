@@ -188,6 +188,10 @@ struct Profile: Codable, Hashable {
     var story: Bool
     var storySeen: Bool
     var versus: Versus?
+    // Websites before 7.24 don't send these.
+    var workoutCount: Int?
+    var postCount: Int?
+    var recordCount: Int?
 }
 
 struct Versus: Codable, Hashable {

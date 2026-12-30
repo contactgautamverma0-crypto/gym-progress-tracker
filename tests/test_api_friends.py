@@ -112,6 +112,7 @@ def test_head_to_head(browser, make_browser, phone, friend):
     }
     assert against["days"][-1] == {"day": str(TODAY), "mine": False, "theirs": True} and len(against["days"]) == 14
     assert found["records"][0]["best"] == {"weight": 90, "reps": 5} and found["posts"] == [] and not found["story"]
+    assert (found["workoutCount"], found["postCount"]) == (1, 0) and "recordCount" in found
     assert "bodyweight" not in str(found)
     # yours, the way they'd see it
     mine = phone.get("/people/lifter")

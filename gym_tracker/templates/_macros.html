@@ -572,7 +572,7 @@
   </div>
   {% if board.rivals|length == 1 %}
   {% set rival = board.rivals[0] %}
-  <a class="face-off" href="{{ url_for('social.person', username=rival.user.username) }}" data-soon>
+  <a class="face-off" href="{{ url_for('social.person', username=rival.user.username, _anchor='show-compare') }}" data-soon>
     <span class="face-off__who">{{ avatar(user, size="large") }}<span>You</span></span>
     <span class="face-off__middle">
       {% if rival.started %}<span class="face-off__points">{{ _points(rival) }}</span>{% else %}<span class="face-off__points h2h-score__dash">vs</span>{% endif %}

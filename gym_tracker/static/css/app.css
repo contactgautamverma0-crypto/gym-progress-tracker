@@ -2873,20 +2873,6 @@ a.person-row__name:hover {
   }
 }
 
-@keyframes roll-left {
-  from {
-    opacity: 0;
-    transform: translateX(-36px) rotate(-200deg);
-  }
-}
-
-@keyframes roll-right {
-  from {
-    opacity: 0;
-    transform: translateX(36px) rotate(200deg);
-  }
-}
-
 /* ---------- Badges ---------- */
 
 /* A badge is a weight plate: the rim is the plate's colour once it's earned,
@@ -11906,89 +11892,17 @@ body.is-typing .rest {
 }
 
 .h2h-score {
-  position: relative;
   display: grid;
-  gap: 16px;
-  padding-top: 22px;
-  overflow: hidden;
+  gap: 14px;
 }
 
-.h2h-score__banner {
-  width: calc(100% + 36px);
-  max-width: none;
-  height: clamp(110px, 20vw, 170px);
-  margin: -22px -18px -52px;
-  object-fit: cover;
-  -webkit-mask-image: linear-gradient(#000 45%, transparent);
-  mask-image: linear-gradient(#000 45%, transparent);
-}
-
-.h2h-score__row {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: center;
-  gap: 8px;
-}
-
-.h2h-score__who {
-  display: grid;
-  justify-items: center;
-  gap: 10px;
-  min-width: 0;
-  font-weight: 750;
-  line-height: 1.2;
-  text-align: center;
-  overflow-wrap: anywhere;
-}
-
-.h2h-score__who .avatar {
-  width: 84px;
-  height: 84px;
-  font-size: 38px;
-  outline: 3px solid var(--lime);
-  outline-offset: 2px;
-  animation: roll-left 0.7s var(--ease-clank) both;
-}
-
-.h2h-score__who--them .avatar {
-  outline-color: var(--rival);
-  animation-name: roll-right;
-}
-
-.h2h-score__middle {
-  text-align: center;
-}
-
-.h2h-score__points {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  color: var(--lime-text);
-  font-size: clamp(46px, 14vw, 62px);
-  letter-spacing: -0.05em;
-  line-height: 1;
-}
-
-.h2h-score__points strong {
-  font-weight: 850;
-}
-
-.h2h-score__points .is-them {
-  color: var(--rival);
+.h2h-score .both-key {
+  margin-top: 0;
 }
 
 .h2h-score__dash {
   color: var(--axis);
   font-size: 0.65em;
-}
-
-.h2h-score__verdict {
-  margin-top: 4px;
-  font-size: 15px;
-  font-weight: 700;
-  overflow-wrap: anywhere;
 }
 
 .h2h-score__bar {
@@ -13169,8 +13083,54 @@ body.is-typing .rest {
   margin: 12px 0 18px;
 }
 
-.person-posts {
-  margin-bottom: 18px;
+.me-tabs {
+  scroll-margin-top: 88px;
+}
+
+/* You against a friend, on their profile */
+.me__score {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  min-height: 48px;
+  padding: 0 14px 0 18px;
+  border-radius: 999px;
+  background: var(--mat-raised);
+  color: var(--chalk);
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.me__score:hover {
+  background: var(--hairline);
+}
+
+.me__score-points {
+  display: inline-flex;
+  gap: 5px;
+  color: var(--lime);
+  font-size: 21px;
+  font-weight: 800;
+}
+
+.me__score-points > [aria-hidden] {
+  color: var(--steel);
+}
+
+.me__score-points .is-them {
+  color: var(--rival);
+}
+
+.me__score .icon {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  color: var(--steel);
+}
+
+.me .person-head__share {
+  margin-top: 14px;
 }
 
 .me-tabs > .profile-section {

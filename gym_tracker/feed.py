@@ -193,8 +193,8 @@ def posts_by(user: User, most: int = 9) -> Sequence[posts.Post]:
     return posts.latest(get_db(), g.user.id, by=user.id, most=most)
 
 
-def post_count() -> int:
-    return posts.count_by(get_db(), g.user.id)
+def post_count(user: Optional[User] = None) -> int:
+    return posts.count_by(get_db(), (user or g.user).id)
 
 
 def story_of(user: User) -> Optional[Sequence[posts.Post]]:
