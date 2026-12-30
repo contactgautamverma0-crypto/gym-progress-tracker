@@ -92,7 +92,7 @@ def main() -> None:
     conn = db.connect(path)
     user, _ = db.create_user(conn, "gautam", db.NO_PASSWORD, today)
     db.bulk_insert(conn, user.id, sample_rows(today), sample=False, equipment=EQUIPMENT)
-    details = {"age": 23, "age_on": today, "sex": "male", "activity": "moderate", "goal": "muscle"}
+    details = {"age": 23, "age_on": today, "sex": "male", "activity": "moderate", "goals": ("muscle",)}
     db.update_profile(conn, user.id, 78, 70, True, **details, lifting_since=today - timedelta(days=800))
     add_demo_people(conn, today)
     add_friends(conn, user, today)
