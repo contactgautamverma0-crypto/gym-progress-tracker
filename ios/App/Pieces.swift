@@ -267,13 +267,7 @@ func clock(_ seconds: TimeInterval) -> String {
 }
 
 extension View {
-    @ViewBuilder func restBar() -> some View {
-        // TEMPORARY
-        if ProcessInfo.processInfo.environment["SPOT_ROOM"] == "old" { safeAreaInset(edge: .bottom, spacing: 0) { RestBar() } } else { modifier(RestOver()) }
-    }
-
-    /// Leaves room at the bottom for the rest timer. For the page and whatever is fixed to the bottom of it.
-    func restRoom() -> some View { modifier(RestRoom()) }
+    func restBar() -> some View { modifier(RestOver()) }
 
     /// How every sheet starts: our background, and no rest timer over it.
     func sheetPage() -> some View { presentationBackground(Theme.background).environment(\.restHeight, 0) }
@@ -291,14 +285,13 @@ extension View {
                     .ignoresSafeArea(edges: .bottom)
                 }
         }
-        .restRoom()
     }
 
-    /// Keeps lines a comfortable length on an iPad.
+    /// Keeps lines a comfortable length on an iPad, and stops above the rest timer.
     func column() -> some View { modifier(Column()) }
 
     func screen() -> some View {
-        frame(maxWidth: .infinity, maxHeight: .infinity).background(Theme.background.ignoresSafeArea()).restRoom()
+        frame(maxWidth: .infinity, maxHeight: .infinity).background(Theme.background.ignoresSafeArea())
     }
 }
 
@@ -313,7 +306,7 @@ extension EnvironmentValues {
 }
 
 /// Keeps the rest timer over the bottom of a whole tab. A navigation stack doesn't pass its safe area on to its pages,
-/// so they're told how much it covers and leave the room themselves. It hides while you type.
+/// so they're told how much it covers and leave the room themselves, in column(). It hides while you type.
 private struct RestOver: ViewModifier {
     @State private var height: CGFloat = 0
     @State private var typing = false
@@ -334,19 +327,6 @@ private struct Column: ViewModifier {
     @Environment(\.restHeight) private var height
 
     func body(content: Content) -> some View {
-        content.padding(.bottom, ["inset", "padding", "none", "old"].contains(ProcessInfo.processInfo.environment["SPOT_ROOM"] ?? "") ? 0 : height).frame(maxWidth: 700).frame(maxWidth: .infinity)
-    }
-}
-
-/// The outermost one on a page leaves the room, and tells the rest there's none to leave.
-private struct RestRoom: ViewModifier {
-    @Environment(\.restHeight) private var height
-
-    func body(content: Content) -> some View {
-        switch ProcessInfo.processInfo.environment["SPOT_ROOM"] ?? "" {  // TEMPORARY
-        case "inset": content.environment(\.restHeight, 0).safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: height) }
-        case "padding": content.environment(\.restHeight, 0).safeAreaPadding(.bottom, height)
-        default: content
-        }
+        content.padding(.bottom, height).frame(maxWidth: 700).frame(maxWidth: .infinity)
     }
 }

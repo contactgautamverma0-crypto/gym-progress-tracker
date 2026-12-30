@@ -230,7 +230,6 @@ struct PostView: View {
         .refreshable { await load() }
         .screen()
         .safeAreaInset(edge: .bottom) { if post != nil { SayBox(prompt: "Say something", words: $words, sending: sending, send: send).padding(12).column().background(Theme.background) } }
-        .restRoom()
         .navigationTitle(post.map { $0.yours ? "Your post" : "\($0.person.username)'s post" } ?? "Post").navigationBarTitleDisplayMode(.inline)
         .task { await load() }
     }
