@@ -21,7 +21,7 @@ from urllib.parse import urlencode
 
 from flask import Blueprint, Response, g, jsonify, make_response, redirect, render_template, request
 
-from . import badges, cardio, db, standards, streaks, versus, week
+from . import badges, cardio, db, notices, standards, streaks, versus, week
 from . import exercise_library as library
 from . import plan as planning
 from .accounts import login_required
@@ -721,6 +721,7 @@ def log_sets():
         return problem(422, " ".join(wrong.errors.values()), fields=wrong.errors)
     earned = badge_collection(conn).earned_ids
     result = db.add_sets(conn, g.user.id, entry)
+    notices.tell_friends(conn, result, entry.day)
     return _logged(
         sent_id,
         earned,

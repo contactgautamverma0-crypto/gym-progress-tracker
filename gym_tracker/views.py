@@ -29,7 +29,7 @@ from flask import (
     url_for,
 )
 
-from . import badges, cardio, db, feed, friends, nutrition, pwa, standards, streaks
+from . import badges, cardio, db, feed, friends, notices, nutrition, pwa, standards, streaks
 from . import exercise_library as library
 from .accounts import require_login, safe_next
 from .analytics import Advice, ExerciseStats, SetRecord, estimated_1rm, summarize, weekly_streak
@@ -639,6 +639,8 @@ def save_sets(conn: sqlite3.Connection, entry, partner=None) -> db.AddResult:
         message += f" It's now done with {EQUIPMENT_WORDS[result.exercise.equipment]}."
     records = [each for each in (result, other) if each and each.is_record]
     flash(message, "record" if records else "success")
+    for each in records:
+        notices.tell_friends(conn, each, entry.day)
     if entry.day == today():
         for each in records:
             feed.offer_record(each.exercise.id)

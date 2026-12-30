@@ -29,6 +29,7 @@ bp = Blueprint("pwa", __name__)
 
 PACKAGE = Path(__file__).parent
 RUNTIME_DIR = PACKAGE / "runtime" / "ort"
+BARCODE_READER = PACKAGE / "runtime" / "barcode" / "zxing_reader.wasm.gz"
 DEFAULT_MODEL_DIR = PACKAGE / "data" / "food_model"
 # vision.onnx turns a photo into numbers, foods.bin has the numbers for every food, foods.json says
 # which is which, and model.onnx is this app's own model, which knows the dishes in labels.json best.
@@ -173,6 +174,17 @@ def runtime(name: str):
         return _send(plain, RUNTIME_TYPES[suffix], immutable=True)
     if not packed.is_file():
         abort(404)
+    return _send_packed(packed, name)
+
+
+@bp.get("/runtime/barcode/zxing_reader.wasm")
+def barcode_reader():
+    """What reads barcodes, for the page that scans them."""
+    return _send_packed(BARCODE_READER, "zxing_reader.wasm")
+
+
+def _send_packed(packed: Path, name: str) -> Response:
+    suffix = Path(name).suffix
     if "gzip" in request.headers.get("Accept-Encoding", ""):
         response = _send(packed, RUNTIME_TYPES[suffix], immutable=True, name=name)
         response.headers["Content-Encoding"] = "gzip"

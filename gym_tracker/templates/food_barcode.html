@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+
+{% block title %}Scan a barcode | {% endblock %}
+
+{% block content %}
+<nav class="crumbs" aria-label="Breadcrumb"><a href="{{ url_for('food.index', day=day.isoformat()) }}">Food</a><span aria-hidden="true">/</span><span>Barcode</span></nav>
+<div class="page-head page-head--tight">
+  <h1 class="page-title">Scan a barcode</h1>
+  <p class="page-sub">For anything in a packet. Hold the barcode inside the frame.</p>
+</div>
+
+<section class="barcode" data-barcode data-reader="{{ url_for('pwa.barcode_reader', v='3.1.9') }}" data-product="{{ url_for('food.barcode_product', code='00000000') }}" data-day="{{ day.isoformat() }}" data-meal="{{ meal }}">
+  <div class="barcode__stage">
+    <video class="barcode__video" playsinline muted hidden data-barcode-video></video>
+    <span class="barcode__frame" aria-hidden="true"></span>
+    <p class="barcode__status" role="status" data-barcode-status>Starting the camera…</p>
+  </div>
+  <div class="barcode__problem" role="alert" data-barcode-problem hidden>
+    <p data-barcode-problem-text></p>
+    <div class="barcode__choices">
+      <button class="button button--primary button--small" type="button" data-barcode-retry>Try again</button>
+      <a class="button button--secondary button--small" href="{{ url_for('food.search', day=day.isoformat(), meal=meal or none) }}" data-barcode-label hidden>Copy it from the label</a>
+    </div>
+  </div>
+  <label class="button button--secondary barcode__pick">
+    {{ m.icon("image") }}<span>Use a photo of the barcode</span>
+    <input class="scanner__input" type="file" accept="image/*" data-barcode-photo>
+  </label>
+  <form class="barcode__typed" data-barcode-form novalidate>
+    <label class="field__label" for="barcode-digits">Or type the number under it</label>
+    <div class="share-form__row">
+      <input class="field__input" id="barcode-digits" type="text" inputmode="numeric" autocomplete="off" maxlength="18" data-barcode-digits>
+      <button class="button button--secondary" type="submit">{{ m.icon("search") }}<span>Look up</span></button>
+    </div>
+  </form>
+  <p class="section-note">The camera picture stays on your phone. Only the number is sent, to <a href="https://world.openfoodfacts.org" rel="nofollow">Open Food Facts</a>, a free database of packaged food.</p>
+</section>
+<noscript><p>Scanning needs JavaScript. You can still <a href="{{ url_for('food.search', day=day.isoformat(), meal=meal or none) }}">search for a food</a>.</p></noscript>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ asset('vendor/zxing-reader.min.js') }}" defer></script>
+<script src="{{ asset('js/food-barcode.js') }}" defer></script>
+{% endblock %}

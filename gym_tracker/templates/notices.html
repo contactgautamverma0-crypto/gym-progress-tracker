@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+
+{% block title %}Notifications | {% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <a class="back-link" href="{{ url_for('main.dashboard') }}">{{ m.icon("chevron-left") }}<span>Home</span></a>
+  <h1 class="page-title">Notifications</h1>
+</div>
+{% if notices %}
+<ul class="news">
+  {% for notice in notices %}
+  <li><a class="news__item{% if notice.new %} is-new{% endif %}" href="{{ notice.link }}">
+    {% if notice.user %}{{ m.avatar(notice.user) }}{% else %}{{ m.flame(cls="news__flame", lit=true) }}{% endif %}
+    <span class="news__text"><span>{% if notice.user %}<strong>{{ notice.user.username }}</strong> {% endif %}{{ notice.text }}</span>{% if notice.at %}<span class="news__when">{{ notice.at|ago }}</span>{% endif %}</span>
+    {{ m.icon("chevron-right") }}
+  </a></li>
+  {% endfor %}
+</ul>
+{% if notices|selectattr("new")|list %}<form method="post" action="{{ url_for('notices.seen') }}" data-notices-seen hidden>{{ m.csrf_field() }}</form>{% endif %}
+{% else %}
+<div class="quiet"><p>Nothing yet. You'll see it here when a friend sets a record or reacts to a post, and when your streak is about to end.</p>
+<a class="button button--secondary" href="{{ url_for('invites.invite') }}">{{ m.icon("user-plus") }}<span>Invite a friend</span></a></div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}<script src="{{ asset('js/notices.js') }}" defer></script>{% endblock %}

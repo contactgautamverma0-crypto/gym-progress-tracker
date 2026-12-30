@@ -14,7 +14,7 @@ from typing import Any, Mapping, Optional
 from flask import Flask, abort, current_app, g, render_template, request, session
 from werkzeug.exceptions import HTTPException
 
-from . import (  # noqa: F401 - these add their addresses to api.bp
+from . import (  # noqa: F401 - some add their addresses to api.bp or food.bp
     accounts,
     api,
     api_food,
@@ -22,6 +22,7 @@ from . import (  # noqa: F401 - these add their addresses to api.bp
     api_you,
     backups,
     badges,
+    barcodes,
     context,
     db,
     delivery,
@@ -31,6 +32,7 @@ from . import (  # noqa: F401 - these add their addresses to api.bp
     importer,
     invites,
     library,
+    notices,
     nutrition,
     owner,
     pwa,
@@ -164,6 +166,7 @@ def create_app(config: Optional[Mapping[str, Any]] = None, instance_path: Option
     app.register_blueprint(importer.bp)
     app.register_blueprint(invites.bp)
     feed.register(app)
+    notices.register(app)
     app.register_blueprint(api.bp)
     app.register_blueprint(api.connect)
 

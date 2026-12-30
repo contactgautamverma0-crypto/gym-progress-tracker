@@ -491,15 +491,8 @@ def delete_comment(comment_id: int):
 
 @bp.get("/feed/news")
 def news():
-    away = _on_or_ask()
-    if away:
-        return away
-    conn = get_db()
-    body = render_template(
-        "feed_news.html", page="feed", news=posts.news(conn, g.user.id), since=g.user.feed_seen, emoji=posts.EMOJI
-    )
-    posts.read_news(conn, g.user.id, clock())
-    return body
+    """Where reactions and comments were listed before notifications."""
+    return redirect(url_for("notices.index"))
 
 
 # ---------- Stories ----------

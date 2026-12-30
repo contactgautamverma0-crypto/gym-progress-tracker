@@ -46,7 +46,7 @@
       {# The phone tab bar shows three of these, the log button and your profile, which has links to the rest. #}
       {% set nav = [("dashboard", "main.dashboard", "Home", "house"), ("library", "library.index", "Exercises", "dumbbell"), ("food", "food.index", "Food", "utensils"), ("photo", "main.workout_photo", "Photo", "camera"), ("progress", "main.progress", "Progress", "trending-up"), ("badges", "main.badges", "Badges", "award")] %}
       {% set tabbed = ("dashboard", "library", "food") %}
-      {% set more = [("sharing", "social.sharing", "Friends", "users")] %}
+      {% set more = [("sharing", "social.sharing", "Friends", "users"), ("notices", "notices.index", "Notifications", "bell")] %}
       {% set more = [("plan", "training.index", "Your week", "calendar"), ("cardio", "training.cardio_log", "Cardio", "flame"), ("averages", "social.averages", "Averages", "chart-no-axes-column")] + more %}
       <nav class="topnav" aria-label="Main">
         {% for key, endpoint, label, icon_name in nav %}

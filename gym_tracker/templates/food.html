@@ -69,6 +69,7 @@
   {% if scanner %}
   <a class="button button--primary food-actions__scan" href="{{ url_for('food.scan', day=day.isoformat()) }}">{{ m.icon("camera") }}<span>Scan food</span></a>
   {% endif %}
+  <a class="button button--secondary food-actions__scan" href="{{ url_for('food.barcode', day=day.isoformat()) }}">{{ m.icon("barcode") }}<span>Barcode</span></a>
   <form class="food-actions__search" action="{{ url_for('food.search') }}" method="get" role="search">
     <input type="hidden" name="day" value="{{ day.isoformat() }}">
     <div class="search">
@@ -93,7 +94,7 @@
     <li class="food-entry">
       {{ m.food_pic(pictures[(entry.food_id, entry.name)]) }}
       <div class="food-entry__text">
-        <a class="food-entry__name" href="{{ url_for('food.add', food_id=entry.food_id, dish=dish_labels.get((entry.food_id, entry.name)), day=day.isoformat(), meal=meal) }}">{{ entry.name }}</a>
+        <a class="food-entry__name" href="{{ url_for('food.barcode_product', code=entry.food_id[4:], day=day.isoformat(), meal=meal) if entry.food_id.startswith('off-') else url_for('food.add', food_id=entry.food_id, dish=dish_labels.get((entry.food_id, entry.name)), day=day.isoformat(), meal=meal) }}">{{ entry.name }}</a>
         <span class="food-entry__portion">{{ entry.portion }}{% if entry.scanned %} · <span class="food-entry__tag">{{ m.icon("scan") }}Scanned</span>{% endif %}</span>
       </div>
       <div class="food-entry__nums">
