@@ -169,3 +169,12 @@ def test_every_name_it_knows_is_in_the_library():
     for name, ours in importer.SAME.items():
         guide = importer.match(name)
         assert guide is not None and guide.name == ours, name
+
+
+def test_nobody_can_fill_the_disk(app, browser, monkeypatch):
+    monkeypatch.setattr(importer, "MOST_IN_ALL", 5)
+    send(browser, STRONG)
+    browser.post("/import/save")
+    page = send(browser, STRONG.replace("2026-11", "2026-10"))
+    assert page.status_code == 400 and "the most an account can import" in text(page)
+    assert len(saved(app)) == 4
