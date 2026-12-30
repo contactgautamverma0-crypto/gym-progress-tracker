@@ -603,6 +603,17 @@ tip: Keep your shoulders square. Don't twist to finish the rep.
 also: Single arm cable row; One arm seated cable row; Single-arm seated row
 pictures: one-arm-seated-cable-row
 
+one-arm-high-cable-row | One-arm high cable row | back | cable
+main: lats
+helps: upper_back, rear_delts, biceps
+about: A one-arm row from a high pulley, somewhere between a row and a pulldown. You get a long stretch at the top.
+1: Attach a single handle to a high pulley. Sit on a bench a step back from it and rest your free hand on the machine.
+2: Lean in and reach up until your arm is straight and you feel a stretch down your side.
+3: Sit up tall as you pull the handle down to the side of your chest, elbow close to your body. Go back slowly, then swap sides.
+tip: The pictures show it from right under the pulley. Sit further back than that, so the cable comes down at an angle.
+also: Single arm high cable row; Single-arm high row; Cable single arm high row; One arm high row; High to low single arm row; High pulley row
+pictures: one-arm-lat-pulldown
+
 pendlay-row | Pendlay row | back | barbell
 main: upper_back, lats
 helps: biceps, traps, rear_delts, lower_back
