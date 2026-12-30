@@ -295,7 +295,7 @@ extension View {
     }
 
     /// Keeps lines a comfortable length on an iPad.
-    func column() -> some View { frame(maxWidth: 700).frame(maxWidth: .infinity) }
+    func column() -> some View { modifier(Column()) }
 
     func screen() -> some View {
         frame(maxWidth: .infinity, maxHeight: .infinity).background(Theme.background.ignoresSafeArea()).restRoom()
@@ -329,6 +329,15 @@ private struct RestOver: ViewModifier {
     }
 }
 
+/// Everything on a page, and whatever is fixed to the bottom of it, stops above the rest timer.
+private struct Column: ViewModifier {
+    @Environment(\.restHeight) private var height
+
+    func body(content: Content) -> some View {
+        content.padding(.bottom, ["inset", "padding", "none", "old"].contains(ProcessInfo.processInfo.environment["SPOT_ROOM"] ?? "") ? 0 : height).frame(maxWidth: 700).frame(maxWidth: .infinity)
+    }
+}
+
 /// The outermost one on a page leaves the room, and tells the rest there's none to leave.
 private struct RestRoom: ViewModifier {
     @Environment(\.restHeight) private var height
@@ -336,8 +345,8 @@ private struct RestRoom: ViewModifier {
     func body(content: Content) -> some View {
         switch ProcessInfo.processInfo.environment["SPOT_ROOM"] ?? "" {  // TEMPORARY
         case "inset": content.environment(\.restHeight, 0).safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: height) }
-        case "none", "old": content
-        default: content.environment(\.restHeight, 0).safeAreaPadding(.bottom, height)
+        case "padding": content.environment(\.restHeight, 0).safeAreaPadding(.bottom, height)
+        default: content
         }
     }
 }

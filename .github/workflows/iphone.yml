@@ -23,10 +23,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {os: macos-26-intel, part: padding, room: padding, only: "SpotMeBroUITests/WalkThrough/testOverAndOver"}
+          - {os: macos-26-intel, part: column1, room: "", only: "SpotMeBroUITests/WalkThrough/testOverAndOver SpotMeBroUITests/WalkThrough/testLogASet SpotMeBroUITests/WalkThrough/testStoriesAndPosts"}
+          - {os: macos-26-intel, part: column2, room: "", only: "SpotMeBroUITests/WalkThrough/testOverAndOver SpotMeBroUITests/WalkThrough/testLiftAndEditing SpotMeBroUITests/WalkThrough/testFinder"}
           - {os: macos-26-intel, part: inset, room: inset, only: "SpotMeBroUITests/WalkThrough/testOverAndOver"}
-          - {os: macos-26-intel, part: none, room: none, only: "SpotMeBroUITests/WalkThrough/testOverAndOver"}
-          - {os: macos-26-intel, part: old, room: old, only: "SpotMeBroUITests/WalkThrough/testOverAndOver"}
+          - {os: macos-26-intel, part: padding, room: padding, only: "SpotMeBroUITests/WalkThrough/testOverAndOver"}
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
@@ -60,7 +60,7 @@ jobs:
           export TEST_RUNNER_SPOT_KEY="$SPOT_KEY"
           export TEST_RUNNER_SPOT_ROOM="${{ matrix.room }}"
           mkdir -p pictures
-          ( BUSY=0; N=0; SEEN=0
+          ( set +e; BUSY=0; N=0; SEEN=0
             while sleep 4; do
               PID=$(pgrep -f "SpotMeBro.app/SpotMeBro" | head -1); [ -n "$PID" ] || continue
               CPU=$(ps -o %cpu= -p "$PID" | tr -d ' ' | cut -d. -f1); [ "${CPU:-0}" -ge 80 ] && BUSY=$((BUSY+1)) || BUSY=0

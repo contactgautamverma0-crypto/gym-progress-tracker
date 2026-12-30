@@ -49,6 +49,7 @@ struct StoriesView: View {
             }
         }
         .offset(y: pulled)
+        .environment(\.restHeight, 0)  // the rest timer is underneath
         .preferredColorScheme(.dark)
         .task { await load() }
         .task(id: item?.id) { await play() }
