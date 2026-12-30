@@ -11,7 +11,7 @@ import json
 import secrets
 import sqlite3
 import time
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
@@ -20,10 +20,11 @@ from .analytics import SetRecord, estimated_1rm
 from .auth import username_key
 from .cardio import CardioEntry
 from .forms import EQUIPMENT, MAX_BODYWEIGHT, MAX_HEIGHT, MIN_BODYWEIGHT, MIN_HEIGHT, SetEdit, SetEntry, name_key
+from .personal import Personal
 from .targets import Plan, suggest
 from .week import PlanDay
 
-SCHEMA_VERSION = 17
+SCHEMA_VERSION = 18
 
 MAX_DEVICES = 10  # phones signed in to one account
 SENT_KEPT = 60 * 24 * 3600  # seconds to remember what the app has sent
@@ -281,6 +282,19 @@ SCHEMA = (
     )
     """,
     "CREATE INDEX IF NOT EXISTS idx_record_news_user ON record_news (user_id, at)",
+    # Version 18: what someone eats and what hurts, and the diet plan made from it.
+    """
+    CREATE TABLE IF NOT EXISTS personal (
+        user_id INTEGER PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
+        answers TEXT NOT NULL
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS diet_plans (
+        user_id INTEGER PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
+        plan TEXT NOT NULL
+    )
+    """,
 )
 
 # Version 4 added Google sign-in. Each Google account can belong to one account here.
@@ -304,6 +318,7 @@ PROFILE_COLUMNS = {
     "feed_seen": "REAL NOT NULL DEFAULT 0",  # when they last looked at what people said about their posts
     "is_owner": "INTEGER NOT NULL DEFAULT 0",  # version 15: runs the site, so can see reports and backups
     "invite": "TEXT",  # version 16: the key in their invite link
+    "goals": "TEXT",  # version 18: every goal, with commas between. "goal" stays as the main one
     "news_seen": "REAL NOT NULL DEFAULT 0",  # version 17: when they last looked at their notifications
 }
 
@@ -359,12 +374,13 @@ class User:
     age_on: Optional[date] = None  # the day they gave it
     sex: Optional[str] = None  # a key of targets.SEXES
     activity: Optional[str] = None  # a key of targets.ACTIVITIES
-    goal: Optional[str] = None  # a key of targets.GOALS
+    goal: Optional[str] = None  # the main one, a key of targets.GOALS
     lifting_since: Optional[date] = None  # about when they started, so their time lifting goes up by itself
     banner: Optional[str] = None  # like picture, for the photo behind it
     feed_joined: Optional[str] = None  # the day they turned on stories and posts, "no", or None if not asked yet
     feed_seen: float = 0  # when they last looked at reactions and comments
     is_owner: bool = False  # runs the site
+    goals: Tuple[str, ...] = ()  # all of them
     news_seen: float = 0  # when they last looked at their notifications, in seconds since 1970
 
     def months_lifting(self, today: date) -> Optional[int]:
@@ -389,7 +405,7 @@ class User:
             age=self.age(today),
             sex=self.sex,
             activity=self.activity,
-            goal=self.goal,
+            goals=self.goals,
         )
 
 
@@ -538,6 +554,19 @@ def save_plan_day(conn: sqlite3.Connection, user_id: int, day: PlanDay) -> None:
         )
 
 
+def save_plan_week(conn: sqlite3.Connection, user_id: int, days: Sequence[PlanDay]) -> None:
+    """Replace the whole week at once."""
+    with conn:
+        conn.execute("DELETE FROM plan_days WHERE user_id = ?", (user_id,))
+        conn.executemany(
+            "INSERT INTO plan_days (user_id, weekday, parts, exercises, cardio) VALUES (?, ?, ?, ?, ?)",
+            [
+                (user_id, day.weekday, *(json.dumps(list(part)) for part in (day.parts, day.exercises, day.cardio)))
+                for day in days
+            ],
+        )
+
+
 def reorder_plan(conn: sqlite3.Connection, user_id: int, order: Sequence[int]) -> None:
     """Move whole days around: ``order[0]`` is the weekday whose workout should be on Monday, and so on."""
     with conn:
@@ -563,6 +592,34 @@ def plan_week(conn: sqlite3.Connection, user_id: int) -> Dict[int, PlanDay]:
         )
         for row in rows
     }
+
+
+# ---------- What they eat, what hurts, and their diet plan ----------
+
+
+def personal(conn: sqlite3.Connection, user_id: int) -> Personal:
+    row = conn.execute("SELECT answers FROM personal WHERE user_id = ?", (user_id,)).fetchone()
+    if row is None:
+        return Personal()
+    answers = json.loads(row["answers"])
+    return Personal(**{key: tuple(value) if isinstance(value, list) else value for key, value in answers.items()})
+
+
+def save_personal(conn: sqlite3.Connection, user_id: int, answers: Personal) -> None:
+    with conn:
+        conn.execute(
+            "INSERT OR REPLACE INTO personal (user_id, answers) VALUES (?, ?)", (user_id, json.dumps(asdict(answers)))
+        )
+
+
+def diet_plan(conn: sqlite3.Connection, user_id: int) -> Optional[dict]:
+    row = conn.execute("SELECT plan FROM diet_plans WHERE user_id = ?", (user_id,)).fetchone()
+    return json.loads(row["plan"]) if row else None
+
+
+def save_diet_plan(conn: sqlite3.Connection, user_id: int, plan: dict) -> None:
+    with conn:
+        conn.execute("INSERT OR REPLACE INTO diet_plans (user_id, plan) VALUES (?, ?)", (user_id, json.dumps(plan)))
 
 
 # ---------- Food log ----------
@@ -696,7 +753,7 @@ def set_food_targets(conn: sqlite3.Connection, user_id: int, targets: Dict[str, 
 
 USER_COLUMNS = (
     "id, username, session_key, created_on, bodyweight, height, in_averages, is_demo, email, picture, seen_tour, "
-    "age, age_on, sex, activity, goal, lifting_since, banner, feed_joined, feed_seen, is_owner, news_seen"
+    "age, age_on, sex, activity, goal, lifting_since, banner, feed_joined, feed_seen, is_owner, news_seen, goals"
 )
 
 
@@ -718,6 +775,7 @@ def _to_user(row: sqlite3.Row) -> User:
         sex=row["sex"],
         activity=row["activity"],
         goal=row["goal"],
+        goals=tuple((row["goals"] or row["goal"] or "").split(",")) if row["goals"] or row["goal"] else (),
         lifting_since=date.fromisoformat(row["lifting_since"]) if row["lifting_since"] else None,
         banner=row["banner"],
         feed_joined=row["feed_joined"],
@@ -948,13 +1006,13 @@ def update_profile(
     age_on: Optional[date] = None,
     sex: Optional[str] = None,
     activity: Optional[str] = None,
-    goal: Optional[str] = None,
+    goals: Sequence[str] = (),
     lifting_since: Optional[date] = None,
 ) -> Optional[User]:
     with conn:
         conn.execute(
             "UPDATE users SET bodyweight = ?, height = ?, in_averages = ?, age = ?, age_on = ?, sex = ?, "
-            "activity = ?, goal = ?, lifting_since = ? WHERE id = ?",
+            "activity = ?, goal = ?, goals = ?, lifting_since = ? WHERE id = ?",
             (
                 bodyweight,
                 height,
@@ -963,7 +1021,8 @@ def update_profile(
                 age_on.isoformat() if age is not None and age_on is not None else None,
                 sex,
                 activity,
-                goal,
+                goals[0] if goals else None,
+                ",".join(goals) or None,
                 lifting_since.isoformat() if lifting_since is not None else None,
                 user_id,
             ),

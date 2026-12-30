@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from typing import Dict, Iterable, List, Sequence, Tuple
 
 from . import exercise_library as library
+from . import injuries
 from .forms import name_key
 from .lifts import Lift
 from .week import PARTS, Part
@@ -31,11 +32,16 @@ def _trains(guide: library.Guide, part: Part) -> bool:
     return guide.group == part.group and (not part.muscles or bool(part.muscles & set(guide.primary)))
 
 
-def suggestions(lifts: Sequence[Lift]) -> Dict[str, List[Option]]:
-    """For each part but cardio, what to choose from: your own exercises, most done first, then the common ones."""
+def suggestions(lifts: Sequence[Lift], sore: Sequence[str] = ()) -> Dict[str, List[Option]]:
+    """For each part but cardio, what to choose from: your own exercises, most done first, then the common ones.
+
+    Any that load a sore spot are left out.
+    """
     ordered = sorted(lifts, key=lambda lift: -len(lift.stats.sessions))
     known = [(lift.exercise.name, library.find(lift.exercise.name)) for lift in ordered]
     done = {guide.slug for _, guide in known if guide}
+    fine = [guide for guide in library.GUIDES if not injuries.strains(guide, sore)] if sore else library.GUIDES
+    known = [(name, guide) for name, guide in known if not injuries.strains(guide, sore)]
     found: Dict[str, List[Option]] = {}
     for part in PARTS:
         if not part.group:
@@ -43,7 +49,7 @@ def suggestions(lifts: Sequence[Lift]) -> Dict[str, List[Option]]:
         yours = [Option(name, guide.thumbnail, True) for name, guide in known if guide and _trains(guide, part)]
         common = [
             Option(guide.name, guide.thumbnail, False)
-            for guide in library.GUIDES
+            for guide in fine
             if guide.slug not in done and _trains(guide, part)
         ]
         options = yours + common

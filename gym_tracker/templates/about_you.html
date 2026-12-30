@@ -3,13 +3,16 @@
 
 {% block title %}About you | {% endblock %}
 
-{# Tappable cards, one of which can be picked. #}
-{% macro cards(name, legend, options, picked, hint=none) -%}
-<fieldset class="pick-cards">
+{# Tappable cards. One can be picked, or several with many=true. #}
+{% macro cards(name, legend, options, picked, hint=none, many=false, error=none) -%}
+<fieldset class="pick-cards{% if error %} has-error{% endif %}"{% if many %} data-goals{% endif %}>
   <legend class="field__label">{{ legend }}</legend>
+  {% if hint %}<p class="field__hint pick-cards__hint">{{ hint }}</p>{% endif %}
+  {% if error %}<p class="field__error">{{ m.icon("circle-alert") }}<span>{{ error }}</span></p>{% endif %}
   {% for value, title, detail in options %}
+  {% set ticked = value in picked if many else value == picked %}
   <label class="pick-card">
-    <input class="pick-card__input" type="radio" name="{{ name }}" value="{{ value }}"{% if value == picked %} checked{% endif %}>
+    <input class="pick-card__input{% if many %} pick-card__input--many{% endif %}" type="{{ "checkbox" if many else "radio" }}" name="{{ name }}" value="{{ value }}"{% if ticked %} checked{% endif %}>
     <span class="pick-card__title">{{ title }}</span>
     <span class="pick-card__detail">{{ detail }}</span>
   </label>
@@ -20,6 +23,7 @@
 {% block content %}
 <div class="page-head about-head">
   {% if not first %}<a class="back-link" href="{{ url_for('social.person', username=user.username) }}">{{ m.icon("chevron-left") }}<span>Profile</span></a>{% endif %}
+  {% if first %}<p class="plan-step">Step 1 of 3</p>{% endif %}
   <h1 class="page-title">{{ "What are you training for?" if first else "About you" }}</h1>
   <p class="page-sub">{% if first %}Tell us a little about you and we'll suggest how much to eat each day. {% endif %}Nobody else ever sees this.</p>
 </div>
@@ -31,7 +35,7 @@
   {% if errors %}{{ m.form_alert("Nothing was saved. Fix the " ~ ("box" if errors|length == 1 else "boxes") ~ " marked below and try again.") }}{% endif %}
 
   {% set goal_cards = [] %}{% for key, goal in goals.items() %}{% set _ = goal_cards.append((key, goal.name, goal.detail)) %}{% endfor %}
-  {{ cards("goal", "Your goal", goal_cards, details.goal) }}
+  {{ cards("goal", "Your goals", goal_cards, details.goals, hint="Pick as many as you like, such as losing weight and building muscle.", many=true, error=errors.goal) }}
 
   <div class="about-form__sizes">
     <div class="field{% if errors.bodyweight %} has-error{% endif %}">
@@ -101,8 +105,10 @@
   {% endif %}
 
   <div class="about-form__end">
-    <button class="button button--primary button--large" type="submit">{% if first %}<span>Get my target</span>{% else %}{{ m.icon("check") }}<span>Save</span>{% endif %}</button>
+    <button class="button button--primary button--large" type="submit">{% if first %}<span>Next: food</span>{{ m.icon("chevron-right") }}{% else %}{{ m.icon("check") }}<span>Save</span>{% endif %}</button>
     {% if first %}<a class="about-form__skip" href="{{ next_page or url_for('main.dashboard') }}">Skip for now</a>{% endif %}
   </div>
 </form>
 {% endblock %}
+
+{% block scripts %}<script src="{{ asset('js/about.js') }}" defer></script>{% endblock %}

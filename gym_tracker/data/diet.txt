@@ -1,0 +1,353 @@
+# What the diet plan is made from. gym_tracker/diet.py reads it.
+#
+# First, what's in each dish it uses (names from dishes.csv). Every dish in a meal needs a line, as this is what
+# keeps meat out of a veg plan and nuts away from someone who avoids them. When a dish is usually made with
+# something, it's listed, even if some people leave it out.
+#   What can be left out: chicken beef pork lamb fish shellfish egg dairy nuts gluten soy
+#   What can be liked too: paneer beans tofu rice roti bread oats pasta noodles potato salad yoghurt fruit
+#   veg-only things with nothing on either list say "plain"
+
+[dishes]
+porridge: oats gluten
+overnight_oats: oats gluten dairy yoghurt fruit
+granola: oats gluten nuts
+yoghurt_bowl: yoghurt dairy oats gluten nuts fruit
+toast: bread gluten soy
+peanut_butter_toast: bread gluten soy nuts
+sourdough: bread gluten
+wholemeal_bread: bread gluten soy
+eggs_on_toast: egg bread gluten soy dairy
+baked_beans_on_toast: beans bread gluten soy dairy
+baked_beans: beans
+scrambled_eggs: egg dairy
+indian_scrambled_eggs: egg dairy
+boiled_eggs: egg
+omelette: egg dairy
+spanish_omelette: egg potato
+shakshuka: egg
+pancakes: egg dairy gluten
+huevos_rancheros: egg gluten
+poha: rice nuts potato
+upma: gluten
+idli: rice beans
+sambar: beans
+dosa: rice beans
+masala_dosa: rice beans potato
+pongal: rice beans dairy nuts
+khichdi: rice beans
+dhokla: beans dairy gluten yoghurt
+aloo_paratha: roti potato gluten dairy
+paratha: roti gluten dairy
+roti: roti gluten
+naan: roti gluten dairy
+dal: beans
+dal_makhani: beans dairy
+chana_masala: beans
+rajma: beans
+rajma_chawal: beans rice
+palak_paneer: paneer dairy
+matar_paneer: paneer dairy
+paneer_butter_masala: paneer dairy nuts
+kadai_paneer: paneer dairy
+paneer_tikka: paneer dairy yoghurt
+paneer: paneer dairy
+aloo_gobi: potato
+bhindi_masala: plain
+baingan_bharta: plain
+vegetable_curry: potato
+raita: yoghurt dairy
+lassi: yoghurt dairy
+chaas: yoghurt dairy
+masala_chai: dairy
+egg_curry: egg
+chicken_curry: chicken
+butter_chicken: chicken dairy nuts
+chicken_tikka: chicken dairy yoghurt
+tandoori_chicken: chicken dairy yoghurt
+chicken_biryani: chicken rice dairy nuts
+keema: lamb beef
+lamb_curry: lamb dairy yoghurt
+fish_curry: fish
+prawn_curry: shellfish
+kathi_roll: chicken egg roti gluten dairy
+tofu: tofu soy
+tofu_stir_fry: tofu soy gluten
+tempeh: tofu soy
+edamame: beans soy
+miso_soup: tofu soy fish gluten
+vegetable_stir_fry: soy gluten
+chicken_stir_fry: chicken soy gluten
+beef_stir_fry: beef soy gluten
+teriyaki_chicken: chicken soy gluten
+thai_basil_chicken: chicken soy gluten fish shellfish
+green_curry: chicken fish shellfish
+satay: chicken nuts soy gluten
+bulgogi: beef soy gluten
+bibimbap: beef egg rice soy gluten
+poke_bowl: fish rice soy gluten nuts
+salmon_nigiri: fish rice soy gluten
+pho: beef noodles fish soy gluten
+noodles: noodles gluten egg
+rice_noodles: noodles rice
+white_rice: rice
+brown_rice: rice
+quinoa: plain
+couscous: gluten
+chicken_rice_vegetables: chicken rice
+chicken_breast: chicken
+roast_chicken: chicken
+turkey: chicken
+steak: beef
+roast_beef: beef
+salmon: fish
+smoked_salmon: fish
+salmon_bagel: fish dairy bread gluten
+white_fish: fish
+whole_fish: fish
+tuna: fish
+sardines: fish
+prawns: shellfish
+chicken_salad: chicken salad
+greek_salad: salad dairy
+garden_salad: salad
+potato_salad: potato egg
+lentil_soup: beans
+chicken_soup: chicken
+pasta_tomato: pasta gluten dairy
+pasta: pasta gluten
+spaghetti_bolognese: beef pasta gluten dairy
+pesto_pasta: pasta gluten dairy nuts
+shepherds_pie: lamb beef potato dairy gluten
+beef_stew: beef potato gluten
+chilli_con_carne: beef beans
+tacos: beef dairy gluten
+fajitas: chicken beef gluten
+mexican_rice: rice
+black_beans: beans
+refried_beans: beans
+tortilla: bread gluten
+corn_kernels: plain
+guacamole: salad
+salsa: salad
+hummus: beans nuts
+falafel: beans nuts gluten
+pita_bread: bread gluten
+tabbouleh: salad gluten
+tzatziki: yoghurt dairy
+chicken_skewers: chicken
+kofta: lamb beef
+kebab_wrap: lamb beef bread gluten dairy
+lentils: beans
+chickpeas: beans
+kidney_beans: beans
+ratatouille: plain
+mashed_potato: potato dairy
+baked_potato: potato
+boiled_potatoes: potato
+sweet_potato: potato
+broccoli: salad
+green_beans: salad
+mixed_vegetables: salad
+roast_vegetables: salad
+spinach: salad
+tomatoes: salad
+cucumber: salad
+carrots: salad
+avocado: salad
+feta: dairy
+cheese: dairy
+banana: fruit
+apple: fruit
+orange: fruit
+mango: fruit
+blueberries: fruit
+strawberries: fruit
+dates: fruit
+guava: fruit
+almonds: nuts
+walnuts: nuts
+cashews: nuts
+peanuts: nuts
+mixed_nuts: nuts
+seeds: nuts
+chia_seeds: nuts
+peanut_butter: nuts
+milk: dairy
+greek_yoghurt: yoghurt dairy
+cottage_cheese: dairy
+protein_shake: dairy soy
+rice_cakes: rice
+popcorn: plain
+green_smoothie: fruit
+
+# Then the meals: name | breakfast, main or snack | cuisines, or "any" | dishes, and how many of the portion each starts with
+# A main is for lunch or dinner. Portions are moved up and down to reach someone's calories.
+
+[meals]
+Paneer bhurji and roti | breakfast | indian | paneer x0.75; tomatoes x0.5; roti x1
+Poha with peanuts | breakfast | indian | poha x1.25; peanuts x0.5
+Poha and a glass of milk | breakfast | indian | poha x1; milk x1
+Aloo paratha and raita | breakfast | indian | aloo_paratha x1; raita x1
+Dosa and sambar | breakfast | indian | dosa x1.5; sambar x1
+Idli and sambar | breakfast | indian | idli x1.5; sambar x1
+Masala dosa | breakfast | indian | masala_dosa x1
+Upma with cashews | breakfast | indian | upma x1.5; cashews x0.5
+Dhokla and chaas | breakfast | indian | dhokla x1.5; chaas x1
+Moong dal khichdi | breakfast | indian | khichdi x1.5
+Egg bhurji and roti | breakfast | indian | indian_scrambled_eggs x1.5; roti x1
+Omelette and paratha | breakfast | indian | omelette x1; paratha x1
+Roti, dal and guava | breakfast | indian | roti x1; dal x1; guava x1
+Oats with banana and peanut butter | breakfast | western indian | porridge x1.5; banana x1; peanut_butter x1
+Oats with milk, dates and almonds | breakfast | western indian mediterranean | porridge x1; milk x1; dates x0.5; almonds x0.5
+Protein oats | breakfast | western indian | porridge x1.5; protein_shake x1; blueberries x0.5
+Overnight oats | breakfast | western | overnight_oats x1
+Greek yoghurt, granola and berries | breakfast | western mediterranean | yoghurt_bowl x1
+Greek yoghurt, oats and mango | breakfast | western indian | greek_yoghurt x1.5; porridge x1; mango x1
+Eggs on toast | breakfast | western | eggs_on_toast x1
+Scrambled eggs, toast and avocado | breakfast | western | scrambled_eggs x1.5; toast x1; avocado x0.5
+Boiled eggs, bread and fruit | breakfast | western | boiled_eggs x1.5; sourdough x1; orange x1
+Baked beans on toast | breakfast | western | baked_beans_on_toast x1
+Beans, sourdough and avocado | breakfast | western | baked_beans x1; sourdough x1; avocado x0.5
+Peanut butter toast and banana | breakfast | western | peanut_butter_toast x1; banana x1
+Avocado and tomato on sourdough | breakfast | western mediterranean | sourdough x1.25; avocado x1; tomatoes x0.5
+Tofu scramble and toast | breakfast | western asian | tofu x1.5; toast x1; spinach x1; tomatoes x0.5
+Cottage cheese, toast and berries | breakfast | western | cottage_cheese x1.5; toast x1; strawberries x1
+Smoked salmon, eggs and toast | breakfast | western | smoked_salmon x1; scrambled_eggs x1; toast x1
+Potatoes, beans and spinach | breakfast | western | boiled_potatoes x1; baked_beans x1; spinach x1
+Shakshuka and bread | breakfast | mediterranean | shakshuka x1; sourdough x1
+Hummus, pita and boiled eggs | breakfast | mediterranean | hummus x1; pita_bread x1; boiled_eggs x1
+Hummus, pita and cucumber | breakfast | mediterranean | hummus x1.25; pita_bread x1.25; cucumber x1
+Greek yoghurt, pita and tomatoes | breakfast | mediterranean | greek_yoghurt x1.25; pita_bread x1; tomatoes x0.5; almonds x0.5
+Huevos rancheros and beans | breakfast | mexican | huevos_rancheros x1.5; black_beans x1
+Beans, rice and avocado | breakfast | mexican | black_beans x1; mexican_rice x0.75; avocado x0.5
+Rice, boiled eggs and spinach | breakfast | asian | white_rice x1; boiled_eggs x1.5; spinach x1
+Rice, tofu and edamame | breakfast | asian | white_rice x1; tofu x1; edamame x0.5
+Smoothie and oats | breakfast | any | green_smoothie x1; porridge x1; seeds x0.5
+Banana, rice cakes and peanut butter | breakfast | any | rice_cakes x1; peanut_butter x2; banana x1
+Protein yoghurt bowl | breakfast | any | greek_yoghurt x1.5; protein_shake x1; banana x1
+Tofu bhurji and roti | breakfast | indian | tofu x1.75; tomatoes x0.5; roti x1
+Paneer bhurji, toast and yoghurt | breakfast | indian western | paneer x0.75; toast x0.5; greek_yoghurt x1
+Boiled eggs, yoghurt and fruit | breakfast | any | boiled_eggs x1.5; greek_yoghurt x1; apple x1
+
+Dal, rice and bhindi | main | indian | dal x1.25; white_rice x1; bhindi_masala x0.75
+Dal, roti and aloo gobi | main | indian | dal x1; roti x1.5; aloo_gobi x0.75
+Rajma chawal | main | indian | rajma_chawal x1; cucumber x0.5
+Rajma, roti and raita | main | indian | rajma x1; roti x1; raita x1
+Chana masala and rice | main | indian | chana_masala x1.25; white_rice x1
+Chana masala, roti and salad | main | indian | chana_masala x1; roti x1; garden_salad x1
+Dal makhani and roti | main | indian | dal_makhani x1.25; roti x1; cucumber x0.5
+Palak paneer and roti | main | indian | palak_paneer x1.25; roti x1.25
+Matar paneer and rice | main | indian | matar_paneer x1; white_rice x1
+Kadai paneer and roti | main | indian | kadai_paneer x1; roti x1; garden_salad x1
+Paneer tikka, dal and roti | main | indian | paneer_tikka x1; dal x0.75; roti x0.75
+Paneer butter masala and naan | main | indian | paneer_butter_masala x0.75; naan x1; cucumber x0.5
+Paneer tikka, salad and yoghurt | main | indian western | paneer_tikka x1.25; garden_salad x1.5; greek_yoghurt x1
+Dal, paneer tikka and salad | main | indian | dal x1; paneer_tikka x0.75; garden_salad x1
+Rajma, roti and Greek yoghurt | main | indian | rajma x1.25; roti x0.75; greek_yoghurt x1
+Tofu tikka, dal and salad | main | indian | tofu x2.5; dal x0.75; garden_salad x1
+Tofu, dal and rice | main | indian | tofu x1.5; dal x1; white_rice x1
+Tofu, chickpea and vegetable curry with rice | main | indian | tofu x1; chana_masala x0.75; vegetable_curry x0.5; white_rice x0.75
+Baingan bharta, dal and roti | main | indian | baingan_bharta x1; dal x1; roti x1
+Dosa, sambar and dal | main | indian | dosa x1.5; sambar x1; dal x0.75
+Egg curry and rice | main | indian | egg_curry x1.5; white_rice x1
+Egg curry, dal and roti | main | indian | egg_curry x1; dal x0.75; roti x1
+Chicken curry and rice | main | indian | chicken_curry x1.25; white_rice x1; cucumber x0.5
+Chicken curry, dal and roti | main | indian | chicken_curry x1; dal x0.75; roti x1
+Tandoori chicken, dal and roti | main | indian | tandoori_chicken x1; dal x0.75; roti x1
+Chicken tikka and rice | main | indian | chicken_tikka x1; white_rice x1; raita x1
+Butter chicken and rice | main | indian | butter_chicken x1; white_rice x1
+Chicken biryani and raita | main | indian | chicken_biryani x1.75; raita x1
+Keema and roti | main | indian | keema x1; roti x1; cucumber x0.5
+Lamb curry and rice | main | indian | lamb_curry x1; white_rice x1
+Fish curry and rice | main | indian | fish_curry x1.5; white_rice x1
+Prawn curry and rice | main | indian | prawn_curry x1; white_rice x1
+
+Chicken, rice and broccoli | main | western asian | chicken_rice_vegetables x1
+Chicken breast, potatoes and greens | main | western | chicken_breast x1; boiled_potatoes x1; green_beans x1
+Roast chicken, sweet potato and vegetables | main | western | roast_chicken x1.25; sweet_potato x1.5; mixed_vegetables x1
+Turkey sandwich and fruit | main | western | turkey x1; wholemeal_bread x1; garden_salad x1; apple x1
+Chicken salad and bread | main | western mediterranean | chicken_salad x1; sourdough x1
+Steak, potatoes and salad | main | western | steak x0.75; baked_potato x1; garden_salad x1
+Beef stew and bread | main | western | beef_stew x1.25; sourdough x1
+Spaghetti bolognese | main | western mediterranean | spaghetti_bolognese x1.5; garden_salad x1
+Shepherd's pie and greens | main | western | shepherds_pie x1.5; green_beans x1
+Salmon, rice and greens | main | western asian | salmon x0.75; white_rice x1; broccoli x1
+Salmon, potatoes and beans | main | western | salmon x0.75; boiled_potatoes x1; green_beans x1
+White fish, potatoes and vegetables | main | western | white_fish x1.25; boiled_potatoes x1; mixed_vegetables x1
+Tuna pasta | main | western mediterranean | tuna x1; pasta_tomato x1
+Tuna, bean and potato salad | main | western mediterranean | tuna x1; kidney_beans x1; boiled_potatoes x1; garden_salad x1
+Tuna and salad on wholemeal | main | western | tuna x1; wholemeal_bread x1.25; garden_salad x1; avocado x0.5
+Baked potato, beans and cheese | main | western | baked_potato x1; baked_beans x1; cheese x0.5
+Baked potato, beans and salad | main | western | baked_potato x1; baked_beans x1.5; garden_salad x1
+Tomato pasta and kidney beans | main | western mediterranean | pasta_tomato x1.25; kidney_beans x1
+Pasta with lentil sauce | main | western mediterranean | pasta x1.25; lentils x1.25; ratatouille x1
+Lentil soup and bread | main | western mediterranean | lentil_soup x1.5; wholemeal_bread x1.25
+Omelette, potatoes and salad | main | western mediterranean | omelette x1.25; boiled_potatoes x1; garden_salad x1
+Quinoa, chickpea and avocado bowl | main | western mediterranean | quinoa x1; chickpeas x1; avocado x0.75; spinach x1; tomatoes x0.5
+Tofu, sweet potato and greens bowl | main | western asian | tofu x1.5; sweet_potato x1.5; broccoli x1; seeds x0.5
+Tofu, lentils and greens | main | western mediterranean | tofu x2; lentils x1.25; spinach x1; tomatoes x1
+Tofu, beans and salad bowl | main | western mexican | tofu x2; black_beans x1; salsa x1; garden_salad x1
+Tempeh, edamame and greens | main | asian western | tempeh x1.25; edamame x0.75; broccoli x1; carrots x1
+Cottage cheese, potatoes and salad | main | western | cottage_cheese x1.75; baked_potato x1; garden_salad x1
+
+Chicken stir-fry and rice | main | asian | chicken_stir_fry x1.25; white_rice x1.25
+Beef stir-fry and noodles | main | asian | beef_stir_fry x1.5; noodles x1
+Teriyaki chicken and rice | main | asian | teriyaki_chicken x1; white_rice x1; broccoli x1
+Thai basil chicken and rice | main | asian | thai_basil_chicken x0.75; white_rice x1.25
+Green curry and rice | main | asian | green_curry x1; white_rice x1
+Satay chicken and rice | main | asian | satay x1; white_rice x0.75; cucumber x0.5
+Bulgogi and rice | main | asian | bulgogi x1; white_rice x1; spinach x1
+Salmon poke bowl | main | asian western | poke_bowl x0.8
+Salmon sushi and edamame | main | asian | salmon_nigiri x1.25; edamame x1
+Prawns, rice noodles and greens | main | asian | prawns x1; rice_noodles x1.25; broccoli x1
+Pho | main | asian | pho x2.25
+Tofu stir-fry and rice | main | asian | tofu_stir_fry x1.5; white_rice x1
+Tofu, noodles and vegetables | main | asian | tofu x1.5; rice_noodles x1; vegetable_stir_fry x1; peanuts x0.5
+Tempeh, rice and greens | main | asian western | tempeh x1.25; brown_rice x0.75; broccoli x1
+Edamame, brown rice and avocado bowl | main | asian western | edamame x1; brown_rice x0.75; avocado x0.5; carrots x1
+Egg, rice and vegetables | main | asian | boiled_eggs x1.75; white_rice x1.25; vegetable_stir_fry x1
+
+Falafel, hummus and tabbouleh | main | mediterranean | falafel x1; hummus x0.75; tabbouleh x0.75; pita_bread x0.5
+Chicken skewers, rice and tzatziki | main | mediterranean | chicken_skewers x1; white_rice x1; tzatziki x0.75
+Chicken, couscous and salad | main | mediterranean | chicken_breast x0.75; couscous x1.25; greek_salad x1
+Kofta, rice and salad | main | mediterranean | kofta x1; white_rice x1; garden_salad x1
+Lamb kebab wrap and salad | main | mediterranean western | kebab_wrap x1.25; greek_salad x1
+Lentils, rice and salad | main | mediterranean indian | lentils x1.5; white_rice x1; garden_salad x1
+Chickpea and vegetable couscous | main | mediterranean | chickpeas x1.25; couscous x1; ratatouille x1
+Grilled fish, rice and salad | main | mediterranean western | whole_fish x1.5; white_rice x1; garden_salad x1
+Greek salad, chickpeas and pita | main | mediterranean | greek_salad x1.5; chickpeas x1.25; pita_bread x1
+Sardines on toast and salad | main | mediterranean western | sardines x1.25; sourdough x1.25; tomatoes x1
+Prawn and tomato pasta | main | mediterranean western | prawns x0.75; pasta x1.5; ratatouille x1
+
+Chicken burrito bowl | main | mexican western | chicken_breast x0.75; mexican_rice x0.75; black_beans x0.75; salsa x1
+Beef tacos and salad | main | mexican | tacos x1; garden_salad x1
+Chilli con carne and rice | main | mexican western | chilli_con_carne x1.25; white_rice x1
+Chicken and beef fajitas | main | mexican | fajitas x1; black_beans x1
+Bean burrito bowl | main | mexican western | black_beans x1.5; mexican_rice x0.75; corn_kernels x0.5; guacamole x0.75
+Bean and guacamole tortillas | main | mexican | refried_beans x1.5; tortilla x1; guacamole x0.75; salsa x1
+Fish tacos | main | mexican | white_fish x1; tortilla x1; salsa x1; guacamole x0.5
+Tofu, black bean and rice bowl | main | mexican asian | tofu x1.25; black_beans x1; mexican_rice x0.75; salsa x1
+
+Greek yoghurt and berries | snack | any | greek_yoghurt x1; blueberries x0.5
+Greek yoghurt and mango | snack | any | greek_yoghurt x1; mango x1
+Protein shake with milk | snack | any | protein_shake x1; milk x1
+Protein lassi | snack | indian western | protein_shake x1; greek_yoghurt x0.75; mango x0.5
+Protein shake | snack | any | protein_shake x1.25
+Tofu cubes and cucumber | snack | asian western indian | tofu x1; cucumber x1
+Protein shake and banana | snack | any | protein_shake x1; banana x1
+Boiled eggs | snack | any | boiled_eggs x1
+Cottage cheese on rice cakes | snack | western | cottage_cheese x1; rice_cakes x0.67
+Paneer cubes and cucumber | snack | indian | paneer x0.5; cucumber x1
+Chaas and roasted peanuts | snack | indian | chaas x1; peanuts x0.75
+Masala chai and almonds | snack | indian | masala_chai x1; almonds x0.75
+Roasted chickpeas | snack | indian mediterranean | chickpeas x1.25
+Tuna on rice cakes | snack | western | tuna x0.5; rice_cakes x1
+Edamame | snack | asian | edamame x1
+Hummus and carrots | snack | mediterranean western | hummus x1; carrots x1.5
+Hummus and rice cakes | snack | any | hummus x0.75; rice_cakes x0.67
+Apple and peanut butter | snack | any | apple x1; peanut_butter x1.5
+Banana and walnuts | snack | any | banana x1; walnuts x0.5
+Pumpkin seeds and an orange | snack | any | seeds x0.75; orange x1
+Dates and almonds | snack | mediterranean indian | dates x0.5; almonds x0.75
+Fruit and popcorn | snack | any | popcorn x0.5; orange x1
+Banana and dates | snack | any | banana x1; dates x0.33

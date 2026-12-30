@@ -26,6 +26,7 @@ from . import (  # noqa: F401 - some add their addresses to api.bp or food.bp
     context,
     db,
     delivery,
+    dieting,
     exercise_library,
     feed,
     google_auth,

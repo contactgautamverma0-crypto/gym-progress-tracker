@@ -7,6 +7,7 @@
 {% block content %}
 {{ f.ask_record() }}
 {{ m.log_tabs("weights", has_plan_days()) }}
+<p class="log-warm"><a href="{{ url_for('training.warm_up') }}">{{ m.icon("flame") }}<span>Warm up first</span></a></p>
 {% if not has_plan_days() %}
 <a class="plan-strip" href="{{ url_for('training.index') }}">{{ m.icon("calendar") }}<span><strong>Plan your week</strong><span>Then your day's exercises are lined up here</span></span>{{ m.icon("chevron-right") }}</a>
 {% endif %}

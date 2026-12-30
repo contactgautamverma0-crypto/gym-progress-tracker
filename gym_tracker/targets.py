@@ -15,7 +15,7 @@ gets a target for losing weight. No database and no Flask here.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Dict, Optional
+from typing import Dict, Iterable, Optional, Sequence, Tuple
 
 ADULT = 18
 CM_PER_INCH = 2.54
@@ -56,6 +56,41 @@ GOALS: Dict[str, Goal] = {
 }
 
 
+WEIGHT_GOALS = ("lose", "gain", "maintain")  # only one of these at a time, as they pull in different directions
+
+
+def tidy_goals(sent: Iterable[str]) -> Tuple[str, ...]:
+    """The goals that exist, in our order."""
+    chosen = set(sent)
+    return tuple(key for key in GOALS if key in chosen)
+
+
+def clash(goals: Sequence[str]) -> bool:
+    return sum(key in WEIGHT_GOALS for key in goals) > 1
+
+
+def combined(goals: Sequence[str]) -> Optional[Goal]:
+    """One aim for everything someone is after. Lifting goals change how far their weight goal moves the calories.
+
+    Losing fat while building muscle needs a smaller cut and more protein than only losing weight.
+    """
+    goals = tidy_goals(goals)
+    if not goals or clash(goals):
+        return None
+    if len(goals) == 1:
+        return GOALS[goals[0]]
+    names = [GOALS[key].name for key in goals]
+    names = [names[0]] + [name.lower() for name in names[1:]]
+    name = f"{', '.join(names[:-1])} and {names[-1]}"
+    if "lose" in goals:
+        return Goal(name, "Eat a little less, with plenty of protein, and let lifting do the rest", -0.10, 300, 2.0)
+    if "gain" in goals:
+        return Goal(name, "A bigger extra, with enough protein to make it muscle", 0.15, 500, 1.8)
+    if "maintain" in goals:
+        return Goal(name, "Eat what you use, with plenty of protein", 0.0, 0, 1.8)
+    return Goal(name, "A small extra, to grow and lift more", 0.10, 300, 1.8)
+
+
 @dataclass(frozen=True)
 class Plan:
     goal: Goal
@@ -88,19 +123,19 @@ def suggest(
     age: Optional[int],
     sex: Optional[str],
     activity: Optional[str],
-    goal: Optional[str],
+    goals: Sequence[str],
 ) -> Optional[Plan]:
     """A daily target, or None if something it needs is missing or they're under 18."""
-    if not (bodyweight and height and age and activity in ACTIVITY_FACTOR and goal in GOALS) or age < ADULT:
+    aim = combined(goals)
+    if not (bodyweight and height and age and activity in ACTIVITY_FACTOR and aim) or age < ADULT:
         return None
     sex = sex if sex in SEXES else None
-    aim = GOALS[goal]
     centimetres = height * CM_PER_INCH
     square_metres = (centimetres / 100) ** 2
 
     resting = 10 * bodyweight + 6.25 * centimetres - 5 * age + SEX_TERM[sex]
     used = resting * ACTIVITY_FACTOR[activity]
-    underweight = goal == "lose" and bodyweight / square_metres < HEALTHY_BMI
+    underweight = "lose" in goals and bodyweight / square_metres < HEALTHY_BMI
     change = 0.0 if underweight else max(-aim.most, min(aim.most, used * aim.share))
     least = min(used, max(resting, LEAST_KCAL[sex]))
     kcal = _to_nearest(max(used + change, least), 10)

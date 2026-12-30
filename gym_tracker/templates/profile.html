@@ -122,7 +122,10 @@
   {% if plan %}
   <a class="goal-card__target" href="{{ url_for('social.averages') }}"><span>What people like you usually lift</span>{{ m.icon("chevron-right") }}</a>
   <a class="goal-card__target" href="{{ url_for('accounts.your_target') }}"><span>Suggested: <strong>{{ "{:,}".format(plan.kcal) }} kcal</strong> a day, {{ plan.protein }} g protein</span>{{ m.icon("chevron-right") }}</a>
-  {% else %}
+  {% endif %}
+  <a class="goal-card__target" href="{{ url_for('accounts.about_food') }}"><span>What you eat</span>{{ m.icon("chevron-right") }}</a>
+  <a class="goal-card__target" href="{{ url_for('accounts.about_injuries') }}"><span>Injuries and sore spots</span>{{ m.icon("chevron-right") }}</a>
+  {% if not plan %}
   <p class="goal-card__none">Add your goal, weight, height, age and activity to get a daily calorie target. Only you see these.</p>
   {% endif %}
 </section>

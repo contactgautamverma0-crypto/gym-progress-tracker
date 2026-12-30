@@ -1,0 +1,26 @@
+{# The steps of a warm-up: get warm, move, then lighter sets of the first lift. #}
+{% macro steps(warmup, lighter=none, lighter_for=none) -%}
+<ol class="warmup__steps">
+  <li class="warmup__step">
+    <p class="warmup__name">Get warm <span>5 min</span></p>
+    <p class="warmup__how">{{ warmup.easy }}, until you're breathing a bit harder.</p>
+  </li>
+  {% if warmup.moves %}
+  <li class="warmup__step">
+    <p class="warmup__name">Loosen up</p>
+    <ul class="warmup__moves">
+      {% for move in warmup.moves %}
+      <li class="warmup__move">
+        {% if move.guide %}<img src="{{ asset(move.guide.thumbnail) }}" alt="" width="224" height="224" loading="lazy" decoding="async">{% endif %}
+        <span><strong>{% if move.guide %}<a href="{{ url_for('library.guide', slug=move.slug) }}">{{ move.name }}</a>{% else %}{{ move.name }}{% endif %}</strong> <span class="warmup__amount">{{ move.amount }}</span><br>{{ move.how }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+  </li>
+  {% endif %}
+  <li class="warmup__step">
+    <p class="warmup__name">Lighter sets</p>
+    <p class="warmup__how">{% if lighter %}{{ lighter_for }}: {% for set in lighter %}{{ set.weight|weight }} kg &times; {{ set.reps }}{% if not loop.last %}, then {% endif %}{% endfor %}. Tick <strong>Warm-up set</strong> if you log them.{% else %}Before your first big lift, do 1 or 2 easy sets with about half the weight.{% endif %}</p>
+  </li>
+</ol>
+{%- endmacro %}

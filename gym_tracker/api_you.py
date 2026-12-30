@@ -5,6 +5,7 @@ These add to the addresses in api.py, which checks who's asking.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Any, Callable, Dict, Optional
 
 from flask import Response, current_app, g, jsonify, request
@@ -142,6 +143,7 @@ def _me() -> Response:
             "sex": user.sex,
             "activity": user.activity,
             "goal": user.goal,
+            "goals": list(user.goals),
             "liftingYears": None if months is None else months // 12,
             "liftingMonths": None if months is None else months % 12,
             "inAverages": user.in_averages,
@@ -175,6 +177,8 @@ def save_details():
         profile = parse_profile(form)
     except FormErrors as wrong:
         return problem(422, " ".join(wrong.errors.values()), fields=wrong.errors)
+    if profile.goal == g.user.goal:  # the app shows one goal, so leaving it alone leaves the others alone too
+        profile = replace(profile, goals=g.user.goals)
     accounts.save_details(profile)
     return _me()
 

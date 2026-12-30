@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% import "_warmup.html" as w %}
+
+{% block title %}Warm-up | {% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <h1 class="page-title">Warm-up</h1>
+  <p class="page-sub">About {{ warmup.minutes }} minutes. Pick what you're training.</p>
+</div>
+
+<form class="warmup-pick" method="get" action="{{ url_for('training.warm_up') }}" data-warmup-pick>
+  <fieldset class="plan-parts">
+    <legend class="sr-only">What you're training</legend>
+    {% for part in parts %}
+    <label class="plan-part"><input class="sr-only" type="checkbox" name="part" value="{{ part.key }}"{% if part.key in chosen %} checked{% endif %}><span class="pill">{{ part.name }}</span></label>
+    {% endfor %}
+  </fieldset>
+  <button class="button button--secondary button--small" type="submit">Show warm-up</button>
+</form>
+
+<section class="warmup panel" aria-label="Your warm-up">
+  {{ w.steps(warmup) }}
+</section>
+
+{% if sore %}<p class="section-note">This leaves out moves that can load your {{ sore }}. <a href="{{ url_for('accounts.about_injuries') }}">Change</a></p>
+{% elif answers.injuries is none %}<p class="section-note">Does anything hurt? <a href="{{ url_for('accounts.about_injuries', next=url_for('training.warm_up')) }}">Tell us</a> and we'll go round it.</p>{% endif %}
+<p class="section-note">{{ warning }}</p>
+{{ m.picture_credit(both=true) }}
+{% endblock %}
+
+{% block scripts %}<script src="{{ asset('js/about.js') }}" defer></script>{% endblock %}

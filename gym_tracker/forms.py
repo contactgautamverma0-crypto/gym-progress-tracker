@@ -280,8 +280,13 @@ class Profile:
     age: Optional[int] = None
     sex: Optional[str] = None
     activity: Optional[str] = None
-    goal: Optional[str] = None
+    goals: Tuple[str, ...] = ()
     months_lifting: Optional[int] = None  # time lifting, or None if not given
+
+    @property
+    def goal(self) -> Optional[str]:
+        """The main one, for the iPhone app, which has room for one."""
+        return self.goals[0] if self.goals else None
 
 
 def parse_profile(form: Mapping[str, object]) -> Profile:
@@ -291,17 +296,21 @@ def parse_profile(form: Mapping[str, object]) -> Profile:
     height = _parse_height(form.get("height_feet"), form.get("height_inches"), errors)
     age = _parse_age(form.get("age"), errors)
     months = _parse_months_lifting(form, age, errors)
-    sex, activity, goal = (
+    # A web form can tick several. The iPhone app sends one.
+    sent = form.getlist("goal") if hasattr(form, "getlist") else [str(form.get("goal") or "")]
+    goals = targets.tidy_goals(sent)
+    if targets.clash(goals):
+        errors["goal"] = "Pick just one of lose weight, gain weight and stay at your weight."
+    sex, activity = (
         value if value in known else None
         for value, known in (
             (str(form.get("sex", "")), targets.SEXES),
             (str(form.get("activity", "")), targets.ACTIVITIES),
-            (str(form.get("goal", "")), targets.GOALS),
         )
     )
     if errors:
         raise FormErrors(errors)
-    return Profile(bodyweight, height, str(form.get("in_averages", "")) == "1", age, sex, activity, goal, months)
+    return Profile(bodyweight, height, str(form.get("in_averages", "")) == "1", age, sex, activity, goals, months)
 
 
 def _parse_months_lifting(form: Mapping[str, object], age: Optional[int], errors: Dict[str, str]) -> Optional[int]:

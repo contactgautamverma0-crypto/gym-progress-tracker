@@ -30,13 +30,18 @@
   <p class="target-note">{{ m.icon("circle-alert") }}<span>Your weight is already below the healthy range for your height, so this keeps you where you are. A doctor or dietitian can help with what's right for you.</span></p>
   {% endif %}
 
+  {% if "lose" in current_user.goals and ("muscle" in current_user.goals or "strength" in current_user.goals) and not plan.underweight %}
+  <p class="target-note">{{ m.icon("lightbulb") }}<span>You can lose fat and build muscle at once, just more slowly than doing one at a time. It works best if you're fairly new to lifting or coming back after a break.</span></p>
+  {% endif %}
+
   {% if in_use %}
   <p class="target-note target-note--good">{{ m.icon("check") }}<span>It's set as your target on the Food page. You can change it there any time.</span></p>
   {% endif %}
 
   <div class="target-page__buttons">
     {% if first %}
-    <a class="button button--primary button--large" href="{{ url_for('training.edit_day', weekday=0, setup=1) }}">{{ m.icon("calendar") }}<span>Plan my week</span></a>
+    <a class="button button--primary button--large" href="{{ url_for('training.make') }}">{{ m.icon("calendar") }}<span>Make my workouts</span></a>
+    <a class="button button--secondary button--large" href="{{ url_for('food.diet_plan') }}">{{ m.icon("utensils") }}<span>See my diet plan</span></a>
     <a class="button button--secondary button--large" href="{{ next_page or url_for('main.dashboard') }}"><span>Start training</span></a>
     {% elif in_use %}
     <a class="button button--primary button--large" href="{{ url_for('food.index') }}">{{ m.icon("utensils") }}<span>Go to Food</span></a>
