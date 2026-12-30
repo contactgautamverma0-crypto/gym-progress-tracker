@@ -317,7 +317,8 @@ def _dish_hits(words: List[str]) -> List[Hit]:
             hits[dish.name] = Hit(
                 food.id, dish.name, food.source, food.per_100g["kcal"], portion, dish.picture, label, dish.count
             )
-    return sorted(hits.values(), key=lambda hit: not hit.name.lower().startswith(words[0]))
+    query = " ".join(words)
+    return sorted(hits.values(), key=lambda hit: (hit.name.lower() != query, not hit.name.lower().startswith(words[0])))
 
 
 @functools.lru_cache(maxsize=1)

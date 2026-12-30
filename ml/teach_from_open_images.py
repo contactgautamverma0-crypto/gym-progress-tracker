@@ -73,7 +73,7 @@ FEWEST = 10  # a food with fewer isn't taught
 PER_PERSON = 3  # photos of one food by the same person
 TEST_SHARE = 0.2
 # Some labels are wrong, or the food is a speck in the background. A photo the scanner, going by words alone,
-# puts this far down its list of 700 for the right food isn't used at all.
+# puts this far down its list of 845 for the right food isn't used at all.
 FURTHEST = 60
 
 

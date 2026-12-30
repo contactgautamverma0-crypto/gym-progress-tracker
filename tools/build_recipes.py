@@ -76,6 +76,15 @@ INGREDIENTS = {
     "fish sauce": "sr-06179", "oyster sauce": "sr-06176", "hoisin sauce": "sr-06175", "peanut sauce": "sr-27059",
     "curry sauce": "fndds-81312100", "garlic sauce": "fndds-81301000", "barbecue sauce": "fndds-74406010",
     "gravy": "fndds-28520010", "pesto": "sr-06626", "yeast spread": "sr-43406", "stock": "sr-14412",
+    "celery": "sr-11143", "sour cream": "fndds-12310100", "raisins": "sr-09298", "milk chocolate": "sr-19120",
+    "dark chocolate": "fndds-91705300", "marshmallows": "sr-19116", "shortbread": "fndds-53239000",
+    "jelly": "fndds-91501010", "coconut oil": "sr-04047", "beef patty": "fndds-21500310", "beetroot": "sr-11084",
+    "pineapple": "sr-09266", "roast chicken with skin": "sr-05009", "zucchini": "sr-11477",
+    "tortilla": "fndds-52215200", "salmon, cooked": "sr-15237", "whey powder": "sr-14066",
+    "pumpkin, cooked": "fndds-73201020", "chocolate biscuits": "sr-18157", "battered fish": "fndds-26109140",
+    "fried squid": "fndds-26213140", "fried prawns": "fndds-26319140", "espresso": "fndds-92101610",
+    "chocolate milk": "fndds-11511000", "vodka": "fndds-93505000", "coffee liqueur": "fndds-93202000",
+    "water": "sr-14411",
 }  # fmt: skip
 
 

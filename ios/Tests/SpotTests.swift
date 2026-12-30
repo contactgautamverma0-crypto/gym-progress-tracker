@@ -328,7 +328,7 @@ final class SpotTests: XCTestCase {
         defer { scanner.page.web.removeFromSuperview() }
         scanner.open()
         await scanner.check(api)
-        XCTAssertEqual(scanner.about?.foods, 700)
+        XCTAssertEqual(scanner.about?.foods, 845)
         XCTAssertFalse(scanner.downloaded)
         let (photo, _) = try await URLSession.shared.data(from: XCTUnwrap(URL(string: "/static/img/meals/apple.webp", relativeTo: server)))
         await scanner.scan(photo, api: api)
