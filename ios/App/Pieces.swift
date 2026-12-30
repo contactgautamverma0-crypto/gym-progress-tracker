@@ -168,7 +168,8 @@ struct BannerView: View {
     @Environment(Gym.self) private var gym
 
     var body: some View {
-        ZStack {
+        ZStack(alignment: .top) {
+            if let banner = gym.banner, banner.kind == .record { Confetti().id(banner.words) }
             if let banner = gym.banner {
                 HStack(spacing: 11) {
                     Image(systemName: icon(banner.kind)).foregroundStyle(banner.kind == .problem ? Theme.flame : Theme.lime)
@@ -215,8 +216,7 @@ struct RestBar: View {
         if let timer = rest.running {
             TimelineView(.periodic(from: .now, by: 1)) { time in
                 let left = timer.ends.timeIntervalSince(time.date)
-                // Ten minutes past the end, you're not resting any more.
-                if left > -600 { HStack(spacing: 12) {
+                if !rest.idle(now: time.date) { HStack(spacing: 12) {
                     Image(systemName: left > 0 ? "timer" : "figure.strengthtraining.traditional")
                         .font(.system(size: 20, weight: .bold))
                     VStack(alignment: .leading, spacing: 0) {
@@ -259,15 +259,18 @@ struct KeyboardDone: ToolbarContent {
     }
 }
 
+@MainActor func hideKeyboard() { UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) }
+
 func clock(_ seconds: TimeInterval) -> String {
     let whole = Int(max(0, seconds).rounded(.up))
     return String(format: "%d:%02d", whole / 60, whole % 60)
 }
 
 extension View {
-    func restBar() -> some View {
-        safeAreaInset(edge: .bottom, spacing: 0) { RestBar() }
-    }
+    func restBar() -> some View { modifier(RestOver()) }
+
+    /// How every sheet starts: our background, and no rest timer over it.
+    func sheetPage() -> some View { presentationBackground(Theme.background).environment(\.restHeight, 0) }
 
     /// A button that stays at the bottom, with the page fading out behind it.
     func footer(@ViewBuilder _ content: () -> some View) -> some View {
@@ -284,10 +287,46 @@ extension View {
         }
     }
 
-    /// Keeps lines a comfortable length on an iPad.
-    func column() -> some View { frame(maxWidth: 700).frame(maxWidth: .infinity) }
+    /// Keeps lines a comfortable length on an iPad, and stops above the rest timer.
+    func column() -> some View { modifier(Column()) }
 
     func screen() -> some View {
         frame(maxWidth: .infinity, maxHeight: .infinity).background(Theme.background.ignoresSafeArea())
+    }
+}
+
+private struct RestHeightKey: EnvironmentKey { static let defaultValue: CGFloat = 0 }
+
+extension EnvironmentValues {
+    /// How much of the bottom of the page the rest timer covers.
+    var restHeight: CGFloat {
+        get { self[RestHeightKey.self] }
+        set { self[RestHeightKey.self] = newValue }
+    }
+}
+
+/// Keeps the rest timer over the bottom of a whole tab. A navigation stack doesn't pass its safe area on to its pages,
+/// so they're told how much it covers and leave the room themselves, in column(). It hides while you type.
+private struct RestOver: ViewModifier {
+    @State private var height: CGFloat = 0
+    @State private var typing = false
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.restHeight, height)
+            .overlay(alignment: .bottom) {
+                VStack(spacing: 0) { if !typing { RestBar() } }.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in typing = true }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in typing = false }
+    }
+}
+
+/// Everything on a page, and whatever is fixed to the bottom of it, stops above the rest timer.
+private struct Column: ViewModifier {
+    @Environment(\.restHeight) private var height
+
+    func body(content: Content) -> some View {
+        content.padding(.bottom, height).frame(maxWidth: 700).frame(maxWidth: .infinity)
     }
 }

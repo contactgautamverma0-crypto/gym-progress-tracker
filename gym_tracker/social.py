@@ -8,7 +8,7 @@ bodyweight badges, so they never give away anyone's bodyweight.
 
 from __future__ import annotations
 
-from typing import Dict, Optional
+from typing import Dict, Optional, Tuple
 
 from flask import Blueprint, Response, abort, current_app, flash, g, redirect, render_template, request, url_for
 
@@ -26,7 +26,7 @@ bp = Blueprint("social", __name__)
 bp.before_request(require_login)
 
 
-def _find(username: str) -> Optional[db.User]:
+def find(username: str) -> Optional[db.User]:
     username = username.strip()
     if not username or len(username) > auth.USERNAME_MAX:
         return None
@@ -56,15 +56,14 @@ def sharing():
     return render_sharing()
 
 
-@bp.post("/sharing")
-def share():
-    typed = request.form.get("username", "").strip()
-    other = _find(typed)
-    error = None
-    if not typed:
+def start_sharing(typed: str) -> Tuple[Optional[db.User], str, bool]:
+    """Share your progress with whoever has a username. Returns them, or None and what's wrong, and whether it's new."""
+    other = find(typed)
+    error = ""
+    if not typed.strip():
         error = "Enter the username of the person to share with."
     elif other is None:
-        error = f"There's no account called {typed[:40]}. Check the spelling."
+        error = f"There's no account called {typed.strip()[:40]}. Check the spelling."
     elif other.id == g.user.id:
         error = "That's you. Enter someone else's username."
     elif other.is_demo:
@@ -74,9 +73,17 @@ def share():
     elif posts.has_blocked(get_db(), other.id, g.user.id):
         error = f"You can't share with {other.username}."
     if error or other is None:
-        return render_sharing({"username": error or ""}, typed[:60])
+        return None, error, False
+    return other, "", db.share(get_db(), g.user.id, other.id, today())
 
-    if db.share(get_db(), g.user.id, other.id, today()):
+
+@bp.post("/sharing")
+def share():
+    typed = request.form.get("username", "").strip()
+    other, error, new = start_sharing(typed)
+    if other is None:
+        return render_sharing({"username": error}, typed[:60])
+    if new:
         flash(f"{other.username} can now see your progress and compare it with theirs.", "success")
     else:
         flash(f"You already share your progress with {other.username}.", "success")
@@ -88,7 +95,7 @@ def share():
 
 @bp.post("/sharing/stop")
 def stop_sharing():
-    other = _find(request.form.get("username", ""))
+    other = find(request.form.get("username", ""))
     if other is not None and db.unshare(get_db(), g.user.id, other.id):
         flash(f"Stopped sharing with {other.username}. They can no longer see your progress.", "success")
     else:
@@ -98,7 +105,7 @@ def stop_sharing():
 
 @bp.post("/sharing/remove")
 def remove_shared():
-    other = _find(request.form.get("username", ""))
+    other = find(request.form.get("username", ""))
     if other is not None and db.unshare(get_db(), other.id, g.user.id):
         flash(f"Removed {other.username}. Their progress won't appear here unless they share it again.", "success")
     else:
@@ -139,7 +146,7 @@ def own_profile():
 @bp.get("/people/<username>")
 def person(username: str):
     conn = get_db()
-    other = _find(username)
+    other = find(username)
     if other is not None and other.id == g.user.id:
         if other.username != username:
             return redirect(url_for("social.person", username=other.username))
@@ -179,15 +186,15 @@ def person(username: str):
     )
 
 
-def photo_of(username: str, find) -> Optional[Response]:
+def photo_of(username: str, load) -> Optional[Response]:
     """Someone's picture or banner: your own, or of anyone you share with, either way round."""
     conn = get_db()
-    other = _find(username)
+    other = find(username)
     if other is not None and other.id != g.user.id:
         ways = ((other.id, g.user.id), (g.user.id, other.id))
         if all(db.shared_since(conn, *way) is None for way in ways):
             other = None
-    jpeg = find(conn, other.id) if other is not None else None
+    jpeg = load(conn, other.id) if other is not None else None
     if jpeg is None:
         return None
     response = Response(jpeg, mimetype="image/jpeg")

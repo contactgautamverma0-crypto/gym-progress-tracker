@@ -3,6 +3,7 @@ import SwiftUI
 /// What you've eaten in a day, against what you're aiming for.
 struct FoodView: View {
     @Environment(Gym.self) private var gym
+    @Environment(Route.self) private var route
     @Environment(\.scenePhase) private var phase
     /// Nil is today, so the page moves on by itself at midnight.
     @State private var day: String?
@@ -11,6 +12,7 @@ struct FoodView: View {
     @State private var problem: String?
     @State private var adding: Adding?
     @State private var targeting = false
+    @State private var scanning = false
 
     struct Adding: Identifiable {
         var meal: String
@@ -26,13 +28,21 @@ struct FoodView: View {
                     WeekStrip(week: food?.week ?? [], shown: shown) { pick($0) }.padding(.top, 6)
                     if let food, food.day == shown {
                         PlateCard(food: food) { targeting = true }
-                        Button { adding = Adding(meal: MealName.now()) } label: {
-                            Label("Search foods", systemImage: "magnifyingglass")
-                                .font(.spot(17)).foregroundStyle(Theme.quiet)
-                                .frame(maxWidth: .infinity, minHeight: 54, alignment: .leading).padding(.horizontal, 18)
-                                .background(Theme.card, in: .rect(cornerRadius: 17)).contentShape(.rect)
+                        HStack(spacing: 10) {
+                            Button { adding = Adding(meal: MealName.now()) } label: {
+                                Label("Search foods", systemImage: "magnifyingglass")
+                                    .font(.spot(17)).foregroundStyle(Theme.quiet)
+                                    .frame(maxWidth: .infinity, minHeight: 54, alignment: .leading).padding(.horizontal, 18)
+                                    .background(Theme.card, in: .rect(cornerRadius: 17)).contentShape(.rect)
+                            }
+                            .accessibilityIdentifier("search-foods")
+                            Button { scanning = true } label: {
+                                Label("Scan", systemImage: "camera.viewfinder").font(.spot(17, .bold)).foregroundStyle(Theme.onLime)
+                                    .padding(.horizontal, 18).frame(minHeight: 54).background(Theme.lime, in: .rect(cornerRadius: 17)).contentShape(.rect)
+                            }
+                            .accessibilityLabel("Scan your food").accessibilityIdentifier("scan-food")
                         }
-                        .buttonStyle(.plain).accessibilityIdentifier("search-foods")
+                        .buttonStyle(.plain)
                         ForEach(food.meals) { meal in section(meal) }
                         NutrientTable(nutrients: food.nutrients, empty: food.empty, missing: food.missing).padding(.top, 14)
                         targetsRow(food).padding(.top, 8)
@@ -47,6 +57,9 @@ struct FoodView: View {
             .screen()
             .navigationTitle(day.map { Day.words($0) } ?? "Food")
             .sheet(item: $adding) { FoodSearchView(meal: $0.meal, day: shown, added: added) }
+            .fullScreenCover(isPresented: $scanning) {
+                ScannerView(day: shown, meal: MealName.now(), added: added) { which, photo in route.open(PhotoStart(kind: .meal, which: which, photo: photo)) }
+            }
             .sheet(isPresented: $targeting) {
                 if let food { TargetsView(food: food) { Task { await load() } } }
             }
@@ -62,6 +75,11 @@ struct FoodView: View {
             Text(meal.name).font(.spot(22, .black, relativeTo: .title3)).foregroundStyle(Theme.text).accessibilityAddTraits(.isHeader)
             if !meal.entries.isEmpty { Text("\(meal.kcal.whole) kcal").font(.spot(16)).foregroundStyle(Theme.quiet) }
             Spacer(minLength: 4)
+            if !meal.entries.isEmpty {
+                Button { route.open(PhotoStart(kind: .meal, which: "\(shown):\(meal.key)")) } label: { IconLabel(icon: "camera") }
+                    .buttonStyle(.plain).foregroundStyle(Theme.quiet).accessibilityLabel("Put \(meal.name.lowercased()) on a photo").accessibilityIdentifier("photo-\(meal.key)")
+                    .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 6 }
+            }
             Button { adding = Adding(meal: meal.key) } label: { Label("Add", systemImage: "plus") }
                 .buttonStyle(ChipStyle(resting: Theme.raised))
                 .accessibilityLabel("Add to \(meal.name.lowercased())").accessibilityIdentifier("add-\(meal.key)")

@@ -4,6 +4,7 @@ import SwiftUI
 struct FinishView: View {
     @Environment(Gym.self) private var gym
     @Environment(Rest.self) private var rest
+    @Environment(Route.self) private var route
     @Environment(\.dismiss) private var dismiss
     @AppStorage("health") private var health = false
     @State private var times: (start: Date, end: Date)?
@@ -34,13 +35,17 @@ struct FinishView: View {
             }
             if !saved.isEmpty { Label(saved, systemImage: "heart.fill").font(.spot(16)).foregroundStyle(Theme.quiet) }
             Spacer(minLength: 0)
-            Link(destination: gym.server.appendingPathComponent("photo")) { Text("Make a workout photo") }.buttonStyle(BigButton(quiet: true))
+            Button("Make a workout photo") {
+                dismiss()
+                route.open(PhotoStart(which: Day.text()))
+            }
+            .buttonStyle(BigButton(quiet: true))
             Button("Done") { dismiss() }.buttonStyle(BigButton())
         }
         .padding(22).padding(.top, 14)
         .screen()
         .presentationDetents([.large])
-        .presentationBackground(Theme.background)
+        .sheetPage()
         .task { await finish() }
     }
 

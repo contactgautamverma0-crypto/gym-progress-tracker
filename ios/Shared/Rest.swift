@@ -30,6 +30,9 @@ final class Rest {
         if let running, Date.now.timeIntervalSince(running.started) > Double(Self.longest) { self.running = nil }
     }
 
+    /// Ten minutes past the end, you're not resting any more.
+    func idle(now: Date = .now) -> Bool { running.map { now.timeIntervalSince($0.ends) > 600 } ?? true }
+
     func start(after exercise: String, now: Date = .now) {
         kept = nil
         set(Running(started: now, ends: now.addingTimeInterval(Double(length)), exercise: exercise))

@@ -1,9 +1,13 @@
 """Food, badges, averages, the profile and editing workouts, for the iPhone app."""
 
+import hashlib
+
 import pytest
 from conftest import TODAY
 from phone import connect
 from test_feed import jpeg
+from test_food import model_dir  # noqa: F401 - a fixture
+from test_medals_and_photos import ago, photo_data, text
 
 from gym_tracker import db, pictures
 
@@ -123,6 +127,30 @@ def test_daily_targets(phone):
 # --- badges, the streak and averages ---
 
 
+def test_a_workouts_photo_is_the_same_as_the_websites(browser, phone):
+    assert phone.send("GET", "/photo").status_code == 404
+    browser.log(exercise="Back squat", session_date=ago(3), weight="100")
+    browser.log(exercise="Back squat", session_date=ago(1), weight="105", sets="3")
+    found = phone.get("/photo")
+    assert found["photo"] == photo_data(text(browser.get("/photo"))) and found["photo"]["records"]
+    assert found["chosen"] == "2026-12-10"
+    assert [each["label"] for each in found["choices"]] == ["Yesterday", "Tue 8 Dec"]
+    assert phone.get("/photo?day=2026-12-08")["photo"]["top"]["best"] == "100 kg \u00d7 5"
+    assert phone.get("/photo?day=nope")["chosen"] == "2026-12-10"
+
+
+def test_a_meals_photo_is_the_same_as_the_websites(browser, phone):
+    assert phone.send("GET", "/food/photo").status_code == 404
+    add(phone)
+    add(phone, "b" * 12, meal="dinner", count=2)
+    found = phone.get("/food/photo")
+    assert found["photo"] == photo_data(text(browser.get("/food/photo"))) and found["photo"]["kind"] == "meal"
+    assert [each["label"] for each in found["choices"]] == ["Today, dinner", "Today, lunch", "Today, everything"]
+    dinner = phone.get(f"/food/photo?of={TODAY}:dinner")
+    assert dinner["photo"]["title"] == "Dinner" and dinner["chosen"] == f"{TODAY}:dinner"
+    assert phone.get(f"/food/photo?of={TODAY}")["photo"]["title"] == "Day of eating"
+
+
 def test_badges_and_the_streak(browser, phone):
     browser.log(exercise="Bench press", weight="60", reps="5", session_date="2026-12-09")
     browser.log(exercise="Bench press", weight="62.5", reps="5", session_date=str(TODAY))
@@ -146,6 +174,7 @@ def test_badges_and_the_streak(browser, phone):
 def test_averages(browser, phone, make_browser):
     found = phone.get("/averages")
     assert found["usual"] == [] and "age" in found["missing"] and found["lifts"] == []
+    assert phone.get("/home")["usual"] == {"rows": [], "missing": found["missing"], "underAge": False, "time": None}
     details = {"bodyweight": 82, "heightFeet": 5, "heightInches": 11, "age": 25, "sex": "male", "inAverages": True}
     phone.send("PUT", "/me/details", {**details, "liftingYears": 2})
     browser.log(exercise="Bench press", weight="80", reps="5", session_date="2026-12-01")
@@ -153,6 +182,8 @@ def test_averages(browser, phone, make_browser):
         make_browser(name).log(exercise="Bench press", weight="60", reps="5", session_date="2026-12-01")
     found = phone.get("/averages")
     assert [row["lift"] for row in found["usual"]] == ["squat", "bench", "deadlift"] and found["time"] == "1 to 3 years"
+    home = phone.get("/home")["usual"]
+    assert home["rows"] == found["usual"] and home["missing"] == [] and home["time"] == "1 to 3 years"
     (lift,) = found["lifts"]
     assert lift["everyone"] == {"people": 2, "value": pytest.approx(70)} and lift["weight"] is None
 
@@ -286,3 +317,25 @@ def test_downloads_and_sample_workouts(phone):
     assert csv.mimetype == "text/csv" and "Row" in csv.get_data(as_text=True)
     assert phone.send("GET", "/export/cardio.csv").status_code == 200
     assert phone.send("GET", "/export/passwords.csv").status_code == 404
+
+
+# --- the food scanner ---
+
+
+def test_the_scanners_files_for_the_phone_to_keep(app, phone, model_dir):  # noqa: F811
+    found = phone.get("/food/scanner")
+    assert found["foods"] == 700 and found["photos"] == 7000 and found["first"] == 0.594 and found["firstFive"] == 0.849
+    files = {each["name"]: each for each in found["files"]}
+    assert {"vision.onnx", "model.onnx", "foods.bin", "foods.json", "labels.json", "choices.json"} < set(files)
+    assert {"ort.wasm.min.mjs", "ort-wasm-simd-threaded.mjs", "ort-wasm-simd-threaded.wasm"} < set(files)
+    for each in found["files"]:  # every one can be downloaded, and its version is in the address
+        response = app.test_client().get(each["path"])
+        assert response.status_code == 200 and each["version"] in each["path"], each["name"]
+        assert each["bytes"] <= len(response.data)
+        assert hashlib.sha256(response.data).hexdigest().startswith(each["version"]), each["name"]
+    assert app.test_client().get(files["choices.json"]["path"]).get_json()["sushi"]["food"] == "fndds-58151100"
+
+
+def test_a_website_without_the_scanner(app, phone, tmp_path):
+    app.config["FOOD_MODEL_DIR"] = str(tmp_path / "nothing")
+    assert phone.send("GET", "/food/scanner").status_code == 404

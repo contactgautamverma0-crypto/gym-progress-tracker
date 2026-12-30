@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import math
 from datetime import date, timedelta
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 from urllib.parse import parse_qsl, urlencode, urlsplit
 
 from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
@@ -232,24 +232,23 @@ def meal_photo(entries: List[db.FoodEntry], day: date, title: str) -> dict:
     }
 
 
-@bp.get("/photo")
-def photo():
-    """Put a meal's calories and macros on a photo, ready to share."""
+def photo_of_meal(day_asked: Optional[str], meal_asked: Optional[str]) -> Optional[Tuple[dict, List[dict], str]]:
+    """What goes on a photo of a meal, the meals to choose from, and which of them it is.
+
+    A day without a meal is all of it. The latest meal if nothing was eaten that day. None before anything's logged.
+    """
     conn = get_db()
     days: Dict[date, List[str]] = {}
     for eaten_on, name in db.food_meals(conn, g.user.id):
         days.setdefault(eaten_on, []).append(name)
     if not days:
-        return render_template("meal_photo.html", page="photo", photo=None, scanner=pwa.food_model() is not None)
-    # "2026-12-27:lunch" from the list, or a day and a meal from a link. A day without a meal is all of it.
-    day_asked, _, meal_asked = (request.args.get("of") or "").partition(":")
-    day = _day(day_asked or request.args.get("day"))
-    meal = _meal(meal_asked or request.args.get("meal"))
+        return None
+    day, meal = _day(day_asked), _meal(meal_asked)
     if day not in days:
         day = max(days)
         meal = days[day][0]
     elif meal not in days[day]:
-        meal = "" if len(days[day]) > 1 and (day_asked or "day" in request.args) else days[day][0]
+        meal = "" if len(days[day]) > 1 and day_asked is not None else days[day][0]
     entries = [entry for entry in db.food_entries(conn, g.user.id, day) if not meal or entry.meal == meal]
     choices = []
     for each, eaten in days.items():
@@ -259,13 +258,20 @@ def photo():
         choices += [
             {"value": f"{each.isoformat()}:{name}", "label": f"{day_label(each)}, {words}"} for name, words in parts
         ]
-    return render_template(
-        "meal_photo.html",
-        page="photo",
-        photo=meal_photo(entries, day, MEAL_NAMES[meal] if meal else "Day of eating"),
-        choices=choices,
-        chosen=f"{day.isoformat()}:{meal}",
-    )
+    title = MEAL_NAMES[meal] if meal else "Day of eating"
+    return meal_photo(entries, day, title), choices, f"{day.isoformat()}:{meal}"
+
+
+@bp.get("/photo")
+def photo():
+    """Put a meal's calories and macros on a photo, ready to share."""
+    # "2026-12-27:lunch" from the list, or a day and a meal from a link.
+    day_asked, _, meal_asked = (request.args.get("of") or "").partition(":")
+    found = photo_of_meal(day_asked or request.args.get("day"), meal_asked or request.args.get("meal"))
+    if found is None:
+        return render_template("meal_photo.html", page="photo", photo=None, scanner=pwa.food_model() is not None)
+    drawn, choices, chosen = found
+    return render_template("meal_photo.html", page="photo", photo=drawn, choices=choices, chosen=chosen)
 
 
 def _dish(food: foods.Food, values) -> tuple:

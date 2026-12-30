@@ -7,10 +7,18 @@ struct FoodSearchView: View {
     var meal: String
     var day: String
     var added: (FoodAdded) -> Void
-    @State private var search = ""
+    @State private var search: String
     @State private var hits: [FoodHit] = Shelf.read("everyday-foods") ?? []
     @State private var searched = ""
     @State private var problem: String?
+
+    /// `words` is something to start with, if you came here for one food.
+    init(meal: String, day: String, words: String = "", added: @escaping (FoodAdded) -> Void) {
+        self.meal = meal
+        self.day = day
+        self.added = added
+        _search = State(initialValue: words)
+    }
 
     var body: some View {
         NavigationStack {
@@ -52,7 +60,7 @@ struct FoodSearchView: View {
                 if !Task.isCancelled { await find() }
             }
         }
-        .presentationBackground(Theme.background)
+        .sheetPage()
     }
 
     private func row(_ hit: FoodHit) -> some View {
@@ -318,7 +326,7 @@ struct TargetsView: View {
             .navigationTitle("Daily targets").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
         }
-        .presentationBackground(Theme.background)
+        .sheetPage()
     }
 
     private func dial(_ label: String, _ unit: String, _ key: String, _ most: Double) -> some View {

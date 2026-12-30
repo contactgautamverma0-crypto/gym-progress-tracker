@@ -222,7 +222,7 @@ struct FilterView: View {
             .navigationTitle("Find an exercise").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Clear") { filter = .init() }.disabled(!filter.on) } }
         }
-        .presentationBackground(Theme.background)
+        .sheetPage()
     }
 
     private var lit: [String: Int] { filter.muscle.map { [$0: 4] } ?? [:] }

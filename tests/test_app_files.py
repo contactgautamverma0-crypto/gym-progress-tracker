@@ -10,8 +10,18 @@ from tools import build_app_files as made
 
 @pytest.mark.parametrize("path, data", made.files(), ids=lambda value: value.name if hasattr(value, "name") else "")
 def test_the_apps_copies_are_up_to_date(path, data):
-    kept = path.read_bytes().replace(b"\r\n", b"\n") if path.suffix in (".json", ".js", ".svg") else path.read_bytes()
-    assert kept == data, f"{path.name} is out of date. Run: python tools/build_app_files.py"
+    assert made.plain(path) == data, f"{path.name} is out of date. Run: python tools/build_app_files.py"
+
+
+def test_the_apps_photo_page_has_every_file_it_asks_for():
+    page = (made.STUDIO / "index.html").read_text(encoding="utf-8")
+    script = (made.STUDIO / "studio.js").read_text(encoding="utf-8")
+    here = {path.name for path in made.STUDIO.iterdir()}
+    asked = set(re.findall(r'(?:src="|url\(")([^"]+)"', page)) | set(re.findall(r'"([a-z-]+\.(?:svg|webp))"', script))
+    assert asked <= here and here - asked <= {"index.html", "gym-neon.webp", "gym-rack.webp"}, asked ^ here
+    # Every lettering the styles use is there, under the name they use.
+    styles = (made.STUDIO / "photo-styles.js").read_text(encoding="utf-8")
+    assert set(re.findall(r'"(Photo \w+|Archivo)"', styles)) == set(re.findall(r'font-family: "([^"]+)"', page))
 
 
 def test_both_sides_of_the_body_are_in_view():

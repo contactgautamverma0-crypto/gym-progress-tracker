@@ -4,6 +4,8 @@ import SwiftUI
 struct YouView: View {
     @Environment(Gym.self) private var gym
     @Environment(Rest.self) private var rest
+    @Environment(Social.self) private var social
+    @Environment(Route.self) private var route
     @AppStorage("health") private var health = false
     @State private var me: Me? = Shelf.read("me")
     @State private var weighed: Double?
@@ -27,10 +29,21 @@ struct YouView: View {
                 Section { header.listRowInsets(EdgeInsets()) }.listRowBackground(Theme.card).listRowSeparator(.hidden)
                 Section { about }.listRowBackground(Theme.card)
                 Section("Your progress") {
+                    link("Records", "trophy.fill") { RecordsView(username: name) }
                     link("Badges", "medal.fill", detail: gym.home.map { "\($0.badges.earned) of \($0.badges.total)" }) { BadgesView() }
                     link("Streak", "flame.fill", detail: gym.home.map { plural($0.streak.days, "day") }) { StreakView() }
                     link("Averages", "chart.bar.fill") { AveragesView() }
                     link("Workouts", "clock.arrow.circlepath") { WorkoutsView() }
+                }
+                .listRowBackground(Theme.card)
+                Section("Friends") {
+                    Button { route.open(PhotoStart()) } label: { icon("Make a photo", "camera.fill").frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect) }
+                    link("Friends", "person.2.fill", detail: friendsLine) { FriendsView() }
+                    if social.on {
+                        link("Posts", "photo.on.rectangle.angled") { FeedView() }
+                        link("Reactions and comments", "bubble.left.and.bubble.right.fill", detail: (social.home?.news ?? 0) > 0 ? "\(social.home?.news ?? 0) new" : nil) { NewsView() }
+                    }
+                    link("See your profile like they do", "eye.fill") { ProfileView(username: name) }
                 }
                 .listRowBackground(Theme.card)
                 Section("Training") {
@@ -42,14 +55,9 @@ struct YouView: View {
                 }
                 .listRowBackground(Theme.card)
                 if Health.available { healthSection }
-                Section("On the website") {
-                    website("Food scanner", "camera.viewfinder", "food/scan")
-                    website("Workout photos", "camera", "photo")
-                    website("Friends, stories and posts", "person.2", "sharing")
-                }
-                .listRowBackground(Theme.card)
                 Section {
                     link("Account settings", "gearshape.fill") { AccountView(me: me) { take($0) } }
+                    Button { route.touring = true } label: { icon("Take the tour", "sparkles").frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect) }
                     website("Privacy", "hand.raised", "privacy")
                     website("Terms", "doc.text", "terms")
                     website("Credits", "heart", "credits")
@@ -178,6 +186,8 @@ struct YouView: View {
         }
         .accessibilityIdentifier("details")
     }
+
+    private var friendsLine: String? { social.home.map { home in home.rivals.isEmpty ? "Add one" : plural(home.rivals.count + home.more, "friend") } }
 
     private var goal: String? { me.flatMap { me in me.choices.goal.first { $0.key == me.details.goal }?.name } }
 

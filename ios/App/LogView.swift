@@ -13,6 +13,8 @@ struct LogView: View {
     @State private var weight: Double
     @State private var reps: Int
     @State private var drops: [Lifted] = []
+    /// How many the same to log at once.
+    @State private var count = 1
     @State private var logged = 0
 
     init(exercise: Exercise) {
@@ -67,22 +69,32 @@ struct LogView: View {
                             }
                         }
                     }
-                    if drops.count < 4 {
-                        HStack {
-                            Button { addDrop() } label: { Label("Add a drop", systemImage: "arrow.down.right").font(.spot(16, .bold)).frame(minHeight: 44) }
-                            Spacer()
-                            if !drops.isEmpty {
-                                Button("Remove") { drops.removeLast() }.font(.spot(16, .bold)).foregroundStyle(Theme.quiet).frame(minHeight: 44)
-                            }
+                    HStack(spacing: 2) {
+                        if drops.count < 4 {
+                            Button { addDrop() } label: { Label("Add a drop", systemImage: "arrow.down.right").font(.spot(16, .bold)).lineLimit(1).frame(minHeight: 44) }
                         }
-                        .buttonStyle(.plain).foregroundStyle(Theme.lime).padding(.horizontal, 4)
+                        if !drops.isEmpty {
+                            Button { drops.removeLast() } label: { IconLabel(icon: "xmark.circle", size: 18) }.foregroundStyle(Theme.quiet).accessibilityLabel("Remove the last drop")
+                        }
+                        Spacer(minLength: 0)
+                        few("minus", "Fewer sets", -1, on: count > 1)
+                        Text(plural(count, "set")).font(.spot(17, .black)).foregroundStyle(Theme.text).monospacedDigit().lineLimit(1).frame(minWidth: 58)
+                        few("plus", "More sets", 1, on: count < 10)
                     }
-                    Button(action: log) { Text(sets.isEmpty ? "Log set" : "Log another set") }
+                    .buttonStyle(.plain).foregroundStyle(Theme.lime).padding(.leading, 4)
+                    Button(action: log) { Text(count > 1 ? "Log \(count) sets" : sets.isEmpty ? "Log set" : "Log another set") }
                         .buttonStyle(BigButton())
                         .disabled(!sensible)
                         .accessibilityIdentifier("log-set")
                     if !sensible, !drops.isEmpty {
                         Text("Each drop has to be lighter than the weight before it.").font(.spot(15)).foregroundStyle(Theme.flame)
+                    }
+                    if isToday, rest.idle() {
+                        Button { rest.start(after: exercise.name) } label: {
+                            Label("Start rest timer", systemImage: "timer").font(.spot(16, .bold)).foregroundStyle(Theme.lime)
+                                .frame(maxWidth: .infinity, minHeight: 44).contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
                     }
                     if !sets.isEmpty { logs }
                     Card(padding: 12) {
@@ -99,7 +111,7 @@ struct LogView: View {
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() }.font(.spot(17, .bold)) } }
             .navigationBarTitleDisplayMode(.inline)
         }
-        .presentationBackground(Theme.background)
+        .sheetPage()
         .sensoryFeedback(.impact, trigger: logged)
     }
 
@@ -124,6 +136,13 @@ struct LogView: View {
         }
     }
 
+    private func few(_ icon: String, _ name: String, _ by: Int, on: Bool) -> some View {
+        Button { count += by } label: {
+            Image(systemName: icon).font(.system(size: 15, weight: .bold)).foregroundStyle(Theme.text).frame(width: 40, height: 40).background(Theme.card, in: .circle).frame(width: 44, height: 44)
+        }
+        .disabled(!on).opacity(on ? 1 : 0.35).accessibilityLabel(name)
+    }
+
     private var sensible: Bool {
         var before = weight
         guard weight > 0 else { return false }
@@ -141,10 +160,11 @@ struct LogView: View {
 
     private func log() {
         let item = SetToSend(
-            exercise: exercise.name, day: day, weight: weight, reps: reps, rest: isToday ? rest.rested() : nil, equipment: exercise.equipment, drops: drops)
+            exercise: exercise.name, day: day, weight: weight, reps: reps, rest: isToday ? rest.rested() : nil, equipment: exercise.equipment, drops: drops,
+            sets: count > 1 ? count : nil)
         logged += 1
         if isToday { rest.start(after: exercise.name) }
-        drops = []
+        (drops, count) = ([], 1)
         Task { await gym.log(item) }
     }
 

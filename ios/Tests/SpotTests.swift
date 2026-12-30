@@ -76,6 +76,9 @@ final class SpotTests: XCTestCase {
         XCTAssertEqual(home.today[0].sets.count, 2, "the same set isn't shown twice")
         Gym.add(SetToSend(exercise: "Row", day: "2026-12-28", weight: 50, reps: 5), to: &home)
         XCTAssertEqual(home.today.count, 1, "yesterday's set isn't today's")
+        Gym.add(SetToSend(exercise: "Row", day: "2026-12-29", weight: 50, reps: 5, drops: [Lifted(weight: 40, reps: 5)], sets: 3), to: &home)
+        XCTAssertEqual(home.today.last?.sets.map(\.weight), [50, 40, 50, 40, 50, 40])
+        XCTAssertEqual(Set(home.today.flatMap(\.sets).map(\.id)).count, 8, "every set has its own number")
     }
 
     @MainActor func testWithNoSignalTheSetWaits() async {
@@ -235,6 +238,165 @@ final class SpotTests: XCTestCase {
         XCTAssertEqual(Nutrient(key: "kcal", name: "", unit: "kcal", group: "energy", daily: nil, decimals: 0, amount: 1234.4).words, "1,234")
     }
 
+    // MARK: Photos
+
+    /// The website's drawing code, running in the app's own page.
+    @MainActor func testThePhotoStudio() async throws {
+        let workout = """
+            {"photo": {"day": "2026-12-28", "date": "Mon 28 Dec 2026", "title": "Full body", "name": "gautam", "sets": 9, "streak": 68, "minutes": 62,
+              "exercises": [{"name": "Deadlift", "sets": 3, "best": "157.5 kg × 5"}, {"name": "Overhead press", "sets": 3, "best": "47.5 kg × 5"}, {"name": "Dumbbell row", "sets": 3, "best": "30 kg × 12"}],
+              "top": {"name": "Deadlift", "best": "157.5 kg × 5"}, "records": [{"name": "Deadlift", "best": "157.5 kg × 5"}],
+              "areas": {"main": ["back", "shoulders", "glutes"], "helped": ["biceps", "triceps", "hamstrings"]}},
+             "choices": [{"value": "2026-12-28", "label": "Yesterday"}], "chosen": "2026-12-28"}
+            """
+        let studio = Studio()
+        let window = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first)
+        window.addSubview(studio.page.web)
+        defer { studio.page.web.removeFromSuperview() }
+        try await studio.show(.workout, Data(workout.utf8))
+        XCTAssertEqual(studio.options.title, "Full body")
+        XCTAssertEqual(studio.options.minutes, 62)
+        XCTAssertTrue(studio.written.hasPrefix("Full body done. 9 sets in 62 minutes. New PR: deadlift 157.5 kg × 5. Day 68 of my streak."), studio.written)
+
+        var drawn: [UIImage] = []
+        for style in studio.styles {
+            studio.options.style = style.id
+            studio.draw()
+            let jpeg = try await studio.finished()
+            let image = try XCTUnwrap(UIImage(data: jpeg), style.name)
+            XCTAssertEqual(image.size, CGSize(width: 1080, height: 1350), style.name)
+            drawn.append(image)
+        }
+        XCTAssertEqual(Set(drawn.compactMap { $0.jpegData(compressionQuality: 0.5) }).count, studio.styles.count, "each style looks different")
+        try keep(HStack(spacing: 8) { ForEach(drawn.indices, id: \.self) { Image(uiImage: drawn[$0]).resizable().frame(width: 200, height: 250) } }.padding(12).background(Color.gray), "22-styles")
+
+        studio.options.shape = "story"
+        studio.options.look = "film"
+        studio.draw()
+        let tall = try await studio.finished()
+        XCTAssertEqual(UIImage(data: tall)?.size, CGSize(width: 1080, height: 1920))
+        let small = try await studio.small()
+        XCTAssertLessThanOrEqual(small.count, 200 * 1024)
+        XCTAssertEqual(UIImage(data: small)?.size, CGSize(width: 900, height: 1600))
+
+        // Your own photo goes behind it, and can be moved.
+        let photo = UIGraphicsImageRenderer(size: CGSize(width: 600, height: 400)).image { context in
+            UIColor.orange.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 600, height: 400))
+        }
+        await studio.use(photo: photo)
+        XCTAssertNil(studio.problem)
+        XCTAssertNil(studio.backdrop)
+        studio.movesWords = false
+        studio.resize(2)
+        studio.dropped()
+        _ = try await studio.finished()
+        XCTAssertEqual(studio.size, Studio.Size(least: 1, most: 4, value: 2, usual: false))
+
+        let allowed = try await studio.run("return window.isSecureContext && Boolean(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)") as? Bool
+        XCTAssertEqual(allowed, true, "the camera only opens in a page the phone trusts")
+    }
+
+    func testSharingAPhotoAsAForm() async throws {
+        // Nothing's listening, so this only checks it gets as far as sending.
+        let api = API(server: URL(string: "http://localhost:1")!, key: "nope")
+        do {
+            try await api.share(photo: Data([1, 2, 3]), title: "Leg day", caption: "Héllo \"quads\"", story: true, post: false)
+            XCTFail("there's no website there")
+        } catch {
+            XCTAssertEqual(error as? Problem, .offline)
+        }
+    }
+
+    // MARK: Scanning food
+
+    func testLookingAroundASpot() {
+        let size = CGSize(width: 1000, height: 600)
+        XCTAssertEqual(Scanner.around(CGPoint(x: 0.5, y: 0.5), in: size), CGRect(x: 365, y: 165, width: 270, height: 270))
+        XCTAssertEqual(Scanner.around(CGPoint(x: 0, y: 1), in: size), CGRect(x: 0, y: 330, width: 270, height: 270), "it stays inside the photo")
+    }
+
+    /// Downloads the real scanner from the test copy of the website, and names a photo of an apple.
+    @MainActor func testTheScanner() async throws {
+        let settings = ProcessInfo.processInfo.environment
+        guard let server = settings["SPOT_SERVER"].flatMap(URL.init(string:)), let key = settings["SPOT_KEY"] else { throw XCTSkip("Needs a test copy of the website.") }
+        Shelf.empty()
+        try? FileManager.default.removeItem(at: Scanner.folder.appendingPathComponent("versions.json"))
+        let api = API(server: server, key: key), scanner = Scanner()
+        let window = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first)
+        window.addSubview(scanner.page.web)
+        defer { scanner.page.web.removeFromSuperview() }
+        scanner.open()
+        await scanner.check(api)
+        XCTAssertEqual(scanner.about?.foods, 700)
+        XCTAssertFalse(scanner.downloaded)
+        let (photo, _) = try await URLSession.shared.data(from: XCTUnwrap(URL(string: "/static/img/meals/apple.webp", relativeTo: server)))
+        await scanner.scan(photo, api: api)
+        XCTAssertNil(scanner.problem, scanner.page.trouble ?? "")
+        XCTAssertNil(scanner.busy)
+        XCTAssertTrue(scanner.downloaded)
+        let look = try XCTUnwrap(scanner.look)
+        XCTAssertTrue(look.food)
+        XCTAssertEqual(look.guesses.count, 12)
+        XCTAssertEqual(look.guesses.first?.label, "apple")
+        XCTAssertNotNil(scanner.choices["apple"]?.food)
+
+        // Adding it makes the same food surer next time.
+        scanner.add("apple")
+        XCTAssertEqual(scanner.added, ["apple"])
+        let before = try XCTUnwrap(look.guesses.first?.chance)
+        await scanner.look(at: nil, api: api)
+        XCTAssertGreaterThan(try XCTUnwrap(scanner.look?.guesses.first?.chance), before)
+        await scanner.look(at: CGPoint(x: 0.4, y: 0.6), api: api)
+        XCTAssertEqual(scanner.looks.count, 2)
+        scanner.wholePhoto()
+        XCTAssertNil(scanner.look?.spot)
+        let again = Scanner()
+        again.open()
+        XCTAssertEqual(again.learned.map(\.label), ["apple"], "it still knows next time")
+        XCTAssertTrue(again.downloaded)
+        scanner.forgetLearned()
+        again.open()
+        XCTAssertEqual(again.learned, [])
+        Shelf.empty()
+    }
+
+    // MARK: Friends
+
+    func testNamingPeople() {
+        XCTAssertEqual(listed(["Ana"]), "Ana")
+        XCTAssertEqual(listed(["Ana", "Ben"]), "Ana and Ben")
+        XCTAssertEqual(listed(["Ana", "Ben", "Cy", "Di"]), "Ana, Ben, Cy and Di")
+        XCTAssertEqual(listed(["Ana", "Ben", "Cy", "Di", "Ed"]), "Ana, Ben, Cy and 2 more")
+    }
+
+    /// With no signal a reaction goes back to how it was, and a record waits to be shared.
+    @MainActor func testFriendsWithNoSignal() async throws {
+        Shelf.empty()
+        let person = Person(username: "ana", plate: "20", letter: "A", demo: false)
+        let post = Post(
+            id: 1, person: person, yours: false, story: false, title: "", caption: "", when: "", width: 0, height: 0, records: [], counts: ["fire": 2, "clap": 1], mine: "clap", comments: 0, seen: false)
+        let home = FeedHome(state: "on", age: 16, friends: ["ana"], rivals: [], more: 0, waiting: [], stories: [], posts: [post], news: 0, newsLine: "")
+        Shelf.write("feed-home", home)
+        let gym = Gym(server: URL(string: "http://localhost:1")!, key: "nope"), social = Social(gym: gym)
+        XCTAssertTrue(social.on)
+        await social.react(.fire, to: post)
+        XCTAssertEqual(social.now(post), post)
+        XCTAssertEqual(gym.banner?.kind, .problem)
+
+        let answer = SetAnswer(exercise: "Bench press", lift: 7, sets: 1, max: 100, record: true, badges: [], streak: 1)
+        social.got(answer, SetToSend(exercise: "Bench press", day: Day.add(-1, to: Day.text()), weight: 90, reps: 3))
+        XCTAssertTrue(social.todaysOffers.isEmpty, "an old workout's record isn't news")
+        social.got(answer, SetToSend(exercise: "Bench press", day: Day.text(), weight: 90, reps: 3))
+        social.got(answer, SetToSend(exercise: "Bench press", day: Day.text(), weight: 92.5, reps: 3))
+        XCTAssertEqual(social.todaysOffers.map(\.words), ["92.5 kg × 3"], "only the latest on each lift")
+        await social.shareOffers()
+        XCTAssertEqual(social.todaysOffers.count, 1, "it's still there to try again")
+        social.skipOffers()
+        XCTAssertEqual(Social(gym: gym).offers, [])
+        Shelf.empty()
+    }
+
     // MARK: What the website sends
 
     /// Every address, against a real copy of the website. A name that's changed on one side only shows up here.
@@ -269,11 +431,26 @@ final class SpotTests: XCTestCase {
         XCTAssertGreaterThan(ideas.ideas.count, 20)
         let badges = try await api.badges()
         XCTAssertEqual(badges.all.count, badges.total)
+        for badge in badges.all { XCTAssertTrue(badge.emblem.isEmpty ? !badge.label.isEmpty : Medal.emblems[badge.emblem] != nil, "no picture for \(badge.name)") }
         let streak = try await api.streak()
         XCTAssertTrue(streak.calendar.allSatisfy { $0.count == 7 })
         _ = try await api.averages()
         let me = try await api.me()
         XCTAssertEqual(me.choices.activity.isEmpty, false)
+        let friends = try await api.friends()
+        XCTAssertEqual(friends.mine.map(\.person.username), ["marcus", "sofia"])
+        let feed = try await api.feedHome()
+        XCTAssertEqual(feed.state, "on")
+        XCTAssertFalse(feed.stories.isEmpty)
+        let page = try await api.feed(by: nil, before: nil)
+        let talk = try await api.post(try XCTUnwrap(page.posts.first).id)
+        XCTAssertEqual(talk.post.id, page.posts[0].id)
+        let marcus = try await api.profile("marcus")
+        let versus = try XCTUnwrap(marcus.versus)
+        XCTAssertTrue(versus.duels.indices.contains(versus.chartFirst))
+        XCTAssertEqual(versus.days.count, 14)
+        let mine = try await api.profile(home.user.username)
+        XCTAssertNil(mine.versus)
         let sets = try await api.bytes("GET", "/export/sets.csv")
         XCTAssertTrue(String(decoding: sets, as: UTF8.self).contains("Bench press"))
     }

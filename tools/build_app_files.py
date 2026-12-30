@@ -5,6 +5,11 @@
 ``ios/App/Body.json`` is the body map from static/body.svg. The app draws lines and curves, not arcs, so the
 arcs become curves here. A test checks that the file is up to date.
 
+``ios/App/Studio.bundle`` is the photo page's drawing code, with the fonts and pictures it uses, so a photo made
+in the app looks the same as one made on the website. ``index.html`` and ``studio.js`` in there are the app's own.
+``Scanner.bundle`` has the food scanner's code in the same way. Its models are too big to keep twice, so the app
+downloads those from the website the first time you scan something.
+
 ``ios/Shared/Fonts`` is the website's font at the weights the app uses, one file each, because an app can't use
 a web font. That part needs ``pip install fonttools brotli``, and is only run with ``--fonts``.
 """
@@ -19,9 +24,26 @@ from pathlib import Path
 from typing import Dict, List, Tuple
 
 ROOT = Path(__file__).resolve().parent.parent
-BODY = ROOT / "gym_tracker" / "static" / "body.svg"
+STATIC = ROOT / "gym_tracker" / "static"
+BODY = STATIC / "body.svg"
 BODY_OUT = ROOT / "ios" / "App" / "Body.json"
-LICENCES = ROOT / "gym_tracker" / "static" / "vendor" / "LICENSES.md"
+STUDIO = ROOT / "ios" / "App" / "Studio.bundle"
+STUDIO_FILES = (
+    "js/photo-styles.js",
+    "js/photo-studio.js",
+    "js/touch-move.js",
+    "body.svg",
+    "brand.svg",
+    "img/gym-rack.webp",
+    "img/gym-neon.webp",
+    "fonts/archivo-latin-wdth-normal.woff2",
+    *(
+        f"fonts/photo-{name}.woff2"
+        for name in ("brush", "hand", "manga", "mono", "pen", "serif", "serif-italic", "tall")
+    ),
+)
+SCANNER = ROOT / "ios" / "App" / "Scanner.bundle"
+LICENCES = STATIC / "vendor" / "LICENSES.md"
 # Each weight and width the app uses. Narrow is for the numbers on medals.
 WEIGHTS = (("Regular", 450, 100), ("Bold", 700, 100), ("ExtraBold", 850, 96), ("Narrow", 800, 72))
 _TOKEN = re.compile(r"[A-Za-z]|-?(?:\d+\.?\d*|\.\d+)")
@@ -115,7 +137,7 @@ def make_fonts() -> None:
     from fontTools.ttLib import TTFont
     from fontTools.varLib import instancer
 
-    source = ROOT / "gym_tracker" / "static" / "fonts" / "archivo-latin-wdth-normal.woff2"
+    source = STATIC / "fonts" / "archivo-latin-wdth-normal.woff2"
     for name, weight, width in WEIGHTS:
         font = instancer.instantiateVariableFont(TTFont(source, recalcTimestamp=False), {"wght": weight, "wdth": width})
         font.flavor = None
@@ -127,13 +149,22 @@ def make_fonts() -> None:
         font.save(ROOT / "ios" / "Shared" / "Fonts" / f"SpotArchivo-{name}.ttf")
 
 
+def plain(path: Path) -> bytes:
+    """What's in a file, with the same line endings whichever computer it's on."""
+    data = path.read_bytes()
+    return data.replace(b"\r\n", b"\n") if path.suffix in (".js", ".json", ".svg") else data
+
+
 def files() -> List[Tuple[Path, bytes]]:
-    return [(BODY_OUT, body().encode())]
+    copies = [(STUDIO / Path(name).name, plain(STATIC / name)) for name in STUDIO_FILES]
+    copies.append((SCANNER / "food-model.js", plain(STATIC / "js" / "food-model.js")))
+    return [(BODY_OUT, body().encode()), *copies]
 
 
 if __name__ == "__main__":
     if "--fonts" in sys.argv:
         make_fonts()
     for path, data in files():
+        path.parent.mkdir(exist_ok=True)
         path.write_bytes(data)
         print(f"{path.relative_to(ROOT)}: {len(data):,} bytes")

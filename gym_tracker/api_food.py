@@ -10,12 +10,12 @@ from typing import Any, Dict, List, Optional
 
 from flask import g, jsonify, request
 
-from . import db, foods, meals
+from . import db, foods, meals, pwa
 from .api import bp, keep, problem, seen_already, sent
 from .context import get_db, today
 from .food_data import NUTRIENTS
 from .formatting import asset
-from .nutrition import MEAL_NAMES, TARGET_LIMITS, day_photo, suggested_protein, totals, week_of
+from .nutrition import MEAL_NAMES, TARGET_LIMITS, day_photo, photo_of_meal, suggested_protein, totals, week_of
 from .targets import Plan
 
 SHOWN = ("kcal", "protein", "carbs", "fat")
@@ -151,6 +151,17 @@ def food_day():
     )
 
 
+@bp.get("/food/photo")
+def food_photo():
+    """What goes on a photo of a meal, and the meals to choose from. ``of`` is like "2026-12-27:lunch"."""
+    day, _, meal = request.args.get("of", "").partition(":")
+    found = photo_of_meal(day or None, meal)
+    if found is None:
+        return problem(404, "Log some food first. Then you can put its calories and protein on a photo.")
+    photo, choices, chosen = found
+    return jsonify(photo=photo, choices=choices, chosen=chosen)
+
+
 @bp.get("/food/search")
 def food_search():
     query = request.args.get("q", "").strip()[:80]
@@ -269,6 +280,22 @@ def food_targets():
                 return problem(422, f"{name} should be between {low:,} and {high:,}.")
     db.set_food_targets(get_db(), g.user.id, values)
     return jsonify(targets=values)
+
+
+@bp.get("/food/scanner")
+def food_scanner():
+    """The food scanner's files, for the phone to keep, and how well it does. A file's version is new when it is."""
+    model = pwa.food_model()
+    if model is None:
+        return problem(404, "The food scanner isn't set up on this website yet.")
+    metrics = model["metrics"]
+    return jsonify(
+        foods=model["foods"],
+        photos=metrics.get("photos"),
+        first=metrics.get("top1"),
+        firstFive=metrics.get("top5"),
+        files=pwa.scanner_files(model),
+    )
 
 
 @bp.get("/food/ideas")

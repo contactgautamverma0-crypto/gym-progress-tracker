@@ -1,9 +1,9 @@
 /*
   The workout and meal photo pages: pick a picture, a style and a shape, then share it.
 
-  photo-styles.js does the drawing. Everything happens here in the browser: the
-  finished picture is handed to your phone to share or save. It's only uploaded if you
-  share it with your friends in the app.
+  This is the page's own controls. photo-studio.js does the work behind them, and photo-styles.js
+  the drawing. Everything happens here in the browser: the finished picture is handed to your
+  phone to share or save. It's only uploaded if you share it with your friends in the app.
 */
 (() => {
   "use strict";
@@ -11,9 +11,9 @@
   const script = document.currentScript;
   const root = document.querySelector("[data-studio]");
   const source = document.getElementById("photo-data");
-  if (!root || !source || !window.SpotPhoto) return;
+  if (!root || !source || !window.SpotStudio) return;
 
-  const { SIZES, SIZE_RANGE, placeFor, load, render, forgetCamera } = window.SpotPhoto;
+  const { SIZE_RANGE } = window.SpotPhoto;
   const data = JSON.parse(source.textContent);
   const find = (name) => root.querySelector(`[data-photo-${name}]`);
   const all = (name) => [...root.querySelectorAll(`[data-photo-${name}]`)];
@@ -33,23 +33,6 @@
   const resetButton = find("reset");
   const stage = find("stage");
 
-  // The photo is shrunk to this many pixels a side when it's opened: plenty for a
-  // 1920-pixel story, and quick to redraw while you drag it around.
-  const MOST = 2400;
-  const MAX_ZOOM = 4;
-
-  let picture = null; // the photo or gym picture behind the stats
-  let view = { zoom: 1, x: 0, y: 0 };
-  let ready = false;
-  let frame = 0;
-  let thumbTimer = 0;
-  let finished = null; // the last picture made for sharing, until something changes
-  let moving = false; // while you're dragging or pinching
-
-  let area = { x: 0, y: 0, w: 1, h: 1 }; // where the words are in the frame
-  let live = null; // the camera, while it's on
-  const LIVE_SCALE = 2 / 3; // smaller while the camera is on, so it keeps up
-
   // Where you put each style's words, remembered for next time.
   const KEPT = "spot-me-bro-photo-places";
   let places = {};
@@ -61,9 +44,9 @@
   } catch (error) {
     places = {}; // storage can be turned off
   }
-  function keepPlaces() {
+  function keepPlaces(now) {
     try {
-      window.localStorage.setItem(KEPT, JSON.stringify(places));
+      window.localStorage.setItem(KEPT, JSON.stringify(now));
     } catch (error) {
       // Then it's just not remembered.
     }
@@ -74,9 +57,8 @@
   const chosen = (name) => (all(name).find((input) => input.checked) || {}).value || "";
 
   const styleNow = () => chosen("style") || "receipt";
-  const placeNow = () => places[styleNow()] || placeFor(styleNow());
 
-  function settings() {
+  function options() {
     const shows = (name) => {
       const box = root.querySelector(`[data-photo-show="${name}"]`);
       return Boolean(box && box.checked && !box.disabled);
@@ -84,7 +66,6 @@
     const minutes = minutesField ? Number.parseInt(minutesField.value, 10) : 0;
     return {
       style: styleNow(),
-      place: placeNow(),
       shape: chosen("shape") || "portrait",
       look: chosen("look") || undefined,
       title: titleField.value.trim() || data.title,
@@ -93,64 +74,27 @@
       records: shows("records"),
       exercises: shows("exercises"),
       streak: shows("streak"),
-      quick: moving,
-      view,
     };
   }
 
-  function draw() {
-    frame = 0;
-    if (!ready || !picture || live) return;
-    area = render(canvas, data, settings(), picture);
-  }
-
-  function drawThumbs() {
-    if (!ready || !picture || live) return;
-    const options = settings();
-    // One at a time, so a slow phone stays responsive.
-    const queue = [...thumbs];
-    window.clearTimeout(thumbTimer);
-    const next = () => {
-      const thumb = queue.shift();
-      if (!thumb) return;
-      render(thumb, data, { ...options, style: thumb.dataset.photoThumb, place: places[thumb.dataset.photoThumb], shape: "portrait" }, picture, 0.2);
-      thumbTimer = window.setTimeout(next, 0);
-    };
-    next();
-  }
-
-  function redraw({ previews = true } = {}) {
-    finished = null;
-    if (!frame) frame = window.requestAnimationFrame(draw);
-    if (previews) {
-      window.clearTimeout(thumbTimer);
-      thumbTimer = window.setTimeout(drawThumbs, 180);
-    }
-  }
+  // Dragging, pinching and the slider work on the words or on the photo, whichever is picked.
+  const studio = window.SpotStudio(canvas, data, {
+    options,
+    onWords: () => chosen("target") !== "photo",
+    places,
+    kept: keepPlaces,
+    changed: showSize,
+    touched() {
+      hint.hidden = true;
+    },
+    thumbs: () => thumbs,
+  });
 
   // Words to paste under the post, as apps ignore text sent along with a picture.
   let written = "";
   function writeCaption() {
     if (caption.value !== written) return; // you've changed it, so leave it alone
-    const options = settings();
-    if (data.kind === "meal") {
-      const foods = options.exercises ? data.foods.map((food) => food.name.toLowerCase()) : [];
-      const listed = foods.length > 1 ? `${foods.slice(0, -1).join(", ")} and ${foods[foods.length - 1]}` : foods.join("");
-      written = `${options.title}${listed ? `: ${listed}` : ""}. ${data.kcal} calories, ${data.protein} g protein. Logged with Spot Me Bro.`;
-      caption.value = written;
-      return;
-    }
-    const many = (number, word) => `${number} ${word}${number === 1 ? "" : "s"}`;
-    const { top } = data;
-    const records = options.records ? data.records : [];
-    const parts = [`${options.title} done.`, `${many(data.sets, "set")}${options.minutes ? ` in ${many(options.minutes, "minute")}` : ""}.`];
-    // The heaviest set, unless it's one of the records or the title already names the lift.
-    if (!records.some((record) => record.name === top.name)) parts.push(`Top set: ${options.title === top.name ? "" : `${top.name.toLowerCase()} `}${top.best}.`);
-    if (records.length) parts.push(`New PR: ${records.map((record) => `${record.name.toLowerCase()} ${record.best}`).join(", ")}.`);
-    if (options.streak && data.streak) parts.push(`Day ${data.streak} of my streak.`);
-    if (options.spotter) parts.push(`Spotted by ${options.spotter}.`);
-    parts.push("Logged with Spot Me Bro.");
-    written = parts.join(" ");
+    written = studio.caption();
     caption.value = written;
   }
 
@@ -161,52 +105,14 @@
     errorBox.hidden = !message;
   }
 
-  async function readPhoto(file) {
-    if ("createImageBitmap" in window) {
-      try {
-        return await createImageBitmap(file, { imageOrientation: "from-image" });
-      } catch (error) {
-        // Some browsers can't read every format this way; try the old way below.
-      }
-    }
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => {
-        const image = new Image();
-        image.onload = () => resolve(image);
-        image.onerror = reject;
-        image.src = reader.result;
-      };
-      reader.onerror = reject;
-      reader.readAsDataURL(file);
-    });
-  }
-
-  function shrink(image) {
-    const width = image.naturalWidth || image.width;
-    const height = image.naturalHeight || image.height;
-    const scale = Math.min(1, MOST / Math.max(width, height));
-    const small = document.createElement("canvas");
-    small.width = Math.max(1, Math.round(width * scale));
-    small.height = Math.max(1, Math.round(height * scale));
-    const context = small.getContext("2d");
-    context.imageSmoothingQuality = "high";
-    context.drawImage(image, 0, 0, small.width, small.height);
-    if (image.close) image.close();
-    return small;
-  }
-
-  function use(image, isYours) {
-    picture = image;
-    view = { zoom: 1, x: 0, y: 0 };
+  // Says whose picture it is, before it goes in.
+  function using(isYours, url) {
     hint.hidden = !isYours;
-    showSize();
     all("backdrop").forEach((button) => {
-      const on = !isYours && button.dataset.photoBackdrop === image.dataset.url;
+      const on = !isYours && button.dataset.photoBackdrop === url;
       button.classList.toggle("is-active", on);
       button.setAttribute("aria-pressed", String(on));
     });
-    redraw();
   }
 
   all("input").forEach((input) => {
@@ -216,7 +122,8 @@
       if (!file) return;
       showError("");
       try {
-        use(shrink(await readPhoto(file)), true);
+        await studio.open(file);
+        using(true);
       } catch (error) {
         showError("That photo couldn't be opened. Try another one, or a JPEG or PNG.");
       }
@@ -225,10 +132,10 @@
 
   async function useBackdrop(url) {
     const image = new Image();
-    image.dataset.url = url;
     image.src = url;
     await image.decode();
-    use(image, false);
+    using(false, url);
+    studio.use(image);
   }
   all("backdrop").forEach((button) => {
     button.addEventListener("click", () => {
@@ -239,143 +146,42 @@
 
   // ---------- Moving and zooming ----------
 
-  // Dragging, pinching and the slider work on the words or on the photo, whichever is picked.
-  const onWords = () => chosen("target") !== "photo";
-
-  // Keeps the photo covering the frame, and stops the position running off past the edge.
-  function settle() {
-    const [w, h] = SIZES[chosen("shape")] || SIZES.portrait;
-    const scale = Math.max(w / picture.width, h / picture.height) * view.zoom;
-    const roomX = Math.max(0, (picture.width * scale - w) / 2 / w);
-    const roomY = Math.max(0, (picture.height * scale - h) / 2 / h);
-    view.x = Math.max(-roomX, Math.min(roomX, view.x));
-    view.y = Math.max(-roomY, Math.min(roomY, view.y));
-  }
-
-  // Three quarters of the words stay in the frame, so they can hang off a side but not get lost.
-  function keepIn(place, dx, dy) {
-    const limit = (at, size, step) => {
-      const least = Math.min(-size * 0.25, 1 - size);
-      const most = Math.max(1 - size * 0.75, 0);
-      if (step < 0) return Math.min(0, Math.max(step, least - at));
-      return Math.max(0, Math.min(step, most - at));
-    };
-    const x = limit(area.x, area.w, dx);
-    const y = limit(area.y, area.h, dy);
-    area.x += x;
-    area.y += y;
-    return { ...place, x: place.x + x, y: place.y + y };
-  }
-
-  function resize(size) {
-    const place = placeNow();
-    const next = Math.max(SIZE_RANGE[0], Math.min(SIZE_RANGE[1], size));
-    // Grows and shrinks around the middle of the words, so they stay under your fingers.
-    const middle = [area.x + area.w / 2, area.y + area.h / 2];
-    places[styleNow()] = { ...place, size: next };
-    const camera = live ? { mirror: live.mirror } : null;
-    area = render(canvas, data, { ...settings(), camera, quick: true }, live ? live.video : picture, live ? LIVE_SCALE : 1);
-    places[styleNow()] = keepIn(places[styleNow()], middle[0] - (area.x + area.w / 2), middle[1] - (area.y + area.h / 2));
-  }
-
-  function zoomPhoto(next) {
-    const before = view.zoom;
-    view.zoom = Math.max(1, Math.min(MAX_ZOOM, next));
-    view.x *= view.zoom / before;
-    view.y *= view.zoom / before;
-    settle();
-  }
-
-  function zoom(factor) {
-    if (onWords()) resize(placeNow().size * factor);
-    else zoomPhoto(view.zoom * factor);
-    showSize();
-    redraw({ previews: false });
-  }
-
-  function move(dx, dy) {
-    if (onWords()) {
-      places[styleNow()] = keepIn(placeNow(), dx, dy);
-    } else {
-      view.x += dx;
-      view.y += dy;
-      settle();
-    }
-    showSize();
-    redraw({ previews: false });
-  }
-
   function showSize() {
-    const words = onWords();
-    const [least, most] = words ? SIZE_RANGE : [1, MAX_ZOOM];
-    const value = Math.round((words ? placeNow().size : view.zoom) * 100);
+    const { least, most, value, usual } = studio.size();
+    const percent = Math.round(value * 100);
     slider.min = String(least * 100);
     slider.max = String(most * 100);
-    slider.value = String(value);
-    slider.setAttribute("aria-valuetext", `${value}%`);
-    const usual = placeFor(styleNow());
-    const place = placeNow();
-    resetButton.disabled = words ? ["size", "x", "y"].every((key) => Math.abs(place[key] - usual[key]) < 0.001) : view.zoom === 1 && !view.x && !view.y;
+    slider.value = String(percent);
+    slider.setAttribute("aria-valuetext", `${percent}%`);
+    resetButton.disabled = usual;
   }
 
-  function dropped() {
-    keepPlaces();
-    redraw();
-  }
-
-  slider.addEventListener("input", () => {
-    moving = true;
-    if (onWords()) resize(Number(slider.value) / 100);
-    else zoomPhoto(Number(slider.value) / 100);
-    showSize();
-    redraw({ previews: false });
-  });
-  slider.addEventListener("change", () => {
-    moving = false;
-    dropped();
-  });
-  resetButton.addEventListener("click", () => {
-    if (onWords()) delete places[styleNow()];
-    else view = { zoom: 1, x: 0, y: 0 };
-    showSize();
-    dropped();
-  });
-
-  window.SpotTouch(canvas, {
-    start() {
-      moving = true;
-      hint.hidden = true;
-    },
-    move,
-    zoom,
-    end() {
-      moving = false;
-      dropped();
-    },
-  });
+  slider.addEventListener("input", () => studio.resize(Number(slider.value) / 100));
+  slider.addEventListener("change", studio.dropped);
+  resetButton.addEventListener("click", studio.reset);
 
   // ---------- Choices ----------
 
   root.addEventListener("change", (event) => {
     if (event.target.matches("[data-photo-shape]")) {
       canvas.closest(".studio__stage").dataset.shape = event.target.value;
-      settle();
+      studio.settle();
       showSize();
-      redraw({ previews: false });
+      studio.redraw({ previews: false });
     } else if (event.target.matches("[data-photo-target]")) {
       showSize();
     } else if (event.target.matches("[data-photo-style]")) {
       showSize();
       markStyle();
-      redraw({ previews: false });
+      studio.redraw({ previews: false });
     } else if (event.target.matches("[data-photo-look], [data-photo-show]")) {
-      redraw();
+      studio.redraw();
       writeCaption();
     }
   });
   [titleField, minutesField, spotterField].filter(Boolean).forEach((field) => {
     field.addEventListener("input", () => {
-      redraw();
+      studio.redraw();
       writeCaption();
     });
   });
@@ -391,14 +197,13 @@
   const possible = Boolean(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.HTMLVideoElement && "inert" in HTMLElement.prototype);
   let refused = false;
   let opening = false;
-  let facing = "environment";
   let hidden = []; // the rest of the page, switched off while the camera covers it
 
   function markStyle() {
     styleChips.forEach((chip) => {
       const on = chip.dataset.photoChip === styleNow();
       chip.setAttribute("aria-pressed", String(on));
-      if (on && live) chip.scrollIntoView({ block: "nearest", inline: "center" });
+      if (on && studio.live()) chip.scrollIntoView({ block: "nearest", inline: "center" });
     });
   }
 
@@ -423,50 +228,10 @@
     }
   }
 
-  const stop = (stream) => stream.getTracks().forEach((track) => track.stop());
-
-  async function startCamera() {
-    const stream = await navigator.mediaDevices.getUserMedia({
-      audio: false,
-      video: { facingMode: facing, width: { ideal: 2560 }, height: { ideal: 1440 } },
-    });
-    const video = document.createElement("video");
-    video.className = "studio__video";
-    video.muted = true;
-    video.playsInline = true;
-    video.setAttribute("playsinline", "");
-    video.srcObject = stream;
-    stage.append(video); // iPhones only play a video that's on the page
-    try {
-      await video.play();
-    } catch (error) {
-      stop(stream);
-      video.remove();
-      throw error;
-    }
-    const [track] = stream.getVideoTracks();
-    const side = track.getSettings ? track.getSettings().facingMode : "";
-    // A laptop's camera doesn't say, but it faces you.
-    return { stream, video, mirror: side ? side === "user" : facing === "user" || !("ontouchstart" in window) };
-  }
-
-  function film(time) {
-    if (!live) return;
-    live.frame = window.requestAnimationFrame(film);
-    if (time - live.last < 38 || !live.video.videoWidth || !ready) return; // about 25 a second
-    live.last = time;
-    area = render(canvas, data, { ...settings(), quick: true, view: {}, camera: { mirror: live.mirror } }, live.video, LIVE_SCALE);
-  }
-
   function closeCamera() {
-    if (!live) return;
-    window.cancelAnimationFrame(live.frame);
-    stop(live.stream);
-    live.video.remove();
-    live = null;
-    forgetCamera();
+    if (!studio.live()) return;
+    studio.closeCamera();
     cover(false);
-    redraw();
     cameraInput.focus({ preventScroll: true });
   }
 
@@ -475,21 +240,17 @@
     opening = true;
     showError("");
     try {
-      live = { ...(await startCamera()), last: 0, frame: 0 };
+      const cameras = await studio.openCamera(stage);
       root.querySelector('[data-photo-target][value="words"]').checked = true;
       showSize();
       hint.hidden = false;
       cover(true);
       markStyle();
       find("shutter").focus({ preventScroll: true });
-      live.frame = window.requestAnimationFrame(film);
-      const cameras = (await navigator.mediaDevices.enumerateDevices()).filter((device) => device.kind === "videoinput");
-      flipButton.hidden = cameras.length < 2;
+      flipButton.hidden = cameras < 2;
     } catch (error) {
-      if (!live) {
-        refused = true;
-        showError("The camera didn't open here. Tap Camera again to use your phone's own camera app, or allow the camera for this site in your browser's settings.");
-      }
+      refused = true;
+      showError("The camera didn't open here. Tap Camera again to use your phone's own camera app, or allow the camera for this site in your browser's settings.");
     }
     opening = false;
   }
@@ -501,40 +262,21 @@
   });
   find("close").addEventListener("click", closeCamera);
   flipButton.addEventListener("click", async () => {
-    if (opening || !live) return;
+    if (opening || !studio.live()) return;
     opening = true;
-    const before = facing;
-    facing = live.mirror ? "environment" : "user";
-    stop(live.stream); // phones only open one camera at a time
-    live.video.remove();
     try {
-      Object.assign(live, await startCamera());
+      await studio.flipCamera();
     } catch (error) {
-      facing = before;
-      try {
-        Object.assign(live, await startCamera());
-      } catch (again) {
-        closeCamera();
-        showError("The camera stopped. Tap Camera to try again.");
-      }
+      closeCamera();
+      showError("The camera stopped. Tap Camera to try again.");
     }
     opening = false;
   });
   find("shutter").addEventListener("click", () => {
-    if (!live || !live.video.videoWidth || opening) return;
-    const { video, mirror } = live;
-    // Saved the way you saw it, so a selfie isn't flipped after you've lined it up.
-    const photo = document.createElement("canvas");
-    photo.width = video.videoWidth;
-    photo.height = video.videoHeight;
-    const pen = photo.getContext("2d");
-    if (mirror) {
-      pen.translate(photo.width, 0);
-      pen.scale(-1, 1);
-    }
-    pen.drawImage(video, 0, 0);
-    closeCamera();
-    use(photo, true);
+    if (opening || !studio.shoot()) return;
+    cover(false);
+    cameraInput.focus({ preventScroll: true });
+    using(true);
   });
   styleChips.forEach((chip) => {
     chip.addEventListener("click", () => {
@@ -544,7 +286,7 @@
     });
   });
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && live) closeCamera();
+    if (event.key === "Escape") closeCamera();
   });
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) closeCamera(); // never leave the camera on behind your back
@@ -562,15 +304,7 @@
 
   const fileName = `spot-me-bro-${data.day}.jpg`;
 
-  async function make() {
-    if (finished) return finished;
-    if (frame) window.cancelAnimationFrame(frame);
-    draw();
-    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.93));
-    if (!blob) throw new Error("no picture");
-    finished = new File([blob], fileName, { type: "image/jpeg" });
-    return finished;
-  }
+  const make = async () => new File([await studio.make()], fileName, { type: "image/jpeg" });
 
   saveButton.addEventListener("click", async () => {
     try {
@@ -615,26 +349,6 @@
   });
 
   // ---------- Sharing with friends in the app ----------
-
-  const UPLOAD_WIDTH = 900;
-  const UPLOAD_MOST = 200 * 1024; // bytes
-
-  // A smaller copy to send, squeezed harder until it's light enough.
-  async function toSend() {
-    const small = document.createElement("canvas");
-    small.width = UPLOAD_WIDTH;
-    small.height = Math.round((UPLOAD_WIDTH * canvas.height) / canvas.width);
-    const context = small.getContext("2d");
-    context.imageSmoothingQuality = "high";
-    context.drawImage(canvas, 0, 0, small.width, small.height);
-    let blob = null;
-    for (let quality = 0.86; quality > 0.3; quality -= 0.08) {
-      blob = await new Promise((resolve) => small.toBlob(resolve, "image/jpeg", quality));
-      if (!blob) throw new Error("no picture");
-      if (blob.size <= UPLOAD_MOST) break;
-    }
-    return blob;
-  }
 
   if (friendsButton && sheet) {
     const form = sheet.querySelector("[data-share-form]");
@@ -687,7 +401,7 @@
         const body = new FormData(form);
         body.delete("save");
         body.set("title", titleField.value.trim() || data.title);
-        body.set("picture", await toSend(), "photo.jpg");
+        body.set("picture", await studio.toSend(), "photo.jpg");
         const response = await fetch(form.action, { method: "POST", body, headers: { Accept: "application/json" }, credentials: "same-origin" });
         const answer = response.headers.get("Content-Type") === "application/json" ? await response.json() : {};
         await out;
@@ -727,7 +441,8 @@
       const image = new Image();
       image.src = scan.photo;
       await image.decode();
-      use(shrink(image), true);
+      using(true);
+      studio.use(studio.shrink(image));
       return true;
     } catch (error) {
       return false; // private windows can refuse storage
@@ -737,8 +452,10 @@
   markStyle();
   writeCaption();
   const backdrop = all("backdrop")[0];
-  Promise.all([load({ brand: script.dataset.brand, body: script.dataset.body }), scannedPhoto().then((found) => found || useBackdrop(backdrop.dataset.photoBackdrop)).catch(() => use(shrink(canvas), false))]).then(() => {
-    ready = true;
-    redraw();
-  });
+  Promise.all([
+    studio.load({ brand: script.dataset.brand, body: script.dataset.body }),
+    scannedPhoto()
+      .then((found) => found || useBackdrop(backdrop.dataset.photoBackdrop))
+      .catch(() => studio.use(studio.shrink(canvas))),
+  ]).then(studio.begin);
 })();

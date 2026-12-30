@@ -26,6 +26,8 @@ final class Gym {
 
     /// Told after anything changes that the widgets or the watch show.
     @ObservationIgnored var changed: () -> Void = {}
+    /// Told about each new record, so the app can offer to share it.
+    @ObservationIgnored var gotRecord: (SetAnswer, SetToSend) -> Void = { _, _ in }
     @ObservationIgnored private var sending = false
 
     let server: URL
@@ -53,6 +55,9 @@ final class Gym {
         nil
         #endif
     }
+
+    /// Signed in with a test's key, so there's nobody to show around.
+    static var testing: Bool { testKey != nil }
 
     // MARK: Signing in and out
 
@@ -188,6 +193,7 @@ final class Gym {
                 let answer = try await api.log(next)
                 drop(next)
                 celebrate(answer)
+                if answer.record { gotRecord(answer, next) }
             } catch Problem.said(let words) {
                 drop(next)  // it'll never be right, so trying again won't help
                 banner = Banner(kind: .problem, words: "\(next.exercise): \(words)")
@@ -242,19 +248,20 @@ final class Gym {
     /// Puts a set that hasn't been sent yet where it'll be once it has.
     nonisolated static func add(_ item: SetToSend, to home: inout Home) {
         guard item.day == home.date else { return }
-        let main = LoggedSet(id: -abs(item.id.hashValue % 1_000_000_000) - 1, weight: item.weight, reps: item.reps, drop: false)
-        let drops = item.drops.enumerated().map {
-            LoggedSet(id: main.id - 1_000_000_000 * ($0.offset + 1), weight: $0.element.weight, reps: $0.element.reps, drop: true)
+        let first = -abs(item.id.hashValue % 1_000_000_000) - 1
+        let once = [(weight: item.weight, reps: item.reps, drop: false)] + item.drops.map { (weight: $0.weight, reps: $0.reps, drop: true) }
+        let sets = (0..<max(1, item.sets ?? 1)).flatMap { _ in once }.enumerated().map {
+            LoggedSet(id: first - 1_000_000_000 * $0.offset, weight: $0.element.weight, reps: $0.element.reps, drop: $0.element.drop)
         }
         let same: (String) -> Bool = { $0.caseInsensitiveCompare(item.exercise) == .orderedSame }
         if let at = home.today.firstIndex(where: { same($0.name) }) {
-            guard !home.today[at].sets.contains(where: { $0.id == main.id }) else { return }
-            home.today[at].sets += [main] + drops
+            guard !home.today[at].sets.contains(where: { $0.id == first }) else { return }
+            home.today[at].sets += sets
         } else {
-            home.today.append(LoggedExercise(name: item.exercise, sets: [main] + drops))
+            home.today.append(LoggedExercise(name: item.exercise, sets: sets))
         }
         if let at = home.plan?.exercises.firstIndex(where: { same($0.name) }) {
-            home.plan?.exercises[at].done += [main] + drops
+            home.plan?.exercises[at].done += sets
         }
         if !home.streak.trainedToday {
             home.streak.trainedToday = true

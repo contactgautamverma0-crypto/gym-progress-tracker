@@ -30,6 +30,7 @@ from .formatting import asset, avatar_letter, avatar_plate, trend_parts
 from .forms import MAX_BODYWEIGHT, MAX_NAME_LENGTH, MIN_BODYWEIGHT, FormErrors, name_key, parse_entry, parse_equipment
 from .lifts import load_lifts, record_board
 from .muscles import muscle_week
+from .nutrition import day_label
 from .training import day_cards
 from .views import (
     apply_edits,
@@ -38,6 +39,7 @@ from .views import (
     day_streak,
     food_today,
     latest_record,
+    photo_of_workout,
     pick_next_up,
     recent_workouts,
     week_volume,
@@ -228,6 +230,7 @@ def home():
         record=_latest_record(lifts),
         volume={"week": week_volume(lifts, day).this_week, "bars": week_volume(lifts, day).bars},
         nextBadge=next((badge_card(status) for status in totals.next_up(1)), None),
+        usual=_usual(lifts),
         sample=db.has_sample_data(conn, g.user.id),
         plan=_plan_day(chosen) if chosen and not chosen.rest else None,
         week=[
@@ -273,6 +276,13 @@ def _next_up(lifts) -> Optional[Dict[str, Any]]:
         "last": lifted(found.last),
         "lastDay": found.last.day.isoformat(),
     }
+
+
+def _usual(lifts) -> Dict[str, Any]:
+    """What people like you squat, bench and deadlift, or what to add to your details before that can show."""
+    found = standards.compare(g.user, lifts, today())
+    rows = [usual_row(row) for row in found.typical]
+    return {"rows": rows, "missing": found.missing, "underAge": found.under_age, "time": found.time}
 
 
 def _muscles(lifts) -> Dict[str, Any]:
@@ -537,6 +547,17 @@ def workout(day: str):
     )
 
 
+@bp.get("/photo")
+def workout_photo():
+    """What goes on a photo of a workout, the way photo-styles.js draws it, and the workouts to choose from."""
+    found = photo_of_workout(request.args.get("day", ""))
+    if found is None:
+        return problem(404, "Log a workout first. Then you can put its stats on a photo.")
+    photo, days = found
+    choices = [{"value": day.isoformat(), "label": day_label(day)} for day in days]
+    return jsonify(photo=photo, choices=choices, chosen=photo["day"])
+
+
 @bp.get("/guide")
 def guide():
     """How to do an exercise, by its name."""
@@ -703,6 +724,7 @@ def log_sets():
         sent_id,
         earned,
         exercise=result.exercise.name,
+        lift=result.exercise.id,
         sets=result.count,
         max=round(result.e1rm, 1),
         record=result.is_record,

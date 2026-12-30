@@ -17,7 +17,7 @@ import hashlib
 import json
 from functools import lru_cache
 from pathlib import Path
-from typing import Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 from flask import Blueprint, Response, abort, current_app, render_template, request, send_file, url_for
 
@@ -146,8 +146,10 @@ def terms():
     return render_template("terms.html", page="terms", contact_url=CONTACT_URL)
 
 
-def _send(path: Path, mimetype: str, immutable: bool) -> Response:
-    response = send_file(path, mimetype=mimetype, conditional=True, max_age=YEAR if immutable else 0)
+def _send(path: Path, mimetype: str, immutable: bool, name: Optional[str] = None) -> Response:
+    """``name`` is what the file is called once it's unpacked. The iPhone app would get a ".gz" still packed."""
+    age = YEAR if immutable else 0
+    response = send_file(path, mimetype=mimetype, download_name=name or path.name, conditional=True, max_age=age)
     if immutable:
         response.headers["Cache-Control"] = f"public, max-age={YEAR}, immutable"
     return response
@@ -166,7 +168,7 @@ def runtime(name: str):
     if not packed.is_file():
         abort(404)
     if "gzip" in request.headers.get("Accept-Encoding", ""):
-        response = _send(packed, RUNTIME_TYPES[suffix], immutable=True)
+        response = _send(packed, RUNTIME_TYPES[suffix], immutable=True, name=name)
         response.headers["Content-Encoding"] = "gzip"
         response.headers["Vary"] = "Accept-Encoding"
         return response
@@ -223,6 +225,40 @@ def _model_info(folder: str, stamps: tuple) -> Optional[dict]:
         "model_bytes": sum(size for name, (_, size) in zip(MODEL_FILES, stamps) if name.endswith(".onnx")),
         "versions": {name: hashlib.sha256((path / name).read_bytes()).hexdigest()[:10] for name in MODEL_FILES},
     }
+
+
+@lru_cache(maxsize=1)
+def _engine() -> List[Dict[str, Any]]:
+    """ONNX Runtime Web's own files, under the names the browser asks for."""
+    files = []
+    for path in sorted(RUNTIME_DIR.iterdir()):
+        name = path.name[: -len(".gz")] if path.suffix == ".gz" else path.name
+        if Path(name).suffix in RUNTIME_TYPES:
+            data = path.read_bytes() if name == path.name else gzip.decompress(path.read_bytes())
+            version = hashlib.sha256(data).hexdigest()[:10]
+            files.append({"name": name, "version": version, "bytes": path.stat().st_size})
+    return files
+
+
+def scanner_files(model: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Everything the scanner needs, for the iPhone app to keep: how big each file is to download, and its version,
+    which is the start of its SHA-256 so the app can tell whether it arrived in one piece."""
+    sizes = {name: (model_dir() / name).stat().st_size for name in MODEL_FILES}
+    choices = _choices(request.script_root)[0].encode()
+    versions = {**model["versions"], "choices.json": model["choices_version"]}
+    sizes["choices.json"] = len(choices)
+    known = [
+        {
+            "name": name,
+            "version": version,
+            "bytes": sizes[name],
+            "path": url_for("pwa.model_file", name=name, v=version),
+        }
+        for name, version in versions.items()
+    ]
+    return known + [
+        {**each, "path": url_for("pwa.runtime", name=each["name"], v=each["version"])} for each in _engine()
+    ]
 
 
 def food_model() -> Optional[dict]:

@@ -3,6 +3,7 @@ import SwiftUI
 struct TodayView: View {
     @Environment(Gym.self) private var gym
     @Environment(Route.self) private var route
+    @Environment(Social.self) private var social
     @Environment(\.log) private var log
     @State private var finishing = false
 
@@ -11,6 +12,11 @@ struct TodayView: View {
             ScrollView {
                 VStack(spacing: 14) {
                     if let home = gym.home {
+                        if let feed = social.home {
+                            if feed.state == "on", !(feed.friends.isEmpty && feed.stories.isEmpty) { StoryRow(home: feed) { route.open(PhotoStart(shape: "story")) }.modifier(Sideways()) }
+                            if feed.state == "ask", !feed.friends.isEmpty { FeedInvite(home: feed) }
+                        }
+                        RecordOffer()
                         NavigationLink { StreakView() } label: { StreakCard(streak: home.streak) }.buttonStyle(.plain).accessibilityIdentifier("streak")
                         if home.plan == nil, gym.weekday == nil, let next = home.nextUp {
                             NextUpCard(next: next)
@@ -24,9 +30,14 @@ struct TodayView: View {
                         if !home.today.isEmpty { finish }
                         others(home)
                         if home.workouts.isEmpty, home.today.isEmpty { start }
+                        if let feed = social.home {
+                            FromFriends(home: feed)
+                            RivalsCard(home: feed)
+                        }
                         if let food = home.food { Button { route.tab = .food } label: { FoodCard(food: food) }.buttonStyle(.plain).accessibilityIdentifier("food-card") }
                         if let muscles = home.muscles, !home.workouts.isEmpty { MusclesCard(muscles: muscles) }
                         tiles(home)
+                        if let usual = home.usual, !home.workouts.isEmpty { UsualCard(usual: usual, bodyweight: home.user.bodyweight) }
                         recent(home)
                         if home.sample == true { SampleCard() }
                     } else if gym.loading {
@@ -41,20 +52,25 @@ struct TodayView: View {
                 }
                 .padding(.horizontal, 16).padding(.bottom, 24).column()
             }
-            .refreshable { await gym.refresh() }
+            .refreshable {
+                await gym.refresh()
+                await social.refresh()
+            }
             .screen()
+            .modifier(SwipeToPhoto())
             .navigationTitle(title)
             .toolbar {
                 ToolbarItem(placement: .principal) {
                     Image("Word").resizable().scaledToFit().frame(height: 21).accessibilityLabel("Spot Me Bro")
                 }
                 ToolbarItem(placement: .topBarLeading) {
-                    NavigationLink { PlanView() } label: { Image(systemName: "calendar") }.accessibilityLabel("Weekly plan")
+                    Button { route.open(PhotoStart()) } label: { Image(systemName: "plus.app") }.accessibilityLabel("Make a photo").accessibilityIdentifier("make-photo")
                 }
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItemGroup(placement: .topBarTrailing) {
                     if !gym.outbox.isEmpty {
                         Label("\(gym.outbox.count) to send", systemImage: "arrow.up.circle").font(.spot(14, .bold)).foregroundStyle(Theme.quiet)
                     }
+                    NavigationLink { PlanView() } label: { Image(systemName: "calendar") }.accessibilityLabel("Weekly plan")
                 }
             }
             .sheet(isPresented: $finishing) { FinishView() }
@@ -206,6 +222,7 @@ struct TodayView: View {
                 }
                 .scrollIndicators(.hidden)
                 .scrollClipDisabled()
+                .modifier(Sideways())
             }
             .padding(.top, 8)
         }
@@ -340,6 +357,44 @@ struct NextUpCard: View {
                 .accessibilityHidden(true)
         }
         .clipShape(.rect(cornerRadius: 24))
+    }
+}
+
+/// What people your size usually squat, bench and deadlift, next to your best.
+struct UsualCard: View {
+    var usual: Home.Usually
+    var bodyweight: Double?
+
+    var body: some View {
+        NavigationLink { AveragesView() } label: {
+            Card {
+                VStack(alignment: .leading, spacing: 11) {
+                    HStack {
+                        Text("People like you lift").font(.spot(18, .black)).foregroundStyle(Theme.text)
+                        Spacer()
+                        Image(systemName: "chevron.right").font(.system(size: 13, weight: .bold)).foregroundStyle(Theme.quiet)
+                    }
+                    ForEach(usual.rows) { row in
+                        HStack(alignment: .firstTextBaseline, spacing: 12) {
+                            Text(row.name).font(.spot(16, .bold)).foregroundStyle(Theme.text)
+                            Spacer(minLength: 0)
+                            Text("\(row.range) kg").font(.spot(16)).foregroundStyle(Theme.quiet)
+                            Text(row.mine.map { "You: \($0.whole)" } ?? "Not logged").font(.spot(16, .bold)).foregroundStyle((row.gap ?? -1) > -0.5 ? Theme.lime : Theme.text)
+                                .frame(minWidth: 84, alignment: .trailing)
+                        }
+                    }
+                    Text(note).font(.spot(usual.rows.isEmpty ? 16 : 14)).foregroundStyle(Theme.quiet).multilineTextAlignment(.leading)
+                }
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain).accessibilityElement(children: .combine).accessibilityIdentifier("usual-card")
+    }
+
+    private var note: String {
+        if !usual.rows.isEmpty { return "For \(usual.time ?? "your time") of lifting at \((bodyweight ?? 0).plain) kg." }
+        if usual.underAge { return "These numbers are for adults, so they show up once you're 18." }
+        return "Add your \(listed(usual.missing)) to see what people like you squat, bench and deadlift."
     }
 }
 

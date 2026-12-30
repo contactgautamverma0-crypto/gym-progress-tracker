@@ -103,10 +103,40 @@ function logSoftmax(values) {
 }
 
 // How alike two photos' numbers are: 1 is the same photo, and photos of one dish are mostly 0.65 or more.
-export function alike(one, other) {
+function alike(one, other) {
   let sum = 0;
   for (let i = 0; i < one.length; i += 1) sum += one[i] * other[i];
   return sum;
+}
+
+// ---------- Learning from what you add ----------
+
+// A photo's numbers as text, small enough to keep a few hundred of.
+export function pack(numbers) {
+  const most = Math.max(...numbers.map(Math.abs));
+  return btoa(String.fromCharCode(...numbers.map((value) => Math.round((value / most) * 127) + 128)));
+}
+
+function unpack(text) {
+  return unit(Array.from(atob(text), (letter) => letter.charCodeAt(0) - 128));
+}
+
+// How much to lift each food, going by your own photos of it, each with its label and packed numbers.
+// Worked out from how alike photos of the same dish are, and photos of different ones: 0.68 is as
+// likely either way, 0.95 is nearly certain.
+export function lifts(learned) {
+  const kept = learned.map(({ label, numbers }) => ({ label, numbers: unpack(numbers) }));
+  let found = null;
+  return (label, numbers) => {
+    if (!found) {
+      found = new Map();
+      for (const item of kept) {
+        const lift = Math.min(4, Math.max(0, (alike(item.numbers, numbers) - 0.68) * 15));
+        found.set(item.label, Math.max(lift, found.get(item.label) || 0));
+      }
+    }
+    return found.get(label) || 0;
+  };
 }
 
 export async function loadFoodModel(files, progress) {

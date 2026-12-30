@@ -9,7 +9,7 @@ final class WalkThrough: XCTestCase {
         add(shot)
     }
 
-    @MainActor private func open(key: Bool = true) throws -> XCUIApplication {
+    @MainActor private func open(key: Bool = true, scan: String? = nil) throws -> XCUIApplication {
         let settings = ProcessInfo.processInfo.environment
         guard let server = settings["SPOT_SERVER"], let secret = settings["SPOT_KEY"] else {
             throw XCTSkip("Needs a test copy of the website. See ios/README.md.")
@@ -17,14 +17,22 @@ final class WalkThrough: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchEnvironment["SPOT_SERVER"] = server
+        app.launchEnvironment["SPOT_SCAN"] = scan
         if key { app.launchEnvironment["SPOT_KEY"] = secret } else { app.launchEnvironment["SPOT_FRESH"] = "1" }
         app.launch()
+        // A busy test computer can take too long to answer the very first time.
+        if key, !app.buttons["streak"].waitForExistence(timeout: 60), app.buttons["Try again"].exists { app.buttons["Try again"].tap() }
         return app
     }
 
     @MainActor private func allow() {
         let button = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"]
-        if button.waitForExistence(timeout: 6) { button.tap() }
+        guard button.waitForExistence(timeout: 6) else { return }
+        for _ in 0..<4 where button.exists {  // a tap while it's still sliding in doesn't count
+            sleep(1)
+            if button.exists { button.tap() }
+            sleep(1)
+        }
     }
 
     @MainActor func testSignInScreen() throws {
@@ -38,27 +46,47 @@ final class WalkThrough: XCTestCase {
         let app = try open(key: false)
         app.buttons["Sign in"].tap()
         let ask = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Continue"]
-        if ask.waitForExistence(timeout: 10) { ask.tap() }
-        let name = app.webViews.textFields.firstMatch
-        if name.waitForExistence(timeout: 30) {
-            name.tap()
-            name.typeText("gautam\n")
+        XCTAssertTrue(ask.waitForExistence(timeout: 60))
+        sleep(1)
+        ask.tap()
+        let name = app.webViews.textFields.firstMatch, connect = app.webViews.buttons["Connect"]
+        var there = false
+        for _ in 0..<3 where !there {  // what you type while the page is still loading is lost
+            if name.waitForExistence(timeout: 30) {
+                sleep(2)
+                name.tap()
+                name.typeText("gautam\n")
+            }
+            there = connect.waitForExistence(timeout: 20)
         }
-        let connect = app.webViews.buttons["Connect"]
-        let there = connect.waitForExistence(timeout: 30)
         picture("1b-connect")
         XCTAssertTrue(there)
         connect.tap()
+        // Someone who's just signed in gets shown around, once.
+        let next = app.buttons["next-slide"]
+        let tour = next.waitForExistence(timeout: 30)
+        sleep(2)
+        picture("1c-tour")
+        XCTAssertTrue(tour)
+        for slide in 2...5 {
+            next.tap()
+            sleep(1)
+            picture("1c-tour-\(slide)")
+        }
+        next.tap()
         let today = app.buttons["plan-Bench press"].waitForExistence(timeout: 30)
-        picture("1c-signed-in")
+        picture("1d-signed-in")
         XCTAssertTrue(today)
     }
 
     /// Scrolls until something is on screen and can be tapped.
     @MainActor private func reach(_ item: XCUIElement, in app: XCUIApplication, up: Bool = true) {
-        for _ in 0..<14 {
-            if item.exists, item.isHittable, item.frame.maxY < app.frame.maxY - 120, item.frame.minY > 90 { return }
-            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.96, dy: up ? 0.7 : 0.35)), to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.96, dy: up ? 0.35 : 0.7))
+        for go in 0..<16 {
+            let place = item.exists ? item.frame : .zero
+            if !place.isEmpty, item.isHittable, place.maxY < app.frame.maxY - 120, place.minY > 90 { return }
+            // It might have gone past it. Something that isn't there at all could be either way.
+            let on = place.isEmpty ? (go < 9) == up : place.midY > app.frame.midY
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.96, dy: on ? 0.7 : 0.35)), to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.96, dy: on ? 0.35 : 0.7))
             from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .fast, thenHoldForDuration: 0.1)
         }
     }
@@ -132,9 +160,12 @@ final class WalkThrough: XCTestCase {
         reach(app.buttons["food-card"], in: app)
         sleep(2)
         picture("50-today-more")
-        reach(app.buttons["next-badge"], in: app)
+        let usual = app.descendants(matching: .any)["usual-card"].firstMatch
+        reach(usual, in: app)
+        XCTAssertTrue(usual.label.contains("Bench press") && usual.label.contains("You: "), usual.label)
         sleep(1)
         picture("51-today-rest")
+        reach(app.buttons["next-badge"], in: app, up: false)
         app.buttons["next-badge"].tap()
         XCTAssertTrue(app.staticTexts["Closest to unlocking"].waitForExistence(timeout: 20))
         sleep(1)
@@ -151,6 +182,12 @@ final class WalkThrough: XCTestCase {
         reach(app.buttons["Averages"], in: app)
         sleep(1)
         picture("55-you-more")
+        app.buttons["Records"].tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Your strongest lift'")).firstMatch.waitForExistence(timeout: 20))
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Deadlift'")).firstMatch.tap()
+        sleep(2)
+        picture("55b-records")
+        app.navigationBars.buttons.firstMatch.tap()
         app.buttons["Averages"].tap()
         XCTAssertTrue(app.staticTexts["For your size and time lifting"].waitForExistence(timeout: 20))
         sleep(1)
@@ -231,6 +268,223 @@ final class WalkThrough: XCTestCase {
         picture("75-workouts")
     }
 
+    @MainActor func testStoriesAndPosts() throws {
+        let app = try open()
+        let story = app.buttons["story-marcus"]
+        XCTAssertTrue(story.waitForExistence(timeout: 40))
+        sleep(3)
+        picture("90-stories")
+        story.tap()
+        XCTAssertTrue(app.buttons["Close"].waitForExistence(timeout: 20))
+        sleep(2)
+        picture("91-a-story")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)).tap()  // the right side goes on to the next one
+        sleep(2)
+        picture("92-the-next")
+        if app.buttons["Close"].exists { app.buttons["Close"].tap() }
+        reach(app.buttons["news"], in: app)
+        sleep(2)
+        picture("93-from-friends")
+        app.buttons["news"].tap()
+        XCTAssertTrue(said("commented", in: app))
+        sleep(1)
+        picture("94-news")
+        app.navigationBars.buttons.firstMatch.tap()
+        app.buttons["all-posts"].tap()
+        let talk = app.buttons.matching(NSPredicate(format: "label ENDSWITH ' comment'")).firstMatch
+        XCTAssertTrue(talk.waitForExistence(timeout: 20))
+        sleep(2)
+        picture("95-posts")
+        talk.tap()
+        XCTAssertTrue(app.staticTexts["Comments"].waitForExistence(timeout: 20))
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Fire'")).firstMatch.tap()
+        let box = app.descendants(matching: .any)["say"].firstMatch
+        box.tap()
+        box.typeText("Respect")
+        app.buttons["send"].tap()
+        XCTAssertTrue(app.staticTexts["Respect"].firstMatch.waitForExistence(timeout: 20))
+        sleep(1)
+        picture("96-a-post")
+    }
+
+    /// A record offers itself to your friends, and nothing is shared until you say so.
+    @MainActor func testSharingARecord() throws {
+        let app = try open()
+        app.tabBars.buttons["Log"].tap()
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Overhead press'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 30))
+        reach(row, in: app)
+        row.tap()
+        XCTAssertTrue(app.buttons["log-set"].waitForExistence(timeout: 20))
+        for _ in 0..<6 { app.buttons["More weight"].tap() }
+        app.buttons["log-set"].tap()
+        XCTAssertTrue(app.buttons["Log another set"].waitForExistence(timeout: 20))
+        app.buttons["Done"].firstMatch.tap()
+        app.tabBars.buttons["Today"].tap()
+        let share = app.buttons["share-record"]
+        XCTAssertTrue(share.waitForExistence(timeout: 30))
+        sleep(1)
+        picture("97-share-a-record")
+        share.tap()
+        XCTAssertTrue(said("Shared with your friends", in: app))
+    }
+
+    @MainActor func testFriends() throws {
+        let app = try open()
+        let rival = app.buttons["rival-marcus"]
+        XCTAssertTrue(app.buttons["streak"].waitForExistence(timeout: 30))
+        XCTAssertTrue(rival.waitForExistence(timeout: 40))
+        reach(rival, in: app)
+        sleep(1)
+        picture("100-against-friends")
+        rival.tap()
+        XCTAssertTrue(app.staticTexts["Lift by lift"].waitForExistence(timeout: 20))
+        sleep(2)
+        picture("101-head-to-head")
+        reach(app.staticTexts["Lift by lift"], in: app)
+        app.swipeUp()
+        sleep(1)
+        picture("102-lifts")
+        reach(app.staticTexts["Progress"], in: app)
+        app.swipeUp()
+        sleep(1)
+        picture("103-progress")
+        reach(app.staticTexts["Last 2 weeks"], in: app)
+        sleep(1)
+        picture("104-two-weeks")
+        reach(app.staticTexts["marcus's records"], in: app)
+        app.swipeUp()
+        sleep(1)
+        picture("105-records")
+
+        app.tabBars.buttons["You"].tap()
+        reach(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Friends'")).firstMatch, in: app)
+        picture("106-you")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Friends'")).firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Shared with you"].waitForExistence(timeout: 20))
+        sleep(2)
+        picture("107-friends")
+        let name = app.textFields["friend-name"]
+        reach(name, in: app)
+        name.tap()
+        name.typeText("nobody-here\n")
+        sleep(2)
+        picture("108-share")
+    }
+
+    /// Last of the ones about friends, because it deletes everything you've shared.
+    @MainActor func testTurningPostsOffAndOn() throws {
+        let app = try open()
+        app.tabBars.buttons["You"].tap()
+        let friends = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Friends'")).firstMatch
+        reach(friends, in: app)
+        friends.tap()
+        let off = app.buttons["Turn off"].firstMatch
+        XCTAssertTrue(app.staticTexts["Shared with you"].waitForExistence(timeout: 20))
+        reach(off, in: app)
+        sleep(1)
+        picture("109-turn-off")
+        off.tap()
+        app.buttons["Turn off"].firstMatch.tap()
+        let on = app.buttons["Turn on"].firstMatch
+        XCTAssertTrue(on.waitForExistence(timeout: 20))
+        on.tap()
+        let agree = app.switches["agree"]
+        XCTAssertTrue(agree.waitForExistence(timeout: 20))
+        (agree.switches.firstMatch.exists ? agree.switches.firstMatch : agree).tap()
+        sleep(1)
+        picture("110-join")
+        app.buttons["turn-on"].tap()
+        XCTAssertTrue(said("Stories and posts are on", in: app))
+    }
+
+    @MainActor func testPhotos() throws {
+        let app = try open()
+        XCTAssertTrue(app.buttons["streak"].waitForExistence(timeout: 30))
+        app.buttons["make-photo"].tap()
+        let share = app.buttons["share-photo"]
+        XCTAssertTrue(share.waitForExistence(timeout: 20))
+        sleep(5)
+        picture("120-photo")
+        app.buttons["style-manga"].tap()
+        sleep(2)
+        picture("121-manga")
+        app.buttons["backdrop-gym-neon"].tap()
+        app.buttons["style-brush"].tap()
+        app.buttons["Story"].firstMatch.tap()
+        sleep(2)
+        let photo = app.descendants(matching: .any)["photo"].firstMatch
+        photo.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.1, thenDragTo: photo.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.6)))
+        sleep(2)
+        picture("122-brush-story")
+        app.buttons["words"].tap()
+        let spotter = app.textFields["spotter"]
+        XCTAssertTrue(spotter.waitForExistence(timeout: 10))
+        sleep(1)
+        picture("123-words")
+        spotter.tap()
+        spotter.typeText("Marcus\n")
+        app.navigationBars.buttons["Done"].tap()
+        app.buttons["camera"].tap()
+        allow()
+        XCTAssertTrue(said("no camera here", in: app))
+        picture("124-no-camera")
+        app.buttons["save-photo"].tap()
+        allow()
+        XCTAssertTrue(said("Saved to your photos", in: app))
+        share.tap()
+        XCTAssertTrue(app.buttons["share-in-app"].waitForExistence(timeout: 20))
+        sleep(1)
+        picture("125-share")
+        app.buttons["share-in-app"].tap()
+        XCTAssertTrue(said("Shared to your story and posts", in: app))
+        sleep(3)
+        picture("126-shared")
+        app.tabBars.buttons["Food"].tap()
+        XCTAssertTrue(app.buttons["photo-lunch"].waitForExistence(timeout: 20))
+        reach(app.buttons["photo-lunch"], in: app)
+        app.buttons["photo-lunch"].tap()
+        XCTAssertTrue(app.buttons["share-photo"].waitForExistence(timeout: 20))
+        sleep(4)
+        picture("127-meal")
+        app.buttons["close-photo"].tap()
+        sleep(1)
+        picture("128-back")
+    }
+
+    /// Downloads the real scanner from the test copy, and scans a photo of an apple.
+    @MainActor func testScanner() throws {
+        let app = try open(scan: "/static/img/meals/apple.webp")
+        app.tabBars.buttons["Food"].tap()
+        XCTAssertTrue(app.buttons["scan-food"].waitForExistence(timeout: 30))
+        app.buttons["scan-food"].tap()
+        XCTAssertTrue(app.buttons["choose-photo"].waitForExistence(timeout: 20))
+        sleep(2)
+        picture("130-scanner")
+        let apple = app.buttons["guess-apple"]
+        XCTAssertTrue(apple.waitForExistence(timeout: 180))
+        sleep(2)
+        picture("131-guesses")
+        let photo = app.descendants(matching: .any)["scan-photo"].firstMatch
+        photo.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.55)).tap()
+        XCTAssertTrue(app.buttons["Whole photo"].waitForExistence(timeout: 90))
+        sleep(2)
+        picture("132-closer")
+        app.buttons["Whole photo"].tap()
+        reach(apple, in: app)
+        apple.tap()
+        XCTAssertTrue(app.buttons["add-food"].waitForExistence(timeout: 20))
+        app.buttons["add-food"].tap()
+        XCTAssertTrue(app.buttons["share-meal"].waitForExistence(timeout: 20))
+        sleep(1)
+        picture("133-added")
+        reach(app.buttons["share-meal"], in: app)
+        app.buttons["share-meal"].tap()
+        XCTAssertTrue(app.buttons["share-photo"].waitForExistence(timeout: 20))
+        sleep(4)
+        picture("134-on-a-photo")
+    }
+
     @MainActor func testFinder() throws {
         let app = try open()
         app.tabBars.buttons["Log"].tap()
@@ -238,6 +492,8 @@ final class WalkThrough: XCTestCase {
         app.buttons["filter"].tap()
         XCTAssertTrue(app.buttons["show-exercises"].waitForExistence(timeout: 10))
         app.buttons["Chest"].firstMatch.tap()
+        sleep(1)
+        picture("79-body")
         reach(app.buttons["Cable"].firstMatch, in: app)  // the big button at the bottom covers it until you scroll
         app.buttons["Cable"].firstMatch.tap()
         sleep(1)
@@ -317,6 +573,12 @@ final class WalkThrough: XCTestCase {
         XCTAssertTrue(app.buttons["Log another set"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Delete'")).firstMatch.waitForExistence(timeout: 20), "the website has it")
         picture("4-logged")
+        app.buttons["More sets"].tap()
+        app.buttons["More sets"].tap()
+        XCTAssertEqual(app.buttons["log-set"].label, "Log 3 sets")
+        picture("4b-three-at-once")
+        app.buttons["Fewer sets"].tap()
+        app.buttons["Fewer sets"].tap()
         app.buttons["Done"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["1 of 3 done"].waitForExistence(timeout: 10))
         sleep(1)
@@ -353,7 +615,16 @@ final class WalkThrough: XCTestCase {
         sleep(2)
         picture("10-lift")
 
+        // The rest timer mustn't cover what's fixed to the bottom of a page.
         app.tabBars.buttons["You"].tap()
+        app.buttons["details"].tap()
+        let save = app.buttons["save-details"], resting = app.descendants(matching: .any)["rest-bar"].firstMatch
+        XCTAssertTrue(save.waitForExistence(timeout: 20))
+        sleep(1)
+        picture("10b-resting-over-a-page")
+        XCTAssertTrue(resting.exists)
+        XCTAssertLessThanOrEqual(save.frame.maxY, resting.frame.minY)
+        app.navigationBars.buttons.firstMatch.tap()
         sleep(2)
         picture("11-you")
         let health = app.switches.matching(NSPredicate(format: "label CONTAINS 'Apple Health'")).firstMatch
@@ -370,7 +641,7 @@ final class WalkThrough: XCTestCase {
         }
 
         app.tabBars.buttons["Today"].tap()
-        app.swipeUp()
+        reach(app.buttons["Finish workout"].firstMatch, in: app)
         app.buttons["Finish workout"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["Workout done"].waitForExistence(timeout: 10))
         sleep(1)

@@ -35,7 +35,7 @@ function start(root) {
   let model = null; // the scanner, once it's loaded
   let loading = null;
   let choices = null; // what to log for each food
-  let compare = null;
+  let code = null; // food-model.js
   let picture = null; // the photo, as a canvas
   let again = null; // what "Try again" does
   let expanded = false;
@@ -76,8 +76,7 @@ function start(root) {
     if (!loading) {
       loading = (async () => {
         const kept = await saved();
-        const code = await import(root.dataset.scannerCode);
-        compare = code.alike;
+        code = await import(root.dataset.scannerCode);
         const files = {
           ...root.dataset,
           bytes: Number(root.dataset.bytes),
@@ -98,17 +97,6 @@ function start(root) {
 
   // ---------- Learning from what you add ----------
 
-  function pack(numbers) {
-    const most = Math.max(...numbers.map(Math.abs));
-    return btoa(String.fromCharCode(...numbers.map((value) => Math.round((value / most) * 127) + 128)));
-  }
-
-  function unpack(text) {
-    const values = Array.from(atob(text), (letter) => letter.charCodeAt(0) - 128);
-    const length = Math.hypot(...values);
-    return values.map((value) => value / length);
-  }
-
   function readLearned() {
     try {
       const kept = JSON.parse(localStorage.getItem(learnedKey) || "[]");
@@ -127,23 +115,6 @@ function start(root) {
     } catch (error) {
       // Private windows can refuse storage; it just won't remember
     }
-  }
-
-  // How much to lift each food, going by your own photos of it. Worked out from how alike photos of the
-  // same dish are, and photos of different ones: 0.68 is as likely either way, 0.95 is nearly certain.
-  function lifts() {
-    const kept = readLearned().map(({ label, numbers }) => ({ label, numbers: unpack(numbers) }));
-    let found = null;
-    return (label, numbers) => {
-      if (!found) {
-        found = new Map();
-        for (const item of kept) {
-          const lift = Math.min(4, Math.max(0, (compare(item.numbers, numbers) - 0.68) * 15));
-          found.set(item.label, Math.max(lift, found.get(item.label) || 0));
-        }
-      }
-      return found.get(label) || 0;
-    };
   }
 
   function showLearned() {
@@ -224,12 +195,12 @@ function start(root) {
       const [scanner] = await Promise.all([model || loadModel(), loadChoices()]);
       setBusy(spot ? "Looking closer…" : "Looking at your food…");
       await nextFrame(); // so the message shows before the phone gets busy
-      const seen = await scanner.look(picture, { area: spot && around(spot), bonus: lifts() });
+      const seen = await scanner.look(picture, { area: spot && around(spot), bonus: code.lifts(readLearned()) });
       const found = {
         spot,
         food: seen.food,
         guesses: seen.guesses.slice(0, KEPT).map(({ label, chance }) => ({ label, chance: Number(chance.toFixed(4)) })),
-        numbers: pack(seen.vector),
+        numbers: code.pack(seen.vector),
       };
       if (spot) state.looks = [state.looks[0], found];
       else state = { photo: photo.src, day: root.dataset.day, looks: [found], added: [] };

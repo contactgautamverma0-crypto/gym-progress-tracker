@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Photo</title>
+<style>
+  /* The same lettering as the website's photo pages. */
+  @font-face { font-family: "Archivo"; font-weight: 100 900; font-stretch: 62% 125%; src: url("archivo-latin-wdth-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Photo Tall"; font-weight: 400 900; src: url("photo-tall.woff2") format("woff2"); }
+  @font-face { font-family: "Photo Serif"; font-weight: 400; src: url("photo-serif.woff2") format("woff2"); }
+  @font-face { font-family: "Photo Serif"; font-style: italic; font-weight: 400; src: url("photo-serif-italic.woff2") format("woff2"); }
+  @font-face { font-family: "Photo Brush"; font-weight: 400; src: url("photo-brush.woff2") format("woff2"); }
+  @font-face { font-family: "Photo Pen"; font-weight: 400; src: url("photo-pen.woff2") format("woff2"); }
+  @font-face { font-family: "Photo Manga"; font-weight: 400; src: url("photo-manga.woff2") format("woff2"); }
+  @font-face { font-family: "Photo Mono"; font-weight: 500; src: url("photo-mono.woff2") format("woff2"); }
+  @font-face { font-family: "Photo Hand"; font-weight: 400; src: url("photo-hand.woff2") format("woff2"); }
+
+  :root { --ratio: 0.8; }
+  html, body { height: 100%; margin: 0; overflow: hidden; background: transparent; }
+  body { display: grid; place-items: center; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  /* As big as fits, whatever shape the photo is. */
+  #photo { display: block; width: min(100vw, calc(100vh * var(--ratio))); aspect-ratio: var(--ratio); border-radius: 20px; opacity: 0; transition: opacity 0.2s; }
+  .is-ready #photo { opacity: 1; }
+  .studio__video { position: fixed; inset: 0; width: 1px; height: 1px; opacity: 0.01; pointer-events: none; }
+</style>
+</head>
+<body>
+<canvas id="photo" width="1080" height="1350"></canvas>
+<script src="photo-styles.js"></script>
+<script src="touch-move.js"></script>
+<script src="photo-studio.js"></script>
+<script src="studio.js"></script>
+</body>
+</html>
