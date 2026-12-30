@@ -39,10 +39,9 @@
       {% set w = "weight-" ~ item.id %}{% set r = "reps-" ~ item.id %}{% set d = "delete-" ~ item.id %}
       {% set problem = errors[w] or errors[r] %}
       <li class="edit-set{% if problem %} has-error{% endif %}">
-        {% set k = "drop-" ~ item.id %}
-        {% if loop.first %}<span class="edit-set__number">Set 1</span>
-        {% else %}<label class="edit-set__number edit-set__kind"><input class="sr-only" type="checkbox" name="{{ k }}" value="1"{% if form.get(k) == "1" or (not form and item.drop) %} checked{% endif %}><span class="edit-set__set" aria-hidden="true">Set {{ loop.index }}</span><span class="edit-set__drop" aria-hidden="true">Drop</span><span class="sr-only">Set {{ loop.index }} of {{ exercise.name }} is a drop set</span></label>
-        {% endif %}
+        {% set k = "kind-" ~ item.id %}
+        {% set kind = form.get(k) or ("drop" if item.drop else "warmup" if item.warmup else "set") %}
+        <label class="edit-set__number edit-set__kind"><span class="sr-only">What set {{ loop.index }} of {{ exercise.name }} is</span><select name="{{ k }}"><option value="set"{% if kind == "set" %} selected{% endif %}>Set {{ loop.index }}</option><option value="warmup"{% if kind == "warmup" %} selected{% endif %}>Warm</option>{% if not loop.first %}<option value="drop"{% if kind == "drop" %} selected{% endif %}>Drop</option>{% endif %}</select></label>
         <label class="edit-set__box"><span class="sr-only">Set {{ loop.index }} weight</span><input class="field__input" name="{{ w }}" type="number" inputmode="decimal" step="any" min="0.25" max="{{ limits.weight|int }}" value="{{ form.get(w, item.weight|plain) }}"{% if errors[w] %} aria-invalid="true"{% endif %}><span class="height__unit" aria-hidden="true">kg</span></label>
         <label class="edit-set__box"><span class="sr-only">Set {{ loop.index }} reps</span><input class="field__input" name="{{ r }}" type="number" inputmode="numeric" step="1" min="1" max="{{ limits.reps }}" value="{{ form.get(r, item.reps) }}"{% if errors[r] %} aria-invalid="true"{% endif %}><span class="height__unit" aria-hidden="true">reps</span></label>
         <label class="edit-set__delete" title="Delete this set"><input class="sr-only" type="checkbox" name="{{ d }}" value="1"{% if form.get(d) == "1" %} checked{% endif %}>{{ m.icon("trash-2") }}<span class="sr-only">Delete set {{ loop.index }} of {{ exercise.name }}</span></label>
@@ -55,7 +54,7 @@
   </fieldset>
   {% endfor %}
 
-  <p class="edit-form__hint">Tap a set's number to make it a drop set. Sets you tap the bin on are deleted when you save.</p>
+  <p class="edit-form__hint">Tap a set's number to make it a warm-up or a drop set. Sets you tap the bin on are deleted when you save.</p>
   <div class="edit-form__end">
     <a class="button button--secondary button--large" href="{{ back }}">Cancel</a>
     <button class="button button--primary button--large" type="submit">{{ m.icon("check") }}<span>Save changes</span></button>

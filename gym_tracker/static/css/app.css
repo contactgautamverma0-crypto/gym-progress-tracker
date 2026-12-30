@@ -11261,31 +11261,90 @@ span.picker__pic {
   padding-left: 14px;
 }
 
-.edit-set__kind {
-  display: grid;
-  place-items: center;
+.edit-set__kind select {
+  width: 100%;
   height: 44px;
+  padding: 0 4px;
   border: 1px solid var(--hairline);
   border-radius: 12px;
+  background: transparent;
+  color: var(--steel);
+  font: inherit;
+  font-size: 14px;
+  text-align: center;
+  text-align-last: center;
+  appearance: none;
   cursor: pointer;
 }
 
-.edit-set__kind:has(:checked) {
+.edit-set__kind select:has(option:not([value="set"]):checked) {
   border-color: var(--lime-text);
   color: var(--lime-text);
 }
 
-.edit-set__kind:has(:focus-visible) {
+.edit-set__kind option {
+  background: var(--mat);
+  color: var(--chalk);
+}
+
+/* ---------- Warm-ups and supersets ---------- */
+
+.warmup-check {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 10px;
+  min-height: 44px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.warmup-check__box {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--steel);
+  border-radius: 8px;
+  color: transparent;
+}
+
+.warmup-check__box .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.warmup-check :checked + .warmup-check__box {
+  border-color: var(--lime);
+  background: var(--lime);
+  color: #10140a;
+}
+
+.warmup-check:has(:focus-visible) .warmup-check__box {
   outline: 3px solid var(--focus);
+  outline-offset: 2px;
 }
 
-.edit-set__drop,
-.edit-set__kind:has(:checked) .edit-set__set {
-  display: none;
+.today-form > .warmup-check {
+  grid-column: 1 / -1;
+  font-size: 15px;
 }
 
-.edit-set__kind:has(:checked) .edit-set__drop {
-  display: inline;
+.drops__row--partner {
+  grid-template-columns: 1fr 1fr;
+}
+
+.session__superset {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  color: var(--steel);
+}
+
+.session__superset .icon {
+  width: 17px;
+  height: 17px;
 }
 
 /* ---------- Your own banner ---------- */
@@ -13560,4 +13619,161 @@ body.is-typing .rest {
 .owner-email .field {
   width: 100%;
   max-width: 420px;
+}
+
+/* ---------- Inviting friends ---------- */
+
+.invite-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 24px;
+  padding: 16px 18px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.invite-row > .icon:first-child {
+  color: var(--lime-text);
+}
+
+.invite-row__text {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+}
+
+.invite-row__text span {
+  color: var(--steel);
+  font-size: 14px;
+}
+
+.invite,
+.join {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  max-width: 440px;
+  margin: 0 auto 20px;
+  padding: 24px;
+  text-align: center;
+}
+
+.invite__code {
+  width: min(100%, 260px);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 16px;
+  background: #fff;
+}
+
+.invite__code svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: #0b0d10;
+}
+
+.invite__name {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.invite__field {
+  width: 100%;
+}
+
+.invite__field .field__input {
+  font-size: 16px;
+  text-overflow: ellipsis;
+}
+
+.invite__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.join {
+  margin-top: 24px;
+}
+
+.join p {
+  margin: 0;
+}
+
+/* ---------- Importing workouts ---------- */
+
+.import-found,
+.import-form {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  margin-bottom: 24px;
+  padding: 20px;
+}
+
+.import-found > *,
+.import-form > * {
+  margin: 0;
+}
+
+.import-form .field {
+  width: 100%;
+}
+
+.import-file {
+  padding: 10px;
+}
+
+.import-units {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  padding: 0;
+  border: 0;
+}
+
+.import-names {
+  width: 100%;
+}
+
+.import-names summary {
+  cursor: pointer;
+}
+
+.import-names ul {
+  display: grid;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.import-names li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 0;
+  overflow-wrap: anywhere;
+}
+
+.import-names li + li {
+  border-top: 1px solid var(--hairline);
+}
+
+.import-names li span {
+  color: var(--steel);
+}
+
+.import-names .icon {
+  width: 14px;
+  height: 14px;
+  color: var(--steel);
+}
+
+.import-help li + li {
+  margin-top: 8px;
 }

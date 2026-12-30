@@ -93,7 +93,7 @@ def test_a_logged_set_can_become_a_drop_and_back(browser, app, saved):
     log(browser, sets="2", drops=())
     edit(browser, app, [("120", "6", False, False), ("100", "4", True, False)])
     assert saved() == [(120, 6, 0), (100, 4, 1)]
-    assert "checked" in browser.get(f"/workouts/{DAY}/edit").text
+    assert '<option value="drop" selected>' in browser.get(f"/workouts/{DAY}/edit").text
     edit(browser, app, [("120", "6", False, False), ("100", "4", False, False)])
     assert saved() == [(120, 6, 0), (100, 4, 0)]
 

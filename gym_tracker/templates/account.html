@@ -60,9 +60,10 @@
 <section class="setting" aria-labelledby="data-title">
   <div class="setting__intro">
     <h2 class="section-title" id="data-title">Your data</h2>
-    <p>Download every set you've logged, or log out of this browser.</p>
+    <p>Bring your workouts over from Strong, Hevy or a spreadsheet, download every set you've logged, or log out of this browser.</p>
   </div>
   <div class="setting__actions">
+    <a class="button button--secondary" href="{{ url_for('importer.start') }}">{{ m.icon("file-text") }}<span>Import workouts</span></a>
     <a class="button button--secondary" href="{{ url_for('main.export_csv') }}">{{ m.icon("download") }}<span>Export CSV</span></a>
     <form method="post" action="{{ url_for('accounts.logout') }}">
       {{ m.csrf_field() }}

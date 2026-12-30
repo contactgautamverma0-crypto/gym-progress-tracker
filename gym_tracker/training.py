@@ -118,7 +118,7 @@ def day_cards(day: week.PlanDay) -> list:
         if guide and guide.equipment == "bodyweight" and g.user.bodyweight:
             card["weight"] = plain_number(g.user.bodyweight)  # what you lift is yourself
         if card["done"]:
-            latest = [item for item in card["done"] if not item.drop][-1]
+            latest = [item for item in card["done"] if not item.drop][-1]  # a warm-up too, as more often follow it
             card.update(weight=plain_number(latest.weight), reps=latest.reps, sets=1)
         elif lift:
             advice, before = lift.stats.advice, lift.stats.latest
@@ -158,7 +158,12 @@ def _render_today(day: Optional[week.PlanDay], errors: Dict[str, str], typed: Di
     for card in cards:
         if typed and name_key(card["name"]) == name_key(typed["exercise"]):
             card.update(
-                weight=typed["weight"], reps=typed["reps"], sets=typed["sets"], errors=errors, drops=drop_rows()
+                weight=typed["weight"],
+                reps=typed["reps"],
+                sets=typed["sets"],
+                errors=errors,
+                drops=drop_rows(),
+                warmup=typed["warmup"],
             )
     done = sum(bool(card["done"]) for card in cards + runs)
     return render_template(
@@ -187,7 +192,10 @@ def workout():
     if day is not None and day.rest:
         day = None
     if request.method == "POST" and day is not None:
-        form = {name: request.form.get(name, "").strip() for name in ("exercise", "weight", "reps", "sets", "rest")}
+        form = {
+            name: request.form.get(name, "").strip()
+            for name in ("exercise", "weight", "reps", "sets", "rest", "warmup")
+        }
         card = next((card for card in day_cards(day) if name_key(card["name"]) == name_key(form["exercise"])), None)
         if card is None:
             abort(400)
@@ -196,7 +204,11 @@ def workout():
                 {**form, "session_date": today().isoformat(), "equipment": card["equipment"]}, today(), sent_drops()
             )
         except FormErrors as exc:
-            safe = {name: value.replace(",", ".") for name, value in form.items() if name not in ("exercise", "rest")}
+            safe = {
+                name: value.replace(",", ".")
+                for name, value in form.items()
+                if name not in ("exercise", "rest", "warmup")
+            }
             safe = {name: value if value.replace(".", "", 1).isdigit() else "" for name, value in safe.items()}
             return _render_today(day, exc.errors, {**form, **safe})
         save_sets(conn, entry)

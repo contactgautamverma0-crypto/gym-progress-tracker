@@ -206,6 +206,31 @@
 </div>
 {%- endmacro %}
 
+{# A warm-up is kept in the history but never counts. #}
+{% macro warmup_check(on=false, name=none) -%}
+<label class="warmup-check"><input class="sr-only" type="checkbox" name="warmup" value="1"{% if on %} checked{% endif %}><span class="warmup-check__box" aria-hidden="true">{{ icon("check") }}</span><span>Warm-up{% if name %}<span class="sr-only"> for {{ name }}</span>{% endif %}</span></label>
+{%- endmacro %}
+
+{# The other half of a superset, done back to back with this one. #}
+{% macro partner_fields(row, limits, error=none) -%}
+<details class="drops" data-partner{% if row.exercise or row.weight or row.reps or error %} open{% endif %}>
+  <summary class="drops__toggle">{{ icon("plus") }}<span class="drops__add">Make it a superset</span><span class="drops__remove">Remove superset</span></summary>
+  <div class="drops__rows">
+    <div class="picker" data-picker>
+      <label class="sr-only" for="partner_exercise">The other exercise</label>
+      <input class="field__input" id="partner_exercise" name="partner_exercise" type="text" value="{{ row.exercise }}" list="exercise-options" maxlength="{{ limits.name }}" autocomplete="off" autocapitalize="sentences" spellcheck="false" placeholder="The other exercise">
+      <button class="picker__open" type="button" tabindex="-1" data-picker-open hidden>{{ icon("chevron-down") }}<span class="sr-only">Show all exercises</span></button>
+    </div>
+    <div class="drops__row drops__row--partner">
+      <label class="edit-set__box"><span class="sr-only">Its weight in kg</span><input class="field__input" name="partner_weight" type="number" inputmode="decimal" step="any" min="0.25" max="{{ limits.weight|int }}" value="{{ row.weight }}"><span class="height__unit" aria-hidden="true">kg</span></label>
+      <label class="edit-set__box"><span class="sr-only">Its reps</span><input class="field__input" name="partner_reps" type="number" inputmode="numeric" step="1" min="1" max="{{ limits.reps }}" value="{{ row.reps }}"><span class="height__unit" aria-hidden="true">reps</span></label>
+    </div>
+    {% if error %}<p class="field__error">{{ icon("circle-alert") }}<span>{{ error }}</span></p>{% endif %}
+    <p class="field__hint">Two exercises back to back, then rest. Both get the same number of sets.</p>
+  </div>
+</details>
+{%- endmacro %}
+
 {# Drops after a set: the same exercise straight away with less weight. More rows open with the button. #}
 {% macro drop_fields(rows, limits, name=none, error=none, dumbbell=false) -%}
 <details class="drops" data-drops{% if rows|selectattr("weight")|list or rows|selectattr("reps")|list or error %} open{% endif %}>

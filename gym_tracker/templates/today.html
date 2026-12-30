@@ -42,7 +42,7 @@
       <div class="today-card__text">
         <h2 class="today-card__name">{% if card.url %}<a href="{{ card.url }}">{{ card.name }}</a>{% else %}{{ card.name }}{% endif %}</h2>
         <p class="today-card__note">
-          {%- if card.done %}{% for set in card.done %}{% if set.drop %}drop {% endif %}{{ set.weight|weight }} kg &times; {{ set.reps }}{% if not loop.last %}, {% endif %}{% endfor %}
+          {%- if card.done %}{% for set in card.done %}{% if set.drop %}drop {% elif set.warmup %}warm-up {% endif %}{{ set.weight|weight }} kg &times; {{ set.reps }}{% if not loop.last %}, {% endif %}{% endfor %}
           {%- elif card.last %}Last time {{ card.last.weight|weight }} kg &times; {{ card.last.reps }}
           {%- else %}First time{% endif -%}
         </p>
@@ -58,6 +58,7 @@
       <label class="today-form__box"><span class="today-form__label">{{ label }}</span><input class="field__input" name="{{ field }}" type="number" inputmode="{{ mode }}" step="{{ "any" if field == "weight" else 1 }}" min="{{ "0.25" if field == "weight" else 1 }}" max="{{ most }}" value="{{ value }}"{% if card.errors and card.errors[field] %} aria-invalid="true"{% endif %}><span class="sr-only"> for {{ card.name }}</span></label>
       {% endfor %}
       <button class="button {{ "button--secondary" if card.done else "button--primary" }} today-form__log" type="submit">{{ m.icon("plus" if card.done else "check") }}<span>{{ "More" if card.done else "Log" }}</span><span class="sr-only"> {{ card.name }}</span></button>
+      {{ m.warmup_check(card.warmup == "1", name=card.name) }}
       {{ m.drop_fields(card.drops or [], limits, name=card.name, dumbbell=card.equipment == "dumbbell") }}
       {% if card.errors %}<p class="field__error" role="alert">{{ m.icon("circle-alert") }}<span>{{ card.errors.values()|join(" ") }}</span></p>{% endif %}
     </form>

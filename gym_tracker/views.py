@@ -48,6 +48,7 @@ from .forms import (
     name_key,
     parse_entry,
     parse_equipment,
+    parse_partner,
     parse_workout,
 )
 from .library import picker_data
@@ -69,7 +70,8 @@ ROUTINE_DAYS = 21  # a lift you've done this recently is part of your routine
 PROGRESS_WINDOW = 91  # "in the last 3 months" on the progress page
 PROGRESS_RECORDS = 8
 PHOTO_DAYS = 60  # how far back you can pick a workout for a photo
-FORM_FIELDS = ("exercise", "session_date", "weight", "reps", "sets", "equipment", "equipment_touched", "rest")
+FORM_FIELDS = ("exercise", "session_date", "weight", "reps", "sets", "equipment", "equipment_touched", "rest", "warmup")
+PARTNER_FIELDS = ("partner_exercise", "partner_weight", "partner_reps")
 # What to put in the weight box for each kind of equipment.
 WEIGHT_HINTS = {
     "barbell": "The total, including the 20 kg bar.",
@@ -602,6 +604,7 @@ def render_log(conn: sqlite3.Connection, form: Dict[str, str], errors: Dict[str,
             "name": MAX_NAME_LENGTH,
         },
         drops=drop_rows(),
+        partner=partner_row(),
     )
     return body, status
 
@@ -614,22 +617,31 @@ def celebrate(conn: sqlite3.Connection, earned_before: frozenset, streak_before:
     celebrate_badges(earned_before, badge_collection(conn))
 
 
-def save_sets(conn: sqlite3.Connection, entry) -> db.AddResult:
-    """Log some sets, with a message about them and anything they earned."""
+def save_sets(conn: sqlite3.Connection, entry, partner=None) -> db.AddResult:
+    """Log some sets, and the other half of a superset, with a message about them and anything they earned."""
     earned_before, streak_before = badge_collection(conn).earned_ids, day_streak(conn)
     result = db.add_sets(conn, g.user.id, entry)
+    other = db.add_sets(conn, g.user.id, partner) if partner else None
+    if other:
+        db.link_superset(conn, [result, other])
     if result.is_record:
         message = f"New record on {result.exercise.name}: estimated max {estimate(result.e1rm)} kg."
     else:
-        noun = "set" if result.count == 1 else "sets"
+        noun = ("warm-up " if entry.warmup else "") + ("set" if result.count == 1 else "sets")
         message = f"Logged {result.count} {noun} of {result.exercise.name}."
     if entry.drops:
         message += " Drop set logged too." if len(entry.drops) == 1 else f" {len(entry.drops)} drops logged too."
+    if other:
+        message += f" Superset with {other.exercise.name}."
+        if other.is_record:
+            message += f" That's a new record too: estimated max {estimate(other.e1rm)} kg."
     if result.equipment_changed:
         message += f" It's now done with {EQUIPMENT_WORDS[result.exercise.equipment]}."
-    flash(message, "record" if result.is_record else "success")
-    if result.is_record and entry.day == today():
-        feed.offer_record(result.exercise.id)
+    records = [each for each in (result, other) if each and each.is_record]
+    flash(message, "record" if records else "success")
+    if entry.day == today():
+        for each in records:
+            feed.offer_record(each.exercise.id)
     celebrate(conn, earned_before, streak_before)
     return result
 
@@ -651,6 +663,15 @@ def drop_rows() -> List[Dict[str, str]]:
     return rows
 
 
+def partner_row() -> Dict[str, str]:
+    """What to put back in the superset boxes when the form comes back with a mistake in it."""
+    row = {name[len("partner_") :]: request.form.get(name, "").strip()[:120] for name in PARTNER_FIELDS}
+    for name in ("weight", "reps"):
+        number = row[name].replace(",", ".")
+        row[name] = number if _HTML_NUMBER.match(number) else ""
+    return row
+
+
 @bp.route("/log", methods=["GET", "POST"])
 def log_set():
     conn = get_db()
@@ -658,10 +679,11 @@ def log_set():
         form = {name: request.form.get(name, "").strip() for name in FORM_FIELDS}
         try:
             entry = parse_entry(form, today(), sent_drops())
+            partner = parse_partner(request.form, entry)
         except FormErrors as exc:
             return render_log(conn, form, exc.errors)
 
-        result = save_sets(conn, entry)
+        result = save_sets(conn, entry, partner)
         session["just_logged"] = result.exercise.id
         return redirect(url_for("main.exercise", exercise_id=result.exercise.id), code=303)
 
@@ -745,6 +767,7 @@ def exercise(exercise_id: int):
         stats=stats,
         coach=coach_words(found, stats),
         history=history,
+        partners=db.superset_partners(conn, g.user.id, exercise_id),
         record_set_ids=record_set_ids,
         chart=chart_data(stats, just_logged),
         guide=library.find(found.name),
@@ -812,8 +835,8 @@ def apply_edits(conn: sqlite3.Connection, when: date, found, form: Mapping[str, 
         guide = library.find(names.get(exercise_.id, ""))
         equipment[exercise_.id] = guide.log_equipment if guide else exercise_.equipment
     edits = [
-        SetEdit(set_id, names[exercise_id], equipment[exercise_id], new_day, new_weight, reps, delete, drop)
-        for exercise_id, set_id, new_weight, reps, delete, drop in changes
+        SetEdit(set_id, names[exercise_id], equipment[exercise_id], new_day, new_weight, reps, delete, drop, warmup)
+        for exercise_id, set_id, new_weight, reps, delete, drop, warmup in changes
     ]
     return db.edit_workout(conn, g.user.id, when, edits), new_day
 
@@ -893,9 +916,20 @@ def export_csv():
     buffer = io.StringIO()
     writer = csv.writer(buffer)
     writer.writerow(
-        ["date", "exercise", "equipment", "weight_kg", "reps", "estimated_max_kg", "drop_set", "rest_seconds"]
+        [
+            "date",
+            "exercise",
+            "equipment",
+            "weight_kg",
+            "reps",
+            "estimated_max_kg",
+            "drop_set",
+            "rest_seconds",
+            "warmup",
+            "superset",
+        ]
     )
-    for name, equipment, day, weight_kg, reps, drop, rest in db.export_rows(get_db(), g.user.id):
+    for name, equipment, day, weight_kg, reps, drop, rest, warmup, superset in db.export_rows(get_db(), g.user.id):
         writer.writerow(
             [
                 day.isoformat(),
@@ -906,6 +940,8 @@ def export_csv():
                 f"{estimated_1rm(weight_kg, reps):.1f}",
                 "yes" if drop else "",
                 rest or "",
+                "yes" if warmup else "",
+                superset or "",
             ]
         )
     # Usernames are letters, numbers, dots, dashes and underscores, so they're safe in a filename.

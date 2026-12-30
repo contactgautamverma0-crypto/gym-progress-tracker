@@ -50,6 +50,7 @@ class SetEntry:
     equipment_chosen: bool = False  # True when you picked it yourself, rather than a default
     drops: Tuple[Tuple[float, int], ...] = ()  # (weight, reps) of each drop after the last set
     rest: Optional[int] = None  # seconds rested before the first set, from the timer
+    warmup: bool = False
 
 
 def clean_name(raw: object) -> str:
@@ -92,7 +93,28 @@ def parse_entry(form: Mapping[str, object], today: date, drops: Sequence[Tuple[s
         equipment_chosen=equipment is not None and str(form.get("equipment_touched", "")) == "1",
         drops=dropped,
         rest=_parse_rest(form.get("rest")),
+        warmup=str(form.get("warmup", "")) == "1",
     )
+
+
+def parse_partner(form: Mapping[str, object], entry: SetEntry) -> Optional[SetEntry]:
+    """The other half of a superset, or None if there isn't one. It has the same date and number of sets."""
+    if not any(str(form.get(f"partner_{field}") or "").strip() for field in ("exercise", "weight", "reps")):
+        return None
+    errors: Dict[str, str] = {}
+    name = clean_name(form.get("partner_exercise"))
+    weight = _parse_weight(form.get("partner_weight"), errors)
+    reps = _parse_count(form.get("partner_reps"), "reps", 1, MAX_REPS, errors)
+    if not name:
+        errors["exercise"] = "Enter the other exercise."
+    elif len(name) > MAX_NAME_LENGTH:
+        errors["exercise"] = f"Keep the name to {MAX_NAME_LENGTH} characters or fewer."
+    elif name_key(name) == name_key(entry.exercise):
+        errors["exercise"] = "A superset needs two different exercises."
+    if errors:
+        raise FormErrors({"partner": "Superset: " + " ".join(errors.values())})
+    assert weight is not None and reps is not None
+    return SetEntry(name, entry.day, weight, reps, entry.sets, warmup=entry.warmup)
 
 
 def _parse_rest(raw: object) -> Optional[int]:
@@ -189,17 +211,21 @@ class SetEdit:
     reps: int
     delete: bool = False
     drop: bool = False
+    warmup: Optional[bool] = None  # None leaves it as it was
 
 
 def parse_workout(
     form: Mapping[str, object], sets: Mapping[int, Sequence[Tuple[int, float, int]]], today: date
-) -> Tuple[Optional[date], Dict[int, str], List[Tuple[int, int, float, int, bool, bool]]]:
+) -> Tuple[Optional[date], Dict[int, str], List[Tuple[int, int, float, int, bool, bool, Optional[bool]]]]:
     """Validate the form that edits a workout.
 
     ``sets`` maps each exercise id to its sets as (id, weight, reps). Sets the
     form didn't have, say because they were logged after it opened, are left
     out. Returns the date, each exercise's name, and each set as (exercise id,
-    set id, weight, reps, delete, drop). Raises FormErrors with every problem.
+    set id, weight, reps, delete, drop, warm-up). Raises FormErrors with every problem.
+
+    Each set's kind is "set", "warmup" or "drop". The iPhone app only says whether
+    it's a drop, so then whether it was a warm-up stays as it was.
 
     A drop needs a set to follow, so the first set you keep is never one, and
     deleting a set makes its first drop a set of its own.
@@ -207,7 +233,7 @@ def parse_workout(
     errors: Dict[str, str] = {}
     day = _parse_day(form.get("session_date"), today, errors)
     names: Dict[int, str] = {}
-    changes: List[Tuple[int, int, float, int, bool, bool]] = []
+    changes: List[Tuple[int, int, float, int, bool, bool, Optional[bool]]] = []
     for exercise_id, rows in sets.items():
         sent = [row for row in rows if f"weight-{row[0]}" in form]
         if not sent:
@@ -215,9 +241,11 @@ def parse_workout(
         keeping = False
         alone = True  # nothing to be a drop of yet
         for set_id, old_weight, old_reps in sent:
-            drop = str(form.get(f"drop-{set_id}", "")) == "1"
+            kind = str(form.get(f"kind-{set_id}", ""))
+            drop = kind == "drop" or (not kind and str(form.get(f"drop-{set_id}", "")) == "1")
+            warmup = kind == "warmup" if kind else (False if drop else None)
             if str(form.get(f"delete-{set_id}", "")) == "1":
-                changes.append((exercise_id, set_id, old_weight, old_reps, True, drop))
+                changes.append((exercise_id, set_id, old_weight, old_reps, True, drop, warmup))
                 alone = alone or not drop
                 continue
             keeping = True
@@ -226,7 +254,7 @@ def parse_workout(
             new_reps = _parse_count(form.get(f"reps-{set_id}"), "reps", 1, MAX_REPS, problems)
             errors.update({f"{field}-{set_id}": message for field, message in problems.items()})
             if new_weight is not None and new_reps is not None:
-                changes.append((exercise_id, set_id, new_weight, new_reps, False, drop and not alone))
+                changes.append((exercise_id, set_id, new_weight, new_reps, False, drop and not alone, warmup))
             alone = False
         name = clean_name(form.get(f"exercise-{exercise_id}"))
         names[exercise_id] = name

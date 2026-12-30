@@ -131,6 +131,9 @@ def test_without_an_account_every_page_sends_you_to_the_login_page(app, guest, a
         if path.startswith(api.PREFIX):  # the iPhone app, which can't show a page
             assert response.status_code == 401, path
             continue
+        if path.startswith("/join/"):  # an invite opens before you have an account, but only with its real key
+            assert response.status_code == 404 and not any(secret in response.text for secret in SECRETS), path
+            continue
         assert response.status_code == 302 and response.headers["Location"].startswith("/login"), path
     before = everything(app, "alice")
     for path in addresses(app, "POST"):
