@@ -336,7 +336,7 @@ def test_downloads_and_sample_workouts(phone):
 
 def test_the_scanners_files_for_the_phone_to_keep(app, phone, model_dir):  # noqa: F811
     found = phone.get("/food/scanner")
-    assert found["foods"] == 700 and found["photos"] == 7000 and found["first"] == 0.594 and found["firstFive"] == 0.849
+    assert found["foods"] == 845 and found["photos"] == 7000 and found["first"] == 0.594 and found["firstFive"] == 0.849
     files = {each["name"]: each for each in found["files"]}
     assert {"vision.onnx", "model.onnx", "foods.bin", "foods.json", "labels.json", "choices.json"} < set(files)
     assert {"ort.wasm.min.mjs", "ort-wasm-simd-threaded.mjs", "ort-wasm-simd-threaded.wasm"} < set(files)

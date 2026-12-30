@@ -1,6 +1,6 @@
 # The food scanner
 
-**Scan food** recognises 700 foods from a photo. It runs on the phone with [ONNX Runtime Web](https://onnxruntime.ai), so photos never leave the device, and it costs nothing to run.
+**Scan food** recognises 845 foods from a photo. It runs on the phone with [ONNX Runtime Web](https://onnxruntime.ai), so photos never leave the device, and it costs nothing to run.
 
 ## How it works
 
@@ -19,15 +19,17 @@ On 7,001 photos that weren't used to build it:
 
 | Photos | Count | First guess right | In the first five |
 | --- | ---: | ---: | ---: |
-| Food-101, ten dishes from its official test set | 592 | 75% | 88% |
-| Indian, three sets | 4,610 | 58% | 86% |
-| Malaysian and Southeast Asian, three sets | 779 | 65% | 86% |
-| Mexican | 448 | 56% | 88% |
-| Bangladeshi | 455 | 47% | 76% |
-| Home cooking, from recipe sites | 117 | 45% | 68% |
-| **All of them** | **7,001** | **59%** | **85%** |
+| Food-101, ten dishes from its official test set | 592 | 75% | 86% |
+| Indian, three sets | 4,610 | 57% | 85% |
+| Malaysian and Southeast Asian, three sets | 779 | 64% | 86% |
+| Mexican | 448 | 56% | 87% |
+| Bangladeshi | 455 | 47% | 75% |
+| Home cooking, from recipe sites | 117 | 42% | 67% |
+| **All of them** | **7,001** | **58%** | **84%** |
 
-Picking one of 700 is hard: many misses are close, like fish curry for prawn curry. The descriptions and the balance between the two models were chosen on a different half of these photo sets, and the numbers above are from the half that was left out. It says "I can't see any food" for 96% of pictures of other things, and for 1 food photo in 500.
+Picking one of 845 is hard: many misses are close, like fish curry for prawn curry. The descriptions and the balance between the two models were chosen on a different half of these photo sets, and the numbers above are from the half that was left out. It says "I can't see any food" for 95% of pictures of other things, and for about 1 food photo in 1,000.
+
+The last 145 foods, mostly Australian ones like dim sims, Chiko rolls, parmas with chips, finger buns and rissoles, are recognised from their descriptions alone and have no test photos yet.
 
 Most of those photos are of dishes. On another 3,872 of everyday food, from Open Images and MyFoodRepo, by people whose photos it hadn't learned from, the lessons below took TinyCLIP's first guess from 35% right to 39%, and its first five from 64% to 68%. For the app, those photos then taught it too.
 
@@ -66,6 +68,7 @@ Each step takes a few minutes on a laptop:
 | `build_scanner.py` | Turns the descriptions into numbers and nudges them with the licensed photos: `foods.bin` and `foods.json` |
 | `teach_from_open_images.py` | Teaches it from thousands of openly licensed photos in Open Images and MyFoodRepo, starting from `scanner_numbers.npz`, which `build_scanner.py` writes |
 | `blend_scanner.py` | Mixes a third of what those photos taught into the scanner the app has. Used whole, it got worse at Indian and Southeast Asian dishes. |
+| `add_foods.py` | Adds new foods from their descriptions, and leaves the rest as they are |
 | `test_scanner.py` | Measures it on a list of labelled photos of your own, and saves the scores the scan page shows |
 | `train_food_model.py` | Trains this app's own model: `model.onnx` and `labels.json` |
 
@@ -74,7 +77,7 @@ The top of each script has the exact command.
 ### Add a food
 
 1. Add a line to [`dishes.csv`](../gym_tracker/data/dishes.csv): a label, its name, the food to log, the usual portion, a picture and a description of how it looks.
-2. Run `build_scanner.py`.
+2. Add it at the end, and run `add_foods.py`. That keeps what the scanner learned from photos. `build_scanner.py` starts again from the descriptions.
 
 No photos or GPU needed.
 

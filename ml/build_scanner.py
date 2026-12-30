@@ -1,7 +1,7 @@
 """Work out what the food scanner compares a photo with: 512 numbers for each food it knows.
 
 TinyCLIP puts photos and words in the same space, so a food can be recognised from its description
-alone. That's how the scanner knows 700 foods without a labelled photo of each:
+alone. That's how the scanner knows 845 foods without a labelled photo of each:
 
 1. Words. Every description in gym_tracker/data/dishes.csv goes through TinyCLIP's text half, in a
    few phrasings ("a photo of ...", "a bowl of ..."), and a food's numbers are their average.

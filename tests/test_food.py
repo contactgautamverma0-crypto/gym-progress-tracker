@@ -102,13 +102,22 @@ def test_common_foods_and_dishes_all_exist():
 
 def test_the_scanner_knows_dishes_and_plain_foods():
     dishes = foods.dishes()
-    assert len(dishes) == 700
+    assert len(dishes) == 845
     assert set(FOOD101) <= set(dishes)
     assert {"chicken_breast", "white_rice", "banana", "protein_shake", "butter_chicken", "laksa"} <= set(dishes)
     with open(ROOT / "gym_tracker/data/dishes.csv", encoding="utf-8", newline="") as file:
         for row in csv.DictReader(file):
             assert re.fullmatch(r"[a-z0-9_]+", row["label"]) and row["name"][0].isupper(), row["label"]
             assert row["looks_like"].strip(), row["label"]  # the scanner recognises it by this
+
+
+def test_the_scanner_knows_what_people_eat_in_australia():
+    dishes = foods.dishes()
+    known = {"meat_pie", "parma_and_chips", "dim_sim", "chiko_roll", "potato_cake", "lamington", "finger_bun"}
+    for label in known | {"kangaroo", "barramundi", "burger_with_the_lot", "zucchini_slice", "cappuccino"}:
+        assert foods.scan_choices()[label]["kcal"], label
+        assert dishes[label].food_id
+    assert [hit.name for hit in foods.search("parma")][:2] == ["Parma, chips and salad", "Chicken parma"]
 
 
 def test_every_food_has_a_picture():
@@ -135,10 +144,10 @@ def test_dishes_from_recipes():
     assert 130 < butter_chicken.per_100g["kcal"] < 200 and butter_chicken.per_100g["protein"] > 8
     assert "chicken thigh" in butter_chicken.usda_name  # what it's made of
     assert not foods.get("sr-09040").from_recipe
-    for (food_id,) in foods.connection().execute("SELECT id FROM foods WHERE id LIKE 'mix-%'"):
+    for food_id, alcohol in foods.connection().execute("SELECT id, alcohol FROM foods WHERE id LIKE 'mix-%'"):
         food = foods.get(food_id)
         value = food.per_100g
-        from_macros = 4 * value["protein"] + 4 * value["carbs"] + 9 * value["fat"]
+        from_macros = 4 * value["protein"] + 4 * value["carbs"] + 9 * value["fat"] + 7 * (alcohol or 0)
         assert value["kcal"] == pytest.approx(from_macros, rel=0.2, abs=12), (food.name, from_macros)
 
 
@@ -407,7 +416,7 @@ def test_scanner_with_a_model(browser, model_dir):
     for data, name in (("vision", "vision.onnx"), ("numbers", "foods.bin"), ("own", "model.onnx")):
         assert re.search(rf'data-{data}="/food-model/{name}\?v=[0-9a-f]+"', page), name
     assert 'data-wasm="/runtime/ort/"' in page and 'data-meal="lunch"' in page
-    assert "It knows 700 foods" in page and "On 7,000 test photos" in page
+    assert "It knows 845 foods" in page and "On 7,000 test photos" in page
     assert "its first guess was right 59% of the time" in page and "in its first five 85% of the time" in page
     choices = browser.get(re.search(r'data-choices="([^"]+)"', page).group(1))
     assert "immutable" in choices.headers["Cache-Control"]
