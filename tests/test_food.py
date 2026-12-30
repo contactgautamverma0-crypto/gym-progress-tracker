@@ -512,6 +512,15 @@ def test_photos_the_scanner_learned_from_are_licensed():
         assert not row["food"] or row["food"] in foods.dishes(), row
 
 
+def test_everyday_photos_the_scanner_learned_from_are_credited():
+    with open(ROOT / "ml/lesson_photos.csv", encoding="utf-8", newline="") as file:
+        rows = list(csv.DictReader(file))
+    assert len(rows) == 20_616
+    for row in rows:
+        assert re.fullmatch(r"https://creativecommons.org/licenses/by/[24]\.0/", row["licence"]), row
+        assert row["author"] and row["link"].startswith("https://") and row["food"] in foods.dishes(), row
+
+
 # Meal photos
 
 

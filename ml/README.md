@@ -20,14 +20,16 @@ On 7,001 photos that weren't used to build it:
 | Photos | Count | First guess right | In the first five |
 | --- | ---: | ---: | ---: |
 | Food-101, ten dishes from its official test set | 592 | 75% | 88% |
-| Indian, three sets | 4,610 | 58% | 85% |
-| Malaysian and Southeast Asian, three sets | 779 | 66% | 86% |
-| Mexican | 448 | 57% | 88% |
-| Bangladeshi | 455 | 46% | 76% |
-| Home cooking, from recipe sites | 117 | 42% | 69% |
+| Indian, three sets | 4,610 | 58% | 86% |
+| Malaysian and Southeast Asian, three sets | 779 | 65% | 86% |
+| Mexican | 448 | 56% | 88% |
+| Bangladeshi | 455 | 47% | 76% |
+| Home cooking, from recipe sites | 117 | 45% | 68% |
 | **All of them** | **7,001** | **59%** | **85%** |
 
 Picking one of 700 is hard: many misses are close, like fish curry for prawn curry. The descriptions and the balance between the two models were chosen on a different half of these photo sets, and the numbers above are from the half that was left out. It says "I can't see any food" for 96% of pictures of other things, and for 1 food photo in 500.
+
+Most of those photos are of dishes. On another 3,872 of everyday food, from Open Images and MyFoodRepo, by people whose photos it hadn't learned from, the lessons below took TinyCLIP's first guess from 35% right to 39%, and its first five from 64% to 68%. For the app, those photos then taught it too.
 
 This app's own model gets 87.7% of Food-101's 25,250 test photos right when it only has to choose between its 101 dishes (97.7% in its first five).
 
@@ -38,6 +40,7 @@ Nothing here is copied from the photos: the app ships two models and a list of n
 - **TinyCLIP** is Microsoft's, released under the MIT License with its weights. It was trained on captioned photos from the web.
 - **The descriptions** are written for this app.
 - **159 photos** of 26 Southeast Asian dishes nudge those foods' numbers. They're from Wikimedia Commons, by way of the [Malaysian Food Dataset](https://github.com/codeazura666/malaysian-food-dataset), and only ones that are CC0, public domain or CC BY. [`scanner_photos.csv`](scanner_photos.csv) lists each one's author, licence and link. Another 87 of them were only used to shrink TinyCLIP.
+- **20,616 photos** of 448 foods nudge those foods' numbers a little. 13,519 are from Open Images, by photographers on Flickr, listed as CC BY 2.0. 7,097 are from [MyFoodRepo](https://doi.org/10.3389/fnut.2022.875143), CC BY 4.0. [`lesson_photos.csv`](lesson_photos.csv) credits each one.
 - **Food-101** taught this app's own model. Its photos belong to the people who took them, and its licence allows scientific fair use. That suits a portfolio, but before making money from the app, retrain that model on photos you have the rights to, or leave it out.
 
 The other photo sets in the table don't clearly say who owns their photos, so they were only used for measuring.
@@ -62,6 +65,7 @@ Each step takes a few minutes on a laptop:
 | `shrink_vision.py` | Shrinks TinyCLIP's photo half from 158 MB to 27 MB, with 4-bit weights (GPTQ), as `vision.onnx` |
 | `build_scanner.py` | Turns the descriptions into numbers and nudges them with the licensed photos: `foods.bin` and `foods.json` |
 | `teach_from_open_images.py` | Teaches it from thousands of openly licensed photos in Open Images and MyFoodRepo, starting from `scanner_numbers.npz`, which `build_scanner.py` writes |
+| `blend_scanner.py` | Mixes a third of what those photos taught into the scanner the app has. Used whole, it got worse at Indian and Southeast Asian dishes. |
 | `test_scanner.py` | Measures it on a list of labelled photos of your own, and saves the scores the scan page shows |
 | `train_food_model.py` | Trains this app's own model: `model.onnx` and `labels.json` |
 
@@ -78,7 +82,7 @@ No photos or GPU needed.
 
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/contactgautamverma0-crypto/gym-progress-tracker/blob/main/ml/teach_scanner_colab.ipynb)
 
-[`teach_scanner_colab.ipynb`](teach_scanner_colab.ipynb) teaches the scanner from up to 80 photos of each food, tests it on photos it hasn't seen, and gives you `scanner.zip`: the new `foods.bin` and `foods.json`, and who took each photo. No GPU needed. Before shipping the result, measure it with `test_scanner.py`, and add `photos.csv` and MyFoodRepo to the credits.
+[`teach_scanner_colab.ipynb`](teach_scanner_colab.ipynb) teaches the scanner from up to 80 photos of each food, tests it on photos it hasn't seen, and gives you `scanner.zip`: the new `foods.bin` and `foods.json`, and who took each photo. No GPU needed. Before shipping the result, mix it in with `blend_scanner.py`, measure it with `test_scanner.py`, and save `photos.csv` as `lesson_photos.csv`.
 
 ### Photos you can make money with
 
