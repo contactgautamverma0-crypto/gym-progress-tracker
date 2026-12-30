@@ -108,7 +108,7 @@
 {% if not rows %}
 <div class="quiet">
   <p>Log a set and it shows up here next to the averages of other people who do the same lift.</p>
-  <a class="button button--primary" href="{{ url_for('main.log_set') }}">{{ m.icon("plus") }}<span>Log a set</span></a>
+  <a class="button button--primary" href="{{ url_for('training.workout') }}">{{ m.icon("plus") }}<span>Log a set</span></a>
 </div>
 {% elif not shown %}
 <div class="quiet">

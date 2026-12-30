@@ -253,7 +253,7 @@ def test_filters_combine_and_ignore_nonsense(browser):
 def test_nothing_matching_says_so(browser):
     page = text(browser.get("/library?q=underwater+basket"))
     assert re.search(r'<div class="finder__empty" data-finder-empty>', page)
-    assert 'href="/log?exercise=underwater+basket"' in page  # so log it as your own
+    assert 'href="/today?lift=underwater+basket"' in page  # so log it as your own
 
 
 def test_the_finder_gets_everything_it_searches_by(browser):
@@ -285,7 +285,7 @@ def test_your_lifts_come_first(browser):
     page = text(browser.get("/library"))
     yours = page.split('id="ex-yours"')[1].split("</section>")[0]
     assert 'href="/exercises/1"' in yours and "80.0</strong> kg max" in yours
-    assert 'href="/log?exercise=Zercher+carry"' in yours
+    assert 'href="/workouts/add?exercise=Zercher+carry"' in yours
     own = page.split('id="ex-own"')[1].split("</section>")[0]
     assert "Your own exercise" in own
 
@@ -309,7 +309,7 @@ def test_a_guide_page(browser):
     assert re.search(r'body-figure__area--4" href="/static/body.svg\?v=[^"]+#front-chest"', page)
     assert re.search(r'body-figure__area--1" href="/static/body.svg\?v=[^"]+#back-triceps"', page)
     assert 'href="/library?muscle=chest"' in page and 'href="/library?muscle=front_delts"' in page
-    assert "/log?exercise=Bench+press&amp;equipment=barbell" in page
+    assert 'href="/workouts/add?exercise=Bench+press"' in page
     assert "Similar exercises" in page
     assert 'href="https://repdb.co"' in page
 
@@ -335,7 +335,7 @@ def test_a_guide_knows_your_lift_by_any_of_its_names(browser):
     browser.log(exercise="Flat bench", weight="80", reps="5")
     page = text(browser.get("/library/bench-press"))
     assert "Your best:" in page
-    assert "/log?exercise=Flat+bench&amp;equipment=barbell" in page
+    assert 'href="/workouts/add?exercise=Flat+bench"' in page
     assert 'href="/exercises/1"' in page
 
 
@@ -349,19 +349,9 @@ def test_your_exercise_page_links_to_its_guide(browser):
     assert "How to do it" not in text(browser.get("/exercises/2"))
 
 
-def test_the_log_form_suggests_library_exercises(browser):
-    browser.log(exercise="Flat bench", weight="80", reps="5")
-    page = text(browser.get("/log"))
-    assert '<option value="Cable fly">' in page
-    assert '<option value="Bench press">' not in page  # you log it as Flat bench
-    equipment = json.loads(re.search(r'id="library-equipment">(.*?)</script>', page).group(1))
-    assert "cable fly" in equipment["other"].split("|") and "ez bar curl" in equipment["other"].split("|")
-    assert "hammer curl" in equipment["dumbbell"].split("|")
-
-
 def test_logging_from_a_guide_picks_its_equipment(browser):
-    page = text(browser.get("/log?exercise=Cable+fly"))
-    assert re.search(r'value="other"[^>]*checked', page)
+    page = text(browser.get("/today?lift=Cable+fly"))
+    assert 'name="equipment" value="other"' in page
 
 
 def test_pictures_are_served(app):

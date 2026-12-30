@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+
+{% block title %}What's inside | {% endblock %}
+
+{% block content %}
+<div class="feat">
+  <div class="page-head"><h1 class="page-title">Easy to miss, worth knowing</h1></div>
+  <ul class="feat__list">
+    {% for name, what, endpoint in features %}
+    <li><a class="feat__row" href="{{ url_for(endpoint) }}"><span><strong>{{ name }}</strong><span>{{ what }}</span></span><span class="feat__try">Try it</span></a></li>
+    {% endfor %}
+  </ul>
+  <a class="button button--primary button--large" href="{{ url_for('main.dashboard') }}">{{ "Start training" if first else "Home" }}</a>
+</div>
+{% endblock %}

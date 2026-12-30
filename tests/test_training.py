@@ -89,19 +89,19 @@ def test_your_own_exercises_are_suggested_first(browser):
 
 
 def test_setting_up_the_week_goes_day_by_day(app, browser):
-    assert "Set up my week" in text(browser.get("/plan"))
+    assert "Make them for me" in text(browser.get("/plan"))
     assert "What do you train on Monday?" in text(browser.get("/plan/0?setup=1"))
     assert browser.post("/plan/0", {**PULL, "setup": "1"}).headers["Location"] == "/plan/1?setup=1"
     page = text(browser.get("/plan/1?setup=1"))
     assert "Tuesday?" in page and 'href="/plan/1?copy=0&setup=1"' in page.replace("&amp;", "&")
     for day in range(1, 6):
         browser.post(f"/plan/{day}", {"rest": "1", "setup": "1"})
-    assert browser.post("/plan/6", {"rest": "1", "setup": "1"}).headers["Location"] == "/"
+    assert browser.post("/plan/6", {"rest": "1", "setup": "1"}).headers["Location"] == "/whats-inside?first=1"
     saved = week(app)
     assert len(saved) == 7 and saved[1].rest
     assert saved[0] == PlanDay(0, ("back", "biceps"), ("Lat pulldown", "Barbell row", "Dumbbell curl"))
     page = text(browser.get("/plan"))
-    assert "Back and biceps" in page and page.count(">Rest day</span>") == 6
+    assert "Back and biceps" in page and page.count(">Rest</span>") == 6
 
 
 def test_adding_your_own_exercise_and_cardio_to_a_day(app, browser):
@@ -117,7 +117,7 @@ def test_adding_your_own_exercise_and_cardio_to_a_day(app, browser):
 
 def test_plan_days_that_dont_exist(browser):
     assert browser.get("/plan/7").status_code == 404
-    assert browser.get("/today").headers["Location"] == "/plan"
+    assert "What are you training?" in text(browser.get("/today"))
 
 
 # --- doing it ---
@@ -127,22 +127,20 @@ def test_todays_workout_is_lined_up_and_logged_one_at_a_time(app, browser):
     browser.log(exercise="Lat pulldown", weight="50", reps="8", sets="4", session_date=str(TODAY - timedelta(days=7)))
     browser.post(f"/plan/{FRIDAY}", PULL)
     home = text(browser.get("/"))
-    assert "Back and biceps" in home and "0 of 3 done" in home and "Start workout" in home
+    assert "Back and biceps" in home and "Start workout" in home and "Lat pulldown" in home
     page = text(browser.get("/today"))
-    assert "Last time 50 kg &times; 8" in page and "First time" in page
-    first = page.split('id="lift-0"')[1].split("</form>")[0]
-    assert re.search(r'name="sets"[^>]*value="1"', first)  # one at a time, however many last time
+    assert "1 of 3" in page and "Last time 50 kg &times; 8" in page and "0 of 4 sets done" in page
+    assert re.search(r'name="sets"[^>]*value="1"', page)  # one at a time, however many last time
 
-    form = {"day": FRIDAY, "exercise": "Lat pulldown", "weight": "52,5", "reps": "8", "sets": "1"}
+    form = {"day": FRIDAY, "exercise": "Lat pulldown", "weight": "52,5", "reps": "8"}
     for _ in range(3):  # it stays put until there are as many sets as last time
-        assert browser.post("/today", form).headers["Location"] == f"/today?day={FRIDAY}#lift-0"
-    assert browser.post("/today", form).headers["Location"] == f"/today?day={FRIDAY}#lift-1"
+        assert browser.post("/today", form).headers["Location"] == "/today?lift=Lat+pulldown"
+    assert browser.post("/today", form).headers["Location"] == "/today?lift=Barbell+row"
     page = text(browser.get("/today"))
-    assert "1 of 3 done" in page and page.count("52.5 kg &times; 8") == 4
-    assert "Logged 1 set of Lat pulldown." in page or "New record on Lat pulldown" in page
+    assert "Barbell row</h1>" in page and page.count("52.5 kg &times; 8") == 4
     for name in ("Barbell row", "Dumbbell curl"):
         response = browser.post("/today", {"day": FRIDAY, "exercise": name, "weight": "20", "reps": "10", "sets": "3"})
-    assert response.headers["Location"].endswith("#after-lifts")
+    assert response.headers["Location"] == "/today?finish=1"
     assert "All done." in text(browser.get("/today")) and "Workout done" in text(browser.get("/"))
     conn = db.connect(app.config["DATABASE"])
     kinds = dict(conn.execute("SELECT name, equipment FROM exercises").fetchall())
@@ -154,30 +152,31 @@ def test_problems_logging_from_the_plan_save_nothing(browser):
     browser.post(f"/plan/{FRIDAY}", PULL)
     form = {"day": FRIDAY, "exercise": "Barbell row", "weight": "", "reps": "8", "sets": "3"}
     page = text(browser.post("/today", form))
-    assert "Enter the weight in kg." in page and "0 of 3 done" in page
-    assert browser.post("/today", {**form, "exercise": "Not planned", "weight": "5"}).status_code == 400
+    assert "Nothing was saved. Enter the weight in kg." in page and "0 of 3 sets done" in page
+    assert "Barbell row</h1>" in page
 
 
 def test_doing_another_days_workout(browser):
     browser.post("/plan/0", PULL)
     page = text(browser.get("/today"))
-    assert "Nothing planned for Friday" in page and 'href="/today?day=0"' in page
-    assert "done today" in text(browser.get("/today?day=0"))
+    assert "Rest day" in page and "Next is back and biceps, on Monday." in page and 'href="/today?day=0"' in page
+    assert "Lat pulldown</h1>" in text(browser.get("/today?day=0"))
     form = {"day": 0, "exercise": "Barbell row", "weight": "40", "reps": "8", "sets": "3"}
-    assert browser.post("/today", form).headers["Location"].startswith("/today?day=0#")
+    assert browser.post("/today", form).headers["Location"] == "/today?day=0&lift=Lat+pulldown"
 
 
 def test_bodyweight_moves_start_with_your_bodyweight(browser):
     browser.post("/about-you", {"bodyweight": "80"})
     browser.post(f"/plan/{FRIDAY}", {"parts": "back", "exercise": ["Pull-up", "Barbell row"]})
-    weights = re.findall(r'name="weight"[^>]*value="([^"]*)"', text(browser.get("/today")))
-    assert weights == ["80", ""]
+    for name, weight in (("Pull-up", "80"), ("Barbell+row", "")):
+        page = text(browser.get(f"/today?lift={name}"))
+        assert re.search(r'name="weight"[^>]*value="([^"]*)"', page).group(1) == weight
 
 
 def test_plans_are_private(app, browser, make_browser):
     browser.post(f"/plan/{FRIDAY}", PULL)
     friend = make_browser("friend")
-    assert friend.get("/today").headers["Location"] == "/plan"
+    assert "Lat pulldown" not in text(friend.get("/today")).split("picker-data")[0]
     assert week(app, "friend") == {}
 
 
@@ -268,11 +267,10 @@ def test_the_machine_is_set_like_last_time(browser):
 def test_planned_cardio_asks_the_same_questions(browser):
     browser.post(f"/plan/{TODAY.weekday()}", {"parts": ["cardio"], "cardio": ["treadmill", "rope"]})
     page = text(browser.get("/today"))
-    for name in ("minutes", "speed", "incline", "jumps"):
-        assert f'name="{name}"' in page
+    assert "Treadmill" in page and f"/cardio?kind=rope&amp;day={TODAY.weekday()}" in page
     form = {"kind": "treadmill", "minutes": "20", "speed": "6", "incline": "12", "session_date": TODAY.isoformat()}
     answer = browser.post("/cardio", {**form, "day": str(TODAY.weekday())})
-    assert answer.headers["Location"].endswith("#after-lifts")
+    assert answer.headers["Location"].endswith("#workout-list")
     page = text(browser.post("/cardio", {**form, "speed": "99", "day": str(TODAY.weekday())}))
     assert "The speed needs to be from 0.5 to 30 km/h." in page
     assert f'name="day" value="{TODAY.weekday()}"' in page  # so it still goes back to the plan
@@ -335,37 +333,127 @@ def test_cardio_is_in_the_exercise_list(browser):
     assert len(kinds) == len(cardio.KINDS)
 
 
-def test_the_plus_opens_your_plan_once_you_have_one(browser):
-    plus = re.compile(r'tabbar__item--log" href="([^"]+)"')
-    assert plus.search(text(browser.get("/"))).group(1) == "/log"
-    assert "Plan your week" in text(browser.get("/log")) and "My plan" not in text(browser.get("/log"))
-    browser.post("/plan/1", {"rest": "1"})
-    assert plus.search(text(browser.get("/"))).group(1) == "/log"  # only a rest day so far
-    browser.post("/plan/0", PULL)
-    assert plus.search(text(browser.get("/"))).group(1) == "/today"
-    for path in ("/today", "/log", "/cardio"):
-        page = text(browser.get(path))
-        assert "My plan" in page and 'href="/log"' in page and 'href="/cardio"' in page, path
-    page = text(browser.get("/today"))  # nothing on today, so it offers your days
-    assert "Back and biceps" in page and "Lat pulldown, Barbell row" in page
+def test_old_links_to_the_log_page_still_work(browser):
+    assert browser.get("/log").headers["Location"] == "/today"
+    where = browser.get("/log?exercise=Curl&weight=20&reps=8&day=2026-12-01").headers["Location"]
+    assert where == "/today?lift=Curl&on=2026-12-01&weight=20&reps=8"
 
 
-# --- moving workouts between days ---
+# --- workouts that don't go by the week ---
 
 
-def test_workouts_can_move_to_other_days(browser, app):
-    browser.post("/plan/0", PULL)
-    browser.post("/plan/2", {"parts": ["legs"], "exercise": ["Leg press"]})
-    before = week(app)
-    assert browser.post("/plan/order", {"order": ["1", "2", "0", "3", "4", "5", "6"]}).status_code == 204
-    after = week(app)
-    assert sorted(after) == [1, 2]
-    assert after[1].exercises == before[2].exercises and after[2].exercises == before[0].exercises
+@pytest.fixture
+def eight(app, browser):
+    """An 8-day cycle, with today as day 3."""
+    browser.post("/plan/cycle", {"length": "8", "at": "2"})
+    for at, name in ((0, "Deadlift"), (2, "Bench press"), (7, "Curl")):
+        browser.post(f"/plan/{at}", {"parts": ["back"], "exercise": [name]})
+    return browser
 
 
-@pytest.mark.parametrize("order", [[], ["0"], ["0"] * 7, ["1", "2", "3", "4", "5", "6", "7"], ["a"] * 7])
-def test_a_muddled_order_changes_nothing(browser, app, order):
-    browser.post("/plan/0", PULL)
-    before = week(app)
-    assert browser.post("/plan/order", {"order": order}).status_code == 400
-    assert week(app) == before
+def test_a_cycle_comes_round_on_its_own_days(app, eight):
+    page = text(eight.get("/"))
+    assert "Day 3 of 8" in page and "Bench press" in page
+    assert "8-day cycle" in text(eight.get("/plan")) and eight.get("/plan/7").status_code == 200
+    app.config["TODAY"] = TODAY + timedelta(days=5)
+    assert "Curl" in text(eight.get("/")) and "Day 8 of 8" in text(eight.get("/"))
+    app.config["TODAY"] = TODAY + timedelta(days=8)  # not the same weekday, but the same workout
+    assert "Bench press" in text(eight.get("/"))
+
+
+def test_missing_a_day_pushes_the_rest_back(app, eight):
+    eight.post("/plan/today", {"at": "1"})
+    assert "Day 2 of 8" in text(eight.get("/"))
+    app.config["TODAY"] = TODAY + timedelta(days=1)
+    assert "Bench press" in text(eight.get("/"))
+
+
+def test_a_shorter_cycle_drops_the_days_past_its_end(app, eight):
+    eight.post("/plan/cycle", {"length": "5"})
+    assert set(week(app)) == {0, 2} and "Day 3 of 5" in text(eight.get("/"))
+    eight.post("/plan/cycle", {"length": "7"})
+    assert "Every week" in text(eight.get("/plan")) and "Day 3" not in text(eight.get("/"))
+    for wrong in ("1", "15", "many"):
+        assert eight.post("/plan/cycle", {"length": wrong}).status_code == 400
+
+
+def test_moving_days_in_a_longer_cycle(app, eight):
+    assert eight.post("/plan/order", {"order": ["2", "1", "0", "3", "4", "5", "6", "7"]}).status_code == 204
+    assert week(app)[0].exercises == ("Bench press",) and week(app)[2].exercises == ("Deadlift",)
+    assert eight.post("/plan/order", {"order": list("0123456")}).status_code == 400
+
+
+@pytest.mark.parametrize("length", range(2, 15))
+def test_workouts_are_made_for_any_length(app, browser, length):
+    browser.post("/plan/cycle", {"length": str(length)})
+    days = min(4, length)
+    browser.post("/plan/make", {"days": str(days), "place": "gym"})
+    made = week(app)
+    assert len(made) == length and sum(bool(day.exercises) for day in made.values()) == days
+    assert "Day 1 of" in text(browser.get("/")) or length == 7
+
+
+def test_a_week_plan_from_before_cycles_is_kept(tmp_path):
+    path = tmp_path / "gym.db"
+    conn = db.connect(path)
+    user, _ = db.create_user(conn, "lifter", "x", TODAY)
+    conn.execute("DROP TABLE plan_days")
+    conn.execute(
+        "CREATE TABLE plan_days (user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE, "
+        "weekday INTEGER NOT NULL CHECK (weekday BETWEEN 0 AND 6), parts TEXT NOT NULL, exercises TEXT NOT NULL, "
+        "cardio TEXT NOT NULL, PRIMARY KEY (user_id, weekday))"
+    )
+    conn.execute("INSERT INTO plan_days VALUES (1, 4, '[\"back\"]', '[\"Deadlift\"]', '[]')")
+    conn.execute("PRAGMA user_version = 18")
+    conn.commit()
+    conn.close()
+    conn = db.connect(path)
+    assert db.plan_week(conn, user.id) == {4: PlanDay(4, ("back",), ("Deadlift",))}
+    db.save_plan_day(conn, user.id, PlanDay(13, length=14))  # there's room for longer ones now
+
+
+# --- adding to a workout, and tips ---
+
+
+def test_adding_an_exercise_to_workouts(app, eight):
+    page = text(eight.get("/workouts/add?exercise=Pec+deck"))
+    assert "Add to which day?" in page and page.count('name="day"') == 8 and "checked" not in page
+    eight.post("/workouts/add", {"exercise": "Pec deck", "day": ["2", "4"]})
+    assert week(app)[2].exercises == ("Bench press", "Pec deck")
+    assert week(app)[4].title == "Chest" and week(app)[4].exercises == ("Pec deck",)  # it was a rest day
+    eight.post("/workouts/add", {"exercise": "pec DECK", "day": ["2"]})
+    assert week(app)[4].rest and week(app)[2].exercises == ("Bench press", "Pec deck")
+    assert eight.post("/workouts/add", {"exercise": "Pec deck", "day": ["8"]}).status_code == 400
+    assert 'id="add-sheet"' in text(eight.get("/library/pec-deck"))
+
+
+def test_doing_something_that_isnt_in_the_plan(browser):
+    browser.post(f"/plan/{FRIDAY}", PULL)
+    form = {"exercise": "Zercher carry", "weight": "60", "reps": "10", "equipment": "other"}
+    assert browser.post("/today", form).headers["Location"] == "/today?lift=Zercher+carry"
+    assert "Zercher carry" in text(browser.get("/today")) and "of 4" in text(browser.get("/today"))
+
+
+def test_logging_for_an_earlier_day(browser):
+    form = {"exercise": "Bench press", "weight": "60", "reps": "10", "on": "2026-12-01"}
+    assert browser.post("/today", form).headers["Location"] == "/today?on=2026-12-01&lift=Bench+press"
+    assert re.search(r"For [^<]*\b1 Dec", text(browser.get("/today?on=2026-12-01")))
+    assert "2026-12-01,Bench press" in text(browser.get("/export.csv"))
+    assert "Bench press</h1>" not in text(browser.get("/today?on=2030-01-01"))  # that's today
+
+
+def test_tips_show_three_times(browser):
+    for _ in range(3):
+        assert "Tap a muscle to see what trains it" in text(browser.get("/library"))
+        assert browser.post("/tips/library").status_code == 204
+    assert "Tap a muscle to see what trains it" not in text(browser.get("/library"))
+    assert "Scan it instead" in text(browser.get("/food"))
+    assert browser.post("/tips/food", {"closed": "1", "next": "/food"}).headers["Location"] == "/food"
+    assert "Scan it instead" not in text(browser.get("/food"))
+    assert browser.post("/tips/nothing").status_code == 404
+
+
+def test_the_list_of_features_goes_somewhere(browser):
+    page = text(browser.get("/whats-inside"))
+    links = re.findall(r'class="feat__row" href="([^"]+)"', page)
+    assert len(links) == 8 and all(browser.get(link).status_code in (200, 302) for link in links)

@@ -1,16 +1,20 @@
-"""One day of your training plan: the parts it's made of and what you do on it.
+"""Your workouts: the days they go round in, what each one trains and what you do on it.
 
 Apart from plan.py, which suggests exercises, so the database can use it too.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from datetime import date, timedelta
 from typing import Dict, FrozenSet, List, Tuple
 
 from . import cardio
 
 DAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+WEEK = 7
+SHORTEST, LONGEST = 2, 14  # days before your workouts start again
+A_MONDAY = date(2024, 1, 1)
 
 
 HIPS = frozenset({"glutes", "side_glutes", "adductors"})
@@ -43,11 +47,40 @@ BY_KEY: Dict[str, Part] = {part.key: part for part in PARTS}
 
 
 @dataclass(frozen=True)
+class Cycle:
+    """How many days your workouts take before they start again, and a date that was day 1.
+
+    Most people's is a week. Then the days are called Monday to Sunday. Any other length is day 1, day 2 and so on.
+    """
+
+    length: int = WEEK
+    start: date = A_MONDAY
+
+    @property
+    def weekly(self) -> bool:
+        return self.length == WEEK
+
+    def on(self, day: date) -> int:
+        """Which day of the cycle a date is. The first is 0."""
+        return (day - self.start).days % self.length
+
+    def next_date(self, at: int, today: date) -> date:
+        """When a day of the cycle comes round, from today on."""
+        return today + timedelta(days=(at - self.on(today)) % self.length)
+
+
+def make_cycle(length: int, at: int, today: date) -> Cycle:
+    """A cycle where today is day ``at``. A week always starts on Monday."""
+    return Cycle() if length == WEEK else Cycle(length, today - timedelta(days=at % length))
+
+
+@dataclass(frozen=True)
 class PlanDay:
-    weekday: int  # 0 is Monday
+    weekday: int  # which day of the cycle. In a week, 0 is Monday
     parts: Tuple[str, ...] = ()
     exercises: Tuple[str, ...] = ()  # names, as they'll be logged
     cardio: Tuple[str, ...] = ()  # keys of cardio.KINDS
+    length: int = WEEK  # of the cycle it's in
 
     @property
     def rest(self) -> bool:
@@ -55,7 +88,7 @@ class PlanDay:
 
     @property
     def day(self) -> str:
-        return DAYS[self.weekday]
+        return DAYS[self.weekday] if self.length == WEEK else f"Day {self.weekday + 1}"
 
     @property
     def title(self) -> str:
@@ -75,3 +108,12 @@ class PlanDay:
     @property
     def count(self) -> int:
         return len(self.exercises) + len(self.cardio_kinds)
+
+
+def this_week(plan: Dict[int, PlanDay], cycle: Cycle, today: date) -> Dict[int, PlanDay]:
+    """What falls on each day of this week, Monday to Sunday, whatever the length of the cycle."""
+    if cycle.weekly:
+        return plan
+    monday = today - timedelta(days=today.weekday())
+    falls = {at: plan.get(cycle.on(monday + timedelta(days=at))) for at in range(WEEK)}
+    return {at: replace(day, weekday=at, length=WEEK) for at, day in falls.items() if day}

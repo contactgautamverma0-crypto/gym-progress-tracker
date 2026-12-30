@@ -14,8 +14,8 @@ def text(response):
 
 def bell(browser):
     page = text(browser.get("/"))
-    assert 'class="bell' in page
-    return int(page.split('class="bell__count">')[1].split("<")[0]) if "bell__count" in page else 0
+    assert 'href="/notifications">Notifications' in page
+    return int(page.split('class="home-links__new">')[1].split("<")[0]) if "home-links__new" in page else 0
 
 
 @pytest.fixture

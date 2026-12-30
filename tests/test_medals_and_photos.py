@@ -190,23 +190,11 @@ def test_photo_streak():
     assert photo_streak(days, TODAY - timedelta(days=11)) == 0
 
 
-def share_card(browser):
-    return re.search(r'<a class="share-card".*?</a>', text(browser.get("/")), re.S).group(0)
-
-
-def test_home_offers_a_photo_of_your_latest_workout(browser):
-    browser.log(exercise="Back squat", session_date=ago(9))
-    card = share_card(browser)
-    assert f'href="/photo?day={ago(9)}"' in card and "Share your last workout" in card
-    assert "Back squat, 1 set, 2 Dec" in card
-    browser.log(exercise="Back squat", session_date=ago(1), weight="110")
-    page = text(browser.get("/"))
-    assert "Share yesterday\u2019s workout" in page and "1 set and 1 record" in page
-    assert f'<a class="recent-row__photo" href="/photo?day={ago(9)}"' in page  # and every recent one
+def test_finishing_offers_a_photo(browser):
+    browser.log(exercise="Back squat", session_date=ago(1))
+    assert f'<a class="recent-row__photo" href="/photo?day={ago(1)}"' in text(browser.get("/"))
     browser.log(exercise="Back squat", session_date=TODAY.isoformat())
-    assert "Share today\u2019s workout" in share_card(browser)
-    # The card draws the real photo, from the same facts as the photo page.
-    assert photo_data(text(browser.get("/"))) == photo_data(text(browser.get("/photo")))
+    assert f'href="/photo?day={TODAY.isoformat()}"' in text(browser.get("/today?finish=1"))
 
 
 def test_home_and_profile_have_a_plus_for_photos(browser):

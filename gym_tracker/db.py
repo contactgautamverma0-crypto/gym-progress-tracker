@@ -22,9 +22,9 @@ from .cardio import CardioEntry
 from .forms import EQUIPMENT, MAX_BODYWEIGHT, MAX_HEIGHT, MIN_BODYWEIGHT, MIN_HEIGHT, SetEdit, SetEntry, name_key
 from .personal import Personal
 from .targets import Plan, suggest
-from .week import PlanDay
+from .week import Cycle, PlanDay
 
-SCHEMA_VERSION = 18
+SCHEMA_VERSION = 19
 
 MAX_DEVICES = 10  # phones signed in to one account
 SENT_KEPT = 60 * 24 * 3600  # seconds to remember what the app has sent
@@ -155,11 +155,21 @@ SCHEMA = (
     """
     CREATE TABLE IF NOT EXISTS plan_days (
         user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
-        weekday INTEGER NOT NULL CHECK (weekday BETWEEN 0 AND 6),
+        weekday INTEGER NOT NULL CHECK (weekday BETWEEN 0 AND 13),
         parts TEXT NOT NULL,
         exercises TEXT NOT NULL,
         cardio TEXT NOT NULL,
         PRIMARY KEY (user_id, weekday)
+    )
+    """,
+    # Version 19 lets workouts go round in any number of days from 2 to 14 (CYCLE_COLUMNS), and counts how often each
+    # tip has been seen.
+    """
+    CREATE TABLE IF NOT EXISTS tips (
+        user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        key TEXT NOT NULL,
+        seen INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (user_id, key)
     )
     """,
     # Version 13 added stories and posts (posts.py). Times are in seconds since 1970, as a story lasts 24 hours.
@@ -304,6 +314,7 @@ INVITE_INDEX = "CREATE UNIQUE INDEX IF NOT EXISTS idx_users_invite ON users (inv
 
 # Version 7 added a picture's version, which goes in its address, and whether someone has seen the tour.
 # Version 8 added what a calorie target is worked out from. An age is kept with the day it was given, so it goes up.
+CYCLE_COLUMNS = {"cycle_days": "INTEGER", "cycle_start": "TEXT"}  # both empty for a week, which starts on Monday
 PROFILE_COLUMNS = {
     "picture": "TEXT",
     "seen_tour": "INTEGER NOT NULL DEFAULT 0",
@@ -495,6 +506,15 @@ def _upgrade(conn: sqlite3.Connection) -> None:
             for column, kind in PROFILE_COLUMNS.items():
                 if column not in user_columns:
                     conn.execute(f"ALTER TABLE users ADD COLUMN {column} {kind}")
+            for column, kind in CYCLE_COLUMNS.items():
+                if column not in user_columns:
+                    conn.execute(f"ALTER TABLE users ADD COLUMN {column} {kind}")
+            (made,) = conn.execute("SELECT sql FROM sqlite_master WHERE name = 'plan_days'").fetchone()
+            if "BETWEEN 0 AND 6" in made:  # before version 19 a plan was always a week
+                conn.execute(made.replace("plan_days", "plan_days_v19").replace("0 AND 6", "0 AND 13"))
+                conn.execute("INSERT INTO plan_days_v19 SELECT * FROM plan_days")
+                conn.execute("DROP TABLE plan_days")
+                conn.execute("ALTER TABLE plan_days_v19 RENAME TO plan_days")
             conn.execute(INVITE_INDEX)
             conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
         conn.commit()
@@ -543,7 +563,37 @@ def delete_cardio(conn: sqlite3.Connection, user_id: int, session_id: int) -> bo
         return conn.execute("DELETE FROM cardio WHERE id = ? AND user_id = ?", (session_id, user_id)).rowcount == 1
 
 
-# ---------- The weekly plan ----------
+# ---------- Workouts, and the days they go round in ----------
+
+
+def cycle(conn: sqlite3.Connection, user_id: int) -> Cycle:
+    row = conn.execute("SELECT cycle_days, cycle_start FROM users WHERE id = ?", (user_id,)).fetchone()
+    if row is None or row["cycle_days"] is None or row["cycle_start"] is None:
+        return Cycle()
+    return Cycle(row["cycle_days"], date.fromisoformat(row["cycle_start"]))
+
+
+def save_cycle(conn: sqlite3.Connection, user_id: int, new: Cycle) -> None:
+    """Change how many days the workouts go round in. Days past the end go."""
+    with conn:
+        conn.execute(
+            "UPDATE users SET cycle_days = ?, cycle_start = ? WHERE id = ?",
+            (*((None, None) if new.weekly else (new.length, new.start.isoformat())), user_id),
+        )
+        conn.execute("DELETE FROM plan_days WHERE user_id = ? AND weekday >= ?", (user_id, new.length))
+
+
+def tips_seen(conn: sqlite3.Connection, user_id: int) -> Dict[str, int]:
+    return {row["key"]: row["seen"] for row in conn.execute("SELECT * FROM tips WHERE user_id = ?", (user_id,))}
+
+
+def see_tip(conn: sqlite3.Connection, user_id: int, key: str, times: int = 1) -> None:
+    with conn:
+        conn.execute(
+            "INSERT INTO tips (user_id, key, seen) VALUES (?, ?, ?) "
+            "ON CONFLICT (user_id, key) DO UPDATE SET seen = seen + excluded.seen",
+            (user_id, key, times),
+        )
 
 
 def save_plan_day(conn: sqlite3.Connection, user_id: int, day: PlanDay) -> None:
@@ -568,7 +618,7 @@ def save_plan_week(conn: sqlite3.Connection, user_id: int, days: Sequence[PlanDa
 
 
 def reorder_plan(conn: sqlite3.Connection, user_id: int, order: Sequence[int]) -> None:
-    """Move whole days around: ``order[0]`` is the weekday whose workout should be on Monday, and so on."""
+    """Move whole days around: ``order[0]`` is the day whose workout should be on the first day, and so on."""
     with conn:
         rows = conn.execute("SELECT * FROM plan_days WHERE user_id = ?", (user_id,)).fetchall()
         days = {row["weekday"]: row for row in rows}
@@ -584,11 +634,12 @@ def reorder_plan(conn: sqlite3.Connection, user_id: int, order: Sequence[int]) -
 
 
 def plan_week(conn: sqlite3.Connection, user_id: int) -> Dict[int, PlanDay]:
-    """The days someone has set up, by weekday. Monday is 0."""
+    """The days someone has set up, by their place in the cycle. In a week, Monday is 0."""
+    length = cycle(conn, user_id).length
     rows = conn.execute("SELECT * FROM plan_days WHERE user_id = ? ORDER BY weekday", (user_id,))
     return {
         row["weekday"]: PlanDay(
-            row["weekday"], *(tuple(json.loads(row[column])) for column in ("parts", "exercises", "cardio"))
+            row["weekday"], *(tuple(json.loads(row[column])) for column in ("parts", "exercises", "cardio")), length
         )
         for row in rows
     }

@@ -11,7 +11,6 @@ import re
 import sqlite3
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
-from functools import lru_cache
 from statistics import median
 from typing import Dict, List, Mapping, Optional, Tuple
 from urllib.parse import urlsplit
@@ -29,19 +28,17 @@ from flask import (
     url_for,
 )
 
-from . import badges, cardio, db, feed, friends, notices, nutrition, pwa, standards, streaks
+from . import badges, cardio, db, feed, friends, notices, nutrition, pwa, standards, streaks, week
 from . import exercise_library as library
 from .accounts import require_login, safe_next
 from .analytics import Advice, ExerciseStats, SetRecord, estimated_1rm, summarize, weekly_streak
 from .context import get_db, today
 from .delivery import only_once
-from .formatting import date_long, estimate, relative_day, weight
+from .formatting import date_long, estimate, weight
 from .forms import (
-    EQUIPMENT,
     MAX_DROPS,
     MAX_NAME_LENGTH,
     MAX_REPS,
-    MAX_SETS,
     MAX_WEIGHT,
     FormErrors,
     SetEdit,
@@ -62,7 +59,6 @@ bp.before_request(require_login)
 
 EPOCH_ORDINAL = date(1970, 1, 1).toordinal()
 RECENT_WORKOUTS = 3
-HOME_LIFTS = 4
 VOLUME_WEEKS = 8  # bars in the weekly volume chart
 QUICK_PICKS = 8
 NEXT_UP_WINDOW = 56  # days of training that show how often you do each lift
@@ -335,12 +331,29 @@ def recent_workouts(
     return workouts
 
 
+def _planned(plan: Dict[int, week.PlanDay], cycle: week.Cycle) -> dict:
+    """Today's exercises for Home, where today is in the cycle, and the next workout if it's a rest day."""
+    from .workouts import day_cards, upcoming  # it needs this module
+
+    now = cycle.on(today())
+    day = plan.get(now)
+    return {
+        "cards": day_cards(day.exercises) if day else [],
+        "now": now,
+        "days": [bool(plan.get(at) and not plan[at].rest) for at in range(cycle.length)],
+        "weekly": cycle.weekly,
+        "next": upcoming(plan, cycle),
+    }
+
+
 @bp.get("/")
 def dashboard():
     conn = get_db()
     lifts = load_lifts(conn, g.user.id)
     week_plan = db.plan_week(conn, g.user.id)
-    todays = week_plan.get(today().weekday())
+    cycle = db.cycle(conn, g.user.id)
+    todays = week_plan.get(cycle.on(today()))
+    planned = _planned(week_plan, cycle)
     plan_done = 0
     if todays and not todays.rest:
         logged = {name_key(item.name) for item, _ in db.sets_on(conn, g.user.id, today())}
@@ -354,34 +367,24 @@ def dashboard():
             lifts=[],
             plan_today=todays,
             plan_done=plan_done,
+            planned=planned,
             has_plan=bool(week_plan),
             cardio_count=len(db.cardio_sessions(conn, g.user.id)),
         )
-    lift_days = db.workout_days(conn, g.user.id)
-    days = db.active_days(conn, g.user.id)
-    # The lifts you train most, as those are the ones you'll look for.
-    favourites = sorted(lifts, key=lambda lift: (-len(lift.stats.sessions), -lift.stats.latest.day.toordinal()))
     return render_template(
         "dashboard.html",
         page="dashboard",
-        lifts=favourites[:HOME_LIFTS],
-        lift_count=len(lifts),
-        record=latest_record(lifts),
+        lifts=lifts,
         next_up=pick_next_up(lifts, today()),
         food=food_today(conn, g.user.id, today()),
-        photo=photo_data(conn, lifts, days, lift_days[-1]),
-        photo_day=lift_days[-1],
         workouts=recent_workouts(lifts, db.cardio_sessions(conn, g.user.id)),
         plan_today=todays,
         plan_done=plan_done,
+        planned=planned,
         has_plan=bool(week_plan),
-        volume=week_volume(lifts, today()),
         muscles=muscle_week(lifts, today()),
-        awards=badges.evaluate(lifts, g.user.bodyweight, today(), db.cardio_days(conn, g.user.id)),
-        usual=standards.compare(g.user, lifts, today()),
         friends=friends.friends_board(conn, g.user.id, today(), lifts=lifts),
         streak=day_streak(conn),
-        week=streaks.this_week(days, today()),
     )
 
 
@@ -513,102 +516,6 @@ def show_badges():
 _HTML_NUMBER = re.compile(r"^-?[0-9]+(\.[0-9]+)?$")
 
 
-def _input_values(form: Dict[str, str]) -> Dict[str, str]:
-    """Values safe to put back into the date and number inputs.
-
-    Browsers only accept real dates and plain numbers in those fields, so
-    anything else is cleared; the error message says what was wrong.
-    """
-    values = dict(form)
-    try:
-        values["session_date"] = date.fromisoformat(form.get("session_date", "")).isoformat()
-    except ValueError:
-        values["session_date"] = ""
-    for name in ("weight", "reps", "sets"):
-        text = form.get(name, "").strip().replace(",", ".")
-        values[name] = text if _HTML_NUMBER.match(text) else ""
-    return values
-
-
-def library_suggestions(known: List[dict]) -> List[str]:
-    """Exercise library names to suggest, leaving out ones you already log under some name."""
-    yours = {library.find(item["name"]) for item in known}
-    return [guide.name for guide in library.GUIDES if guide not in yours]
-
-
-@lru_cache(maxsize=1)
-def library_equipment() -> Dict[str, str]:
-    """What the exercise library's exercises log as, for the log form's script: each kind's names, with | between."""
-    names: Dict[str, List[str]] = {kind: [] for kind in EQUIPMENT}
-    for guide in library.GUIDES:
-        names[guide.log_equipment].extend(library.name_key(name) for name in guide.names)
-    return {kind: "|".join(each) for kind, each in names.items()}
-
-
-def render_log(conn: sqlite3.Connection, form: Dict[str, str], errors: Dict[str, str], status: int = 200):
-    form = _input_values(form)
-    lifts = load_lifts(conn, g.user.id)
-    known = [
-        {
-            "key": name_key(lift.exercise.name),
-            "name": lift.exercise.name,
-            "equipment": lift.exercise.equipment,
-            # Full precision, so the "new record" preview agrees exactly with the server.
-            "best": lift.stats.best_e1rm,
-            "weight": lift.stats.latest.best_set.weight,
-            "reps": lift.stats.latest.best_set.reps,
-            "when": relative_day(lift.stats.latest.day, today()),
-            "bestWeight": lift.stats.best_session.best_set.weight,
-            "bestReps": lift.stats.best_session.best_set.reps,
-        }
-        for lift in lifts
-    ]
-    facts = next((item for item in known if item["key"] == name_key(form.get("exercise", ""))), None)
-
-    # Show the equipment you chose, else what a known exercise uses, else what the
-    # exercise library says, else a barbell.
-    equipment = form.get("equipment") if form.get("equipment") in EQUIPMENT else None
-    if equipment is None:
-        match = next((item for item in known if item["key"] == name_key(form.get("exercise", ""))), None)
-        guide = library.find(form.get("exercise", ""))
-        equipment = match["equipment"] if match else guide.log_equipment if guide else "barbell"
-    form["equipment"] = equipment
-    form["equipment_touched"] = "1" if form.get("equipment_touched") == "1" else "0"
-
-    preview = None
-    try:
-        typed = float(form.get("weight", "").replace(",", "."))
-    except ValueError:
-        typed = 0.0
-    if 0 < typed <= MAX_WEIGHT:
-        preview = typed
-
-    body = render_template(
-        "log.html",
-        page="log",
-        form=form,
-        errors=errors,
-        known=known,
-        facts=facts,
-        library_names=library_suggestions(known),
-        picker=picker_data([item["name"] for item in known], with_cardio=True),
-        library_equipment=library_equipment(),
-        quick_picks=lifts[:QUICK_PICKS],
-        preview=preview,
-        weight_hints=WEIGHT_HINTS,
-        limits={
-            "weight": MAX_WEIGHT,
-            "reps": MAX_REPS,
-            "sets": MAX_SETS,
-            "drops": MAX_DROPS,
-            "name": MAX_NAME_LENGTH,
-        },
-        drops=drop_rows(),
-        partner=partner_row(),
-    )
-    return body, status
-
-
 def celebrate(conn: sqlite3.Connection, earned_before: frozenset, streak_before: streaks.Streak) -> None:
     """Say so if what was just logged grew the streak or unlocked a badge."""
     cheer = streaks.celebration(streak_before, day_streak(conn))
@@ -676,6 +583,7 @@ def partner_row() -> Dict[str, str]:
 
 @bp.route("/log", methods=["GET", "POST"])
 def log_set():
+    """Where sets were logged before workouts.py. Old links still open the right exercise, and old pages still save."""
     conn = get_db()
     if request.method == "POST":
         form = {name: request.form.get(name, "").strip() for name in FORM_FIELDS}
@@ -683,21 +591,17 @@ def log_set():
             entry = parse_entry(form, today(), sent_drops())
             partner = parse_partner(request.form, entry)
         except FormErrors as exc:
-            return render_log(conn, form, exc.errors)
+            from .workouts import render_workout  # it needs this module
+
+            return render_workout(form, exc.errors)
 
         result = save_sets(conn, entry, partner)
         session["just_logged"] = result.exercise.id
         return redirect(url_for("main.exercise", exercise_id=result.exercise.id), code=303)
 
-    form = {
-        "equipment": request.args.get("equipment", ""),
-        "exercise": request.args.get("exercise", "")[: MAX_NAME_LENGTH * 2],
-        "session_date": request.args.get("day", "")[:10] or today().isoformat(),
-        "weight": request.args.get("weight", "")[:12],
-        "reps": request.args.get("reps", "")[:4],
-        "sets": request.args.get("sets", "1")[:3],
-    }
-    return render_log(conn, form, {})
+    more = {name: request.args[name][:MAX_NAME_LENGTH] for name in ("weight", "reps") if request.args.get(name)}
+    lift, on = request.args.get("exercise") or None, request.args.get("day") or None
+    return redirect(url_for("training.workout", lift=lift, on=on, **more))
 
 
 def chart_data(stats: ExerciseStats, just_logged: bool) -> dict:

@@ -69,14 +69,15 @@
 
     <div class="finder__empty" data-finder-empty{% if not filtering or results %} hidden{% endif %}>
       <p class="finder__empty-title" data-finder-empty-title>Nothing matches that</p>
-      <p class="finder__empty-text" data-finder-empty-text>Try fewer filters, or log it as your own exercise.</p>
+      <p class="finder__empty-text" data-finder-empty-text>Try fewer filters, or do it as your own exercise.</p>
       <div class="finder__empty-actions">
-        <a class="button button--primary" href="{{ url_for('main.log_set', exercise=filters.q or none) }}" data-finder-own>{{ m.icon("plus") }}<span>Log your own exercise</span></a>
+        <a class="button button--primary" href="{{ url_for('training.workout', lift=filters.q or none) }}" data-finder-own>{{ m.icon("plus") }}<span>Do your own exercise</span></a>
         <a class="button button--secondary" href="{{ url_for('library.index') }}" data-finder-clear>Clear all</a>
       </div>
     </div>
 
     <div class="finder__browse" data-finder-browse{% if filtering %} hidden{% endif %}>
+      {% with tip_key = "library" %}{% include "_tip.html" %}{% endwith %}
       {% if lifts %}
       <section class="ex-section" aria-labelledby="ex-yours">
         <h2 class="ex-section__title" id="ex-yours">Your lifts <span class="ex-section__count">{{ lifts|length }}</span></h2>
@@ -90,7 +91,7 @@
               </span>
               <span class="ex-row__best"><strong>{{ lift.stats.best_e1rm|estimate }}</strong> kg max</span>
             </a>
-            <a class="ex-row__log" href="{{ url_for('main.log_set', exercise=lift.exercise.name) }}" aria-label="Log {{ lift.exercise.name }}" title="Log it">{{ m.icon("plus") }}</a>
+            <a class="ex-row__log" href="{{ url_for('training.add_to_workout', exercise=lift.exercise.name) }}" aria-label="Add {{ lift.exercise.name }} to a workout" title="Add to workout">{{ m.icon("plus") }}</a>
           </li>
           {% endfor %}
         </ul>

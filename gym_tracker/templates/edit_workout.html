@@ -50,7 +50,7 @@
       {% endfor %}
     </ol>
     {% set last = sets|rejectattr("drop")|list|last or sets[-1] %}
-    <a class="edit-lift__add" href="{{ url_for('main.log_set', exercise=exercise.name, weight=last.weight|plain, reps=last.reps, day=day.isoformat()) }}">{{ m.icon("plus") }}<span>Add a set</span></a>
+    <a class="edit-lift__add" href="{{ url_for('training.workout', lift=exercise.name, weight=last.weight|plain, reps=last.reps, on=day.isoformat()) }}">{{ m.icon("plus") }}<span>Add a set</span></a>
   </fieldset>
   {% endfor %}
 

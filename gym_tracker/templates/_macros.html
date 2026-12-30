@@ -214,7 +214,7 @@
 {# The other half of a superset, done back to back with this one. #}
 {% macro partner_fields(row, limits, error=none) -%}
 <details class="drops" data-partner{% if row.exercise or row.weight or row.reps or error %} open{% endif %}>
-  <summary class="drops__toggle">{{ icon("plus") }}<span class="drops__add">Make it a superset</span><span class="drops__remove">Remove superset</span></summary>
+  <summary class="drops__toggle">{{ icon("plus") }}<span class="drops__add">Superset</span><span class="drops__remove">Remove superset</span></summary>
   <div class="drops__rows">
     <div class="picker" data-picker>
       <label class="sr-only" for="partner_exercise">The other exercise</label>
@@ -234,7 +234,7 @@
 {# Drops after a set: the same exercise straight away with less weight. More rows open with the button. #}
 {% macro drop_fields(rows, limits, name=none, error=none, dumbbell=false) -%}
 <details class="drops" data-drops{% if rows|selectattr("weight")|list or rows|selectattr("reps")|list or error %} open{% endif %}>
-  <summary class="drops__toggle">{{ icon("plus") }}<span class="drops__add">Add a drop set</span><span class="drops__remove">Remove drop set</span>{% if name %}<span class="sr-only"> for {{ name }}</span>{% endif %}</summary>
+  <summary class="drops__toggle">{{ icon("plus") }}<span class="drops__add">Drop set</span><span class="drops__remove">Remove drop set</span>{% if name %}<span class="sr-only"> for {{ name }}</span>{% endif %}</summary>
   <div class="drops__rows">
     {% for at in range(limits.drops) %}
     {% set row = rows[at] if rows and at < rows|length else {"weight": "", "reps": ""} %}
@@ -393,7 +393,7 @@
           {% if own %}
           {% set aim = next_record(board) %}
           <div class="rec__links">
-            {% if aim %}<a class="rec__link rec__link--next" href="{{ url_for('main.log_set', exercise=exercise.name, weight=aim[0]|plain, reps=aim[1], equipment=exercise.equipment) }}">Next record: {{ aim[0]|weight }} kg &times; {{ aim[1] }}</a>{% endif %}
+            {% if aim %}<a class="rec__link rec__link--next" href="{{ url_for('training.workout', lift=exercise.name, weight=aim[0]|plain, reps=aim[1], equipment=exercise.equipment) }}">Next record: {{ aim[0]|weight }} kg &times; {{ aim[1] }}</a>{% endif %}
             <a class="rec__link" href="{{ url_for('main.exercise', exercise_id=exercise.id) }}">All workouts<span class="sr-only"> of {{ exercise.name }}</span></a>
           </div>
           {% endif %}
@@ -418,7 +418,7 @@
       <span class="ex-row__kit">{{ icon(equipment_icons[guide.equipment]) }}{{ guide.equipment_name }}{% if log_name %}<span class="ex-row__yours">{{ icon("check") }}You log this</span>{% endif %}</span>
     </span>
   </a>
-  <a class="ex-row__log" href="{{ url_for('main.log_set', exercise=log_name or guide.name, equipment=guide.log_equipment) }}" aria-label="Log {{ guide.name }}" title="Log it">{{ icon("plus") }}</a>
+  <a class="ex-row__log" href="{{ url_for('training.add_to_workout', exercise=log_name or guide.name) }}" aria-label="Add {{ guide.name }} to a workout" title="Add to workout">{{ icon("plus") }}</a>
 </li>
 {%- endmacro %}
 
@@ -432,7 +432,7 @@
       <span class="ex-row__meta">Your own exercise</span>
     </span>
   </a>
-  <a class="ex-row__log" href="{{ url_for('main.log_set', exercise=lift.exercise.name) }}" aria-label="Log {{ lift.exercise.name }}" title="Log it">{{ icon("plus") }}</a>
+  <a class="ex-row__log" href="{{ url_for('training.add_to_workout', exercise=lift.exercise.name) }}" aria-label="Add {{ lift.exercise.name }} to a workout" title="Add to workout">{{ icon("plus") }}</a>
 </li>
 {%- endmacro %}
 
@@ -556,7 +556,7 @@
   {% if row.mine %}<span class="usual-lift__you" style="--at: {{ (row.mine / top)|round(4) }}"></span>{% endif %}
 </div>
 <p class="usual-lift__you-text">
-  {%- if row.mine is none %}<a href="{{ url_for('main.log_set', exercise={'squat': 'Back squat', 'bench': 'Bench press', 'deadlift': 'Deadlift'}[row.lift]) }}">Log one</a> to see where you are.
+  {%- if row.mine is none %}<a href="{{ url_for('training.workout', lift={'squat': 'Back squat', 'bench': 'Bench press', 'deadlift': 'Deadlift'}[row.lift]) }}">Log one</a> to see where you are.
   {%- elif row.gap <= -0.5 %}You: <strong>{{ row.mine|estimate }} kg</strong>. {{ (-row.gap)|estimate }} kg to go to get there.
   {%- elif row.gap >= 0.5 %}You: <strong>{{ row.mine|estimate }} kg</strong>. {{ row.gap|estimate }} kg above it. Strong!
   {%- else %}You: <strong>{{ row.mine|estimate }} kg</strong>. Right where you should be.{% endif -%}
@@ -576,15 +576,6 @@
   </a>
   <a class="ex-row__log" href="{{ url_for('training.cardio_log', kind=kind.key) }}" aria-label="Log {{ kind.name }}" title="Log it">{{ icon("plus") }}</a>
 </li>
-{%- endmacro %}
-
-{# Your plan first if you have one, then weights or cardio on their own, at the top of the logging pages. #}
-{% macro log_tabs(current, planned) -%}
-<nav class="studio-kinds log-tabs" aria-label="What to log">
-  {% for value, label, endpoint in ([("plan", "My plan", "training.workout")] if planned else []) + [("weights", "Weights", "main.log_set"), ("cardio", "Cardio", "training.cardio_log")] %}
-  <a class="studio-kinds__link{% if value == current %} is-active{% endif %}" href="{{ url_for(endpoint) }}"{% if value == current %} aria-current="page"{% endif %}>{{ label }}</a>
-  {% endfor %}
-</nav>
 {%- endmacro %}
 
 {# You against the people who share with you: one friend gets the big version, more get a row each.

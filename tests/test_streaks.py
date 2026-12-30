@@ -230,7 +230,7 @@ def test_last_chance_shows_on_the_page(browser):
 def test_header_shows_the_streak_on_every_page(browser):
     assert 'class="streak-chip streak-chip--none"' in text(browser.get("/"))
     log_days(browser, 2)
-    for path in ("/", "/badges", "/library", "/log"):
+    for path in ("/", "/badges", "/library", "/today"):
         page = text(browser.get(path))
         assert 'class="streak-chip streak-chip--trained"' in page
         assert '<span class="streak-chip__num">2</span>' in page
@@ -240,14 +240,9 @@ def test_guests_get_no_streak_chip(guest):
     assert "streak-chip" not in text(guest.get("/login"))
 
 
-def test_dashboard_card(browser):
+def test_home_warns_when_a_streak_is_about_to_end(browser):
     log_days(browser, 4, end=TODAY - timedelta(days=1))
-    page = text(browser.get("/"))
-    assert '<section class="week week--resting"' in page
-    assert "4-day streak" in page
-    assert "Rest day. Train by Monday to keep it going." in page
-    assert page.count("streak-week__day--trained") == 4
-    assert "Friday (today): rest day" in page
+    assert "hero__streak" not in text(browser.get("/"))
 
 
 def test_logging_today_celebrates_the_streak(browser):

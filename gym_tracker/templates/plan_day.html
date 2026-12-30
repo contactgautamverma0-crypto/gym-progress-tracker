@@ -14,9 +14,9 @@
 
 {% block content %}
 <div class="page-head">
-  {% if not setup %}<a class="back-link" href="{{ url_for('training.index') }}">{{ m.icon("chevron-left") }}<span>Your week</span></a>{% endif %}
-  {% if setup %}<p class="plan-step">Day {{ day.weekday + 1 }} of 7</p>{% endif %}
-  <h1 class="page-title">What do you train on {{ day.day }}?</h1>
+  {% if not setup %}<a class="back-link" href="{{ url_for('training.index') }}">{{ m.icon("chevron-left") }}<span>Your workouts</span></a>{% endif %}
+  {% if setup %}<p class="plan-step">Day {{ day.weekday + 1 }} of {{ day.length }}</p>{% endif %}
+  <h1 class="page-title">What do you train on {{ day.day if day.length == 7 else day.day|lower }}?</h1>
 </div>
 
 <form class="plan-form" method="post" action="{{ url_for('training.edit_day', weekday=day.weekday) }}" data-plan-form>
@@ -74,7 +74,7 @@
   </section>
 
   <div class="plan-form__end">
-    <button class="button button--primary button--large" type="submit">{{ m.icon("check") }}<span>{% if setup and day.weekday < 6 %}Next day{% elif setup %}Finish{% else %}Save {{ day.day }}{% endif %}</span></button>
+    <button class="button button--primary button--large" type="submit">{{ m.icon("check") }}<span>{% if setup and day.weekday < day.length - 1 %}Next day{% elif setup %}Finish{% else %}Save {{ day.day }}{% endif %}</span></button>
     <button class="button button--secondary button--large" type="submit" name="rest" value="1">Rest day</button>
   </div>
   {% if setup %}<a class="about-form__skip plan-later" href="{{ url_for('main.dashboard') }}">Finish later</a>{% endif %}

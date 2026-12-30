@@ -1,11 +1,12 @@
-"""Your training week: setting it up, doing today's workout, and cardio."""
+"""Your workouts: how many days they go round in, what's on each one, and cardio. workouts.py is for doing them."""
 
 from __future__ import annotations
 
 import csv
 import io
+from dataclasses import replace
 from datetime import timedelta
-from typing import Dict, Optional
+from typing import Dict
 
 from flask import Blueprint, Response, abort, flash, g, redirect, render_template, request, url_for
 
@@ -14,17 +15,15 @@ from . import exercise_library as library
 from . import plan as planning
 from .accounts import require_login
 from .context import get_db, today
-from .formatting import plain_number
-from .forms import MAX_DROPS, MAX_NAME_LENGTH, MAX_REPS, MAX_SETS, MAX_WEIGHT, FormErrors, name_key, parse_entry
+from .forms import MAX_NAME_LENGTH, FormErrors, name_key
 from .library import picker_data
 from .lifts import load_lifts
-from .views import badge_collection, celebrate, day_streak, drop_rows, save_sets, sent_drops
+from .views import badge_collection, celebrate, day_streak
 
 bp = Blueprint("training", __name__)
 bp.before_request(require_login)
 
 RECENT_CARDIO = 20
-USUAL_SETS = 3
 
 
 # ---------- The plan ----------
@@ -33,7 +32,7 @@ USUAL_SETS = 3
 @bp.get("/plan")
 def index():
     conn = get_db()
-    plan, answers = db.plan_week(conn, g.user.id), db.personal(conn, g.user.id)
+    plan, answers, cycle = db.plan_week(conn, g.user.id), db.personal(conn, g.user.id), db.cycle(conn, g.user.id)
     clashes = [
         name
         for day in plan.values()
@@ -43,8 +42,10 @@ def index():
     return render_template(
         "plan.html",
         page="plan",
-        days=week.DAYS,
+        days=[plan.get(at) or week.PlanDay(at, length=cycle.length) for at in range(cycle.length)],
         plan=plan,
+        cycle=cycle,
+        now=cycle.on(today()),
         answers=answers,
         sore=injuries.named(answers.sore),
         clashes=len(set(clashes)),
@@ -53,18 +54,64 @@ def index():
     )
 
 
+@bp.route("/plan/cycle", methods=["GET", "POST"])
+def cycle_length():
+    """How many days their workouts take before they start again, and which of them today is."""
+    conn, first = get_db(), request.values.get("first") == "1"
+    now = db.cycle(conn, g.user.id)
+    plan = db.plan_week(conn, g.user.id)
+    if request.method == "POST":
+        length = request.form.get("length", type=int)
+        if length is None or not week.SHORTEST <= length <= week.LONGEST:
+            abort(400)
+        # Today keeps its place, unless there's no longer a day with that number. A first plan starts today.
+        at = request.form.get("at", now.on(today()) if plan else 0, type=int)
+        db.save_cycle(conn, g.user.id, week.make_cycle(length, at if 0 <= at < length else 0, today()))
+        if first or not plan:
+            return redirect(url_for("training.index", first=1 if first else None), code=303)
+        weekly = length == week.WEEK
+        flash("Your workouts start again every week." if weekly else f"Saved your {length}-day cycle.", "success")
+        return redirect(url_for("training.index"), code=303)
+    return render_template(
+        "cycle.html",
+        page="plan",
+        first=first,
+        cycle=now,
+        plan=plan,
+        most_used=max(plan, default=-1) + 1,
+        shortest=week.SHORTEST,
+        longest=week.LONGEST,
+    )
+
+
+@bp.post("/plan/today")
+def move_today():
+    """Say which day of the cycle today is, or push everything back a day after missing one."""
+    conn = get_db()
+    now = db.cycle(conn, g.user.id)
+    at = request.form.get("at", type=int)
+    if now.weekly or at is None or not 0 <= at < now.length:
+        abort(400)
+    db.save_cycle(conn, g.user.id, week.make_cycle(now.length, at, today()))
+    flash(f"Today is day {at + 1}.", "success")
+    return redirect(url_for("training.index"), code=303)
+
+
 @bp.route("/plan/make", methods=["GET", "POST"])
 def make():
     """A week made for them: how many days they have and what gear, with the rest from what they've told us."""
     conn = get_db()
-    answers = db.personal(conn, g.user.id)
+    answers, length = db.personal(conn, g.user.id), db.cycle(conn, g.user.id).length
+    most, fewest = min(coach.MOST_DAYS, length), min(coach.FEW_DAYS, length)
     if request.method == "POST":
         days, place = request.form.get("days", type=int), request.form.get("place", "")
-        if days not in coach.SPLIT or place not in coach.PLACES:
+        if days not in range(fewest, most + 1) or place not in coach.PLACES:
             abort(400)
-        wish = coach.Wish(days, place, g.user.goals, answers.sore, g.user.months_lifting(today()))
+        wish = coach.Wish(days, place, g.user.goals, answers.sore, g.user.months_lifting(today()), length)
         db.save_plan_week(conn, g.user.id, coach.make_week(wish, load_lifts(conn, g.user.id)))
-        flash("Your week is ready. Tap a day to change anything.", "success")
+        flash("Your workouts are ready. Tap a day to change anything.", "success")
+        if request.form.get("first") == "1":
+            return redirect(url_for("tips.features", first=1), code=303)
         return redirect(url_for("training.index"), code=303)
     aim = targets.combined(g.user.goals)
     return render_template(
@@ -73,9 +120,11 @@ def make():
         goal=aim.name if aim else "",
         answers=answers,
         sore=injuries.named(answers.sore),
-        usual={"low": 2, "light": 3, "moderate": 4, "high": 5}.get(g.user.activity or "", 3),
-        most=coach.MOST_DAYS,
-        fewest=coach.FEW_DAYS,
+        usual=min(most, {"low": 2, "light": 3, "moderate": 4, "high": 5}.get(g.user.activity or "", 3)),
+        most=most,
+        fewest=fewest,
+        length=length,
+        first=request.args.get("first") == "1",
         places=coach.PLACES,
         replaces=bool(db.plan_week(conn, g.user.id)),
         warning=injuries.ADVICE,
@@ -96,9 +145,9 @@ def swap_exercise(weekday: int):
     if other is None:
         abort(400)
     names = tuple(other.name if name_key(name) == was else name for name in day.exercises)
-    db.save_plan_day(conn, g.user.id, week.PlanDay(weekday, day.parts, names, day.cardio))
+    db.save_plan_day(conn, g.user.id, replace(day, exercises=names))
     flash(f"Swapped {guide.name.lower()} for {other.name.lower()}.", "success")
-    return redirect(url_for("training.workout", day=weekday), code=303)
+    return redirect(url_for("training.workout", day=weekday, lift=other.name), code=303)
 
 
 # ---------- Warming up ----------
@@ -108,7 +157,7 @@ def swap_exercise(weekday: int):
 def warm_up():
     """A warm-up for whatever they're about to train, whether or not it's in their plan."""
     answers, asked = db.personal(get_db(), g.user.id), request.args.getlist("part")
-    planned = db.plan_week(get_db(), g.user.id).get(today().weekday())
+    planned = db.plan_week(get_db(), g.user.id).get(db.cycle(get_db(), g.user.id).on(today()))
     parts = [part.key for part in week.PARTS if part.key in asked]
     if not asked and planned and not planned.rest:
         parts = list(planned.parts)
@@ -126,9 +175,9 @@ def warm_up():
 
 @bp.post("/plan/order")
 def reorder():
-    """Save the week after its workouts were dragged to other days."""
+    """Save the plan after its workouts were dragged to other days."""
     order = request.form.getlist("order", type=int)
-    if sorted(order) != list(range(7)):
+    if sorted(order) != list(range(db.cycle(get_db(), g.user.id).length)):
         abort(400)
     db.reorder_plan(get_db(), g.user.id, order)
     return "", 204
@@ -136,30 +185,33 @@ def reorder():
 
 @bp.route("/plan/<int:weekday>", methods=["GET", "POST"])
 def edit_day(weekday: int):
-    """Choose what a day trains and which exercises you do. Setting up goes through the week a day at a time."""
-    if weekday > 6:
-        abort(404)
+    """Choose what a day trains and which exercises you do. Setting up goes through them one at a time."""
     conn = get_db()
+    length = db.cycle(conn, g.user.id).length
+    if weekday >= length:
+        abort(404)
     if request.method == "POST":
         setup = request.form.get("setup") == "1"
         if request.form.get("rest") == "1":
-            day = week.PlanDay(weekday)
+            day = week.PlanDay(weekday, length=length)
         else:
             parts = tuple(part.key for part in week.PARTS if part.key in request.form.getlist("parts"))
             chosen = planning.clean([*request.form.getlist("exercise"), request.form.get("extra", "")], MAX_NAME_LENGTH)
             kinds = tuple(kind.key for kind in cardio.KINDS if kind.key in request.form.getlist("cardio"))
-            day = week.PlanDay(weekday, parts, chosen, kinds)
+            day = week.PlanDay(weekday, parts, chosen, kinds, length)
         db.save_plan_day(conn, g.user.id, day)
-        if setup and weekday < 6:
+        if setup and weekday < length - 1:
             return redirect(url_for("training.edit_day", weekday=weekday + 1, setup=1), code=303)
-        flash("Your week is set." if setup else f"Saved {day.day}: {day.title.lower()}.", "success")
-        return redirect(url_for("main.dashboard" if setup else "training.index"), code=303)
+        flash("Your workouts are set." if setup else f"Saved {day.day}: {day.title.lower()}.", "success")
+        if setup:
+            return redirect(url_for("tips.features", first=1), code=303)
+        return redirect(url_for("training.index"), code=303)
 
     saved = db.plan_week(conn, g.user.id)
-    day = saved.get(weekday, week.PlanDay(weekday))
+    day = saved.get(weekday, week.PlanDay(weekday, length=length))
     copied = saved.get(request.args.get("copy", -1, type=int))
     if copied and not copied.rest:
-        day = week.PlanDay(weekday, copied.parts, copied.exercises, copied.cardio)
+        day = replace(copied, weekday=weekday)
     lifts = load_lifts(conn, g.user.id)
     sore = db.personal(conn, g.user.id).sore
     options = planning.suggestions(lifts, sore)
@@ -184,59 +236,7 @@ def edit_day(weekday: int):
     )
 
 
-# ---------- Doing it ----------
-
-
-def day_cards(day: week.PlanDay) -> list:
-    """Each exercise of a planned day: what to lift, going by last time, and what's done already today."""
-    conn = get_db()
-    lifts = {name_key(lift.exercise.name): lift for lift in load_lifts(conn, g.user.id)}
-    logged = {name_key(exercise.name): sets for exercise, sets in db.sets_on(conn, g.user.id, today())}
-    sore = db.personal(conn, g.user.id).sore
-    slugs = [guide.slug for guide in map(library.find, day.exercises) if guide]
-    cards = []
-    for name in day.exercises:
-        key = name_key(name)
-        lift, guide = lifts.get(key), library.find(name)
-        card: Dict[str, object] = {
-            "name": name,
-            "picture": guide.thumbnail if guide else None,
-            "done": logged.get(key, []),
-            "equipment": lift.exercise.equipment if lift else guide.log_equipment if guide else "barbell",
-            "weight": "",
-            "reps": "",
-            "sets": 1,  # most people log each set as they finish it
-            "aim": USUAL_SETS,  # how many to do in all: as many as last time
-            "last": None,
-            "url": url_for("main.exercise", exercise_id=lift.exercise.id) if lift else None,
-            "sore": injuries.named(injuries.strains(guide, sore)),
-        }
-        if guide and card["sore"]:
-            other = injuries.instead(guide, sore, slugs)
-            card["instead"] = other.name if other else None
-        if guide and guide.equipment == "bodyweight" and g.user.bodyweight:
-            card["weight"] = plain_number(g.user.bodyweight)  # what you lift is yourself
-        earlier = [session.set_count for session in lift.stats.sessions if session.day < today()] if lift else []
-        if earlier:
-            card["aim"] = earlier[-1]
-        if card["done"]:
-            latest = [item for item in card["done"] if not item.drop][-1]  # a warm-up too, as more often follow it
-            card.update(weight=plain_number(latest.weight), reps=latest.reps)
-        elif lift:
-            advice, before = lift.stats.advice, lift.stats.latest
-            card.update(weight=plain_number(advice.weight), reps=advice.reps, last=before.best_set)
-        cards.append(card)
-    return cards
-
-
-def _cardio_cards(day: week.PlanDay) -> list:
-    sessions = db.cardio_sessions(get_db(), g.user.id)
-    cards = []
-    for kind in day.cardio_kinds:
-        same = [item for item in sessions if item.kind == kind.key]
-        last, done = same[0] if same else None, [item for item in same if item.day == today()]
-        cards.append({"kind": kind, "done": done, "last": last, "form": {} if done else cardio.remembered(last)})
-    return cards
+# ---------- Cardio ----------
 
 
 @bp.app_context_processor
@@ -251,90 +251,6 @@ def cardio_words():
     }
 
 
-def _render_today(day: Optional[week.PlanDay], errors: Dict[str, str], typed: Dict[str, str]):
-    saved = db.plan_week(get_db(), g.user.id)
-    cards = day_cards(day) if day else []
-    runs = _cardio_cards(day) if day else []
-    for card in cards:
-        if typed and name_key(card["name"]) == name_key(typed["exercise"]):
-            card.update(
-                weight=typed["weight"],
-                reps=typed["reps"],
-                sets=typed["sets"],
-                errors=errors,
-                drops=drop_rows(),
-                warmup=typed["warmup"],
-            )
-    done = sum(bool(card["done"]) for card in cards + runs)
-    answers = db.personal(get_db(), g.user.id)
-    first = next((card for card in cards if card["equipment"] in ("barbell", "dumbbell", "other")), None)
-    lighter = warmups.lighter_sets(float(first["weight"] or 0), str(first["equipment"])) if first else []
-    return render_template(
-        "today.html",
-        page="today",
-        day=day,
-        cards=cards,
-        runs=runs,
-        done=done,
-        total=len(cards) + len(runs),
-        others=[other for other in saved.values() if not other.rest and other != day],
-        weekday_today=today().weekday(),
-        warmup=warmups.warmup(day.parts, answers.sore) if day else None,
-        lighter=lighter,
-        lighter_for=first["name"] if first else None,
-        answers=answers,
-        advice=coach.how_to_train(g.user.goals) if g.user.goals and cards else "",
-        warning=injuries.ADVICE,
-        limits={"weight": MAX_WEIGHT, "reps": MAX_REPS, "sets": MAX_SETS, "drops": MAX_DROPS},
-    )
-
-
-@bp.route("/today", methods=["GET", "POST"])
-def workout():
-    """Today's planned workout, or another day's, logged an exercise at a time."""
-    conn = get_db()
-    saved = db.plan_week(conn, g.user.id)
-    if not saved:
-        return redirect(url_for("training.index"))
-    weekday = request.values.get("day", today().weekday(), type=int)
-    day = saved.get(weekday)
-    if day is not None and day.rest:
-        day = None
-    if request.method == "POST" and day is not None:
-        form = {
-            name: request.form.get(name, "").strip()
-            for name in ("exercise", "weight", "reps", "sets", "rest", "warmup")
-        }
-        card = next((card for card in day_cards(day) if name_key(card["name"]) == name_key(form["exercise"])), None)
-        if card is None:
-            abort(400)
-        try:
-            entry = parse_entry(
-                {**form, "session_date": today().isoformat(), "equipment": card["equipment"]}, today(), sent_drops()
-            )
-        except FormErrors as exc:
-            safe = {
-                name: value.replace(",", ".")
-                for name, value in form.items()
-                if name not in ("exercise", "rest", "warmup")
-            }
-            safe = {name: value if value.replace(".", "", 1).isdigit() else "" for name, value in safe.items()}
-            return _render_today(day, exc.errors, {**form, **safe})
-        save_sets(conn, entry)
-        cards = day_cards(day)
-        here = next(at for at, item in enumerate(cards) if item["name"] == card["name"])
-        if sum(not (item.drop or item.warmup) for item in cards[here]["done"]) < cards[here]["aim"]:
-            following = here  # more sets of this one to go
-        else:
-            following = next((at for at, item in enumerate(cards) if not item["done"]), None)
-        anchor = f"lift-{following}" if following is not None else "after-lifts"
-        return redirect(url_for("training.workout", day=weekday, _anchor=anchor), code=303)
-    return _render_today(day, {}, {})
-
-
-# ---------- Cardio ----------
-
-
 @bp.route("/cardio", methods=["GET", "POST"])
 def cardio_log():
     """Choose what you did, then answer what that machine shows."""
@@ -344,7 +260,7 @@ def cardio_log():
     sessions = [item for item in db.cardio_sessions(conn, g.user.id) if item.kind in cardio.BY_KEY]
     last = next((item for item in sessions if chosen and item.kind == chosen.key), None)
     form = {"session_date": today().isoformat(), **cardio.remembered(last)}
-    weekday = request.form.get("day", type=int)
+    weekday = request.values.get("day", type=int)
     if request.method == "POST":
         try:
             entry = cardio.parse(request.form, today())
@@ -359,7 +275,7 @@ def cardio_log():
             flash(f"Logged {cardio.BY_KEY[entry.kind].name.lower()}: {cardio.summary(entry)}.", "success")
             celebrate(conn, earned_before, streak_before)
             if weekday is not None:
-                return redirect(url_for("training.workout", day=weekday, _anchor="after-lifts"), code=303)
+                return redirect(url_for("training.workout", day=weekday, _anchor="workout-list"), code=303)
             return redirect(url_for("training.cardio_log"), code=303)
     monday = today() - timedelta(days=today().weekday())
     this_week = [item for item in sessions if item.day >= monday]

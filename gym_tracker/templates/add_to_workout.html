@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% from "_add_sheet.html" import add_sheet as days_form with context %}
+
+{% block title %}Add to workout | {% endblock %}
+
+{% block content %}
+<div class="add-page">
+  <a class="back-link" href="{{ url_for('library.guide', slug=guide.slug) if guide else url_for('library.index') }}">{{ m.icon("chevron-left") }}<span>{{ guide.name if guide else "Exercises" }}</span></a>
+  <div class="page-head">
+    <h1 class="page-title">Add to which day?</h1>
+    <p class="page-sub">{{ sheet.name }}</p>
+  </div>
+  {{ days_form(sheet) }}
+</div>
+{% endblock %}

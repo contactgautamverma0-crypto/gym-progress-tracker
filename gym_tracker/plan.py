@@ -8,7 +8,7 @@ do first. No database and no Flask here.
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from typing import Dict, Iterable, List, Sequence, Tuple
+from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
 from . import exercise_library as library
 from . import injuries
@@ -42,6 +42,12 @@ def gear(guide: library.Guide) -> str:
 
 def _trains(guide: library.Guide, part: Part) -> bool:
     return guide.group == part.group and (not part.muscles or bool(part.muscles & set(guide.primary)))
+
+
+def parts_of(guide: Optional[library.Guide]) -> Tuple[str, ...]:
+    """The part of a workout an exercise belongs to, for a day that had nothing on it."""
+    found = [part.key for part in PARTS if guide and part.group and _trains(guide, part)]
+    return tuple(found[:1])
 
 
 def suggestions(lifts: Sequence[Lift], sore: Sequence[str] = ()) -> Dict[str, List[Option]]:

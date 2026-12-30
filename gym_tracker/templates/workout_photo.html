@@ -12,7 +12,7 @@
 {% if not day %}
 <div class="quiet quiet--photo">
   <p class="quiet__title">Your first workout photo starts with a workout</p>
-  <p>Once you've <a href="{{ url_for('main.log_set') }}">logged a workout</a>, you can put its stats on a photo here and share it.</p>
+  <p>Once you've <a href="{{ url_for('training.workout') }}">logged a workout</a>, you can put its stats on a photo here and share it.</p>
 </div>
 {% else %}
 <div class="studio" data-studio>

@@ -134,7 +134,7 @@ def test_a_new_google_account_chooses_a_username_and_is_logged_in(app, guest):
     page = text(response)
     assert "Welcome, Gautam. Your account is ready." in page
     assert "What are you training for?" in page  # asked once, and can be skipped
-    assert "Start with your first set" in text(guest.get("/"))
+    assert "set up your workouts" in text(guest.get("/"))
     assert '<span class="account-menu__name">Gautam</span>' in page
     conn = database(app)
     row = conn.execute("SELECT username, google_sub, email, password_hash FROM users").fetchone()
@@ -887,7 +887,7 @@ def test_the_first_account_gets_the_workouts_from_before_accounts(app, guest, ma
     assert "The workouts logged before accounts existed are in it." in page
     assert ">Deadlift</a>" in text(guest.get("/"))
     second = make_browser("second")
-    assert "Start with your first set" in text(second.get("/"))
+    assert "set up your workouts" in text(second.get("/"))
 
 
 def test_today_is_used_for_the_join_date(app, browser):

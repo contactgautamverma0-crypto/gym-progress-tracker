@@ -15,6 +15,7 @@ import json
 import re
 import secrets
 import time
+from dataclasses import replace
 from datetime import date, timedelta
 from typing import Any, Dict, List, Mapping, Optional
 from urllib.parse import urlencode
@@ -31,7 +32,6 @@ from .forms import MAX_BODYWEIGHT, MAX_NAME_LENGTH, MIN_BODYWEIGHT, FormErrors, 
 from .lifts import load_lifts, record_board
 from .muscles import muscle_week
 from .nutrition import day_label
-from .training import day_cards
 from .views import (
     apply_edits,
     badge_collection,
@@ -45,6 +45,7 @@ from .views import (
     week_volume,
     workout_lifts,
 )
+from .workouts import day_cards
 
 PREFIX = "/api/v1"
 bp = Blueprint("api", __name__, url_prefix=PREFIX)
@@ -175,9 +176,15 @@ def _number(text: object) -> Optional[float]:
     return float(text) if text not in ("", None) else None
 
 
+def _this_week() -> Dict[int, week.PlanDay]:
+    """The app shows Monday to Sunday, so a longer or shorter cycle is shown as it falls this week."""
+    conn = get_db()
+    return week.this_week(db.plan_week(conn, g.user.id), db.cycle(conn, g.user.id), today())
+
+
 def _plan_day(day: week.PlanDay) -> Dict[str, Any]:
     items = []
-    for card in day_cards(day):
+    for card in day_cards(day.exercises):
         last = card["last"]
         items.append(
             {
@@ -216,7 +223,7 @@ def home():
     """Everything the first screen, the widgets and the watch show. ``day`` picks another day of the plan."""
     conn, day = get_db(), today()
     lifts = load_lifts(conn, g.user.id)
-    plan = db.plan_week(conn, g.user.id)
+    plan = _this_week()
     chosen = plan.get(request.args.get("day", day.weekday(), type=int))
     trained = db.active_days(conn, g.user.id)
     totals = badges.evaluate(lifts, g.user.bodyweight, day, db.cardio_days(conn, g.user.id))
@@ -594,7 +601,7 @@ def _day(day: week.PlanDay) -> Dict[str, Any]:
 
 def _week():
     """The seven days, and what there is to choose from for each part."""
-    saved = db.plan_week(get_db(), g.user.id)
+    saved = _this_week()
     options = planning.suggestions(load_lifts(get_db(), g.user.id), db.personal(get_db(), g.user.id).sore)
     return jsonify(
         days=[_day(saved.get(at, week.PlanDay(at))) for at in range(7)],
@@ -783,7 +790,9 @@ def save_day(weekday: int):
         planning.clean(_names(body.get("exercises")), MAX_NAME_LENGTH),
         tuple(kind.key for kind in cardio.KINDS if kind.key in kinds),
     )
-    db.save_plan_day(get_db(), g.user.id, week.PlanDay(weekday) if day.rest else day)
+    cycle = db.cycle(get_db(), g.user.id)
+    at = weekday if cycle.weekly else cycle.on(today() - timedelta(days=today().weekday() - weekday))
+    db.save_plan_day(get_db(), g.user.id, week.PlanDay(at) if day.rest else replace(day, weekday=at))
     return _week()
 
 
@@ -793,6 +802,8 @@ def reorder():
     order = sent().get("order")
     if not isinstance(order, list) or not all(type(day) is int for day in order) or sorted(order) != list(range(7)):
         return problem(422, "That isn't a whole week.")
+    if not db.cycle(get_db(), g.user.id).weekly:
+        return problem(422, "Your workouts don't go by the week. Move them on the website.")
     db.reorder_plan(get_db(), g.user.id, order)
     return _week()
 

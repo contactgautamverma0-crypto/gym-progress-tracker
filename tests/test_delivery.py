@@ -83,7 +83,7 @@ def test_only_a_page_you_open_renews_the_session_once_a_day(browser, monkeypatch
 def test_a_form_still_works_when_something_else_was_asked_for_first(app, browser):
     """Right after signing in, the browser asks for the page and the service worker at once."""
     before = browser.client.get_cookie("session").value
-    browser.get("/log")  # its form has a token, which is in the cookie from now on
+    browser.get("/cardio")  # its form has a token, which is in the cookie from now on
     after = browser.client.get_cookie("session").value
     slow = app.test_client()
     slow.set_cookie("session", before)
@@ -149,7 +149,7 @@ def test_saving_from_any_form_is_noticed(browser):
 
 def test_form_tokens_look_different_every_time_but_all_work(browser):
     def token():
-        return re.search(r'name="csrf_token" value="([^"]+)"', text(browser.get("/log"))).group(1)
+        return re.search(r'name="csrf_token" value="([^"]+)"', text(browser.get("/cardio"))).group(1)
 
     first, second = token(), token()
     assert first != second
