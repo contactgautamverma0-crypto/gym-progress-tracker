@@ -9,7 +9,7 @@ Checked on 28 December 2026. "Paid app" says whether the licence allows it in an
 | TinyCLIP | [Microsoft](https://github.com/wkcn/TinyCLIP) | MIT | Yes | Keep the notice |
 | ONNX Runtime Web | [Microsoft](https://onnxruntime.ai) | MIT | Yes | Keep the notice |
 | Food photos | Wikimedia Commons, Unsplash and others, listed in [`food_photos.csv`](gym_tracker/data/food_photos.csv) | CC0, public domain, CC BY, CC BY-SA, Unsplash, MIT | Yes | Credit each author. Cropped CC BY-SA photos stay CC BY-SA |
-| Photos the scanner learned from | Wikimedia Commons, listed in [`scanner_photos.csv`](ml/scanner_photos.csv) | CC0, public domain, CC BY | Yes | Credit each author |
+| Photos the scanner learned from | Wikimedia Commons, listed in [`scanner_photos.csv`](ml/scanner_photos.csv), and Open Images and MyFoodRepo, listed in [`lesson_photos.csv`](ml/lesson_photos.csv) | CC0, public domain, CC BY | Yes | Credit each author |
 | Food icons | [Ingredient Icons](https://github.com/EBf-Studio/ingredient-icons) | CC0 | Yes | Nothing |
 | Food emoji | [Fluent emoji](https://github.com/microsoft/fluentui-emoji) | MIT | Yes | Keep the notice |
 | Nutrition numbers | [USDA FoodData Central](https://fdc.nal.usda.gov) | Public domain | Yes | Nothing. We credit it anyway |
