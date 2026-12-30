@@ -9,7 +9,8 @@ import pytest
 from conftest import TODAY
 
 from gym_tracker import cardio, db
-from gym_tracker.plan import suggestions
+from gym_tracker.exercise_library import GUIDES
+from gym_tracker.plan import GEAR, suggestions
 from gym_tracker.week import PlanDay
 
 FRIDAY = 4  # what TODAY is
@@ -53,6 +54,31 @@ def test_suggestions_are_the_common_exercises_for_that_muscle():
     ]
     assert {"Hip abduction", "Hip adduction", "Leg extension", "Seated leg curl"} <= set(options["legs"])
     assert "Seated calf raise" in options["legs"]
+
+
+def test_every_exercise_can_be_planned():
+    options = suggestions([])
+    assert {option.name for found in options.values() for option in found} == {guide.name for guide in GUIDES}
+    assert all(sum(option.first for option in found) <= 20 for found in options.values())
+    assert [option.name for option in options["forearms"]][:2] == ["Barbell wrist curl", "Dumbbell wrist curl"]
+
+
+def test_presses_come_flat_incline_and_decline():
+    chest = {gear: set() for gear, _ in GEAR}
+    for option in suggestions([])["chest"]:
+        chest[option.gear].add(option.name)
+    assert {"Bench press", "Incline bench press", "Decline bench press"} <= chest["barbell"]
+    assert {"Dumbbell bench press", "Incline dumbbell press", "Decline dumbbell press"} <= chest["dumbbell"]
+    assert chest["smith"] == {"Smith machine bench press", "Smith machine incline press", "Smith machine decline press"}
+    assert {"Machine chest press", "Incline chest press machine", "Decline chest press machine"} <= chest["machine"]
+
+
+def test_the_plan_page_filters_by_equipment(browser):
+    chest = text(browser.get("/plan/0")).split('data-plan-group="chest"')[1].split("</fieldset>")[0]
+    assert 'data-gear-pick="smith"' in chest and 'data-gear="smith"' in chest
+    assert "Show all" in chest and "Decline chest press machine" in chest
+    sent = browser.post("/plan/0", {"parts": ["forearms"], "exercise": ["Barbell wrist curl"]})
+    assert sent.status_code == 303 and "Forearms" in text(browser.get("/plan"))
 
 
 def test_your_own_exercises_are_suggested_first(browser):
@@ -105,13 +131,15 @@ def test_todays_workout_is_lined_up_and_logged_one_at_a_time(app, browser):
     page = text(browser.get("/today"))
     assert "Last time 50 kg &times; 8" in page and "First time" in page
     first = page.split('id="lift-0"')[1].split("</form>")[0]
-    assert re.search(r'name="sets"[^>]*value="4"', first)  # as many as last time
+    assert re.search(r'name="sets"[^>]*value="1"', first)  # one at a time, however many last time
 
-    form = {"day": FRIDAY, "exercise": "Lat pulldown", "weight": "52,5", "reps": "8", "sets": "3"}
+    form = {"day": FRIDAY, "exercise": "Lat pulldown", "weight": "52,5", "reps": "8", "sets": "1"}
+    for _ in range(3):  # it stays put until there are as many sets as last time
+        assert browser.post("/today", form).headers["Location"] == f"/today?day={FRIDAY}#lift-0"
     assert browser.post("/today", form).headers["Location"] == f"/today?day={FRIDAY}#lift-1"
     page = text(browser.get("/today"))
-    assert "1 of 3 done" in page and page.count("52.5 kg &times; 8") == 3
-    assert "Logged 3 sets of Lat pulldown." in page or "New record on Lat pulldown" in page
+    assert "1 of 3 done" in page and page.count("52.5 kg &times; 8") == 4
+    assert "Logged 1 set of Lat pulldown." in page or "New record on Lat pulldown" in page
     for name in ("Barbell row", "Dumbbell curl"):
         response = browser.post("/today", {"day": FRIDAY, "exercise": name, "weight": "20", "reps": "10", "sets": "3"})
     assert response.headers["Location"].endswith("#after-lifts")

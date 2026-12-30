@@ -23,8 +23,8 @@ from .views import badge_collection, celebrate, day_streak, drop_rows, save_sets
 bp = Blueprint("training", __name__)
 bp.before_request(require_login)
 
-USUAL_SETS = 3
 RECENT_CARDIO = 20
+USUAL_SETS = 3
 
 
 # ---------- The plan ----------
@@ -172,6 +172,7 @@ def edit_day(weekday: int):
         setup=request.args.get("setup") == "1",
         parts=week.PARTS,
         options=options,
+        gear=planning.GEAR,
         chosen={name_key(name) for name in day.exercises},
         extras=[name for name in day.exercises if name_key(name) not in listed],
         cardio_kinds=[kind for kind in cardio.KINDS if not injuries.cardio_strains(kind.key, sore)],
@@ -204,7 +205,8 @@ def day_cards(day: week.PlanDay) -> list:
             "equipment": lift.exercise.equipment if lift else guide.log_equipment if guide else "barbell",
             "weight": "",
             "reps": "",
-            "sets": USUAL_SETS,
+            "sets": 1,  # most people log each set as they finish it
+            "aim": USUAL_SETS,  # how many to do in all: as many as last time
             "last": None,
             "url": url_for("main.exercise", exercise_id=lift.exercise.id) if lift else None,
             "sore": injuries.named(injuries.strains(guide, sore)),
@@ -214,14 +216,15 @@ def day_cards(day: week.PlanDay) -> list:
             card["instead"] = other.name if other else None
         if guide and guide.equipment == "bodyweight" and g.user.bodyweight:
             card["weight"] = plain_number(g.user.bodyweight)  # what you lift is yourself
+        earlier = [session.set_count for session in lift.stats.sessions if session.day < today()] if lift else []
+        if earlier:
+            card["aim"] = earlier[-1]
         if card["done"]:
             latest = [item for item in card["done"] if not item.drop][-1]  # a warm-up too, as more often follow it
-            card.update(weight=plain_number(latest.weight), reps=latest.reps, sets=1)
+            card.update(weight=plain_number(latest.weight), reps=latest.reps)
         elif lift:
             advice, before = lift.stats.advice, lift.stats.latest
-            card.update(
-                weight=plain_number(advice.weight), reps=advice.reps, sets=before.set_count, last=before.best_set
-            )
+            card.update(weight=plain_number(advice.weight), reps=advice.reps, last=before.best_set)
         cards.append(card)
     return cards
 
@@ -318,7 +321,12 @@ def workout():
             safe = {name: value if value.replace(".", "", 1).isdigit() else "" for name, value in safe.items()}
             return _render_today(day, exc.errors, {**form, **safe})
         save_sets(conn, entry)
-        following = next((at for at, item in enumerate(day_cards(day)) if not item["done"]), None)
+        cards = day_cards(day)
+        here = next(at for at, item in enumerate(cards) if item["name"] == card["name"])
+        if sum(not (item.drop or item.warmup) for item in cards[here]["done"]) < cards[here]["aim"]:
+            following = here  # more sets of this one to go
+        else:
+            following = next((at for at, item in enumerate(cards) if not item["done"]), None)
         anchor = f"lift-{following}" if following is not None else "after-lifts"
         return redirect(url_for("training.workout", day=weekday, _anchor=anchor), code=303)
     return _render_today(day, {}, {})

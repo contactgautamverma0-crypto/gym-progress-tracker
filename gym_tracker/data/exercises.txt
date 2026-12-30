@@ -206,6 +206,17 @@ tip: Use about 10% less than your usual bench. Hold the bar on your chest withou
 also: Pause bench press; Paused bench; Pause bench
 pictures: paused-bench-press
 
+close-grip-incline-bench-press | Close-grip incline bench press | chest | barbell
+main: chest, triceps
+helps: front_delts
+about: An incline press with your hands closer together, so your triceps share the work with your upper chest.
+1: Set the bench to about 30 degrees and hold the bar about shoulder width apart.
+2: Lower it to your upper chest, keeping your elbows close to your sides.
+3: Press it back up until your arms are straight.
+tip: Shoulder width is close enough. Any narrower strains your wrists.
+also: Close grip incline press; Incline close grip bench press
+pictures: close-grip-incline-bench
+
 wide-grip-bench-press | Wide-grip bench press | chest | barbell
 main: chest
 helps: front_delts, triceps
@@ -415,6 +426,17 @@ tip: Keep your back and head on the pad the whole time.
 also: Plate loaded incline chest press; Hammer strength incline press; Machine incline press; Incline machine press; Iso-lateral incline press
 open: plate-loaded-incline-chest-press
 
+decline-chest-press-machine | Decline chest press machine | chest | machine
+main: chest
+helps: triceps, front_delts
+about: Works the lower chest. It's like a chest press machine, but the handles sit lower and move forward and slightly down.
+1: Set the seat so the handles line up with your lower chest, and sit with your back on the pad.
+2: Push the handles forward and down until your arms are straight.
+3: Let them come back slowly until you feel a stretch across your lower chest.
+tip: Keep your shoulders down and back. If they roll forward, use less weight.
+also: Machine decline press; Decline machine press; Plate loaded decline chest press; Hammer strength decline press; Iso-lateral decline press
+open: chest-press-machine
+
 close-grip-push-up | Close-grip push-up | chest | bodyweight
 main: triceps, chest
 helps: front_delts, deep_core
@@ -568,6 +590,50 @@ about: A dip on hanging rings. Much harder than bars, because the rings move.
 tip: Get steady holding the top position before you try full reps.
 also: Ring dips; Gymnastic ring dip
 pictures: ring-dips
+
+svend-press | Svend press | chest | gear
+main: chest
+helps: front_delts, triceps
+about: Squeeze a weight plate between your palms and push it straight out. The squeeze is what works your chest.
+1: Stand tall and press a plate between your palms at chest height.
+2: Keep squeezing as you push it straight out in front of you.
+3: Bring it back to your chest without letting go of the squeeze.
+tip: Squeeze hard the whole time. It only takes a light plate.
+also: Plate press; Plate squeeze press; Svend presses
+pictures: svend-press
+
+stability-ball-push-up | Stability ball push-up | chest | gear
+main: chest
+helps: triceps, front_delts, deep_core
+about: A push-up with your feet up on a big ball, so your core works to keep you steady.
+1: Put your shins or feet on the ball and your hands on the floor, body in a straight line.
+2: Lower your chest towards the floor.
+3: Push back up without letting the ball roll.
+tip: The further the ball is from your hips, the harder it gets.
+also: Swiss ball push-up; Exercise ball push-up; Feet on ball push-up
+pictures: stability-ball-push-up
+
+pseudo-planche-push-up | Pseudo planche push-up | chest | bodyweight
+main: chest, front_delts
+helps: triceps, deep_core
+about: A hard push-up with your hands down by your waist and your body leaning forward.
+1: Start in a push-up with your hands turned out a little, then lean forward until your shoulders are well past them.
+2: Lower your chest to the floor, keeping the lean.
+3: Push back up without drifting backwards.
+tip: Warm your wrists up first, and lean only as far as they're happy with.
+also: Planche push-up; Pseudo planche push-ups; Planche lean push-up
+pictures: pseudo-planche-push-ups
+
+medicine-ball-chest-pass | Medicine ball chest pass | chest | gear
+main: chest
+helps: triceps, front_delts
+about: Throw a medicine ball hard from your chest, at a wall or to a partner. It trains you to push fast.
+1: Stand with one foot forward, holding the ball at your chest.
+2: Push it away from you as hard and fast as you can.
+3: Catch it, or pick it up, and set yourself again.
+tip: Use a light ball. It should fly, not drop.
+also: Med ball chest pass; Chest pass; Medicine ball throw
+open: medicine-ball-chest-pass
 
 # ---------- Back ----------
 
@@ -1399,6 +1465,62 @@ tip: Never slide down. It burns your hands, and you can fall.
 also: Rope climbs; Climbing rope
 picture: rope-climb
 
+chest-supported-smith-machine-row | Chest-supported Smith machine row | back | machine
+main: lats, upper_back
+helps: biceps, rear_delts
+about: A Smith machine row with your chest on a bench, so your back does the work and you can't swing.
+1: Put an incline bench in the Smith machine and lie with your chest on it, holding the bar.
+2: Pull the bar up towards your lower ribs and squeeze your shoulder blades together.
+3: Lower it until your arms are straight.
+tip: Keep your chest on the pad all the way up.
+also: Smith machine chest supported row; Smith machine seal row; Incline Smith row
+pictures: chest-supported-smith-machine-row
+
+smith-machine-underhand-row | Smith machine underhand row | back | machine
+main: lats, upper_back
+helps: biceps, rear_delts
+about: A Smith machine row with your palms facing up, which brings in more of your biceps and lower lats.
+1: Hold the bar with your palms facing up, bend at your hips and keep your back flat.
+2: Pull the bar to your belly, elbows close to your sides.
+3: Lower it until your arms are straight.
+tip: Don't stand up as you pull. If you have to, it's too heavy.
+also: Smith machine reverse grip row; Reverse grip Smith row; Smith machine reverse grip bent over row
+pictures: smith-machine-reverse-grip-bent-over-row
+
+kneeling-cable-row | Kneeling cable row | back | cable
+main: lats, upper_back
+helps: biceps, rear_delts
+about: A cable row on your knees. No seat or foot rest, so your core keeps you still.
+1: Kneel facing the cable with a handle in your hands and your arms straight.
+2: Pull the handle to your belly and squeeze your shoulder blades together.
+3: Let it out slowly until your arms are straight.
+tip: Stay tall. Don't lean back to move the weight.
+also: Kneeling row; Tall kneeling cable row
+pictures: kneeling-cable-row
+
+dumbbell-seal-row | Dumbbell seal row | back | dumbbell
+main: upper_back, lats
+helps: biceps, rear_delts
+about: Lie face down on a high bench and row two dumbbells. There's no way to cheat, so it's all back.
+1: Lie face down on a bench high enough that the dumbbells hang clear of the floor.
+2: Pull them up beside your ribs and squeeze your shoulder blades together.
+3: Lower them until your arms are straight.
+tip: Raise the bench on blocks or steps if your arms touch the floor.
+also: Dumbbell bench pull
+pictures: dumbbell-bench-pull
+
+ez-bar-pullover | EZ-bar pullover | back | barbell
+main: lats
+helps: chest, triceps
+about: Lie on a bench and take an EZ bar from over your chest back behind your head. It stretches and works your lats.
+1: Lie on a flat bench holding the bar over your chest with a slight bend in your elbows.
+2: Lower it back behind your head until you feel a stretch.
+3: Pull it back over your chest the same way.
+tip: Keep your ribs down and your lower back near the bench.
+also: EZ bar lat pullover; Lying EZ bar pullover
+log: other
+pictures: ez-bar-pullover
+
 # ---------- Shoulders ----------
 
 overhead-press | Overhead press | shoulders | barbell
@@ -1563,7 +1685,7 @@ about: Press the end of a bar that's fixed to the floor. The angle is gentle on 
 2: Press it up and away until your arms are straight, leaning in a little.
 3: Lower it slowly to your chest.
 tip: Do it one arm at a time to even out your sides. Log the plates you put on the end.
-also: Landmine presses; Landmine shoulder press; One arm landmine press; Single arm landmine press
+also: Landmine presses; Landmine shoulder press
 log: other
 pictures: landmine-press
 
@@ -1964,6 +2086,84 @@ tip: Start nearly upright. A tiny lean is enough.
 also: TRX Y raise; Suspension Y fly; Suspension Y raise
 pictures: trx-y-fly
 
+one-arm-landmine-press | One-arm landmine press | shoulders | barbell
+main: front_delts
+helps: triceps, chest, deep_core
+about: Press one end of a bar up and forward with one hand. The angle is often easier on your shoulders than pressing straight up.
+1: Wedge one end of a bar in a corner and hold the other at your shoulder.
+2: Press it up and away until your arm is straight, leaning in slightly.
+3: Lower it back to your shoulder. Do all your reps, then swap arms.
+tip: Squeeze your glutes so you don't twist.
+also: Single arm landmine press; Half landmine press
+log: other
+pictures: one-arm-landmine-press
+
+one-arm-dumbbell-push-press | One-arm dumbbell push press | shoulders | dumbbell
+main: front_delts, side_delts
+helps: triceps, quads, deep_core
+about: Dip your knees and drive one dumbbell overhead. Your legs help, so you can use more weight.
+1: Stand with a dumbbell at your shoulder.
+2: Bend your knees a little, then drive up and press it overhead in one go.
+3: Lower it to your shoulder. Do all your reps, then swap arms.
+tip: The power comes from your legs. Dip and drive without stopping.
+also: Single arm dumbbell push press; One arm push press
+pictures: one-arm-dumbbell-push-press
+
+double-kettlebell-push-press | Double kettlebell push press | shoulders | kettlebell
+main: front_delts, side_delts
+helps: triceps, quads, glutes
+about: Drive two kettlebells overhead with help from your legs.
+1: Stand with a kettlebell resting at each shoulder.
+2: Dip your knees, then drive up and press both overhead.
+3: Lower them to your shoulders with control.
+tip: Keep your ribs down at the top instead of leaning back.
+also: Two kettlebell push press
+pictures: double-kettlebell-push-press
+
+kettlebell-overhead-carry | Kettlebell overhead carry | shoulders | kettlebell
+main: front_delts, side_delts
+helps: triceps, traps, deep_core
+about: Walk with a kettlebell held straight above you. It trains steady shoulders and a strong middle.
+1: Press a kettlebell overhead and lock your arm straight.
+2: Walk slowly, keeping it right above your shoulder.
+3: Lower it, then swap arms.
+tip: If your arm starts to drift, stop and put it down.
+also: Kettlebell waiter walk; Waiter carry
+pictures: kettlebell-overhead-carry
+
+ring-face-pull | Ring face pull | shoulders | gear
+main: rear_delts, upper_back
+helps: biceps, traps
+about: A face pull using rings and your own weight.
+1: Hold the rings with straight arms and lean back, body in a straight line.
+2: Pull your hands towards your forehead, elbows high and wide.
+3: Lower yourself slowly until your arms are straight.
+tip: Walk your feet back to make it easier.
+also: Rings face pull; Gymnastic ring face pull
+pictures: ring-face-pull
+
+prone-w-raise | Prone W raise | shoulders | bodyweight
+main: rear_delts, upper_back
+helps: traps
+about: Lie face down with your arms in a W and lift them. It works the small muscles between and behind your shoulders.
+1: Lie face down with your elbows bent so your arms make a W.
+2: Lift your arms and chest a little, squeezing your shoulder blades together.
+3: Lower them slowly.
+tip: Thumbs up, and keep your neck long.
+also: W raise; Prone W; W raises
+open: prone-w-raise
+
+one-arm-plate-loaded-lateral-raise | One-arm machine lateral raise | shoulders | machine
+main: side_delts
+helps: traps
+about: A lateral raise machine, one arm at a time, so each shoulder does its own share.
+1: Sit with your back on the pad and your arm against the lever.
+2: Raise it out to the side until it's level with your shoulder.
+3: Lower it slowly. Do all your reps, then swap arms.
+tip: Lead with your elbow, and don't shrug.
+also: Single arm machine lateral raise; Single arm lateral raise machine
+pictures: single-arm-plate-loaded-lateral-raise
+
 # ---------- Arms ----------
 
 barbell-curl | Barbell curl | arms | barbell
@@ -2170,7 +2370,7 @@ about: A preacher curl with dumbbells, so your stronger arm can't take over.
 2: Curl the dumbbells up until your forearms are almost upright.
 3: Lower them slowly until your arms are nearly straight.
 tip: No preacher bench? Use the back of an incline bench, one arm at a time.
-also: DB preacher curl; One arm preacher curl; Single arm preacher curl; Dumbbell preacher curls
+also: DB preacher curl; Dumbbell preacher curls
 pictures: db-preacher-curl
 
 spider-curl | Spider curl | arms | dumbbell
@@ -2514,6 +2714,84 @@ about: Pinch a weight plate between your fingers and thumb and hold on. It build
 tip: Keep your feet out from under the plate in case it slips.
 also: Plate pinch hold; Plate pinches; Pinch grip hold
 pictures: plate-pinch
+
+barbell-overhead-extension | Barbell overhead extension | arms | barbell
+main: triceps
+helps: deep_core
+about: Lower a bar behind your head and straighten your arms. It works the long part of your triceps.
+1: Sit tall and hold the bar overhead, hands about shoulder width apart.
+2: Bend your elbows and lower the bar behind your head.
+3: Straighten your arms to bring it back up.
+tip: Keep your elbows pointing forward, not out to the sides.
+also: Barbell overhead triceps extension; Seated barbell French press
+pictures: barbell-overhead-extension
+
+one-arm-dumbbell-preacher-curl | One-arm dumbbell preacher curl | arms | dumbbell
+main: biceps
+helps: brachialis, forearms
+about: A curl with one arm on a preacher bench, so you can't swing the weight.
+1: Sit with your upper arm flat on the pad and a dumbbell in that hand.
+2: Curl it up towards your shoulder.
+3: Lower it slowly until your arm is nearly straight. Do all your reps, then swap arms.
+tip: Go slowly at the bottom, where your elbow is stretched.
+also: Single arm preacher curl; One arm preacher curl
+pictures: one-arm-dumbbell-preacher-curl
+
+ez-bar-spider-curl | EZ-bar spider curl | arms | barbell
+main: biceps
+helps: brachialis, forearms
+about: A curl with your chest on an incline bench and your arms hanging. It's hardest at the top, where you squeeze.
+1: Lie with your chest on an incline bench and let the bar hang from straight arms.
+2: Curl it up without moving your upper arms.
+3: Lower it slowly until your arms are straight.
+tip: Squeeze for a second at the top.
+also: EZ bar spider curls; Barbell spider curl
+log: other
+pictures: ez-bar-spider-curl
+
+kettlebell-hammer-curl | Kettlebell hammer curl | arms | kettlebell
+main: biceps, brachialis
+helps: forearms
+about: A hammer curl with kettlebells, which hang away from your hands and work your grip more.
+1: Stand with a kettlebell in each hand, palms facing in.
+2: Curl them up, keeping your elbows by your sides.
+3: Lower them slowly.
+tip: Keep your wrists straight as they tip.
+also: Kettlebell hammer curls
+pictures: kettlebell-hammer-curl
+
+kettlebell-concentration-curl | Kettlebell concentration curl | arms | kettlebell
+main: biceps
+helps: brachialis, forearms
+about: A seated curl with your elbow braced on your thigh.
+1: Sit on a bench with your elbow against the inside of your thigh.
+2: Curl the kettlebell up towards your shoulder.
+3: Lower it until your arm is straight. Do all your reps, then swap arms.
+tip: Only your forearm should move.
+also: Kettlebell concentration curls
+pictures: kettlebell-concentration-curl
+
+kettlebell-skull-crusher | Kettlebell skull crusher | arms | kettlebell
+main: triceps
+helps: front_delts
+about: Lie down and lower a kettlebell behind your head, then straighten your arms.
+1: Lie on your back holding a kettlebell over your chest with both hands.
+2: Bend your elbows to lower it past the top of your head.
+3: Straighten your arms to bring it back.
+tip: Start light until you trust your grip.
+also: Kettlebell lying triceps extension
+pictures: kettlebell-skull-crusher
+
+one-arm-kettlebell-triceps-kickback | Kettlebell triceps kickback | arms | kettlebell
+main: triceps
+helps: rear_delts
+about: Lean over and straighten one arm behind you with a kettlebell.
+1: Lean over with one hand on a bench and your upper arm level with your body.
+2: Straighten your arm behind you.
+3: Bend it back slowly. Do all your reps, then swap arms.
+tip: Keep your elbow still and high.
+also: Kettlebell kickback; Kettlebell tricep kickback
+pictures: one-arm-kettlebell-tricep-kickback
 
 # ---------- Legs ----------
 
@@ -2974,7 +3252,7 @@ about: A Bulgarian split squat with a bar on your back, so your grip doesn't hol
 2: Lower straight down until your front thigh is level with the floor.
 3: Drive up through your front foot. Do all your reps, then swap legs.
 tip: Do it in a rack with the safety bars set, and start with an empty bar.
-also: Barbell split squat; Barbell Bulgarian split squats; Barbell Bulgarian squat
+also: Barbell Bulgarian split squats; Barbell Bulgarian squat
 pictures: barbell-bulgarian-split-squat
 
 smith-machine-bulgarian-split-squat | Smith machine Bulgarian split squat | legs | machine
@@ -2985,7 +3263,7 @@ about: A Bulgarian split squat on rails. You don't have to balance the weight, s
 2: Unhook the bar and lower straight down until your front thigh is level with the floor.
 3: Drive up through your front foot. Do all your reps, then swap legs.
 tip: Step your front foot forward a little for more glutes.
-also: Smith Bulgarian split squat; Smith machine split squat; Smith split squat; Smith machine BSS
+also: Smith Bulgarian split squat; Smith machine BSS
 pictures: smith-machine-bulgarian-split
 
 smith-machine-reverse-lunge | Smith machine reverse lunge | legs | machine
@@ -3205,7 +3483,7 @@ about: Lie on your side and open your knees like a clam. It wakes up the sides o
 2: Keep your feet touching and lift your top knee as high as you can.
 3: Lower it slowly. Do all your reps, then swap sides.
 tip: Don't roll your hips back. Put a band round your knees to make it harder.
-also: Clamshells; Clam shell; Banded clamshell; Banded clamshells
+also: Clamshells; Clam shell
 pictures: clamshells
 
 fire-hydrant | Fire hydrant | legs | bodyweight
@@ -3942,6 +4220,136 @@ tip: Use your arms a little less each week.
 also: Assisted pistol squat; Suspension pistol squat; TRX pistol squats
 pictures: trx-pistol-squat
 
+smith-machine-split-squat | Smith machine split squat | legs | machine
+main: quads, glutes
+helps: hamstrings, adductors
+about: A split squat on a fixed track, so you can work each leg without worrying about balance.
+1: Stand under the bar with one foot forward and one back.
+2: Bend both knees until your back knee nearly touches the floor.
+3: Push up through your front foot. Do all your reps, then swap legs.
+tip: Your front heel should stay down the whole time.
+also: Smith split squat; Smith machine static lunge
+pictures: smith-machine-split-squat
+
+barbell-split-squat | Barbell split squat | legs | barbell
+main: quads, glutes
+helps: hamstrings, adductors
+about: A split squat with a bar on your back. Your feet stay put, so it's steadier than a lunge.
+1: With the bar on your upper back, take a long step forward and stay there.
+2: Bend both knees until your back knee nearly touches the floor.
+3: Push back up through your front foot. Do all your reps, then swap legs.
+tip: Keep your feet hip width apart, not in one line, to balance.
+also: Barbell static lunge; Split squat with barbell
+open: barbell-split-squat
+
+kettlebell-reverse-lunge | Kettlebell reverse lunge | legs | kettlebell
+main: quads, glutes
+helps: hamstrings, deep_core
+about: Hold a kettlebell at your chest and step back into a lunge.
+1: Stand holding a kettlebell at your chest.
+2: Step one foot back and lower until your back knee nearly touches the floor.
+3: Push through your front foot to stand. Swap legs.
+tip: Keep the kettlebell close so it doesn't pull you forward.
+also: Kettlebell goblet reverse lunge; Goblet reverse lunge
+pictures: kettlebell-reverse-lunge
+
+kettlebell-single-leg-deadlift | Kettlebell single-leg deadlift | legs | kettlebell
+main: hamstrings, glutes
+helps: lower_back, deep_core
+about: Hinge on one leg with a kettlebell. It works the back of your leg and your balance.
+1: Stand on one leg with a kettlebell in your hand and a slight bend in your knee.
+2: Push your hips back and lower it towards the floor as your other leg goes up behind you.
+3: Squeeze your glutes to stand back up. Do all your reps, then swap legs.
+tip: Keep your hips level, not opening to the side.
+also: Single leg kettlebell deadlift; Single leg kettlebell RDL; Kettlebell single leg RDL
+pictures: kettlebell-single-leg-deadlift
+
+kettlebell-hip-thrust | Kettlebell hip thrust | legs | kettlebell
+main: glutes
+helps: hamstrings
+about: A hip thrust with a kettlebell on your hips, for when there's no bar.
+1: Sit with your upper back on a bench and a kettlebell on your hips, feet flat.
+2: Push through your heels and lift your hips until your body is level.
+3: Lower them slowly.
+tip: Hold the kettlebell so it doesn't slide.
+also: Kettlebell glute bridge on bench; Hip thrust with kettlebell
+pictures: kettlebell-hip-thrust
+
+band-standing-hip-abduction | Band standing hip abduction | legs | band
+main: side_glutes
+helps: glutes
+about: Lift one leg out to the side against a band round your ankles.
+1: Stand tall with a band round your ankles.
+2: Lift one leg out to the side, keeping your body still.
+3: Bring it back slowly. Do all your reps, then swap legs.
+tip: Hold a wall if you wobble, and don't lean over.
+also: Banded standing hip abduction; Banded leg abduction; Standing banded side leg raise
+pictures: banded-standing-hip-abduction
+
+band-standing-hip-adduction | Band standing hip adduction | legs | band
+main: adductors
+about: Pull one leg in across your body against a band, for your inner thighs.
+1: Fix a band low to one side and loop it round your nearer ankle.
+2: Pull that leg in until your feet are together.
+3: Let it out slowly. Do all your reps, then swap legs.
+tip: Hold a wall and stand tall.
+also: Banded hip adduction; Banded inner thigh pull
+pictures: banded-standing-hip-adduction
+
+band-clamshell | Band clamshell | legs | band
+main: side_glutes
+helps: glutes
+about: A clamshell with a band above your knees. Good for the side of your hips.
+1: Lie on your side with your knees bent and a band just above them.
+2: Keep your feet together and open your top knee.
+3: Close it slowly. Do all your reps, then swap sides.
+tip: Don't let your hips roll back.
+also: Banded clamshell; Banded clamshells; Resistance band clamshell
+pictures: banded-clamshell
+
+band-terminal-knee-extension | Band terminal knee extension | legs | band
+main: quads
+about: Straighten your knee against a band behind it. It works the front of your thigh near the knee.
+1: Fix a band at knee height, loop it behind one knee and step back so it pulls.
+2: Let your knee bend a little.
+3: Straighten it fully and squeeze your thigh for a second.
+tip: Keep your heel on the floor.
+also: Banded terminal knee extension; Terminal knee extension; TKE; Banded TKE
+pictures: banded-terminal-knee-extension
+
+band-kneeling-hip-thrust | Band kneeling hip thrust | legs | band
+main: glutes
+helps: hamstrings
+about: Kneel with a band round your hips and push them forward.
+1: Fix a band behind you, loop it round your hips and kneel facing away.
+2: Sit your hips back towards your heels.
+3: Push them forward until you're tall, and squeeze your glutes.
+tip: Move from your hips, not your lower back.
+also: Banded kneeling hip thrust; Kneeling banded hip thrust
+pictures: banded-kneeling-hip-thrust
+
+standing-hip-abduction | Standing hip abduction | legs | bodyweight
+main: side_glutes
+helps: glutes
+about: Lift one leg out to the side. An easy one for the side of your hips, anywhere.
+1: Stand tall with your hands on your hips.
+2: Lift one leg out to the side without leaning.
+3: Lower it slowly. Do all your reps, then swap legs.
+tip: Go only as high as you can without tipping over.
+also: Standing side leg raise; Standing leg abduction
+pictures: standing-hip-abduction
+
+hindu-squat | Hindu squat | legs | bodyweight
+main: quads
+helps: glutes, calves
+about: A fast squat that goes up on your toes at the bottom, with your arms swinging. Lots of reps build stamina.
+1: Stand with your feet shoulder width apart and your arms out in front.
+2: Squat right down, letting your heels lift as your arms swing back.
+3: Stand up and swing your arms forward again.
+tip: Skip it if your knees complain. Ordinary squats are fine.
+also: Hindu squats; Baithak; Bethak
+open: hindu-squat
+
 # ---------- Core ----------
 
 plank | Plank | core | bodyweight
@@ -4007,7 +4415,7 @@ about: Sit leaning back and turn from side to side. It works the sides of your s
 2: Turn your chest and hands to one side.
 3: Come back through the middle and turn to the other side.
 tip: Hold a plate or a dumbbell to make it harder, and turn slowly.
-also: Russian twists; Seated twist; Weighted Russian twist; Kettlebell Russian twist
+also: Russian twists; Seated twist; Weighted Russian twist
 pictures: russian-twist
 
 sit-up | Sit-up | core | bodyweight
@@ -4128,7 +4536,7 @@ about: Knee raises with your forearms on pads and your back supported, so your g
 2: Bring your knees up towards your chest.
 3: Lower them slowly.
 tip: Straighten your legs to make it harder.
-also: Captains chair; Captain's chair; Captains chair leg raise; Captain's chair leg raise; Vertical knee raise; Roman chair leg raise
+also: Captains chair; Captain's chair; Vertical knee raise
 pictures: captains-chair-knee-raise
 
 pallof-press | Pallof press | core | cable
@@ -4539,6 +4947,28 @@ about: Turn and throw a ball sideways at a wall. It builds the fast twisting pow
 tip: Start the throw from your hips, not your arms.
 also: Med ball side throw; Medicine ball rotational throw; Rotational throw; Med ball rotational throw
 pictures: medicine-ball-side-throw
+
+captains-chair-leg-raise | Captain's chair leg raise | core | bodyweight
+main: abs
+helps: hip_flexors, obliques
+about: Lift straight legs with your arms on the pads. It's harder than raising bent knees.
+1: Rest your forearms on the pads with your back against the rest and your legs hanging.
+2: Raise your straight legs until they're level with your hips.
+3: Lower them slowly without swinging.
+tip: Bend your knees if you can't keep your back on the pad.
+also: Captains chair leg raises; Vertical leg raise; Roman chair leg raise
+pictures: captains-chair-leg-raise
+
+kettlebell-russian-twist | Kettlebell Russian twist | core | kettlebell
+main: obliques
+helps: abs, hip_flexors
+about: A Russian twist holding a kettlebell.
+1: Sit with your knees bent, lean back a little and hold a kettlebell at your chest.
+2: Turn your chest to one side.
+3: Turn to the other side. That's one rep.
+tip: Turn your shoulders, not just your arms.
+also: Russian twist with kettlebell
+pictures: kettlebell-russian-twist
 
 # ---------- Full body ----------
 

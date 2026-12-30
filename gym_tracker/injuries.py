@@ -120,7 +120,8 @@ SPOTS: Tuple[Spot, ...] = (
         _words("hip_flexors"),
         rf"{JUMPS}|{OLYMPIC}|squat|lunge|deadlift|step-up|step-down|leg-press|swing|pull-through|good-morning|copenhagen|crawl|mountain|leg-raise|kickback$|donkey|fire-hydrant|side-walk|hip-abduction|hip-thrust|march|frog|sled|knee-tuck|walkout|curtsy|flutter|v-up|sit-up|hyperextension|glute-ham|carry|farmers|windmill|inchworm|nordic",
         _words(
-            "standing-calf-raise triceps-kickback cable-triceps-kickback leg-press-calf-raise hack-squat-calf-raise "
+            "standing-calf-raise triceps-kickback cable-triceps-kickback one-arm-kettlebell-triceps-kickback "
+            "leg-press-calf-raise hack-squat-calf-raise "
         ),
         _words("run jog rope stairs incline-walk rower"),
     ),
