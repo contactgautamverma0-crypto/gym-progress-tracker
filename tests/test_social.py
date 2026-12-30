@@ -154,8 +154,10 @@ def pair(browser, make_browser):
 def test_the_comparison_page(pair):
     browser, friend = pair
     page = text(browser.get("/people/friend"))
-    assert "You and friend" in page
-    assert "friend has shared their progress with you since 11 Dec." in page
+    assert '<h1 class="me__name" id="me-name">friend</h1>' in page
+    assert "Sharing with you since 11 Dec" in page
+    assert re.findall(r'data-tab-panel="(\w+)"', page) == ["Records", "Badges", "Compare"]
+    assert re.findall(r"<dt>(\w+)</dt><dd>(\d+)</dd>", page)[0] == ("Workouts", "2")
     assert page.count('class="duel h2h-card"') == 1
     assert "friend +17.5 kg" in page  # 140.0 against 122.5
     assert "<strong>105 kg &times; 11</strong> would put you in front." in page  # 143.5
@@ -343,7 +345,7 @@ def test_your_score_against_a_friend_is_on_home_and_profile(browser, make_browse
     person = text(browser.get("/people/friend"))
     for path in ("/", "/people/lifter"):
         card = friends_card(text(browser.get(path)))
-        assert "friend is winning" in card and 'href="/people/friend"' in card
+        assert "friend is winning" in card and 'href="/people/friend#show-compare"' in card
         assert re.findall(r"<strong[^>]*>(\d+)</strong>", card) == ["0", "1"]
         assert "friend is winning" in person  # the same score as on the full page
     assert "You&#39;re winning" in friends_card(text(friend.get("/")))

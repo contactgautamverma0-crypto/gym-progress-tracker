@@ -1,7 +1,8 @@
 import Charts
 import SwiftUI
 
-/// You against a friend, with their records, badges and posts. Or your own profile, the way your friends see it.
+/// A friend's profile: who they are, then tabs for their posts, records and badges, and you against them.
+/// Or your own profile, the way your friends see it.
 struct ProfileView: View {
     @Environment(Social.self) private var social
     @Environment(Gym.self) private var gym
@@ -10,27 +11,27 @@ struct ProfileView: View {
     @State private var problem: String?
     @State private var watching = false
     @State private var sharing = false
+    @State private var picked: Tab?
+
+    private enum Tab: String { case posts = "Posts", records = "Records", badges = "Badges", compare = "Compare" }
 
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 12) {
                 if let found {
-                    if let versus = found.versus { FaceOff(profile: found, versus: versus) } else { header(found) }
-                    if found.versus != nil, found.sharesBack == false, !found.person.demo {
-                        Button("Share yours with \(found.person.username)") { shareBack(found) }.buttonStyle(BigButton(quiet: true)).disabled(sharing)
+                    header(found)
+                    let choices = tabs(found), tab = picked.flatMap { choices.contains($0) ? $0 : nil } ?? choices.first
+                    if choices.count > 1 { tabBar(choices, tab) }
+                    switch tab {
+                    case .posts: posts(found)
+                    case .records: records(found)
+                    case .badges: badges(found)
+                    case .compare: if let versus = found.versus { compared(found, versus) }
+                    case nil: EmptyView()
                     }
-                    posts(found)
-                    if let versus = found.versus {
-                        if versus.score.started { compared(found, versus) } else {
-                            Card { Text("\(found.person.username) hasn't logged any workouts yet. You'll see their lifts here once they do.").font(.spot(17)).foregroundStyle(Theme.quiet) }
-                        }
+                    if let versus = found.versus, !versus.score.started {
+                        Card { Text("\(found.person.username) hasn't logged any workouts yet. You'll see their lifts here once they do.").font(.spot(17)).foregroundStyle(Theme.quiet) }
                     }
-                    if !found.records.isEmpty {
-                        SectionTitle(words: found.you ? "Your records" : "\(found.person.username)'s records").padding(.top, 16)
-                        Text("Best estimated max for each lift. Tap one to see how \(found.you ? "you" : "they") got there.").font(.spot(16)).foregroundStyle(Theme.quiet)
-                        ForEach(found.records) { RecordRow(record: $0) }
-                    }
-                    badges(found)
                 } else {
                     Waiting(problem: problem) { await load() }
                 }
@@ -39,44 +40,151 @@ struct ProfileView: View {
         }
         .refreshable { await load() }
         .screen()
-        .navigationTitle(found.map { $0.you ? "Your profile" : "You and \($0.person.username)" } ?? username).navigationBarTitleDisplayMode(.inline)
+        .navigationTitle(found?.you == true ? "Your profile" : username).navigationBarTitleDisplayMode(.inline)
         .task { await load() }
         .fullScreenCover(isPresented: $watching) { StoriesView(username: username) }
     }
 
-    private func header(_ found: Profile) -> some View {
-        VStack(spacing: 9) {
-            FaceView(person: found.person, size: 104)
-            Text(found.person.username).font(.spot(28, .black, relativeTo: .title)).foregroundStyle(Theme.text)
-            Text("This is what the people you share with see. They never see your bodyweight, height or food.").font(.spot(16)).foregroundStyle(Theme.quiet).multilineTextAlignment(.center)
+    private func tabs(_ found: Profile) -> [Tab] {
+        var all: [Tab] = []
+        if found.posts.contains(where: { !social.gone($0) }) { all.append(.posts) }
+        if !found.records.isEmpty { all.append(.records) }
+        if found.versus?.score.started ?? true { all.append(.badges) }
+        if found.versus?.score.started == true { all.append(.compare) }
+        return all
+    }
+
+    private func tabBar(_ tabs: [Tab], _ on: Tab?) -> some View {
+        HStack(spacing: 2) {
+            ForEach(tabs, id: \.self) { tab in
+                Button { picked = tab } label: {
+                    Text(tab.rawValue).font(.spot(16, .bold)).foregroundStyle(tab == on ? Theme.onLime : Theme.quiet).lineLimit(1).minimumScaleFactor(0.6)
+                        .frame(maxWidth: .infinity, minHeight: 44).background(tab == on ? Theme.lime : .clear, in: .rect(cornerRadius: 14)).contentShape(.rect)
+                }
+                .buttonStyle(.plain).accessibilityAddTraits(tab == on ? .isSelected : []).accessibilityIdentifier("profile-\(tab.rawValue.lowercased())")
+            }
         }
-        .padding(20).frame(maxWidth: .infinity).background(Theme.card, in: .rect(cornerRadius: 26))
+        .padding(4).background(Theme.card, in: .rect(cornerRadius: 18))
+    }
+
+    private func header(_ found: Profile) -> some View {
+        VStack(spacing: 0) {
+            ZStack {
+                if let banner = found.banner {
+                    Picture(path: banner, size: 440) { Theme.raised }
+                } else {
+                    Image("Plates").resizable().scaledToFill()
+                }
+            }
+            .frame(maxWidth: .infinity).frame(height: 168).clipped()
+            .overlay { LinearGradient(colors: [.clear, Theme.card], startPoint: UnitPoint(x: 0.5, y: 0.45), endPoint: .bottom) }
+            .allowsHitTesting(false).accessibilityHidden(true)
+            Group {
+                if found.story {
+                    Button { watching = true } label: { face(found, seen: found.storySeen && !found.you) }
+                        .buttonStyle(.plain).accessibilityLabel(found.you ? "See your story" : "See \(found.person.username)'s story")
+                } else {
+                    face(found, seen: false)
+                }
+            }
+            .padding(.top, -76)
+            Text(found.person.username).font(.spot(31, .black, relativeTo: .title)).tracking(-1).foregroundStyle(Theme.text).lineLimit(1).minimumScaleFactor(0.6).padding(.top, 11)
+            Text(since(found)).font(.spot(15, relativeTo: .subheadline)).foregroundStyle(Theme.quiet).multilineTextAlignment(.center)
+            HStack(spacing: 0) {
+                if let workouts = found.workoutCount {
+                    count(workouts, workouts == 1 ? "Workout" : "Workouts")
+                    Divider().overlay(Theme.line).frame(height: 40)
+                }
+                if let posts = found.postCount, posts > 0 {
+                    count(posts, posts == 1 ? "Post" : "Posts")
+                    Divider().overlay(Theme.line).frame(height: 40)
+                } else if let records = found.recordCount {
+                    count(records, records == 1 ? "Record" : "Records")
+                    Divider().overlay(Theme.line).frame(height: 40)
+                }
+                count(found.badgeCount, found.badgeCount == 1 ? "Badge" : "Badges")
+            }
+            .padding(.vertical, 18)
+            VStack(spacing: 12) {
+                if let versus = found.versus {
+                    if versus.score.started { score(versus.score, found.person.username) }
+                    if found.sharesBack == false, !found.person.demo {
+                        Button("Share yours with \(found.person.username)") { shareBack(found) }.buttonStyle(BigButton(quiet: true)).disabled(sharing)
+                    } else if found.sharesBack == true {
+                        Label("You share yours with them too.", systemImage: "person.2.fill").font(.spot(14, relativeTo: .footnote)).foregroundStyle(Theme.quiet)
+                    }
+                } else {
+                    Text("This is what the people you share with see. They never see your bodyweight, height or food.").font(.spot(15, relativeTo: .subheadline)).foregroundStyle(Theme.quiet).multilineTextAlignment(.center)
+                }
+            }
+            .padding(.horizontal, 18).padding(.bottom, 20)
+        }
+        .frame(maxWidth: .infinity).background(Theme.card).clipShape(.rect(cornerRadius: 28))
+    }
+
+    private func face(_ found: Profile, seen: Bool) -> some View {
+        FaceView(person: found.person, size: 116).padding(4).overlay { Circle().stroke(seen ? Theme.line : Theme.lime, lineWidth: 3) }.background(Theme.card, in: .circle).contentShape(.circle)
+    }
+
+    private func since(_ found: Profile) -> String {
+        if found.person.demo { return "Demo lifter" }
+        if found.story { return found.you ? "Tap your picture to see your story" : "Tap their picture to see their story" }
+        return "\(found.you ? "Training here" : "Sharing with you") since \(Day.inWords(found.since))"
+    }
+
+    private func count(_ number: Int, _ words: String) -> some View {
+        VStack(spacing: 1) {
+            Text(Double(number).whole).font(.spot(26, .black, relativeTo: .title2)).foregroundStyle(Theme.text)
+            Text(words).font(.spot(14, relativeTo: .footnote)).foregroundStyle(Theme.quiet)
+        }
+        .frame(maxWidth: .infinity).accessibilityElement(children: .combine)
+    }
+
+    /// Who's winning. Tap it to see why.
+    private func score(_ score: Score, _ name: String) -> some View {
+        Button { picked = .compare } label: {
+            HStack(spacing: 10) {
+                (Text("\(score.mine)").foregroundStyle(Theme.lime) + Text(" – ").foregroundStyle(Theme.quiet) + Text("\(score.theirs)").foregroundStyle(Theme.rivalText)).font(.spot(21, .black, relativeTo: .title3)).fixedSize()
+                Text(score.verdict).font(.spot(16, .bold)).foregroundStyle(Theme.text).lineLimit(1).minimumScaleFactor(0.6)
+                Image(systemName: "chevron.right").font(.system(size: 13, weight: .bold)).foregroundStyle(Theme.quiet)
+            }
+            .padding(.horizontal, 18).frame(minHeight: 48).background(Theme.raised, in: .capsule).contentShape(.capsule)
+        }
+        .buttonStyle(.plain).accessibilityLabel("You \(score.mine), \(name) \(score.theirs). \(score.verdict)").accessibilityHint("Compares your lifts").accessibilityIdentifier("profile-score")
+    }
+
+    @ViewBuilder private func records(_ found: Profile) -> some View {
+        SectionTitle(words: found.you ? "Your records" : "\(found.person.username)'s records").padding(.top, 8)
+        Text("Best estimated max for each lift. Tap one to see how \(found.you ? "you" : "they") got there.").font(.spot(16)).foregroundStyle(Theme.quiet)
+        ForEach(found.records) { RecordRow(record: $0) }
     }
 
     @ViewBuilder private func posts(_ found: Profile) -> some View {
-        let shown = found.posts.filter { !social.gone($0) }
-        if found.story || !shown.isEmpty {
-            HStack {
-                SectionTitle(words: found.you ? "Your posts" : "\(found.person.username)'s posts")
-                if !shown.isEmpty { NavigationLink { FeedView(person: found.person) } label: { Text("See all").font(.spot(16, .bold)).foregroundStyle(Theme.lime).frame(minHeight: 44).contentShape(.rect) }.buttonStyle(.plain).fixedSize() }
-            }
-            .padding(.top, 10)
-            if found.story {
-                Button { watching = true } label: { RowLabel(name: found.you ? "See your story" : "See \(found.person.username)'s story", icon: "clock.fill") }
-                    .buttonStyle(.plain).background(found.storySeen || found.you ? Theme.card : Theme.limeSoft, in: .rect(cornerRadius: 20))
-            }
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 7), count: 3), spacing: 7) {
-                ForEach(shown) { post in NavigationLink { PostView(id: post.id, post: post) } label: { PostSquare(post: post) }.buttonStyle(.plain) }
-            }
+        HStack {
+            SectionTitle(words: found.you ? "Your posts" : "\(found.person.username)'s posts")
+            NavigationLink { FeedView(person: found.person) } label: { Text("See all").font(.spot(16, .bold)).foregroundStyle(Theme.lime).frame(minHeight: 44).contentShape(.rect) }.buttonStyle(.plain).fixedSize()
+        }
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 7), count: 3), spacing: 7) {
+            ForEach(found.posts.filter { !social.gone($0) }) { post in NavigationLink { PostView(id: post.id, post: post) } label: { PostSquare(post: post) }.buttonStyle(.plain) }
         }
     }
 
     @ViewBuilder private func compared(_ found: Profile, _ versus: Versus) -> some View {
         let name = found.person.username
-        Card { VStack(spacing: 17) { ForEach(versus.tallies, id: \.name) { TallyRow(tally: $0, name: name) } } }
+        Card {
+            VStack(alignment: .leading, spacing: 17) {
+                HStack {
+                    Text("You and \(name)").font(.spot(18, .black)).foregroundStyle(Theme.text)
+                    Spacer(minLength: 8)
+                    BothKey(name: name)
+                }
+                ScoreBar(score: versus.score)
+                ForEach(versus.tallies, id: \.name) { TallyRow(tally: $0, name: name) }
+            }
+        }
         SectionTitle(words: "Lift by lift").padding(.top, 14)
         if versus.duels.isEmpty {
-            Card { Text("You don't do any of the same lifts yet. Log one of \(name)'s lifts below, with the same name and equipment, to go head to head.").font(.spot(17)).foregroundStyle(Theme.quiet) }
+            Card { Text("You don't do any of the same lifts yet. Log one of \(name)'s lifts, with the same name and equipment, to go head to head.").font(.spot(17)).foregroundStyle(Theme.quiet) }
         } else {
             Text("Best estimated max on the lifts you both do.").font(.spot(16)).foregroundStyle(Theme.quiet)
             ForEach(versus.duels) { DuelCard(duel: $0, name: name) }
@@ -87,7 +195,7 @@ struct ProfileView: View {
     }
 
     @ViewBuilder private func badges(_ found: Profile) -> some View {
-        SectionTitle(words: found.you ? "Your badges" : "\(found.person.username)'s badges").padding(.top, 16)
+        SectionTitle(words: found.you ? "Your badges" : "\(found.person.username)'s badges").padding(.top, 8)
         Text("\(found.badgeCount) of \(found.badgeTotal) earned.\(found.versus.map { " You have \($0.myBadges)." } ?? "")").font(.spot(16)).foregroundStyle(Theme.quiet)
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 98), spacing: 10)], spacing: 16) {
             ForEach(found.badges) { badge in
@@ -153,57 +261,25 @@ struct PostSquare: View {
 
 // MARK: Head to head
 
-/// The score at the top.
-struct FaceOff: View {
-    @Environment(Gym.self) private var gym
-    var profile: Profile
-    var versus: Versus
+/// The score as a bar, and how it's counted.
+struct ScoreBar: View {
+    var score: Score
 
     var body: some View {
-        let score = versus.score, me = gym.home?.user
-        VStack(spacing: 14) {
-            HStack(alignment: .top) {
-                side("You") { FaceView(name: me?.username ?? "", picture: me?.picture, plate: me?.plate, letter: me?.letter, size: 70).padding(3).overlay { Circle().stroke(Theme.lime, lineWidth: 3) } }
-                VStack(spacing: 1) {
-                    if score.started {
-                        (Text("\(score.mine)").foregroundStyle(Theme.lime) + Text(" – ").foregroundStyle(Theme.quiet) + Text("\(score.theirs)").foregroundStyle(Theme.rivalText))
-                            .font(.spot(46, .black, relativeTo: .largeTitle)).accessibilityLabel("You \(score.mine), \(profile.person.username) \(score.theirs)")
-                        Text(score.verdict).font(.spot(17, .bold)).foregroundStyle(Theme.text).multilineTextAlignment(.center)
-                    } else {
-                        Text("vs").font(.spot(36, .black)).foregroundStyle(Theme.quiet).padding(.top, 12)
-                    }
-                }
-                .frame(maxWidth: .infinity).lineLimit(2).minimumScaleFactor(0.6)
-                side(profile.person.username) { FaceView(person: profile.person, size: 70).padding(3).overlay { Circle().stroke(Theme.rival, lineWidth: 3) } }
-            }
-            if score.started, score.mine + score.theirs > 0 {
+        VStack(alignment: .leading, spacing: 10) {
+            if score.mine + score.theirs > 0 {
                 GeometryReader { space in
                     let mine = Double(score.mine) / Double(score.mine + score.theirs)
-                    HStack(spacing: 3) {
-                        Capsule().fill(Theme.lime).frame(width: max(0, (Double(space.size.width) - 3) * mine))
-                        Capsule().fill(Theme.rival)
+                    let gap: CGFloat = score.mine > 0 && score.theirs > 0 ? 3 : 0
+                    HStack(spacing: gap) {
+                        Capsule().fill(Theme.lime).frame(width: max(0, (space.size.width - gap) * CGFloat(mine)))
+                        if score.theirs > 0 { Capsule().fill(Theme.rival) }
                     }
                 }
-                .frame(height: 9).accessibilityHidden(true)
-                Text("One point for each total and each lift you both do. Ties don't count.").font(.spot(14, relativeTo: .footnote)).foregroundStyle(Theme.quiet).multilineTextAlignment(.center)
+                .frame(height: 10).accessibilityHidden(true)
             }
+            Text("One point for each total and each lift you both do. Ties don't count.").font(.spot(14, relativeTo: .footnote)).foregroundStyle(Theme.quiet)
         }
-        .padding(18).frame(maxWidth: .infinity)
-        .background {
-            ZStack {
-                Theme.card
-                if let banner = profile.banner { Picture(path: banner, size: 420) { Color.clear }.opacity(0.28) }
-            }
-        }
-        .clipShape(.rect(cornerRadius: 28))
-    }
-
-    private func side(_ name: String, _ face: () -> some View) -> some View {
-        VStack(spacing: 7) {
-            face()
-            Text(name).font(.spot(15, .bold, relativeTo: .subheadline)).foregroundStyle(Theme.text).lineLimit(1).minimumScaleFactor(0.6)
-        }
-        .frame(width: 92)
     }
 }
 

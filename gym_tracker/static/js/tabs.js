@@ -7,7 +7,7 @@
     const list = document.createElement("div");
     list.className = "tabs";
     list.setAttribute("role", "tablist");
-    list.setAttribute("aria-label", "Your profile");
+    list.setAttribute("aria-label", root.dataset.tabs);
 
     const tabs = panels.map((panel) => {
       const tab = document.createElement("button");
@@ -44,7 +44,17 @@
     });
 
     root.prepend(list);
-    const asked = panels.findIndex((panel) => `#${panel.id}` === window.location.hash);
-    pick(Math.max(0, asked));
+    // #compare goes down to that tab. #show-compare picks it and leaves you at the top of the page.
+    const find = (hash) => panels.findIndex((panel) => [`#${panel.id}`, `#show-${panel.id}`].includes(hash));
+    pick(Math.max(0, find(window.location.hash)));
+
+    document.addEventListener("click", (event) => {
+      const link = event.target.closest('a[href^="#"]');
+      const index = link ? find(link.getAttribute("href")) : -1;
+      if (index < 0) return;
+      event.preventDefault();
+      pick(index, true);
+      root.scrollIntoView();
+    });
   });
 })();

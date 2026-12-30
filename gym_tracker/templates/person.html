@@ -2,7 +2,7 @@
 {% import "_macros.html" as m %}
 {% import "_feed.html" as f with context %}
 
-{% block title %}You and {{ other.username }} | {% endblock %}
+{% block title %}{{ other.username }} | {% endblock %}
 
 {% macro tally_row(tally) -%}
 <div class="tally">
@@ -26,34 +26,34 @@
 <ul class="both-key" aria-hidden="true"><li>You</li><li class="both-key__them">{{ other.username }}</li></ul>
 {%- endmacro %}
 
-{% macro faceoff() -%}
-<section class="h2h-card h2h-score" aria-label="Score">
-  {% if other.banner %}<img class="h2h-score__banner" src="{{ url_for('social.banner', username=other.username, v=other.banner) }}" alt="" width="1200" height="600">{% endif %}
-  <div class="h2h-score__row">
-    <div class="h2h-score__who">{{ m.avatar(current_user, size="large") }}<span>You</span></div>
-    <div class="h2h-score__middle">
-      {% if they_have_lifts %}
-      <p class="h2h-score__points"><span class="sr-only">You </span><strong>{{ score.mine }}</strong><span class="h2h-score__dash" aria-hidden="true">&ndash;</span><span class="sr-only">, {{ other.username }} </span><strong class="is-them">{{ score.theirs }}</strong></p>
-      <p class="h2h-score__verdict">{{ verdict }}</p>
-      {% else %}<span class="h2h-score__dash h2h-score__points">vs</span>{% endif %}
-    </div>
-    <div class="h2h-score__who h2h-score__who--them">{{ m.avatar(other, size="large") }}<span>{{ other.username }}</span></div>
-  </div>
-  {% if they_have_lifts %}
-  {% if score.mine or score.theirs %}<div class="h2h-score__bar" aria-hidden="true"><span style="flex-grow: {{ score.mine }}"></span><span class="is-them" style="flex-grow: {{ score.theirs }}"></span></div>{% endif %}
-  <p class="h2h-score__how">One point for each total and each lift you both do. Ties don't count.</p>
-  {% endif %}
-</section>
-{%- endmacro %}
-
 {% block content %}
-<div class="page-head person-head">
-  <a class="back-link" href="{{ url_for('social.sharing') }}">{{ m.icon("chevron-left") }}<span>Friends</span></a>
-  <h1 class="page-title">You and {{ other.username }}</h1>
-  <p class="page-sub">
-    <span>{{ other.username }} has shared their progress with you since {{ since|date_short(today) }}.{% if shares_back %} You share yours with them too.{% endif %}</span>
-    {% if other.is_demo %}<span class="badge badge--demo">Demo lifter</span>{% endif %}
-  </p>
+{% set their_posts = posts_by(other) %}
+{% set their_story = story_of(other) %}
+<a class="back-link" href="{{ url_for('social.sharing') }}">{{ m.icon("chevron-left") }}<span>Friends</span></a>
+<section class="me" aria-labelledby="me-name">
+  {% if other.banner %}
+  <img class="me__cover me__cover--own" src="{{ url_for('social.banner', username=other.username, v=other.banner) }}" alt="" width="1200" height="600">
+  {% else %}
+  <img class="me__cover" src="{{ asset('img/gym-rack.webp') }}" alt="" width="1080" height="1920">
+  {% endif %}
+  {% if their_story %}<a class="me__story" href="{{ url_for('feed.story', username=other.username) }}">{{ m.avatar(other, size="huge") }}<span class="sr-only">See {{ other.username }}'s story</span></a>
+  {% else %}{{ m.avatar(other, size="huge") }}{% endif %}
+  <h1 class="me__name" id="me-name">{{ other.username }}</h1>
+  <p class="me__since">{% if other.is_demo %}Demo lifter{% elif their_story %}Tap their picture to see their story{% else %}Sharing with you since {{ since|date_short(today) }}{% endif %}</p>
+
+  <dl class="me__stats">
+    <div><dt>Workouts</dt><dd>{{ their_totals.workouts|integer }}</dd></div>
+    {% if their_posts %}<div><dt>Posts</dt><dd>{{ post_count(other)|integer }}</dd></div>
+    {% else %}<div><dt>Records</dt><dd>{{ their_totals.records|integer }}</dd></div>{% endif %}
+    <div><dt>Badges</dt><dd>{{ their_awards.count }}</dd></div>
+  </dl>
+
+  {% if they_have_lifts %}
+  <a class="me__score" href="#show-compare">
+    <span class="me__score-points"><span class="sr-only">You </span>{{ score.mine }}<span aria-hidden="true">&ndash;</span><span class="sr-only">, {{ other.username }} </span><span class="is-them">{{ score.theirs }}</span></span>
+    <span>{{ verdict }}</span>{{ m.icon("chevron-right") }}
+  </a>
+  {% endif %}
   {% if not shares_back and not other.is_demo %}
   <form class="person-head__share" method="post" action="{{ url_for('social.share') }}">
     {{ m.csrf_field() }}
@@ -61,33 +61,57 @@
     <input type="hidden" name="back" value="person">
     <button class="button button--secondary button--small" type="submit">{{ m.icon("user-plus") }}<span>Share yours with {{ other.username }}</span></button>
   </form>
+  {% elif shares_back %}
+  <p class="me__who">{{ m.icon("users") }}<span>You share yours with them too. <a href="{{ url_for('social.sharing') }}">Change who</a></span></p>
   {% endif %}
-</div>
+</section>
 
-{% set their_posts = posts_by(other, 6) %}
-{% set their_story = story_of(other) %}
-{% if their_posts or their_story %}
-<section class="profile-section person-posts" aria-labelledby="person-posts-title">
+<div class="me-tabs" data-tabs="{{ other.username }}'s profile">
+{% if their_posts %}
+<section class="profile-section" id="posts" data-tab-panel="Posts" aria-labelledby="person-posts-title">
   <div class="profile-section__head">
     <h2 class="section-title" id="person-posts-title">{{ other.username }}'s posts</h2>
-    {% if their_posts %}<a class="profile-section__link" href="{{ url_for('feed.feed', by=other.username) }}"><span>See them all</span>{{ m.icon("chevron-right") }}</a>{% endif %}
+    <a class="profile-section__link" href="{{ url_for('feed.feed', by=other.username) }}"><span>See them all</span>{{ m.icon("chevron-right") }}</a>
   </div>
-  {% if their_story %}<a class="home-feed__news" href="{{ url_for('feed.story', username=other.username) }}">{{ m.icon("history") }}<span>See {{ other.username }}'s story</span>{{ m.icon("chevron-right") }}</a>{% endif %}
-  {% if their_posts %}{{ f.grid(their_posts) }}{% endif %}
+  {{ f.grid(their_posts) }}
 </section>
 {% endif %}
 
+{% if they_have_lifts %}
+<section class="profile-section" id="records" data-tab-panel="Records" aria-labelledby="their-records-title">
+  <h2 class="section-title" id="their-records-title">{{ other.username }}'s records</h2>
+  <p class="section-note">Best estimated max for each lift. Tap one to see how they got there.</p>
+  {{ m.record_board(their_records, today, who=other.username) }}
+</section>
+
+<section class="profile-section" id="badges" data-tab-panel="Badges" aria-labelledby="their-badges-title">
+  <div class="profile-section__head">
+    <h2 class="section-title" id="their-badges-title">{{ other.username }}'s badges</h2>
+    <p class="profile-section__count">{{ their_awards.count }} of {{ their_awards.total }} earned. You have {{ my_awards.count }}.</p>
+  </div>
+  {% if their_showcase %}
+  {{ m.badge_shelf(their_showcase, today) }}
+  {% else %}
+  <p class="quiet-line">{{ other.username }} hasn't earned a badge yet.</p>
+  {% endif %}
+</section>
+{% endif %}
+
+<div class="profile-section" id="compare" data-tab-panel="Compare">
 {% if not they_have_lifts %}
-{{ faceoff() }}
 <div class="quiet">
   <p>{{ other.username }} hasn't logged any workouts yet. Sample workouts only show for the person who added them, so you'll see their lifts here once they log their own.</p>
 </div>
 {% else %}
 
 <div class="h2h">
-{{ faceoff() }}
-
-<section class="h2h-card" aria-label="Totals side by side">
+<section class="h2h-card h2h-wide h2h-score" aria-labelledby="totals-title">
+  <div class="race__head">
+    <h2 class="section-title" id="totals-title">You and {{ other.username }}</h2>
+    {{ both_key() }}
+  </div>
+  {% if score.mine or score.theirs %}<div class="h2h-score__bar" aria-hidden="true"><span style="flex-grow: {{ score.mine }}"></span><span class="is-them" style="flex-grow: {{ score.theirs }}"></span></div>{% endif %}
+  <p class="h2h-score__how">One point for each total and each lift you both do. Ties don't count.</p>
   <dl class="tallies">
     {% for tally in tallies %}{{ tally_row(tally) }}
     {% endfor %}
@@ -121,7 +145,7 @@
   </ul>
   {% else %}
   <div class="quiet">
-    <p>You don't do any of the same lifts yet. Log one of {{ other.username }}'s lifts below, with the same name and equipment, to go head to head.</p>
+    <p>You don't do any of the same lifts yet. Log one of {{ other.username }}'s lifts, with the same name and equipment, to go head to head.</p>
   </div>
   {% endif %}
 </section>
@@ -177,28 +201,13 @@
   {{ both_key() }}
 </section>
 </div>
-
-<section class="profile-section" aria-labelledby="their-records-title">
-  <h2 class="section-title" id="their-records-title">{{ other.username }}'s records</h2>
-  <p class="section-note">Best estimated max for each lift. Tap one to see how they got there.</p>
-  {{ m.record_board(their_records, today, who=other.username) }}
-</section>
-
-<section class="profile-section" aria-labelledby="their-badges-title">
-  <div class="profile-section__head">
-    <h2 class="section-title" id="their-badges-title">{{ other.username }}'s badges</h2>
-    <p class="profile-section__count">{{ their_awards.count }} of {{ their_awards.total }} earned. You have {{ my_awards.count }}.</p>
-  </div>
-  {% if their_showcase %}
-  {{ m.badge_shelf(their_showcase, today) }}
-  {% else %}
-  <p class="quiet-line">{{ other.username }} hasn't earned a badge yet.</p>
-  {% endif %}
-</section>
 {% endif %}
+</div>
+</div>
 {% endblock %}
 
 {% block scripts %}
+<script src="{{ asset('js/tabs.js') }}" defer></script>
 {% if they_have_lifts %}<script src="{{ asset('js/records.js') }}" defer></script>{% endif %}
 {% if matchups %}
 <script src="{{ asset('vendor/chart.umd.min.js') }}" defer></script>

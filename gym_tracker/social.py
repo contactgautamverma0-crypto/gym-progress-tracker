@@ -181,6 +181,7 @@ def person(username: str):
         shares_back=db.shared_since(conn, g.user.id, other.id) is not None,
         my_awards=mine.awards,
         their_awards=theirs.awards,
+        their_totals=theirs.totals,
         their_showcase=badges.showcase(theirs.awards),
         their_records=record_board(theirs.lifts),
     )
