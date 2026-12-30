@@ -14,13 +14,15 @@
     {% if credit %}<p class="food-add-head__credit">Photo: <a href="{{ credit.link }}" rel="nofollow">{{ credit.credit }}</a>, {{ credit.licence }}</p>{% endif %}
   </div>
 </div>
-{% if food.from_recipe %}<p class="page-sub food-add-sub">Worked out from a typical recipe, so yours will differ a bit.</p>
+{% if barcode %}<p class="page-sub food-add-sub">{% if barcode.again %}The same as last time you logged it.{% elif barcode.typed %}As you typed it from the label.{% else %}From Open Food Facts, where anyone can add products. Check it against the label. <a href="{{ url_for('food.barcode_product', code=barcode.code, label='fix', day=day.isoformat(), meal=meal or none, **barcode.carried) }}">Fix the numbers</a>{% endif %}{% if barcode.drink %} For a drink, 1 g here is 1 ml.{% endif %}</p>
+{% elif food.from_recipe %}<p class="page-sub food-add-sub">Worked out from a typical recipe, so yours will differ a bit.</p>
 {% elif food.usda_name != name %}<p class="page-sub food-add-sub">USDA: {{ food.usda_name }}</p>{% endif %}
 
 {% if dish and dish.note %}<p class="food-note">{{ m.icon("lightbulb") }}<span>{{ dish.note }}</span></p>{% endif %}
 
-<form class="food-add" method="post" action="{{ url_for('food.save', food_id=food.id) }}" data-food-add>
+<form class="food-add" method="post" action="{{ url_for('food.save_barcode', code=barcode.code) if barcode else url_for('food.save', food_id=food.id) }}" data-food-add>
   {{ m.csrf_field() }}
+  {% if barcode %}{% for key, value in barcode.carried.items() %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}{% endif %}
   <input type="hidden" name="day" value="{{ day.isoformat() }}">
   {% if dish %}<input type="hidden" name="{{ 'scan' if scanned else 'dish' }}" value="{{ dish.label }}">{% endif %}
   {% if back %}<input type="hidden" name="next" value="{{ back }}">{% endif %}
@@ -70,10 +72,10 @@
 
 <section class="food-section" aria-labelledby="breakdown-title">
   <h2 class="section-title" id="breakdown-title">Full breakdown</h2>
-  <p class="section-note">For the amount above. Percentages are of the US FDA daily values for adults. A dash means USDA has no value for it.</p>
+  <p class="section-note">For the amount above. Percentages are of the US FDA daily values for adults. A dash means {{ "the label" if barcode else "USDA" }} has no value for it.</p>
   {{ m.nutrient_table(amounts, nutrients, format_amount, live=true) }}
 </section>
 
 <script type="application/json" id="food-per100">{{ food.per_100g|tojson }}</script>
-<p class="credit">{% if food.from_recipe %}Worked out from <a href="https://fdc.nal.usda.gov" rel="nofollow">USDA</a> values for {{ food.usda_name }}.{% else %}Nutrition data from <a href="https://fdc.nal.usda.gov" rel="nofollow">USDA FoodData Central</a> ({{ food.source }}), public domain.{% endif %}</p>
+<p class="credit">{% if barcode %}{% if not barcode.typed %}Product data from <a href="https://world.openfoodfacts.org/product/{{ barcode.code }}" rel="nofollow">Open Food Facts</a>, under the <a href="https://opendatacommons.org/licenses/odbl/1-0/" rel="license nofollow">Open Database License</a>.{% endif %}{% elif food.from_recipe %}Worked out from <a href="https://fdc.nal.usda.gov" rel="nofollow">USDA</a> values for {{ food.usda_name }}.{% else %}Nutrition data from <a href="https://fdc.nal.usda.gov" rel="nofollow">USDA FoodData Central</a> ({{ food.source }}), public domain.{% endif %}</p>
 {% endblock %}

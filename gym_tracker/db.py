@@ -10,6 +10,7 @@ import hashlib
 import json
 import secrets
 import sqlite3
+import time
 from dataclasses import dataclass
 from datetime import date, datetime, timezone
 from pathlib import Path
@@ -22,7 +23,7 @@ from .forms import EQUIPMENT, MAX_BODYWEIGHT, MAX_HEIGHT, MIN_BODYWEIGHT, MIN_HE
 from .targets import Plan, suggest
 from .week import PlanDay
 
-SCHEMA_VERSION = 16
+SCHEMA_VERSION = 17
 
 MAX_DEVICES = 10  # phones signed in to one account
 SENT_KEPT = 60 * 24 * 3600  # seconds to remember what the app has sent
@@ -271,6 +272,15 @@ SCHEMA = (
         at REAL NOT NULL
     )
     """,
+    # Version 17: new records as they're logged, for friends' notifications. What was lifted is read from the set.
+    """
+    CREATE TABLE IF NOT EXISTS record_news (
+        set_id INTEGER PRIMARY KEY REFERENCES sets (id) ON DELETE CASCADE,
+        user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        at REAL NOT NULL
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_record_news_user ON record_news (user_id, at)",
 )
 
 # Version 4 added Google sign-in. Each Google account can belong to one account here.
@@ -294,6 +304,7 @@ PROFILE_COLUMNS = {
     "feed_seen": "REAL NOT NULL DEFAULT 0",  # when they last looked at what people said about their posts
     "is_owner": "INTEGER NOT NULL DEFAULT 0",  # version 15: runs the site, so can see reports and backups
     "invite": "TEXT",  # version 16: the key in their invite link
+    "news_seen": "REAL NOT NULL DEFAULT 0",  # version 17: when they last looked at their notifications
 }
 
 # Version 12 added what each kind of cardio is set to and counts, like a treadmill's speed and incline.
@@ -354,6 +365,7 @@ class User:
     feed_joined: Optional[str] = None  # the day they turned on stories and posts, "no", or None if not asked yet
     feed_seen: float = 0  # when they last looked at reactions and comments
     is_owner: bool = False  # runs the site
+    news_seen: float = 0  # when they last looked at their notifications, in seconds since 1970
 
     def months_lifting(self, today: date) -> Optional[int]:
         """Whole months since they started lifting."""
@@ -453,6 +465,8 @@ def _upgrade(conn: sqlite3.Connection) -> None:
             if "is_warmup" not in _columns(conn, "sets"):  # version 16
                 conn.execute("ALTER TABLE sets ADD COLUMN is_warmup INTEGER NOT NULL DEFAULT 0")
                 conn.execute("ALTER TABLE sets ADD COLUMN superset INTEGER")
+            if "at" not in _columns(conn, "shares"):  # version 17
+                conn.execute("ALTER TABLE shares ADD COLUMN at REAL NOT NULL DEFAULT 0")
             cardio_columns = _columns(conn, "cardio")
             for column, kind in CARDIO_COLUMNS.items():
                 if column not in cardio_columns:
@@ -622,6 +636,18 @@ def food_entries(conn: sqlite3.Connection, user_id: int, day: date) -> List[Food
     ]
 
 
+def last_food_entry(conn: sqlite3.Connection, user_id: int, food_id: str) -> Optional[FoodEntry]:
+    """The last time an account logged a food."""
+    row = conn.execute(
+        "SELECT eaten_on, id FROM food_entries WHERE user_id = ? AND food_id = ? ORDER BY id DESC LIMIT 1",
+        (user_id, food_id),
+    ).fetchone()
+    if row is None:
+        return None
+    entries = food_entries(conn, user_id, date.fromisoformat(row["eaten_on"]))
+    return next(entry for entry in entries if entry.id == row["id"])
+
+
 def food_calories(conn: sqlite3.Connection, user_id: int, first: date, last: date) -> Dict[date, float]:
     """The calories logged on each day that has any food, from the first day to the last."""
     rows = conn.execute(
@@ -670,7 +696,7 @@ def set_food_targets(conn: sqlite3.Connection, user_id: int, targets: Dict[str, 
 
 USER_COLUMNS = (
     "id, username, session_key, created_on, bodyweight, height, in_averages, is_demo, email, picture, seen_tour, "
-    "age, age_on, sex, activity, goal, lifting_since, banner, feed_joined, feed_seen, is_owner"
+    "age, age_on, sex, activity, goal, lifting_since, banner, feed_joined, feed_seen, is_owner, news_seen"
 )
 
 
@@ -697,6 +723,7 @@ def _to_user(row: sqlite3.Row) -> User:
         feed_joined=row["feed_joined"],
         feed_seen=row["feed_seen"],
         is_owner=bool(row["is_owner"]),
+        news_seen=row["news_seen"],
     )
 
 
@@ -1058,8 +1085,8 @@ def share(conn: sqlite3.Connection, owner_id: int, viewer_id: int, on: date) -> 
     """Let ``viewer_id`` see ``owner_id``'s lifts. False if they already could."""
     with conn:
         cursor = conn.execute(
-            "INSERT OR IGNORE INTO shares (owner_id, viewer_id, created_on) VALUES (?, ?, ?)",
-            (owner_id, viewer_id, on.isoformat()),
+            "INSERT OR IGNORE INTO shares (owner_id, viewer_id, created_on, at) VALUES (?, ?, ?, ?)",
+            (owner_id, viewer_id, on.isoformat(), time.time()),
         )
     return cursor.rowcount == 1
 
@@ -1086,6 +1113,49 @@ def people_sharing_with_me(conn: sqlite3.Connection, viewer_id: int) -> List[Sha
     return _shares(
         conn, "shares sh JOIN users u ON u.id = sh.owner_id WHERE sh.viewer_id = ? ORDER BY u.username_key", viewer_id
     )
+
+
+# ---------- Notifications ----------
+
+
+def keep_record_news(conn: sqlite3.Connection, user_id: int, set_id: int, at: float) -> None:
+    with conn:
+        conn.execute("INSERT OR REPLACE INTO record_news (set_id, user_id, at) VALUES (?, ?, ?)", (set_id, user_id, at))
+        conn.execute("DELETE FROM record_news WHERE at < ?", (at - 60 * 24 * 3600,))
+
+
+def record_news(
+    conn: sqlite3.Connection, viewer_id: int, since: float, most: int
+) -> List[Tuple[User, str, float, int, float]]:
+    """Records set by people sharing with you, newest first: who, the exercise, weight, reps and when.
+
+    Several on one exercise in a day are one notification, about the latest. Only those from after they started sharing.
+    """
+    columns = ", ".join(f"u.{column}" for column in USER_COLUMNS.split(", "))
+    rows = conn.execute(
+        f"SELECT {columns}, e.name AS exercise, s.weight AS kg, s.reps AS reps, MAX(n.at) AS told_at "
+        "FROM shares sh JOIN record_news n ON n.user_id = sh.owner_id AND n.at > sh.at JOIN sets s ON s.id = n.set_id "
+        "JOIN exercises e ON e.id = s.exercise_id JOIN users u ON u.id = n.user_id "
+        "WHERE sh.viewer_id = ? AND n.at > ? GROUP BY s.exercise_id, s.session_date ORDER BY told_at DESC LIMIT ?",
+        (viewer_id, since, most),
+    )
+    return [(_to_user(row), row["exercise"], row["kg"], row["reps"], row["told_at"]) for row in rows]
+
+
+def new_sharers(conn: sqlite3.Connection, viewer_id: int, since: float, most: int) -> List[Tuple[User, float]]:
+    """Who has started sharing with you, newest first. Those from before version 17 are left out."""
+    columns = ", ".join(f"u.{column}" for column in USER_COLUMNS.split(", "))
+    rows = conn.execute(
+        f"SELECT {columns}, sh.at AS shared_at FROM shares sh JOIN users u ON u.id = sh.owner_id "
+        "WHERE sh.viewer_id = ? AND sh.at > ? AND u.is_demo = 0 ORDER BY sh.at DESC LIMIT ?",
+        (viewer_id, max(since, 0), most),
+    )
+    return [(_to_user(row), row["shared_at"]) for row in rows]
+
+
+def read_news(conn: sqlite3.Connection, user_id: int, at: float) -> None:
+    with conn:
+        conn.execute("UPDATE users SET news_seen = ? WHERE id = ?", (at, user_id))
 
 
 def invite_key(conn: sqlite3.Connection, user_id: int, *, fresh: bool = False) -> str:
@@ -1449,6 +1519,7 @@ def edit_workout(conn: sqlite3.Connection, user_id: int, day: date, edits: Itera
                     "is_warmup = ? WHERE id = ?",
                     (*new, edit.set_id),
                 )
+                conn.execute("DELETE FROM record_news WHERE set_id = ?", (edit.set_id,))  # it may not be one now
                 changed += 1
         conn.execute(
             "DELETE FROM exercises WHERE user_id = ? "

@@ -330,9 +330,13 @@ def test_news_about_your_posts(pair, now):
     friend.post("/posts/1/comment", {"body": "Respect"})
     assert "friend reacted and commented" in text(you.get("/"))
     now[0] += 60
-    page = text(you.get("/feed/news"))
-    assert "commented: Respect" in page and "reacted 👏 to your post" in page and page.count("is-new") == 2
-    assert "home-feed__news" not in text(you.get("/")) and "is-new" not in text(you.get("/feed/news"))
+    assert you.get("/feed/news").headers["Location"] == "/notifications"
+    page = text(you.get("/notifications"))
+    assert "commented: Respect" in page and "reacted 👏 to your post" in page
+    assert page.count("is-new") == 3  # and that they share with you now
+    now[0] = max(now[0], time.time() + 1)
+    assert you.post("/notifications/seen").status_code == 204
+    assert "home-feed__news" not in text(you.get("/")) and "is-new" not in text(you.get("/notifications"))
 
 
 # --- deleting, blocking and reporting ---

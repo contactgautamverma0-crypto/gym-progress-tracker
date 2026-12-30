@@ -13,6 +13,7 @@
   {% if scanner %}
   <a class="button button--primary food-actions__scan" href="{{ url_for('food.scan', day=day.isoformat(), meal=meal or none) }}">{{ m.icon("camera") }}<span>Scan food</span></a>
   {% endif %}
+  <a class="button button--secondary food-actions__scan" href="{{ url_for('food.barcode', day=day.isoformat(), meal=meal or none) }}">{{ m.icon("barcode") }}<span>Barcode</span></a>
   <form class="food-actions__search" action="{{ url_for('food.search') }}" method="get" role="search">
     <input type="hidden" name="day" value="{{ day.isoformat() }}">
     {% if meal %}<input type="hidden" name="meal" value="{{ meal }}">{% endif %}

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+
+{% block title %}From the label | {% endblock %}
+
+{% block content %}
+<nav class="crumbs" aria-label="Breadcrumb"><a href="{{ url_for('food.index', day=day.isoformat()) }}">Food</a><span aria-hidden="true">/</span><a href="{{ url_for('food.barcode', day=day.isoformat(), meal=meal or none) }}">Barcode</a><span aria-hidden="true">/</span><span>From the label</span></nav>
+<div class="page-head page-head--tight">
+  <h1 class="page-title">Copy it from the label</h1>
+  <p class="page-sub">{% if values.label == "fix" %}Change anything that's wrong.{% elif not values.label %}{{ code }} isn't in the free food database{% if values.name %} with its calories{% endif %} yet.{% endif %} Use the column for 100 g or 100 ml.{% if values.label != "fix" %} You only do this once: next time you scan it, it's remembered.{% endif %}</p>
+</div>
+
+<form class="panel label-form" method="get" action="{{ url_for('food.barcode_product', code=code) }}">
+  {% if tried %}{{ m.form_alert("It needs a name and the calories in 100 g.") }}{% endif %}
+  <input type="hidden" name="from" value="label">
+  <input type="hidden" name="day" value="{{ day.isoformat() }}">
+  {% if meal %}<input type="hidden" name="meal" value="{{ meal }}">{% endif %}
+  <label class="field"><span class="field__label">What is it?</span><input class="field__input" type="text" name="name" value="{{ values.name }}" maxlength="90" autocomplete="off" required></label>
+  <div class="label-form__numbers">
+    {% for each in asked %}
+    <label class="field"><span class="field__label">{{ each.label }} <span class="field__unit">({{ each.unit }})</span></span><input class="field__input" type="text" inputmode="decimal" name="{{ each.key }}" value="{{ values[each.key] }}" autocomplete="off"{% if each.key == "kcal" %} required{% endif %}></label>
+    {% endfor %}
+    <label class="field"><span class="field__label">One serving <span class="field__unit">(g)</span></span><input class="field__input" type="text" inputmode="decimal" name="serving" value="{{ values.serving }}" autocomplete="off"></label>
+  </div>
+  <p class="section-note">If the label only has kJ, divide it by 4.184 to get calories. Leave out anything it doesn't say.</p>
+  <button class="button button--primary button--large" type="submit"><span>Next: how much</span>{{ m.icon("chevron-right") }}</button>
+</form>
+{% endblock %}

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from flask import Blueprint, flash, g, redirect, render_template, url_for
 
-from . import db, posts
+from . import db, feed, notices, posts
 from .accounts import login_required
 from .context import get_db, site_url, today
 
@@ -63,7 +63,10 @@ def accept(key: str):
     if who is None or blocked or who.id == g.user.id:
         flash("That invite doesn't work any more. Ask your friend for a new one.", "error")
         return redirect(url_for("social.sharing"), code=303)
+    nothing_new = not notices.unread()
     db.share(conn, who.id, g.user.id, today())
     db.share(conn, g.user.id, who.id, today())
+    if nothing_new:  # they don't need telling what they've just done
+        db.read_news(conn, g.user.id, feed.clock())
     flash(f"You and {who.username} are friends now.", "success")
     return redirect(url_for("social.person", username=who.username), code=303)

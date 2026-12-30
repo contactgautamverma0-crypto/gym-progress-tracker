@@ -22,6 +22,7 @@ PUBLIC = {
     "accounts.signup",
     "accounts.welcome",
     "accounts.link_account",
+    "pwa.barcode_reader",
     "pwa.credits",
     "pwa.get_app",
     "pwa.manifest",

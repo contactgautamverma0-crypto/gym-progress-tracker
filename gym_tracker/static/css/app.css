@@ -13777,3 +13777,146 @@ body.is-typing .rest {
 .import-help li + li {
   margin-top: 8px;
 }
+
+/* ---------- Scanning a barcode ---------- */
+
+.barcode {
+  display: grid;
+  gap: 14px;
+  max-width: 560px;
+}
+
+.barcode__stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius-panel);
+  background: #000;
+}
+
+.barcode__video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.barcode__frame {
+  position: relative;
+  width: 78%;
+  aspect-ratio: 2;
+  border: 3px solid var(--lime);
+  border-radius: 16px;
+  opacity: 0.35;
+}
+
+.is-live .barcode__frame {
+  opacity: 1;
+  box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.4);
+}
+
+.barcode__status {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  left: 12px;
+  margin: 0;
+  color: #fff;
+  font-weight: 600;
+  text-align: center;
+}
+
+.barcode__problem {
+  display: grid;
+  gap: 10px;
+}
+
+.barcode [hidden] {
+  display: none;
+}
+
+.barcode__problem p {
+  margin: 0;
+}
+
+.barcode__choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.barcode__pick {
+  position: relative;
+}
+
+.barcode__typed {
+  display: grid;
+  gap: 8px;
+}
+
+.label-form {
+  display: grid;
+  gap: 16px;
+  max-width: 560px;
+  padding: 20px;
+}
+
+.label-form__numbers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  align-items: end;
+}
+
+.label-form .section-note {
+  margin: 0;
+}
+
+/* ---------- Notifications ---------- */
+
+.bell {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--hairline);
+  border-radius: 50%;
+  color: var(--chalk);
+}
+
+.bell .icon {
+  width: 22px;
+  height: 22px;
+}
+
+.bell__count {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--lime);
+  color: #0b0f14;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 22px;
+  text-align: center;
+}
+
+.news__flame {
+  flex: none;
+  width: 40px;
+  height: 34px;
+}
+
+@media (min-width: 761px) {
+  .bell {
+    margin-right: auto;
+  }
+}

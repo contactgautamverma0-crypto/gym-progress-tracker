@@ -25,7 +25,7 @@ bp.before_request(require_login)
 MEAL_NAMES = {"breakfast": "Breakfast", "lunch": "Lunch", "dinner": "Dinner", "snacks": "Snacks"}
 TARGET_LIMITS = {"kcal": (500, 10000), "protein": (0, 600), "carbs": (0, 1500), "fat": (0, 600)}
 COVERS = ("grain_bowl", "shakshuka", "acai_bowl", "rigatoni_ragu", "porridge", "satay", "mixed_nuts")
-WASM_CSP = "script-src 'self' 'wasm-unsafe-eval'"  # ONNX Runtime compiles WebAssembly
+WASM_CSP = "script-src 'self' 'wasm-unsafe-eval'"  # ONNX Runtime and the barcode reader are WebAssembly
 
 
 def _day(value: Optional[str]) -> date:
@@ -449,12 +449,15 @@ def scan():
 
 
 @bp.after_request
-def allow_wasm_on_scanner(response):
-    """Only the scanner page may compile WebAssembly, which ONNX Runtime needs."""
-    if request.endpoint == "food.scan":
+def allow_what_scanners_need(response):
+    """Only the scanner pages may compile WebAssembly, and only the barcode one may ask Open Food Facts."""
+    if request.endpoint in ("food.scan", "food.barcode"):
         from .web import CONTENT_SECURITY_POLICY
 
         policy = CONTENT_SECURITY_POLICY.replace("script-src 'self'", WASM_CSP)
-        policy = policy.replace("img-src 'self' data:", "img-src 'self' data: blob:")  # the photo preview
+        if request.endpoint == "food.scan":
+            policy = policy.replace("img-src 'self' data:", "img-src 'self' data: blob:")  # the photo preview
+        else:
+            policy = policy.replace("connect-src 'self'", "connect-src 'self' https://world.openfoodfacts.org")
         response.headers["Content-Security-Policy"] = policy
     return response

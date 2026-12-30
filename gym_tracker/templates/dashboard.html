@@ -39,6 +39,8 @@
     <p class="hello__date">{{ today.strftime("%A") }} {{ today.day }} {{ today.strftime("%B") }}</p>
     <h1 class="hello__title">Hi, {{ current_user.username[:1]|upper }}{{ current_user.username[1:] }}</h1>
   </div>
+  {% set unread = unread_notices() %}
+  <a class="bell{% if unread %} has-news{% endif %}" href="{{ url_for('notices.index') }}">{{ m.icon("bell") }}<span class="sr-only">Notifications</span>{% if unread %}<span class="bell__count">{{ "9+" if unread > 9 else unread }}<span class="sr-only"> new</span></span>{% endif %}</a>
   <section class="week week--{{ streak.state }}" aria-labelledby="week-title">
     <a class="week__link" href="{{ url_for('main.streak') }}">
       {{ m.flame(cls="week__flame", lit=streak.days > 0) }}
@@ -95,7 +97,7 @@
       <h2 class="section-title" id="home-feed-title">From your friends</h2>
       <a class="food-card__action" href="{{ url_for('feed.feed') }}" data-soon><span>All posts</span>{{ m.icon("chevron-right") }}</a>
     </div>
-    {% if feed.news %}<a class="home-feed__news" href="{{ url_for('feed.news') }}">{{ m.icon("message-circle") }}<span>{{ feed.news_line }}</span>{{ m.icon("chevron-right") }}</a>{% endif %}
+    {% if feed.news %}<a class="home-feed__news" href="{{ url_for('notices.index') }}">{{ m.icon("message-circle") }}<span>{{ feed.news_line }}</span>{{ m.icon("chevron-right") }}</a>{% endif %}
     {% if feed.posts %}<div class="feed" data-feed>{% for post in feed.posts %}{{ f.post_card(post) }}{% endfor %}</div>{% endif %}
   </section>
   {% endif %}
