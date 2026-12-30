@@ -50,6 +50,8 @@ class SetRecord:
     reps: int
     rest: Optional[int] = None  # seconds of rest before it, if you timed it
     drop: bool = False  # done straight after the set before it, with less weight
+    warmup: bool = False  # kept in your history, but not counted anywhere
+    superset: Optional[int] = None  # the same number for every set in one superset
 
     @property
     def e1rm(self) -> float:
@@ -68,9 +70,14 @@ class Session:
     sets: Tuple[SetRecord, ...]
 
     @property
+    def working_sets(self) -> Tuple[SetRecord, ...]:
+        """The sets without warm-ups, unless warming up is all you did."""
+        return tuple(s for s in self.sets if not s.warmup) or self.sets
+
+    @property
     def main_sets(self) -> Tuple[SetRecord, ...]:
-        """The sets without their drops. A drop is done tired, so it says little about your max."""
-        return tuple(s for s in self.sets if not s.drop) or self.sets
+        """The sets without warm-ups and drops. A drop is done tired, so it says little about your max."""
+        return tuple(s for s in self.working_sets if not s.drop) or self.working_sets
 
     @property
     def set_count(self) -> int:
@@ -95,11 +102,11 @@ class Session:
     @property
     def top_set(self) -> SetRecord:
         """The heaviest set. More reps, then the earliest set, wins a tie."""
-        return max(self.sets, key=lambda s: (s.weight, s.reps, -s.id))
+        return max(self.working_sets, key=lambda s: (s.weight, s.reps, -s.id))
 
     @property
     def volume(self) -> float:
-        return sum(s.volume for s in self.sets)
+        return sum(s.volume for s in self.working_sets)
 
 
 def group_sessions(sets: Iterable[SetRecord]) -> List[Session]:
@@ -273,7 +280,7 @@ class ExerciseStats:
     def heaviest_set(self) -> SetRecord:
         """The heaviest set ever lifted. More reps, then the earliest set, wins a tie."""
         return max(
-            (s for session in self.sessions for s in session.sets),
+            (s for session in self.sessions for s in session.working_sets),
             key=lambda s: (s.weight, s.reps, -s.day.toordinal(), -s.id),
         )
 

@@ -28,6 +28,8 @@ from . import (  # noqa: F401 - these add their addresses to api.bp
     exercise_library,
     feed,
     google_auth,
+    importer,
+    invites,
     library,
     nutrition,
     owner,
@@ -138,6 +140,13 @@ def create_app(config: Optional[Mapping[str, Any]] = None, instance_path: Option
     context.init_app(app)
     backups.init_app(app)
     delivery.init_app(app)
+
+    # A file of workouts can be bigger than anything else people send. Before the form is first read.
+    @app.before_request
+    def room_for_workouts():
+        if request.endpoint == "importer.start":
+            request.max_content_length = importer.MOST_BYTES + 64 * 1024
+
     init_csrf(app)  # before the blueprints, so a forged form is turned away first
     register_template_helpers(app)
     versus.register(app)
@@ -152,6 +161,8 @@ def create_app(config: Optional[Mapping[str, Any]] = None, instance_path: Option
     app.register_blueprint(nutrition.bp)
     app.register_blueprint(pwa.bp)
     app.register_blueprint(owner.bp)
+    app.register_blueprint(importer.bp)
+    app.register_blueprint(invites.bp)
     feed.register(app)
     app.register_blueprint(api.bp)
     app.register_blueprint(api.connect)

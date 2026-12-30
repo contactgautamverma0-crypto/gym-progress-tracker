@@ -579,7 +579,7 @@
         strong.textContent = `${formatEstimate(estimate)} kg`;
         estimateLine.replaceChildren("Estimated max ", strong);
         estimateLine.append(match ? `. Your best so far is ${formatEstimate(match.best)} kg.` : ".");
-        isRecord = Boolean(match) && estimate > match.best + 1e-9;
+        isRecord = Boolean(match) && !form.elements.warmup?.checked && estimate > match.best + 1e-9;
       } else {
         estimateLine.textContent = emptyEstimate;
       }
@@ -590,8 +590,9 @@
       if (!submitLabel) return;
       const count = Number(fields.sets.value);
       const dropping = form.querySelector("[data-drops][open]");
+      const kind = form.querySelector("[data-partner][open]") ? "superset" : form.elements.warmup?.checked ? "warm-up set" : "set";
       submitLabel.textContent =
-        (Number.isInteger(count) && count > 1 ? `Log ${count} sets` : "Log set") + (dropping ? " and drop" : "");
+        (Number.isInteger(count) && count > 1 ? `Log ${count} ${kind}s` : `Log ${kind}`) + (dropping ? " and drop" : "");
     }
 
     function markPick() {
@@ -646,6 +647,13 @@
     });
 
     form.querySelector("[data-drops]")?.addEventListener("toggle", updateSubmit);
+    form.elements.warmup?.addEventListener("change", () => refresh(false));
+    const partner = form.querySelector("[data-partner]");
+    partner?.addEventListener("toggle", () => {
+      // Closed means it isn't a superset after all, so nothing left in there gets logged
+      if (!partner.open) partner.querySelectorAll("input").forEach((input) => { input.value = ""; });
+      updateSubmit();
+    });
 
     form.querySelectorAll("[data-stepper]").forEach((stepper) => {
       const input = stepper.querySelector("input");

@@ -5,6 +5,7 @@ This app bundles a few open-source files so it works offline, with no CDN. Their
 | File | Project | Licence |
 | --- | --- | --- |
 | `static/vendor/chart.umd.min.js` | [Chart.js](https://www.chartjs.org) 4.6.3 | MIT |
+| `static/vendor/qrcode.min.js` | [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 2.0.4, minified | MIT |
 | `static/fonts/archivo-*.woff2` | [Archivo](https://github.com/Omnibus-Type/Archivo) variable font, via Fontsource 5.3.1 | SIL Open Font License 1.1 |
 | `static/fonts/photo-tall.woff2` | Archivo again, cut down to its narrow width for workout photos | SIL Open Font License 1.1 |
 | `static/fonts/photo-serif*.woff2` | [Instrument Serif](https://github.com/Instrument/instrument-serif), via Fontsource, for workout photos | SIL Open Font License 1.1 |
@@ -36,9 +37,10 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ```
 
-## TinyCLIP, Fluent emoji and the Grocery Store Dataset (MIT)
+## qrcode-generator, TinyCLIP, Fluent emoji and the Grocery Store Dataset (MIT)
 
 ```
+qrcode-generator: Copyright (c) 2009 Kazuhiko Arase
 TinyCLIP: Copyright (c) Microsoft Corporation.
 Fluent emoji: Copyright (c) Microsoft Corporation.
 Grocery Store Dataset: Copyright (c) 2019 Marcus Klasson

@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+
+{% block title %}Import workouts | {% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <h1 class="page-title">Import workouts</h1>
+  <p class="page-sub">Bring your history over from Strong, Hevy or a spreadsheet. You'll see what was found before anything is saved.</p>
+</div>
+
+{% if preview and preview.sets %}
+<section class="panel import-found" aria-labelledby="found-title">
+  <h2 class="section-title" id="found-title">{{ preview.sets|integer }} {{ "set" if preview.sets == 1 else "sets" }} from {{ preview.workouts|integer }} {{ "workout" if preview.workouts == 1 else "workouts" }}</h2>
+  <p>{{ preview.first|date_long }}{% if preview.last != preview.first %} to {{ preview.last|date_long }}{% endif %}. The heaviest is {{ preview.heaviest[0] }}, {{ preview.heaviest[3]|weight }} kg &times; {{ preview.heaviest[4] }}.</p>
+  {% if preview.unit %}<p class="food-note">{{ m.icon("scale") }}<span>The file doesn't say kg or lb, so it was read as <strong>{{ preview.unit }}</strong>. If the heaviest looks wrong, choose the file again below with the other one.</span></p>{% endif %}
+  {% if preview.repeats %}<p class="section-note">{{ preview.repeats|integer }} {{ "set" if preview.repeats == 1 else "sets" }} you already have {{ "was" if preview.repeats == 1 else "were" }} left out.</p>{% endif %}
+  {% for why, count in preview.skipped.items() %}<p class="section-note">{{ count|integer }} {{ "row" if count == 1 else "rows" }} {{ why }}, so {{ "it was" if count == 1 else "they were" }} left out.</p>{% endfor %}
+  {% if preview.needs_bodyweight %}<p class="food-note">{{ m.icon("scale") }}<span>Pull-ups, dips and push-ups count your own weight here. <a href="{{ url_for('accounts.about_you') }}">Add your bodyweight</a> first, then choose the file again to bring those over too.</span></p>{% endif %}
+  <form method="post" action="{{ url_for('importer.save') }}">{{ m.csrf_field() }}<button class="button button--primary button--large" type="submit">{{ m.icon("check") }}<span>Import {{ "it" if preview.sets == 1 else "them" }}</span></button></form>
+  <details class="import-names">
+    <summary>What each exercise will be called ({{ preview.moves|length }})</summary>
+    <ul>{% for move in preview.moves %}<li>{% if move.changed %}<span>{{ move.there }}</span>{{ m.icon("chevron-right") }}{% endif %}<strong>{{ move.here }}</strong></li>{% endfor %}</ul>
+  </details>
+</section>
+{% elif preview %}
+<div class="quiet">
+  <p>There's nothing new in that file.{% if preview.repeats %} You already have all {{ preview.repeats|integer }} {{ "set" if preview.repeats == 1 else "sets" }}.{% endif %}</p>
+  {% if preview.needs_bodyweight %}<p class="food-note">{{ m.icon("scale") }}<span>Pull-ups, dips and push-ups count your own weight here. <a href="{{ url_for('accounts.about_you') }}">Add your bodyweight</a> first, then choose the file again to bring those over too.</span></p>{% endif %}
+  {% for why, count in preview.skipped.items() %}<p>{{ count|integer }} {{ "row" if count == 1 else "rows" }} {{ why }}.</p>{% endfor %}
+</div>
+{% endif %}
+
+<form class="panel import-form" method="post" action="{{ url_for('importer.start') }}" enctype="multipart/form-data">
+  {{ m.csrf_field() }}
+  {% if problem %}{{ m.form_alert(problem) }}{% endif %}
+  {% if preview %}<h2 class="section-title">Choose another file</h2>{% endif %}
+  <label class="field"><span class="field__label">Your exported file (.csv)</span><input class="field__input import-file" type="file" name="file" accept=".csv,text/csv,text/plain" required></label>
+  <fieldset class="import-units">
+    <legend class="field__label">If the file doesn't say, the weights are in</legend>
+    <label class="check"><input class="check__box" type="radio" name="unit" value="kg"{% if not preview or preview.unit != "lb" %} checked{% endif %}><span>kg</span></label>
+    <label class="check"><input class="check__box" type="radio" name="unit" value="lb"{% if preview and preview.unit == "lb" %} checked{% endif %}><span>lb</span></label>
+  </fieldset>
+  <button class="button button--{{ "secondary" if preview and preview.sets else "primary" }}" type="submit">{{ m.icon("search") }}<span>See what's in it</span></button>
+</form>
+
+<section class="import-help" aria-labelledby="help-title">
+  <h2 class="section-title" id="help-title">Where to get the file</h2>
+  <ul>
+    <li><strong>Strong:</strong> open Settings and choose to export your data.</li>
+    <li><strong>Hevy:</strong> open Profile, Settings, Export &amp; Import Data, and export your workouts.</li>
+    <li><strong>A spreadsheet:</strong> make columns called Date, Exercise, Weight and Reps, with one set on each row, and save it as CSV.</li>
+  </ul>
+</section>
+{% endblock %}

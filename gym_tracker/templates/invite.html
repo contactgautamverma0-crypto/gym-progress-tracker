@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+
+{% block title %}Invite a friend | {% endblock %}
+
+{% block content %}
+<a class="back-link" href="{{ url_for('social.sharing') }}">{{ m.icon("chevron-left") }}<span>Friends</span></a>
+<div class="page-head">
+  <h1 class="page-title">Invite a friend</h1>
+  <p class="page-sub">They scan this with their phone's camera, or open your link. Once they say yes, you see each other's progress.</p>
+</div>
+<section class="invite panel" aria-label="Your invite">
+  <div class="invite__code" data-qr="{{ link }}" role="img" aria-label="QR code of your invite link"></div>
+  <p class="invite__name">{{ current_user.username }}</p>
+  <label class="field invite__field"><span class="sr-only">Your invite link</span><input class="field__input" type="text" readonly value="{{ link }}" data-invite-link></label>
+  <div class="invite__actions">
+    <button class="button button--primary" type="button" data-invite-share hidden>{{ m.icon("share") }}<span>Send the link</span></button>
+    <button class="button button--secondary" type="button" data-invite-copy>{{ m.icon("copy") }}<span>Copy link</span></button>
+  </div>
+</section>
+<p class="section-note">Anyone with this link can become your friend here, so only give it to people you know. They'd see your lifts, records, badges and the days you trained, but never your bodyweight, height or food.</p>
+<form method="post" action="{{ url_for('invites.new_link') }}" data-confirm="Your old link and code will stop working. Friends you already have stay." data-confirm-title="Make a new link?" data-confirm-button="Make a new link">{{ m.csrf_field() }}<button class="button button--small button--secondary" type="submit">Make a new link</button></form>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ asset('vendor/qrcode.min.js') }}" defer></script>
+<script src="{{ asset('js/invite.js') }}" defer></script>
+{% endblock %}

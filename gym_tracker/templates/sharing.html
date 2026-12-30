@@ -9,6 +9,8 @@
   <p class="page-sub">Compare your lifts with the people you train with. Your bodyweight and height always stay private.</p>
 </div>
 
+<a class="invite-row panel" href="{{ url_for('invites.invite') }}">{{ m.icon("user-plus") }}<span class="invite-row__text"><strong>Invite a friend</strong><span>Show them your QR code or send your link</span></span>{{ m.icon("chevron-right") }}</a>
+
 <div class="sharing">
   <section class="sharing__theirs" aria-labelledby="with-me-title">
     <h2 class="section-title" id="with-me-title">Shared with you</h2>
@@ -36,7 +38,7 @@
     </ul>
     {% else %}
     <div class="quiet">
-      <p>Nobody has shared their progress with you yet. Ask the people you train with to share with your username, <strong>{{ current_user.username }}</strong>.</p>
+      <p>Nobody has shared their progress with you yet. Send your invite link to the people you train with, or ask them to share with your username, <strong>{{ current_user.username }}</strong>.</p>
     </div>
     {% endif %}
   </section>

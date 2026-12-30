@@ -22,6 +22,7 @@
         <button class="button button--secondary button--large" type="submit">Add sample workouts</button>
       </form>
     </div>
+    <p class="empty__note">Coming from Strong, Hevy or a spreadsheet? <a href="{{ url_for('importer.start') }}">Import your workouts</a>.</p>
     {% if cardio_count %}<p class="empty__note"><a href="{{ url_for('training.cardio_log') }}">Your cardio</a> is saved. This page needs a set with weights to get going.</p>{% endif %}
     <p class="empty__note">Sample workouts are ten weeks of example training, so you can look around. You can remove them at any time.</p>
   </div>

@@ -22,7 +22,7 @@ from .forms import EQUIPMENT, MAX_BODYWEIGHT, MAX_HEIGHT, MIN_BODYWEIGHT, MIN_HE
 from .targets import Plan, suggest
 from .week import PlanDay
 
-SCHEMA_VERSION = 15
+SCHEMA_VERSION = 16
 
 MAX_DEVICES = 10  # phones signed in to one account
 SENT_KEPT = 60 * 24 * 3600  # seconds to remember what the app has sent
@@ -73,7 +73,9 @@ SCHEMA = (
         is_sample INTEGER NOT NULL DEFAULT 0,
         created_at TEXT NOT NULL DEFAULT (datetime('now')),
         is_drop INTEGER NOT NULL DEFAULT 0,
-        rest INTEGER
+        rest INTEGER,
+        is_warmup INTEGER NOT NULL DEFAULT 0,
+        superset INTEGER
     )
     """,
     "CREATE INDEX IF NOT EXISTS idx_sets_exercise_day ON sets (exercise_id, session_date)",
@@ -261,11 +263,20 @@ SCHEMA = (
     """,
     # Version 15 added what whoever runs the site can set, like the email address people can write to.
     "CREATE TABLE IF NOT EXISTS site (name TEXT PRIMARY KEY, value TEXT NOT NULL)",
+    # Version 16: what was found in a file of workouts, until they say to save it.
+    """
+    CREATE TABLE IF NOT EXISTS imports (
+        user_id INTEGER PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
+        rows TEXT NOT NULL,
+        at REAL NOT NULL
+    )
+    """,
 )
 
 # Version 4 added Google sign-in. Each Google account can belong to one account here.
 GOOGLE_COLUMNS = ("google_sub", "email")
 GOOGLE_INDEX = "CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google_sub ON users (google_sub)"
+INVITE_INDEX = "CREATE UNIQUE INDEX IF NOT EXISTS idx_users_invite ON users (invite)"
 
 # Version 7 added a picture's version, which goes in its address, and whether someone has seen the tour.
 # Version 8 added what a calorie target is worked out from. An age is kept with the day it was given, so it goes up.
@@ -282,6 +293,7 @@ PROFILE_COLUMNS = {
     "feed_joined": "TEXT",  # version 13: the day they turned on stories and posts, "no", or nothing yet
     "feed_seen": "REAL NOT NULL DEFAULT 0",  # when they last looked at what people said about their posts
     "is_owner": "INTEGER NOT NULL DEFAULT 0",  # version 15: runs the site, so can see reports and backups
+    "invite": "TEXT",  # version 16: the key in their invite link
 }
 
 # Version 12 added what each kind of cardio is set to and counts, like a treadmill's speed and incline.
@@ -315,6 +327,8 @@ class AddResult:
     e1rm: float
     is_record: bool
     equipment_changed: bool = False
+    first_id: int = 0  # the first of the new sets
+    last_id: int = 0
 
 
 @dataclass(frozen=True)
@@ -436,6 +450,9 @@ def _upgrade(conn: sqlite3.Connection) -> None:
                 conn.execute("ALTER TABLE sets ADD COLUMN is_drop INTEGER NOT NULL DEFAULT 0")
             if "rest" not in _columns(conn, "sets"):
                 conn.execute("ALTER TABLE sets ADD COLUMN rest INTEGER")
+            if "is_warmup" not in _columns(conn, "sets"):  # version 16
+                conn.execute("ALTER TABLE sets ADD COLUMN is_warmup INTEGER NOT NULL DEFAULT 0")
+                conn.execute("ALTER TABLE sets ADD COLUMN superset INTEGER")
             cardio_columns = _columns(conn, "cardio")
             for column, kind in CARDIO_COLUMNS.items():
                 if column not in cardio_columns:
@@ -448,6 +465,7 @@ def _upgrade(conn: sqlite3.Connection) -> None:
             for column, kind in PROFILE_COLUMNS.items():
                 if column not in user_columns:
                     conn.execute(f"ALTER TABLE users ADD COLUMN {column} {kind}")
+            conn.execute(INVITE_INDEX)
             conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
         conn.commit()
     except BaseException:
@@ -1070,6 +1088,23 @@ def people_sharing_with_me(conn: sqlite3.Connection, viewer_id: int) -> List[Sha
     )
 
 
+def invite_key(conn: sqlite3.Connection, user_id: int, *, fresh: bool = False) -> str:
+    """The key in someone's invite link, made the first time it's needed or when they ask for a new one."""
+    row = conn.execute("SELECT invite FROM users WHERE id = ?", (user_id,)).fetchone()
+    if row["invite"] and not fresh:
+        return row["invite"]
+    key = secrets.token_urlsafe(12)
+    with conn:
+        conn.execute("UPDATE users SET invite = ? WHERE id = ?", (key, user_id))
+    return key
+
+
+def find_invite(conn: sqlite3.Connection, key: str) -> Optional[User]:
+    """Whose invite link has this key."""
+    row = conn.execute(f"SELECT {USER_COLUMNS} FROM users WHERE invite = ?", (key,)).fetchone()
+    return _to_user(row) if row else None
+
+
 def share_demo_people(conn: sqlite3.Connection, viewer_id: int, on: date) -> int:
     """Have every demo lifter share with ``viewer_id``. Returns how many new shares there are."""
     with conn:
@@ -1114,6 +1149,8 @@ def _to_set(row: sqlite3.Row) -> SetRecord:
         reps=row["reps"],
         rest=row["rest"],
         drop=bool(row["is_drop"]),
+        warmup=bool(row["is_warmup"]),
+        superset=row["superset"],
     )
 
 
@@ -1158,7 +1195,8 @@ def add_sets(conn: sqlite3.Connection, user_id: int, entry: SetEntry) -> AddResu
         equipment_changed = False
         if not created:
             rows = conn.execute(
-                "SELECT weight, reps FROM sets WHERE exercise_id = ? AND is_drop = 0", (exercise.id,)
+                "SELECT weight, reps FROM sets WHERE exercise_id = ? AND is_drop = 0 AND is_warmup = 0",
+                (exercise.id,),
             ).fetchall()
             prior_best = max((estimated_1rm(r["weight"], r["reps"]) for r in rows), default=None)
             if entry.equipment_chosen and entry.equipment and entry.equipment != exercise.equipment:
@@ -1168,20 +1206,51 @@ def add_sets(conn: sqlite3.Connection, user_id: int, entry: SetEntry) -> AddResu
                 )
                 exercise = Exercise(exercise.id, exercise.name, entry.equipment)
                 equipment_changed = True
-        conn.executemany(
-            "INSERT INTO sets (exercise_id, session_date, weight, reps, rest) VALUES (?, ?, ?, ?, ?)",
-            [
-                (exercise.id, entry.day.isoformat(), entry.weight, entry.reps, None if at else entry.rest)
-                for at in range(entry.sets)
-            ],
-        )
+        ids = [
+            conn.execute(
+                "INSERT INTO sets (exercise_id, session_date, weight, reps, rest, is_warmup) VALUES (?, ?, ?, ?, ?, ?)",
+                (
+                    exercise.id,
+                    entry.day.isoformat(),
+                    entry.weight,
+                    entry.reps,
+                    None if at else entry.rest,
+                    int(entry.warmup),
+                ),
+            ).lastrowid
+            for at in range(entry.sets)
+        ]
         conn.executemany(
             "INSERT INTO sets (exercise_id, session_date, weight, reps, is_drop) VALUES (?, ?, ?, ?, 1)",
             [(exercise.id, entry.day.isoformat(), weight, reps) for weight, reps in entry.drops],
         )
     e1rm = estimated_1rm(entry.weight, entry.reps)
-    is_record = prior_best is not None and e1rm > prior_best + 1e-9
-    return AddResult(exercise, entry.sets, e1rm, is_record, equipment_changed)
+    is_record = not entry.warmup and prior_best is not None and e1rm > prior_best + 1e-9
+    return AddResult(exercise, entry.sets, e1rm, is_record, equipment_changed, ids[0], ids[-1])
+
+
+def link_superset(conn: sqlite3.Connection, results: Sequence[AddResult]) -> None:
+    """Mark the sets just added as one superset."""
+    with conn:
+        for result in results:
+            conn.execute(
+                "UPDATE sets SET superset = ? WHERE exercise_id = ? AND id BETWEEN ? AND ?",
+                (results[0].first_id, result.exercise.id, result.first_id, result.last_id),
+            )
+
+
+def superset_partners(conn: sqlite3.Connection, user_id: int, exercise_id: int) -> Dict[date, List[str]]:
+    """What an exercise was done in a superset with, for each day it was."""
+    rows = conn.execute(
+        "SELECT DISTINCT mine.session_date, e.name FROM sets mine JOIN sets other ON other.superset = mine.superset "
+        "AND other.exercise_id <> mine.exercise_id JOIN exercises e ON e.id = other.exercise_id "
+        "WHERE mine.exercise_id = ? AND mine.superset IS NOT NULL AND e.user_id = ? ORDER BY e.name",
+        (exercise_id, user_id),
+    )
+    found: Dict[date, List[str]] = {}
+    for row in rows:
+        found.setdefault(date.fromisoformat(row[0]), []).append(row[1])
+    return found
 
 
 def bulk_insert(
@@ -1244,7 +1313,7 @@ def sets_for_exercise(
     conn: sqlite3.Connection, user_id: int, exercise_id: int, *, include_sample: bool = True
 ) -> List[SetRecord]:
     rows = conn.execute(
-        "SELECT s.id, s.session_date, s.weight, s.reps, s.rest, s.is_drop FROM sets s "
+        "SELECT s.id, s.session_date, s.weight, s.reps, s.rest, s.is_drop, s.is_warmup, s.superset FROM sets s "
         "JOIN exercises e ON e.id = s.exercise_id WHERE s.exercise_id = ? AND e.user_id = ?"
         + _sample_filter(include_sample)
         + " ORDER BY s.session_date, s.id",
@@ -1262,8 +1331,8 @@ def sets_by_exercise(
     """
     grouped: Dict[int, List[SetRecord]] = {}
     rows = conn.execute(
-        "SELECT s.id, s.exercise_id, s.session_date, s.weight, s.reps, s.rest, s.is_drop FROM sets s "
-        "JOIN exercises e ON e.id = s.exercise_id WHERE e.user_id = ?"
+        "SELECT s.id, s.exercise_id, s.session_date, s.weight, s.reps, s.rest, s.is_drop, s.is_warmup, s.superset "
+        "FROM sets s JOIN exercises e ON e.id = s.exercise_id WHERE e.user_id = ?"
         + _sample_filter(include_sample)
         + " ORDER BY s.session_date, s.id",
         (user_id,),
@@ -1331,7 +1400,8 @@ def delete_set(conn: sqlite3.Connection, user_id: int, set_id: int) -> Optional[
 def sets_on(conn: sqlite3.Connection, user_id: int, day: date) -> List[Tuple[Exercise, List[SetRecord]]]:
     """Everything an account logged for one day: each exercise with its sets, in the order they were logged."""
     rows = conn.execute(
-        "SELECT s.id, s.session_date, s.weight, s.reps, s.rest, s.is_drop, e.id AS exercise_id, e.name, e.equipment "
+        "SELECT s.id, s.session_date, s.weight, s.reps, s.rest, s.is_drop, s.is_warmup, s.superset, "
+        "e.id AS exercise_id, e.name, e.equipment "
         "FROM sets s JOIN exercises e ON e.id = s.exercise_id "
         "WHERE e.user_id = ? AND s.session_date = ? ORDER BY s.id",
         (user_id, day.isoformat()),
@@ -1353,8 +1423,9 @@ def edit_workout(conn: sqlite3.Connection, user_id: int, day: date, edits: Itera
     with conn:
         for edit in edits:
             row = conn.execute(
-                "SELECT s.exercise_id, s.session_date, s.weight, s.reps, s.is_drop, e.key, e.name FROM sets s "
-                "JOIN exercises e ON e.id = s.exercise_id WHERE s.id = ? AND e.user_id = ? AND s.session_date = ?",
+                "SELECT s.exercise_id, s.session_date, s.weight, s.reps, s.is_drop, s.is_warmup, e.key, e.name "
+                "FROM sets s JOIN exercises e ON e.id = s.exercise_id "
+                "WHERE s.id = ? AND e.user_id = ? AND s.session_date = ?",
                 (edit.set_id, user_id, day.isoformat()),
             ).fetchone()
             if row is None:
@@ -1369,10 +1440,13 @@ def edit_workout(conn: sqlite3.Connection, user_id: int, day: date, edits: Itera
             elif edit.exercise != row["name"]:  # only its capitals changed
                 conn.execute("UPDATE exercises SET name = ? WHERE id = ?", (edit.exercise, exercise_id))
                 changed += 1
-            new = (exercise_id, edit.day.isoformat(), edit.weight, edit.reps, int(edit.drop))
-            if new != (row["exercise_id"], row["session_date"], row["weight"], row["reps"], row["is_drop"]):
+            warmup = row["is_warmup"] if edit.warmup is None else int(edit.warmup)
+            new = (exercise_id, edit.day.isoformat(), edit.weight, edit.reps, int(edit.drop), warmup)
+            old = ("exercise_id", "session_date", "weight", "reps", "is_drop", "is_warmup")
+            if new != tuple(row[name] for name in old):
                 conn.execute(
-                    "UPDATE sets SET exercise_id = ?, session_date = ?, weight = ?, reps = ?, is_drop = ? WHERE id = ?",
+                    "UPDATE sets SET exercise_id = ?, session_date = ?, weight = ?, reps = ?, is_drop = ?, "
+                    "is_warmup = ? WHERE id = ?",
                     (*new, edit.set_id),
                 )
                 changed += 1
@@ -1418,11 +1492,66 @@ def remove_sample_data(conn: sqlite3.Connection, user_id: int) -> int:
     return removed
 
 
-def export_rows(conn: sqlite3.Connection, user_id: int) -> List[Tuple[str, str, date, float, int, bool, Optional[int]]]:
-    """Every set of an account as (exercise, equipment, date, weight, reps, drop, rest), oldest first."""
+# ---------- Bringing workouts over from other apps ----------
+
+
+def keep_import(conn: sqlite3.Connection, user_id: int, rows: str, at: float) -> None:
+    """Hold on to what a file had in it until they say to save it. Only the latest file is kept."""
+    with conn:
+        conn.execute("DELETE FROM imports WHERE at < ?", (at - 24 * 3600,))
+        conn.execute("INSERT OR REPLACE INTO imports (user_id, rows, at) VALUES (?, ?, ?)", (user_id, rows, at))
+
+
+def take_import(conn: sqlite3.Connection, user_id: int, since: float) -> Optional[str]:
+    """What's waiting to be saved, which is then forgotten. None if there's nothing, or it's from before ``since``."""
+    row = conn.execute("SELECT rows, at FROM imports WHERE user_id = ?", (user_id,)).fetchone()
+    with conn:
+        conn.execute("DELETE FROM imports WHERE user_id = ?", (user_id,))
+    return row["rows"] if row and row["at"] >= since else None
+
+
+def own_sets(conn: sqlite3.Connection, user_id: int) -> List[Tuple[str, str, float, int]]:
+    """Exercise key, date, weight and reps of every set they logged, without the samples."""
     rows = conn.execute(
-        "SELECT e.name, e.equipment, s.session_date, s.weight, s.reps, s.is_drop, s.rest FROM sets s "
-        "JOIN exercises e ON e.id = s.exercise_id WHERE e.user_id = ? "
+        "SELECT e.key, s.session_date, s.weight, s.reps FROM sets s JOIN exercises e ON e.id = s.exercise_id "
+        "WHERE e.user_id = ? AND s.is_sample = 0",
+        (user_id,),
+    )
+    return [tuple(row) for row in rows]
+
+
+def import_sets(conn: sqlite3.Connection, user_id: int, rows: Iterable[Sequence]) -> int:
+    """Save sets as [exercise, equipment, day, weight, reps, warm-up, drop, superset]. Returns how many.
+
+    They're all marked as logged at midday, so a workout from another app doesn't seem to have a length.
+    """
+    ids: Dict[str, int] = {}
+    supersets: Dict[Tuple[str, str], int] = {}
+    count = 0
+    with conn:
+        for name, equipment, day, weight, reps, warmup, drop, superset in rows:
+            key = name_key(name)
+            if key not in ids:
+                ids[key] = _find_or_create_exercise(conn, user_id, name, equipment)[0].id
+            added = conn.execute(
+                "INSERT INTO sets (exercise_id, session_date, weight, reps, is_warmup, is_drop, created_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (ids[key], day, weight, reps, int(warmup), int(drop and not warmup), f"{day} 12:00:00"),
+            ).lastrowid
+            if superset:
+                first = supersets.setdefault((day, superset), added)
+                conn.execute("UPDATE sets SET superset = ? WHERE id = ?", (first, added))
+            count += 1
+    return count
+
+
+def export_rows(
+    conn: sqlite3.Connection, user_id: int
+) -> List[Tuple[str, str, date, float, int, bool, Optional[int], bool, Optional[int]]]:
+    """Every set of an account, oldest first: exercise, equipment, date, weight, reps, drop, rest, warm-up, superset."""
+    rows = conn.execute(
+        "SELECT e.name, e.equipment, s.session_date, s.weight, s.reps, s.is_drop, s.rest, s.is_warmup, s.superset "
+        "FROM sets s JOIN exercises e ON e.id = s.exercise_id WHERE e.user_id = ? "
         "ORDER BY s.session_date, s.id",
         (user_id,),
     ).fetchall()
@@ -1435,6 +1564,8 @@ def export_rows(conn: sqlite3.Connection, user_id: int) -> List[Tuple[str, str, 
             row["reps"],
             bool(row["is_drop"]),
             row["rest"],
+            bool(row["is_warmup"]),
+            row["superset"],
         )
         for row in rows
     ]
@@ -1457,7 +1588,7 @@ def others_best_lifts(conn: sqlite3.Connection, viewer_id: int) -> Dict[LiftKey,
     rows = conn.execute(
         "SELECT e.user_id, e.key, e.equipment, s.reps, MAX(s.weight) AS weight FROM sets s "
         "JOIN exercises e ON e.id = s.exercise_id JOIN users u ON u.id = e.user_id "
-        "WHERE s.is_sample = 0 AND s.is_drop = 0 AND u.in_averages = 1 AND u.id <> ? "
+        "WHERE s.is_sample = 0 AND s.is_drop = 0 AND s.is_warmup = 0 AND u.in_averages = 1 AND u.id <> ? "
         "GROUP BY e.user_id, e.key, e.equipment, s.reps",
         (viewer_id,),
     ).fetchall()

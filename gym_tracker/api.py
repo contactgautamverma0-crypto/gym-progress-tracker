@@ -168,7 +168,7 @@ def lifted(item) -> Dict[str, Any]:
 
 
 def _set(item) -> Dict[str, Any]:
-    return {"id": item.id, "weight": item.weight, "reps": item.reps, "drop": item.drop}
+    return {"id": item.id, "weight": item.weight, "reps": item.reps, "drop": item.drop, "warmup": item.warmup}
 
 
 def _number(text: object) -> Optional[float]:
@@ -711,6 +711,7 @@ def log_sets():
         return before
     fields = ("exercise", "weight", "reps", "sets", "rest", "equipment")
     form = {name: text_of(body[name]) for name in fields if body.get(name) is not None}
+    form["warmup"] = "1" if body.get("warmup") is True else ""
     form["session_date"] = text_of(body.get("day")) or today().isoformat()
     drops = body.get("drops") if isinstance(body.get("drops"), list) else []
     pairs = [(text_of(item.get("weight")), text_of(item.get("reps"))) for item in drops if isinstance(item, dict)]

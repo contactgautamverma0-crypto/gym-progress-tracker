@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+
+{% block title %}{{ who.username ~ " invited you" if who else "Invite" }} | {% endblock %}
+
+{% block content %}
+{% if who %}
+<section class="join panel" aria-labelledby="join-title">
+  <span class="join__face" aria-hidden="true"><span class="avatar avatar--large avatar--plate-{{ avatar_plate(who.username) }}">{{ avatar_letter(who.username) }}</span></span>
+  <h1 class="page-title" id="join-title">{{ who.username }} wants to train with you</h1>
+  <p>Become friends and you'll see each other's lifts, records and badges, and who's winning. Your bodyweight, height and food always stay private.</p>
+  {% if current_user %}
+  <form method="post" action="{{ url_for('invites.accept', key=key) }}">{{ m.csrf_field() }}<button class="button button--primary button--large" type="submit">{{ m.icon("user-plus") }}<span>Become friends</span></button></form>
+  <a href="{{ url_for('main.dashboard') }}">Not now</a>
+  {% else %}
+  <a class="button button--primary button--large" href="{{ url_for('accounts.login', next=url_for('invites.join', key=key)) }}">{{ m.icon("user-plus") }}<span>Sign in to accept</span></a>
+  <p class="section-note">{{ app_name }} is a free gym tracker. If you're new, you'll make an account first.</p>
+  {% endif %}
+</section>
+{% else %}
+<div class="page-head">
+  <h1 class="page-title">This invite doesn't work any more</h1>
+  <p class="page-sub">Ask your friend for a new link.</p>
+</div>
+<a class="button button--secondary" href="{{ url_for('main.dashboard') }}">Go to {{ app_name }}</a>
+{% endif %}
+{% endblock %}

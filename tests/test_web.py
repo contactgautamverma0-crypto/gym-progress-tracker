@@ -195,9 +195,9 @@ def test_export_csv(browser):
     assert response.mimetype == "text/csv"
     assert 'filename="spot-me-bro-lifter-2026-12-11.csv"' in response.headers["Content-Disposition"]
     rows = list(csv.reader(io.StringIO(response.get_data().decode("utf-8-sig"))))
-    names = "date,exercise,equipment,weight_kg,reps,estimated_max_kg,drop_set,rest_seconds"
+    names = "date,exercise,equipment,weight_kg,reps,estimated_max_kg,drop_set,rest_seconds,warmup,superset"
     assert rows[0] == names.split(",")
-    assert rows[1] == ["2026-12-01", "Back squat", "barbell", "102.5", "5", "119.6", "", ""]
+    assert rows[1] == ["2026-12-01", "Back squat", "barbell", "102.5", "5", "119.6", "", "", "", ""]
     assert rows[3][1] == "'=HYPERLINK(1)"  # not run as a spreadsheet formula
     assert len(rows) == 4
 
