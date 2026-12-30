@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% import "_macros.html" as m %}
+{% import "_drop.html" as d with context %}
 {% import "_warmup.html" as w %}
 
 {% block title %}Warm-up | {% endblock %}
@@ -11,12 +12,11 @@
 </div>
 
 <form class="warmup-pick" method="get" action="{{ url_for('training.warm_up') }}" data-warmup-pick>
-  <fieldset class="plan-parts">
-    <legend class="sr-only">What you're training</legend>
-    {% for part in parts %}
-    <label class="plan-part"><input class="sr-only" type="checkbox" name="part" value="{{ part.key }}"{% if part.key in chosen %} checked{% endif %}><span class="pill">{{ part.name }}</span></label>
-    {% endfor %}
-  </fieldset>
+  <div class="filters filters--one">
+    {% call d.drop("Training", parts|selectattr("key", "in", chosen)|map(attribute="name")|join(", ") or "Anything", many=true, done="Show warm-up") %}
+    {% for part in parts %}{{ d.tick("part", part.key, part.name, part.key in chosen) }}{% endfor %}
+    {% endcall %}
+  </div>
   <button class="button button--secondary button--small" type="submit">Show warm-up</button>
 </form>
 

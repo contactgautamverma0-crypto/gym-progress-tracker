@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% import "_macros.html" as m %}
+{% import "_drop.html" as d with context %}
 
 {% block title %}Your diet plan | {% endblock %}
 
@@ -10,9 +11,9 @@
   <p class="page-sub">{{ diet_name }}{% if avoided %}, without {{ m.listed(avoided) }}{% endif %}. <a href="{{ url_for('accounts.about_food') }}">Change what you eat</a></p>
 </div>
 
-<nav class="idea-filters diet-days" aria-label="Day">
-  {% for name in days %}<a class="chip{% if loop.index0 == weekday %} is-active{% endif %}" href="{{ url_for('food.diet_plan', weekday=loop.index0) }}"{% if loop.index0 == weekday %} aria-current="true"{% endif %}>{{ name[:3] }}<span class="sr-only">{{ name[3:] }}</span></a>{% endfor %}
-</nav>
+{% set strip = [] %}
+{% for name in days %}{% set _ = strip.append({"short": name[0], "name": name, "href": url_for("food.diet_plan", weekday=loop.index0), "on": loop.index0 == weekday}) %}{% endfor %}
+{{ d.days(strip, "Day") }}
 
 {% if plates %}
 {% if not young %}

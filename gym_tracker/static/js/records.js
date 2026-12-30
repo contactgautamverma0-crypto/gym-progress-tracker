@@ -23,10 +23,11 @@
     if (filter) {
       filter.hidden = false;
       filter.addEventListener("click", (event) => {
-        const chip = event.target.closest("button");
+        const chip = event.target.closest(".drop__option");
         if (!chip) return;
         group = chip.value;
-        filter.querySelectorAll("button").forEach((each) => each.setAttribute("aria-pressed", String(each === chip)));
+        filter.querySelector("[data-drop-value]").textContent = chip.textContent.trim();
+        filter.querySelectorAll(".drop__option").forEach((each) => each.setAttribute("aria-pressed", String(each === chip)));
         show();
       });
     }

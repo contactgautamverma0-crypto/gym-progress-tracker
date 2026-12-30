@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% import "_macros.html" as m %}
+{% import "_drop.html" as d with context %}
 
 {% block title %}Progress | {% endblock %}
 
@@ -17,14 +18,11 @@
 {% else %}
 {% set best = stats.best_session %}
 
-<nav class="lift-picker" aria-label="Choose a lift">
-  <ul class="lift-picker__list">
-    {% for lift in lifts %}
-    {% set on = lift.exercise.id == chosen.exercise.id %}
-    <li><a class="lift-picker__chip{% if on %} is-current{% endif %}" href="{{ url_for('main.progress', lift=lift.exercise.id) }}"{% if on %} aria-current="true"{% endif %}>{{ lift.exercise.name }}</a></li>
-    {% endfor %}
-  </ul>
-</nav>
+<div class="filters filters--one">
+  {% call d.drop("Lift", chosen.exercise.name) %}
+  {% for lift in lifts %}{{ d.link(lift.exercise.name, url_for("main.progress", lift=lift.exercise.id), lift.exercise.id == chosen.exercise.id) }}{% endfor %}
+  {% endcall %}
+</div>
 
 <section class="progress-summary" aria-labelledby="progress-lift">
   <div class="progress-summary__text">

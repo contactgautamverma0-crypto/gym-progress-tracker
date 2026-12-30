@@ -192,19 +192,21 @@ def test_next_up_for_dumbbells_says_each(browser):
 
 def test_food_card_with_nothing_logged(browser):
     browser.log(session_date=ago(1))
-    card = section(text(browser.get("/")), "food-card")
-    assert "Nothing logged yet today." in card
+    card = section(text(browser.get("/")), "food-now")
     assert "Get a calorie target" in card
     assert 'href="/food/search"' in card and ">Add<" in card  # no scanner model in the tests
-    assert 'class="food-ring__value">0<' in card
+    assert "<strong>0</strong> kcal eaten" in card
+    browser.post(f"/plan/{TODAY.weekday()}", {"parts": ["chest"], "exercise": ["Bench press"]})
+    home = text(browser.get("/"))  # training comes first, so it's only a line
+    assert re.search(r'class="food-line" href="/food">.*Nothing logged yet', home)
 
 
 def test_food_card_counts_down_to_the_target(browser):
     browser.log(session_date=ago(1))
     browser.post("/food/targets", {"kcal": "2500", "protein": "160", "carbs": "", "fat": "70", "day": ""})
     browser.post("/food/add/sr-09040", {"portion": "4", "count": "2", "meal": "breakfast", "day": TODAY.isoformat()})
-    card = section(text(browser.get("/")), "food-card")
-    assert 'class="food-ring__value">2,290<' in card and "kcal left" in card  # 2 bananas: 210 kcal
+    card = section(text(browser.get("/")), "food-now")
+    assert "<strong>2,290</strong> kcal left" in card  # 2 bananas: 210 kcal
     assert "<strong>3</strong> / 160 g" in card
     assert "Nothing logged yet" not in card and "Get a calorie target" not in card
 
@@ -213,8 +215,8 @@ def test_food_card_shows_kcal_over(browser):
     browser.log(session_date=ago(1))
     browser.post("/food/targets", {"kcal": "500", "protein": "", "carbs": "", "fat": "", "day": ""})
     browser.post("/food/add/sr-04053", {"portion": "grams", "grams": "100", "meal": "lunch", "day": TODAY.isoformat()})
-    card = section(text(browser.get("/")), "food-card")
-    assert "is-over" in card and "kcal over" in card
+    card = section(text(browser.get("/")), "food-now")
+    assert "kcal over" in card
 
 
 # Home: muscles
@@ -250,9 +252,9 @@ def test_progress_page_shows_your_most_trained_lift_first(browser):
         browser.log(exercise="Deadlift", session_date=ago(days), weight=str(140 + days))
     browser.log(exercise="Bench press", session_date=ago(2), weight="80")
     page = text(browser.get("/progress"))
-    chips = re.findall(r'class="lift-picker__chip[^"]*" href="/progress\?lift=\d+"[^>]*>([^<]+)<', page)
+    chips = re.findall(r'href="/progress\?lift=\d+".*?drop__name">([^<]+)<', page)
     assert chips == ["Deadlift", "Bench press"]
-    assert re.search(r'lift-picker__chip is-current" href="/progress\?lift=\d+" aria-current="true">Deadlift<', page)
+    assert re.search(r'href="/progress\?lift=\d+" aria-current="true">.*?drop__name">Deadlift<', page)
     assert '<h2 class="progress-summary__lift" id="progress-lift">Deadlift</h2>' in page
     assert len(json.loads(re.search(r'id="chart-data">(.*?)</script>', page, re.S).group(1))["points"]) == 3
     assert "vendor/chart.umd.min.js" in page and "js/progress-chart.js" in page
@@ -263,7 +265,8 @@ def test_progress_page_picks_a_lift(browser):
     browser.log(exercise="Deadlift", session_date=ago(20), weight="150")
     browser.log(exercise="Deadlift", session_date=ago(10), weight="150")
     browser.log(exercise="Bench press", session_date=ago(2), weight="80")
-    bench = re.search(r'href="/progress\?lift=(\d+)"[^>]*>Bench press<', text(browser.get("/progress"))).group(1)
+    page = text(browser.get("/progress"))
+    bench = re.search(r'href="/progress\?lift=(\d+)">(?:(?!</a>).)*>Bench press<', page).group(1)
     page = text(browser.get(f"/progress?lift={bench}"))
     assert '<h2 class="progress-summary__lift" id="progress-lift">Bench press</h2>' in page
     assert f'href="/exercises/{bench}"' in page

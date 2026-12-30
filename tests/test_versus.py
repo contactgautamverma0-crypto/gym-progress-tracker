@@ -123,7 +123,7 @@ def test_your_records_filter_and_link_to_the_next_one(browser):
     for name in ("Bench press", "Leg press", "Lat pulldown", "Lateral raise", "Barbell curl"):
         browser.log(exercise=name, weight="80", reps="4")
     page = browser.get("/people/lifter").text
-    assert "Your strongest lift" in page and "All 5</button>" in page
+    assert "Your strongest lift" in page and "data-records-filter" in page
     assert "Next record: 80 kg &times; 5" in page
     assert "No records yet" not in page
     assert "js/records.js" in page

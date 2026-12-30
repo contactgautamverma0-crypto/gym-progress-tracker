@@ -75,6 +75,14 @@
     });
   }
 
+  // "Warm up first" and "How many sets?" show one at a time.
+  const asks = [...document.querySelectorAll("[data-ask]")];
+  asks.forEach((ask) => ask.addEventListener("change", () => {
+    asks.forEach((other) => {
+      if (other !== ask) other.checked = false;
+    });
+  }));
+
   // How long the cycle is.
   const cycle = document.querySelector("[data-cycle]");
   if (cycle) {

@@ -165,6 +165,7 @@
 
   {% block scripts %}{% endblock %}
   <script src="{{ asset('js/app.js') }}" defer></script>
+  <script src="{{ asset('js/drop.js') }}" defer></script>
   {% if current_user %}<script src="{{ asset('js/tips.js') }}" defer></script>{% endif %}
   {% if current_user and page not in ("photo", "welcome") %}<script src="{{ asset('js/rest-timer.js') }}" defer></script>{% endif %}
   {% if current_user and page in ("dashboard", "progress", "profile", "photo") %}<script src="{{ asset('js/swipe-photo.js') }}" defer></script>{% endif %}

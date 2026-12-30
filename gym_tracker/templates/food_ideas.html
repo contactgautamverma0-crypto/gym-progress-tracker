@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% import "_macros.html" as m %}
+{% import "_drop.html" as d with context %}
 
 {% block title %}Meal ideas | {% endblock %}
 
@@ -10,17 +11,16 @@
   <h1 class="page-title">Meal ideas</h1>
 </div>
 
-<nav class="idea-filters" aria-label="Meal">
-  <a class="chip{% if not meal %} is-active{% endif %}" href="{{ url_for('food.ideas', want=want or none, day=date) }}"{% if not meal %} aria-current="true"{% endif %}>All</a>
-  {% for key, name in meals.items() %}
-  <a class="chip{% if meal == key %} is-active{% endif %}" href="{{ url_for('food.ideas', meal=key, want=want or none, day=date) }}"{% if meal == key %} aria-current="true"{% endif %}>{{ name }}</a>
-  {% endfor %}
-</nav>
-<nav class="idea-filters" aria-label="What you're after">
-  {% for key, name in wants.items() %}
-  <a class="chip{% if want == key %} is-active{% endif %}" href="{{ url_for('food.ideas', meal=meal or none, want=none if want == key else key, day=date) }}"{% if want == key %} aria-current="true"{% endif %}>{{ name }}</a>
-  {% endfor %}
-</nav>
+<div class="filters">
+  {% call d.drop("Meal", meals[meal] if meal else "Any") %}
+  {{ d.link("Any", url_for("food.ideas", want=want or none, day=date), not meal) }}
+  {% for key, name in meals.items() %}{{ d.link(name, url_for("food.ideas", meal=key, want=want or none, day=date), meal == key) }}{% endfor %}
+  {% endcall %}
+  {% call d.drop("Looking for", wants[want] if want else "Anything") %}
+  {{ d.link("Anything", url_for("food.ideas", meal=meal or none, day=date), not want) }}
+  {% for key, name in wants.items() %}{{ d.link(name, url_for("food.ideas", meal=meal or none, want=key, day=date), want == key) }}{% endfor %}
+  {% endcall %}
+</div>
 
 {% if found %}
 <ul class="ideas ideas--grid">

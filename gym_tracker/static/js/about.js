@@ -34,7 +34,11 @@
 
   const warm = document.querySelector("[data-warmup-pick]");
   if (warm) {
-    warm.querySelector("button").hidden = true;
-    warm.addEventListener("change", () => warm.submit());
+    warm.querySelector("[type=submit]").hidden = true;
+    let changed = false;
+    warm.addEventListener("change", () => { changed = true; });
+    warm.querySelector("[data-drop]").addEventListener("toggle", ({ target }) => {
+      if (changed && !target.open) warm.submit();
+    });
   }
 })();

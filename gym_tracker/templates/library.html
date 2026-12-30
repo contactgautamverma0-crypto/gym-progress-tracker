@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% import "_macros.html" as m %}
+{% import "_drop.html" as d with context %}
 
 {% block title %}Exercises | {% endblock %}
 
@@ -13,7 +14,7 @@
   <h1 class="page-title">Exercises</h1>
 </div>
 
-<div class="finder{% if filters.muscle %} has-muscle{% endif %}{% if filters.q %} is-searching{% endif %}" data-finder>
+<div class="finder{% if filters.q %} is-searching{% endif %}" data-finder>
   <form class="finder__search" method="get" action="{{ url_for('library.index') }}" role="search" data-finder-form>
     {{ m.icon("search", cls="finder__search-icon") }}
     <label class="sr-only" for="finder-q">Search exercises</label>
@@ -24,43 +25,25 @@
     {% for key in filters.equipment %}<input type="hidden" name="equipment" value="{{ key }}" data-finder-hidden>{% endfor %}
   </form>
 
-  <div class="finder__filters">
-    <section class="finder__block" aria-labelledby="finder-muscles">
-      <h2 class="finder__label" id="finder-muscles">Muscle</h2>
-      <ul class="muscle-grid">
-        {% for key, side, box in areas %}
-        {% set on = filters.muscle == key %}
-        <li>
-          <a class="muscle-pick{% if on %} is-active{% endif %}" href="{{ link(muscle=key) }}" data-pick="muscle" data-value="{{ key }}"{% if on %} aria-current="true"{% endif %}>
-            {{ m.body_figure(side, {key: 4}, box=box, cls="muscle-pick__pic") }}
-            <span class="muscle-pick__name">{{ area_names[key] }}</span>
-            <span class="muscle-pick__change" aria-hidden="true">{{ m.icon("x") }}</span>
-          </a>
-        </li>
-        {% endfor %}
-      </ul>
-    </section>
-
-    <section class="finder__block" aria-labelledby="finder-kit">
-      <h2 class="finder__label" id="finder-kit">Equipment</h2>
-      <ul class="kit-grid">
-        {% for key, name in equipment_options %}
-        {% set on = key in filters.equipment %}
-        <li>
-          <a class="kit-pick{% if on %} is-active{% elif key not in equipment_found %} is-none{% endif %}" href="{{ link(equipment=key) }}" data-pick="equipment" data-value="{{ key }}"{% if on %} aria-current="true"{% endif %}>
-            {{ m.icon(equipment_icons[key], cls="kit-pick__icon") }}
-            <span class="kit-pick__name">{{ name }}</span>
-          </a>
-        </li>
-        {% endfor %}
-      </ul>
-    </section>
+  <div class="filters">
+    {% call d.drop("Muscle", filter_name or "Any", name="muscle") %}
+    <a class="drop__option" href="{{ link(muscle="", group="") }}" data-pick="muscle" data-value=""{% if not filters.muscle and not filters.group %} aria-current="true"{% endif %}>{{ d.inside("Any", total) }}</a>
+    {% for key, _, _ in areas %}
+    <a class="drop__option" href="{{ link(muscle=key, group="") if filters.muscle != key else link() }}" data-pick="muscle" data-value="{{ key }}"{% if filters.muscle == key %} aria-current="true"{% endif %}>{{ d.inside(area_names[key], area_counts[key]) }}</a>
+    {% endfor %}
+    {% endcall %}
+    {% call d.drop("Equipment", equipment_chosen, many=true, name="equipment", done="Show exercises") %}
+    <a class="drop__option" href="{{ link(equipment="") }}" data-pick="equipment" data-value=""{% if not filters.equipment %} aria-current="true"{% endif %}>{{ d.inside("Any") }}</a>
+    {% for key, name in equipment_options %}
+    <a class="drop__option{% if not equipment_found.get(key) and key not in filters.equipment %} is-none{% endif %}" href="{{ link(equipment=key) }}" data-pick="equipment" data-value="{{ key }}"{% if key in filters.equipment %} aria-current="true"{% endif %}>{{ d.inside(name, equipment_found.get(key, 0)) }}</a>
+    {% endfor %}
+    {% endcall %}
   </div>
 
   <div class="finder__results">
     <div class="finder__status"{% if not filtering %} hidden{% endif %} data-finder-status>
       <p class="finder__count" aria-live="polite" data-finder-count>{{ results|length }} {{ "exercise" if results|length == 1 else "exercises" }}{% if filter_name %} for {{ filter_name|lower }}{% endif %}</p>
-      <a class="finder__clear" href="{{ url_for('library.index') }}" data-finder-clear>{{ m.icon("x") }}<span>Clear all</span></a>
+      <a class="finder__clear" href="{{ url_for('library.index') }}" data-finder-clear>{{ m.icon("x") }}<span>Clear</span></a>
     </div>
 
     <ul class="ex-list" data-finder-matches{% if not filtering %} hidden{% endif %}>

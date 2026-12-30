@@ -1,43 +1,62 @@
 {% extends "base.html" %}
 {% import "_macros.html" as m %}
+{% import "_drop.html" as d with context %}
 {% import "_feed.html" as f with context %}
 
 {% macro hero() -%}
-{% set day = plan_today if plan_today and not plan_today.rest else none %}
+{% set day = planned.day %}
 <section class="hero" aria-labelledby="hero-title">
-  <p class="hero__when">{% if has_plan and not planned.weekly %}Day {{ planned.now + 1 }} of {{ planned.days|length }}{% else %}{{ today.strftime("%A") }}{% endif %}</p>
-  {% if day %}
-  <h1 class="hero__title" id="hero-title"><a href="{{ url_for('training.workout') }}">{{ day.title }}</a></h1>
-  {% elif has_plan %}
-  <h1 class="hero__title" id="hero-title">Rest day</h1>
-  {% else %}
-  <h1 class="hero__title" id="hero-title">{{ "Ready to train?" if lifts else "Let's set up your workouts" }}</h1>
-  {% endif %}
-  {% if streak and streak.state == "last_chance" %}<a class="hero__streak" href="{{ url_for('main.streak') }}">{{ streak.message }}</a>{% endif %}
   {% if has_plan %}
-  <div class="hero__cycle" role="img" aria-label="{{ "Today is " ~ today.strftime("%A") if planned.weekly else "Day " ~ (planned.now + 1) ~ " of " ~ planned.days|length }}">{% for trains in planned.days %}<span class="{{ "is-now" if loop.index0 == planned.now else "is-past" if loop.index0 < planned.now }}{% if not trains %} is-rest{% endif %}"></span>{% endfor %}</div>
+  {{ d.days(planned.strip, "Your workouts") }}
   {% endif %}
+  {% if has_plan and planned.finished %}
+  <div class="hero__done" data-rest-over>
+    <span class="hero__tick" aria-hidden="true">{{ m.icon("check") }}</span>
+    <div>
+      <h1 id="hero-title">Done for today</h1>
+      <p>{% if planned.cards %}{{ planned.cards|length }} {{ "exercise" if planned.cards|length == 1 else "exercises" }}, {{ planned.sets }} {{ "set" if planned.sets == 1 else "sets" }}{% else %}{{ day.title }}{% endif %}</p>
+    </div>
+  </div>
+  <details class="hero__what">
+    <summary><span>{{ day.title }}</span>{{ m.icon("chevron-down") }}</summary>
+    <ul>
+      {% for each in planned.cards %}<li><a href="{{ url_for('training.workout', day=day.weekday, lift=each.name) }}"><span>{{ each.name }}</span><span>{{ set_words(each.done) }}</span></a></li>{% endfor %}
+      {% for kind in day.cardio_kinds %}<li><a href="{{ url_for('training.cardio_log', kind=kind.key) }}"><span>{{ kind.name }}</span><span>Cardio</span></a></li>{% endfor %}
+    </ul>
+  </details>
+  {% if planned.next %}
+  <a class="hero__next" href="{{ url_for('main.dashboard', day=planned.next[1].weekday) }}"><span>{{ "Tomorrow" if (planned.next[0] - today).days == 1 else planned.next[0].strftime("%A") }}</span><strong>{{ planned.next[1].title }}</strong></a>
+  {% endif %}
+  {% if planned.cards %}<a class="button button--primary hero__go" href="{{ url_for('main.workout_photo') }}">Make a photo</a>{% endif %}
+  <a class="hero__other" href="{{ url_for('training.workout', day=day.weekday, finish=1) }}">Do more</a>
+  {% elif has_plan %}
+  <div class="hero__when"><span>{{ "Today" if planned.is_today else planned.name }}{% if not planned.weekly and planned.is_today %}, day {{ planned.at + 1 }} of {{ planned.length }}{% endif %}</span><a href="{{ url_for('training.index') }}">Your workouts</a></div>
+  <h1 class="hero__title" id="hero-title">{{ day.title if day else "Rest day" }}</h1>
+  {% if planned.is_today and streak and streak.state == "last_chance" %}<a class="hero__streak" href="{{ url_for('main.streak') }}">{{ streak.message }}</a>{% endif %}
   {% if day %}
+  {% set other = none if planned.is_today else day.weekday %}
   <ul class="wk-list hero__list">
     {% for each in planned.cards %}
-    <li><a class="wk-list__row{% if each.done %} is-done{% endif %}" href="{{ url_for('training.workout', lift=each.name) }}">
+    <li><a class="wk-list__row{% if each.done %} is-done{% endif %}" href="{{ url_for('training.workout', day=other, lift=each.name) }}">
       {% if each.picture %}<img class="wk-list__pic" src="{{ asset(each.picture) }}" alt="" width="224" height="224" decoding="async">{% else %}<span class="wk-list__pic"></span>{% endif %}
       <span class="wk-list__name">{{ each.name }}</span>
       <span class="wk-list__sets">{% if each.done %}{{ each.sets_done }} of {{ [each.aim, each.sets_done]|max }} sets{% elif each.weight and each.reps %}{{ each.weight }} kg &times; {{ each.reps }}{% else %}First time{% endif %}</span>
-      {% if each.done %}<span class="wk-list__tick">{{ m.icon("check") }}<span class="sr-only">Done</span></span>{% endif %}
     </a></li>
     {% endfor %}
     {% for kind in day.cardio_kinds %}
     <li><a class="wk-list__row" href="{{ url_for('training.cardio_log', kind=kind.key, day=day.weekday) }}"><img class="wk-list__pic" src="{{ asset('cardio/' ~ kind.picture ~ '.webp') }}" alt="" width="224" height="224" decoding="async"><span class="wk-list__name">{{ kind.name }}</span><span class="wk-list__sets">Cardio</span></a></li>
     {% endfor %}
   </ul>
-  <a class="button button--primary hero__go" href="{{ url_for('training.workout') }}" data-soon>{{ "Workout done" if plan_done == day.count else "Carry on" if plan_done else "Start workout" }}</a>
-  <a class="hero__other" href="{{ url_for('training.index') }}">Your workouts</a>
-  {% elif has_plan %}
-  <p class="hero__words">{% if planned.next %}Next is {{ planned.next[1].title|lower }}, {{ "tomorrow" if (planned.next[0] - today).days == 1 else "on " ~ planned.next[0].strftime("%A") }}.{% else %}Nothing's planned yet.{% endif %}</p>
-  <a class="button button--secondary hero__go" href="{{ url_for('training.workout') }}">Train anyway</a>
-  <a class="hero__other" href="{{ url_for('training.index') }}">Your workouts</a>
+  <a class="button button--primary hero__go" href="{{ url_for('training.workout', day=other) }}" data-soon>{{ "Carry on" if planned.done and planned.is_today else "Start workout" if planned.is_today else "Do this one today" }}</a>
   {% else %}
+  <p class="hero__words">{% if not planned.is_today %}Nothing on this day.{% elif planned.next %}Next is {{ planned.next[1].title|lower }}, {{ "tomorrow" if (planned.next[0] - today).days == 1 else "on " ~ planned.next[0].strftime("%A") }}.{% else %}Nothing's planned yet.{% endif %}</p>
+  {% if planned.is_today %}<a class="button button--secondary hero__go" href="{{ url_for('training.workout') }}">Train anyway</a>
+  {% else %}<a class="button button--secondary hero__go" href="{{ url_for('training.edit_day', weekday=planned.at) }}">Add a workout</a>{% endif %}
+  {% endif %}
+  {% else %}
+  <p class="hero__when">{{ today.strftime("%A") }}</p>
+  <h1 class="hero__title" id="hero-title">{{ "Ready to train?" if lifts else "Let's set up your workouts" }}</h1>
+  {% if streak and streak.state == "last_chance" %}<a class="hero__streak" href="{{ url_for('main.streak') }}">{{ streak.message }}</a>{% endif %}
   {% if next_up %}
   {% set advice = next_up.advice %}
   {% set equipment = next_up.lift.exercise.equipment %}
@@ -78,9 +97,34 @@
 {% else %}
 {{ f.ask_record() }}
 {{ hero() }}
-{% with tip_key = "home" %}{% include "_tip.html" %}{% endwith %}
-
 <div class="home">
+  {% set kcal = food.totals.kcal or 0 %}
+  {% set kcal_target = food.targets.kcal %}
+  {% if food.logged or planned.finished or not has_plan %}
+  <section class="food-now" aria-labelledby="food-now-title">
+    <div class="food-now__head">
+      <h2 class="card-title" id="food-now-title"><a href="{{ url_for('food.index') }}">Food today</a></h2>
+      {% if food.scanner %}<a class="food-now__add" href="{{ url_for('food.scan') }}">Scan</a>{% else %}<a class="food-now__add" href="{{ url_for('food.search') }}">Add</a>{% endif %}
+    </div>
+    <p class="food-now__kcal">{% if kcal_target %}<strong>{{ "{:,.0f}".format((kcal_target - kcal)|abs) }}</strong> kcal {{ "over" if kcal > kcal_target else "left" }}{% else %}<strong>{{ "{:,.0f}".format(kcal) }}</strong> kcal eaten{% endif %}</p>
+    <dl class="food-now__macros">
+      {% for key, label in [("protein", "Protein"), ("carbs", "Carbs"), ("fat", "Fat")] %}
+      {% set value = food.totals[key] or 0 %}
+      {% set target = food.targets[key] %}
+      <div class="food-macro food-macro--{{ key }}">
+        <dt class="food-macro__name">{{ label }}</dt>
+        <dd class="food-macro__value"><strong>{{ value|round|int }}</strong>{% if target %} / {{ target }}{% endif %} g</dd>
+        <dd class="food-macro__bar" aria-hidden="true"><span style="width: {{ ([value / target, 1]|min * 100)|round(1) if target else 0 }}%"></span></dd>
+      </div>
+      {% endfor %}
+    </dl>
+    {% if not kcal_target %}<p class="food-now__note"><a href="{{ url_for('accounts.about_you') if current_user.age_given is none else url_for('food.index') ~ '#targets' }}">{{ "Get" if current_user.age_given is none else "Set" }} a calorie target</a> to see what's left.</p>{% endif %}
+  </section>
+  {% else %}
+  <a class="food-line" href="{{ url_for('food.index') }}"><strong>Food today</strong><span>Nothing logged yet</span></a>
+  {% endif %}
+
+  {% with tip_key = "home" %}{% include "_tip.html" %}{% endwith %}
   {% set unread = unread_notices() %}
   <nav class="home-links" aria-label="More">
     <a href="{{ url_for('main.streak') }}">Streak</a>
@@ -101,50 +145,6 @@
 
   {{ m.friends_card(friends, current_user) }}
 
-  {% set kcal = food.totals.kcal or 0 %}
-  {% set kcal_target = food.targets.kcal %}
-  <section class="food-card" aria-labelledby="food-card-title">
-    <div class="food-card__head">
-      <h2 class="food-card__title" id="food-card-title"><a href="{{ url_for('food.index') }}">Food today</a></h2>
-      {% if food.scanner %}
-      <a class="food-card__action" href="{{ url_for('food.scan') }}">{{ m.icon("camera") }}<span>Scan</span></a>
-      {% else %}
-      <a class="food-card__action" href="{{ url_for('food.search') }}">{{ m.icon("plus") }}<span>Add</span></a>
-      {% endif %}
-    </div>
-    <div class="food-card__body">
-      {% set share = (kcal / kcal_target) if kcal_target else 0 %}
-      {% set over = kcal_target and kcal > kcal_target %}
-      <div class="food-ring food-ring--small{% if over %} is-over{% endif %}" style="--done: {{ [share, 1]|min|round(3) }}">
-        <div class="food-ring__inner">
-          {% if kcal_target %}
-          <span class="food-ring__value">{{ "{:,.0f}".format((kcal_target - kcal)|abs) }}</span>
-          <span class="food-ring__unit">{{ "kcal over" if over else "kcal left" }}</span>
-          {% else %}
-          <span class="food-ring__value">{{ "{:,.0f}".format(kcal) }}</span>
-          <span class="food-ring__unit">kcal</span>
-          {% endif %}
-        </div>
-      </div>
-      <dl class="food-card__macros">
-        {% for key, label in [("protein", "Protein"), ("carbs", "Carbs"), ("fat", "Fat")] %}
-        {% set value = food.totals[key] or 0 %}
-        {% set target = food.targets[key] %}
-        <div class="food-macro food-macro--{{ key }}">
-          <dt class="food-macro__name">{{ label }}</dt>
-          <dd class="food-macro__value"><strong>{{ value|round|int }}</strong>{% if target %} / {{ target }}{% endif %} g</dd>
-          <dd class="food-macro__bar" aria-hidden="true"><span style="width: {{ ([value / target, 1]|min * 100)|round(1) if target else 0 }}%"></span></dd>
-        </div>
-        {% endfor %}
-      </dl>
-    </div>
-    {% if not food.logged %}
-    <p class="food-card__note">Nothing logged yet today.{% if not kcal_target %} <a href="{{ url_for('accounts.about_you') if current_user.age_given is none else url_for('food.index') ~ '#targets' }}">{{ "Get" if current_user.age_given is none else "Set" }} a calorie target</a> to see what's left.{% endif %}</p>
-    {% elif not kcal_target %}
-    <p class="food-card__note"><a href="{{ url_for('accounts.about_you') if current_user.age_given is none else url_for('food.index') ~ '#targets' }}">{{ "Get" if current_user.age_given is none else "Set" }} a calorie target</a> to see what's left.</p>
-    {% endif %}
-  </section>
-
   <section class="muscle-card" aria-labelledby="muscle-card-title">
     <h2 class="card-title" id="muscle-card-title">Muscles, last 7 days</h2>
     <div class="muscle-card__body">
@@ -164,9 +164,7 @@
     </div>
     {% if muscles.missed %}
     <p class="muscle-card__label">{{ "Still to train" if muscles.trained else "Find exercises for" }}</p>
-    <ul class="muscle-card__missed">
-      {% for area in muscles.missed[:4] %}<li><a class="pill" href="{{ url_for('library.index', muscle=area.key) }}">{{ area.name }}</a></li>{% endfor %}
-    </ul>
+    <p class="muscle-card__missed">{% for area in muscles.missed[:4] %}<a href="{{ url_for('library.index', muscle=area.key) }}">{{ area.name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</p>
     {% endif %}
     {% if muscles.unknown %}<p class="muscle-card__note">Doesn't count {{ muscles.unknown[:2]|join(" or ") }}{% if muscles.unknown|length > 2 %} and others{% endif %}, as the exercise list doesn't have {{ "it" if muscles.unknown|length == 1 else "them" }}.</p>{% endif %}
   </section>

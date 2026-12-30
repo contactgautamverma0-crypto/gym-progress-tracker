@@ -351,10 +351,12 @@
 <div data-records data-records-first="6">
   {% set groups = record_groups(boards) %}
   {% if boards|length > 4 and groups|length > 1 %}
-  <div class="rec-filter" role="group" aria-label="Show records for" data-records-filter hidden>
-    <button class="rec-filter__chip" type="button" value="" aria-pressed="true">All {{ boards|length }}</button>
-    {% for key, name in groups %}<button class="rec-filter__chip" type="button" value="{{ key }}" aria-pressed="false">{{ name }}</button>{% endfor %}
-  </div>
+  <details class="drop" data-drop data-records-filter hidden>
+    <summary class="drop__head"><span class="drop__words"><span class="drop__label">Muscle</span><span class="drop__value" data-drop-value>All</span></span>{{ icon("chevron-down", cls="drop__chevron") }}</summary>
+    <div class="drop__panel" data-drop-panel><div class="drop__sheet"><p class="drop__title">Muscle</p><div class="drop__options">
+      {% for key, name in [("", "All")] + groups|list %}<button class="drop__option" type="button" value="{{ key }}" aria-pressed="{{ "false" if key else "true" }}"><span class="drop__mark" aria-hidden="true">{{ icon("check") }}</span><span class="drop__name">{{ name }}</span></button>{% endfor %}
+    </div></div></div>
+  </details>
   {% endif %}
   <ul class="rec-list">
     {% for board in boards %}

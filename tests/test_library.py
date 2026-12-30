@@ -228,9 +228,9 @@ def test_filtering_by_muscle_hides_the_rest(browser):
     page = text(browser.get("/library?muscle=triceps"))
     assert "skull-crusher" in matches(page) and "back-squat" not in matches(page)
     assert f"{len(matches(page))} exercises for triceps" in page
-    picked = re.findall(r'<a class="muscle-pick is-active" href="([^"]+)" data-pick="muscle" data-value="(\w+)"', page)
-    assert picked == [("/library", "triceps")]  # tapping it again turns it off
-    assert 'aria-current="true"' in page
+    picked = re.findall(r'class="drop__option" href="([^"]+)" data-pick="muscle" data-value="(\w+)" aria-current', page)
+    assert picked == [("/library?muscle=triceps", "triceps")]
+    assert re.search(r'href="/library" data-pick="muscle" data-value=""', page)  # any muscle takes it off
     # One muscle from an exercise's own page, finer than the body map
     page = text(browser.get("/library?muscle=rear_delts"))
     assert {"face-pull", "reverse-pec-deck", "dumbbell-reverse-fly"} <= set(matches(page))
@@ -244,7 +244,8 @@ def test_filters_combine_and_ignore_nonsense(browser):
     page = text(browser.get("/library?muscle=chest&equipment=cable&equipment=machine"))
     assert matches(page)[:3] == ["machine-chest-press", "cable-fly", "pec-deck"]
     assert {lib.BY_SLUG[slug].equipment for slug in matches(page)} == {"cable", "machine"}
-    assert page.count('class="kit-pick is-active"') == 2
+    assert len(re.findall(r'data-pick="equipment" data-value="\w+" aria-current="true"', page)) == 2
+    assert ">Cable, Machine<" in page
     assert 'href="/library?muscle=chest&amp;equipment=machine" data-pick="equipment" data-value="cable"' in page
     page = text(browser.get("/library?muscle=ears&group=feet&equipment=spoon"))
     assert matches(page) == [] and re.search(r'class="finder__status" hidden', page)
