@@ -21,7 +21,8 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from flask import Blueprint, Response, abort, current_app, render_template, request, send_file, url_for
 
-from . import APP_NAME, __version__, foods
+from . import APP_NAME, __version__, db, foods
+from .context import get_db
 from .formatting import asset
 
 bp = Blueprint("pwa", __name__)
@@ -136,14 +137,19 @@ def credits():
     return render_template("credits.html", page="credits", photos=photos)
 
 
+def contact_email() -> str:
+    """The address on the privacy page, once whoever runs the site has set one."""
+    return db.site_setting(get_db(), "contact_email")
+
+
 @bp.get("/privacy")
 def privacy():
-    return render_template("privacy.html", page="privacy", contact_url=CONTACT_URL)
+    return render_template("privacy.html", page="privacy", contact_url=CONTACT_URL, contact_email=contact_email())
 
 
 @bp.get("/terms")
 def terms():
-    return render_template("terms.html", page="terms", contact_url=CONTACT_URL)
+    return render_template("terms.html", page="terms", contact_url=CONTACT_URL, contact_email=contact_email())
 
 
 def _send(path: Path, mimetype: str, immutable: bool, name: Optional[str] = None) -> Response:

@@ -34,7 +34,7 @@ def test_every_table_about_you_is_emptied_with_your_account(browser, app):
     """The policy says deleting an account removes everything in it, so every table must point back at users."""
     conn = db.connect(app.config["DATABASE"])
     tables = [row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")]
-    for table in set(tables) - {"users", "login_failures", "sqlite_sequence"}:
+    for table in set(tables) - {"users", "login_failures", "site", "sqlite_sequence"}:
         links = conn.execute(f"PRAGMA foreign_key_list({table})").fetchall()
         assert links, f"{table} isn't tied to an account"
         if table == "reports":  # the report stays, so someone can't be made to take it back, but not who made it

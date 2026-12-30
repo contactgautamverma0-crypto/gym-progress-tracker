@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+
+{% block title %}Running the site | {% endblock %}
+
+{% macro megabytes(bytes) %}{% if bytes < 1048576 %}{{ (bytes / 1024)|round|int }} KB{% else %}{{ "%.1f"|format(bytes / 1048576) }} MB{% endif %}{% endmacro %}
+
+{% block content %}
+<div class="page-head">
+  <h1 class="page-title">Running the site</h1>
+  <p class="page-sub">{{ people|people }}{% if new_people %}, {{ new_people|integer }} new in the last 30 days{% endif %}. The database is {{ megabytes(size) }}.</p>
+</div>
+
+<section class="owner-block" id="reports" aria-labelledby="reports-title">
+  <h2 class="section-title" id="reports-title">Reports{% if reports %} <span class="owner-count">{{ reports|length }}</span>{% endif %}</h2>
+  {% if not reports %}
+  <p class="section-note">Nothing has been reported.</p>
+  {% endif %}
+  {% for report in reports %}
+  <article class="panel owner-report" aria-label="Report about {{ report.who }}">
+    <p class="owner-report__reason">{{ m.icon("flag") }}<strong>{{ reasons.get(report.reason, report.reason) }}</strong><span>{{ report.at|ago }}</span></p>
+    {% if report.jpeg %}<img class="owner-report__picture" src="{{ url_for('owner.picture', number=report.id) }}" alt="The picture that was reported" loading="lazy">{% endif %}
+    {% if report.words %}<blockquote>{{ report.words }}</blockquote>{% endif %}
+    <p class="section-note">A {{ "comment" if report.comment_id else "story or post" }} by <strong>{{ report.who }}</strong>. Reported by {{ report.by or "a deleted account" }}.</p>
+    <form class="owner-report__actions" method="post" action="{{ url_for('owner.settle', number=report.id) }}">
+      {{ m.csrf_field() }}
+      <button class="button button--danger" type="submit" name="do" value="remove">{{ m.icon("trash-2") }}<span>Delete it</span></button>
+      <button class="button button--secondary" type="submit" name="do" value="keep">{{ m.icon("check") }}<span>Leave it up</span></button>
+    </form>
+  </article>
+  {% endfor %}
+</section>
+
+<section class="owner-block" id="backups" aria-labelledby="backups-title">
+  <h2 class="section-title" id="backups-title">Backups</h2>
+  <p class="section-note">A copy is made every day someone opens the site, and about a week of them are kept here. They're on the same computer as the site, so download one every week or two and keep it somewhere safe. It has everyone's private information in it, so don't share it.</p>
+  <div class="owner-actions">
+    <form method="post" action="{{ url_for('owner.download') }}">{{ m.csrf_field() }}<button class="button button--primary" type="submit">{{ m.icon("download") }}<span>Download everything</span></button></form>
+    <form method="post" action="{{ url_for('owner.back_up') }}">{{ m.csrf_field() }}<button class="button button--secondary" type="submit">{{ m.icon("copy") }}<span>Make a copy now</span></button></form>
+  </div>
+  {% if copies %}
+  <ul class="panel owner-copies">
+    {% for copy in copies %}<li><strong>{{ copy.day|date_short(today) }}</strong><span>{{ copy.label }}</span><span>{{ megabytes(copy.bytes) }}</span></li>{% endfor %}
+  </ul>
+  {% else %}
+  <p class="section-note">There are no copies yet.</p>
+  {% endif %}
+</section>
+
+<section class="owner-block" id="email" aria-labelledby="email-title">
+  <h2 class="section-title" id="email-title">Contact email</h2>
+  <p class="section-note">Everyone can see this on the privacy page, so use an address you've made for the app. {% if not email %}Until you add one, the page sends people to GitHub.{% endif %}</p>
+  <form class="panel owner-email" method="post" action="{{ url_for('owner.email') }}">
+    {{ m.csrf_field() }}
+    {{ m.field("email", "Email address", value=email, autocomplete="off", maxlength=200, plain=true) }}
+    <button class="button button--secondary" type="submit">Save</button>
+  </form>
+</section>
+{% endblock %}
