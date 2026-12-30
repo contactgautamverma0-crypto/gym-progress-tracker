@@ -12,7 +12,7 @@ A SwiftUI app that uses the same account and workouts as the website. Five tabs:
 
 There's also Apple Health, a rest timer on the Lock Screen, widgets, and an Apple Watch app with live heart rate.
 
-![The app on a simulated iPhone and Apple Watch: today's plan, a set logged, the rest timer on the Lock Screen, a lift's chart, a finished workout, the watch and the widgets](../docs/iphone-app.webp)
+![The app on a simulated iPhone and Apple Watch: today's plan with friends' stories, a set logged, the rest timer on the Lock Screen, food, the scanner, a workout photo, head to head with a friend, the exercise finder, a lift, badges, the watch and the widgets](../docs/iphone-app.webp)
 
 ## Put it on your iPhone
 

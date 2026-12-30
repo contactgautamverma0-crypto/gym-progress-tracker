@@ -445,7 +445,7 @@ struct RecordRow: View {
                     LiftPicture(path: record.picture)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(record.name).font(.spot(17, .black)).foregroundStyle(Theme.text).multilineTextAlignment(.leading)
-                        Text("\(setText(record.best.weight, record.best.reps)), \(Day.inWords(record.day))").font(.spot(15, relativeTo: .subheadline)).foregroundStyle(Theme.quiet)
+                        Text("\(setText(record.best.weight, record.best.reps).replacingOccurrences(of: " ", with: "\u{a0}")), \(Day.inWords(record.day))").font(.spot(15, relativeTo: .subheadline)).foregroundStyle(Theme.quiet)
                     }
                     .layoutPriority(1)
                     Spacer(minLength: 4)
