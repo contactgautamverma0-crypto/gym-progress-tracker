@@ -82,11 +82,11 @@ def create_app(config: Optional[Mapping[str, Any]] = None, instance_path: Option
 
     ``config`` can set DATABASE (path to the SQLite file), SECRET_KEY, TODAY
     (a fixed date, used by the tests), PASSWORD_HASH_METHOD,
-    AVERAGE_MIN_PEOPLE, BACKUPS (whether to copy the database every
-    day), GOOGLE (a google_auth.Settings, or None to turn Google sign-in off) and LOCAL_SIGN_IN. Without them, the database, a
-    generated secret key and the Google settings are kept in the ``instance``
-    folder, next to the ``gym_tracker`` folder unless ``instance_path`` says
-    otherwise.
+    AVERAGE_MIN_PEOPLE, BACKUPS (whether to copy the database every day),
+    GOOGLE (a google_auth.Settings, or None to turn Google sign-in off) and
+    LOCAL_SIGN_IN. Without them, the database, a generated secret key and the
+    Google settings are kept in the ``instance`` folder, next to the
+    ``gym_tracker`` folder unless ``instance_path`` says otherwise.
 
     LOCAL_SIGN_IN lets people in with just a username when Google isn't set
     up. Only ``python -m gym_tracker`` turns it on, and only when it listens
