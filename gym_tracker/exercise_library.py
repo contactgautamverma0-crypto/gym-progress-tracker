@@ -7,7 +7,8 @@ Guides are matched to logged exercises by name, so "Bench press",
 
 The guides themselves are in data/exercises.txt. The text there is the app's
 own. The pictures in static/exercises are from the free tier of RepDB
-(repdb.co), used with the credit link its license asks for.
+(repdb.co), used with the credit link its license asks for. A few that RepDB
+doesn't have are from Open Exercise Illustrations, which is public domain.
 """
 
 from __future__ import annotations
@@ -215,6 +216,7 @@ class Guide:
     aliases: Tuple[str, ...] = ()
     pictures: Tuple[str, ...] = ("start", "peak")  # files are static/exercises/<slug>-<picture>.webp
     logged_as: str = ""  # what it logs as, if not its own equipment
+    open_pictures: bool = False  # from Open Exercise Illustrations, not RepDB
 
     @property
     def log_equipment(self) -> str:
@@ -311,8 +313,9 @@ def _guide(block: Dict[str, str]) -> Guide:
         steps=(block["1"], block["2"], block["3"]),
         tip=block["tip"],
         aliases=_listed(block.get("also", ""), ";"),
-        pictures=("start", "peak") if "pictures" in block else ("main",),
+        pictures=("main",) if "picture" in block else ("start", "peak"),
         logged_as=block.get("log", ""),
+        open_pictures="open" in block,
     )
 
 

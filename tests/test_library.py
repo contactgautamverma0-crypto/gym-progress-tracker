@@ -290,6 +290,13 @@ def test_a_guide_page(browser):
     assert 'href="https://repdb.co"' in page
 
 
+def test_pictures_from_the_other_set_get_their_own_credit(browser):
+    guide = lib.find("Single arm high cable row")
+    assert guide.slug == "one-arm-chest-supported-cable-row" and guide.open_pictures
+    page = text(browser.get(f"/library/{guide.slug}"))
+    assert "Open Exercise Illustrations" in page and "repdb.co" not in page
+
+
 def test_a_plank_has_one_picture(browser):
     page = text(browser.get("/library/plank"))
     assert "/static/exercises/plank-main.webp" in page
