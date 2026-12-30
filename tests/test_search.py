@@ -49,7 +49,7 @@ def test_every_word_has_to_fit():
 
 def test_words_that_dont_narrow_it_down_are_skipped():
     assert set(names("exercises for calves")) == set(names("calves"))
-    assert names("the") == []  # nothing else to go on, and no exercise is called that
+    assert len(names("the")) < 5  # nothing else to go on, so only names with it in, like "Behind-the-back shrug"
 
 
 def test_muscles_only_find_exercises_that_mainly_train_them():
@@ -64,11 +64,15 @@ def test_search_works_with_the_other_filters():
         "Machine chest press",
         "Smith machine bench press",
         "Smith machine decline press",
+        "Smith machine incline press",
+        "Incline chest press machine",
     ]
     assert names("curl", equipment=("cable", "machine"), group="arms") == [
         "Cable curl",
         "Machine preacher curl",
         "Rope hammer curl",
+        "One-arm cable curl",
+        "Cable wrist curl",
     ]
 
 

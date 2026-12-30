@@ -7,7 +7,7 @@ Guides are matched to logged exercises by name, so "Bench press",
 
 The guides themselves are in data/exercises.txt. The text there is the app's
 own. The pictures in static/exercises are from the free tier of RepDB
-(repdb.co), used with the credit link its license asks for. A few that RepDB
+(repdb.co), used with the credit link its license asks for. The ones RepDB
 doesn't have are from Open Exercise Illustrations, which is public domain.
 """
 
@@ -43,6 +43,8 @@ EQUIPMENT = (
     ("machine", "Machine"),
     ("bodyweight", "Bodyweight"),
     ("kettlebell", "Kettlebell"),
+    ("band", "Bands"),
+    ("gear", "Other gear"),
 )
 EQUIPMENT_NAMES = dict(EQUIPMENT)
 EQUIPMENT_ICONS = {
@@ -52,6 +54,8 @@ EQUIPMENT_ICONS = {
     "machine": "machine",
     "bodyweight": "person-standing",
     "kettlebell": "kettlebell",
+    "band": "band",
+    "gear": "ball",
 }
 LOG_EQUIPMENT = {"barbell": "barbell", "dumbbell": "dumbbell"}  # everything else logs as "other"
 
@@ -190,6 +194,8 @@ EQUIPMENT_WORDS = {
     "machine": "machines",
     "bodyweight": "calisthenics home none",
     "kettlebell": "kb",
+    "band": "banded resistance loop",
+    "gear": "trx suspension straps rings ball rope sled plate sandbag wheel",
 }
 # Words that don't narrow a search, like the "for" in "exercises for chest".
 SKIP_WORDS = frozenset(
