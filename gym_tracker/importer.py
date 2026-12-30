@@ -26,6 +26,7 @@ from .forms import MAX_NAME_LENGTH, MAX_REPS, MAX_WEIGHT, clean_name, name_key
 
 MOST_BYTES = 8 * 1024 * 1024
 MOST_SETS = 60_000
+MOST_IN_ALL = 100_000  # sets one account can reach by importing, so nobody can fill the disk
 KEEP_FOR = 3600  # seconds between looking at what was found and saving it
 NEEDS_WEIGHT = "had no weight to go by"
 LB = 0.45359237
@@ -362,7 +363,10 @@ def start():
         return _page(str(problem))
     yours = db.list_exercises(conn, g.user.id)
     ready, skipped = plan(found, yours, g.user.bodyweight)
-    fresh = without_repeats(ready, _mine_already(conn, g.user.id))
+    already = _mine_already(conn, g.user.id)
+    fresh = without_repeats(ready, already)
+    if fresh and len(fresh) + sum(already.values()) > MOST_IN_ALL:
+        return _page(f"That would take you past {MOST_IN_ALL:,} sets, which is the most an account can import.")
     if fresh:
         db.keep_import(conn, g.user.id, json.dumps(fresh), time.time())
     names = Counter(each[0] for each in fresh)
@@ -399,7 +403,8 @@ def save():
     from .views import badge_collection  # here, as views uses most of the app
 
     earned = badge_collection(conn).earned_ids
-    rows: List[List[Any]] = without_repeats(json.loads(kept), _mine_already(conn, g.user.id))
+    already = _mine_already(conn, g.user.id)
+    rows: List[List[Any]] = without_repeats(json.loads(kept), already)[: max(0, MOST_IN_ALL - sum(already.values()))]
     db.remove_sample_data(conn, g.user.id)
     db.import_sets(conn, g.user.id, rows)
     days = len({row[2] for row in rows})
