@@ -24,6 +24,7 @@ struct ExercisesView: View {
         ]
         static let equipment = [
             ("barbell", "Barbell"), ("dumbbell", "Dumbbells"), ("cable", "Cable"), ("machine", "Machine"), ("bodyweight", "Bodyweight"), ("kettlebell", "Kettlebell"),
+            ("band", "Bands"), ("gear", "Other gear"),
         ]
 
         var on: Bool { muscle != nil || !kinds.isEmpty }

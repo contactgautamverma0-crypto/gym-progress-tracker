@@ -59,6 +59,8 @@
 <symbol id="i-machine" viewBox="0 0 24 24"><path d="M4.5 21V3h10v18" /><path d="M4.5 9h10" /><path d="M4.5 13h10" /><path d="M4.5 17h10" /><path d="M14.5 11H20" /><circle cx="20.5" cy="11" r="1" /></symbol>
 <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /><path d="m15 5 4 4" /></symbol>
 <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><circle cx="12" cy="12" r="6" /><circle cx="12" cy="12" r="2" /></symbol>
+<symbol id="i-band" viewBox="0 0 24 24"><path d="M6 16c5 0 7-8 12-8a4 4 0 0 1 0 8c-5 0-7-8-12-8a4 4 0 1 0 0 8" /></symbol>
+<symbol id="i-ball" viewBox="0 0 24 24"><path d="M11 7a16 16 20 0 1 10.98 4.362" /><path d="M12 12a13 13 0 0 1-8.66 5" /><path d="M16.83 13.634a16 16 0 0 1-9.267 7.328" /><path d="M20.66 17A13 13 0 0 0 12 12a13 13 0 0 1 0-10" /><path d="M8.17 15.366a16 16 0 0 1-1.713-11.69" /><circle cx="12" cy="12" r="10" /></symbol>
 <symbol id="i-kettlebell" viewBox="0 0 24 24"><path d="M8.6 9.7 7.6 6A2.4 2.4 0 0 1 9.9 3h4.2a2.4 2.4 0 0 1 2.3 3l-1 3.7" /><path d="M18.5 15.2c0 2.3-1.2 4.2-2.9 5.8H8.4c-1.7-1.6-2.9-3.5-2.9-5.8a6.5 6.5 0 0 1 13 0z" /></symbol>
 <symbol id="i-ellipsis" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /><circle cx="5" cy="12" r="1" /></symbol>
 <symbol id="i-message-circle" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" /></symbol>

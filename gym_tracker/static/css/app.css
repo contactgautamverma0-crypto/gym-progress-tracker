@@ -4037,7 +4037,7 @@ a.person-row__name:hover {
 
 .kit-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
 }
 
@@ -4329,15 +4329,6 @@ a.person-row__name:hover {
 
   .finder__filters {
     position: static;
-  }
-
-  .kit-grid {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
-
-  .kit-pick {
-    font-size: 12px;
-    font-stretch: 74%;
   }
 
   /* Once you've picked a muscle, the other fourteen fold away so the exercises are on screen.

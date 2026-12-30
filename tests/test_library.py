@@ -26,7 +26,7 @@ def matches(page):
 
 def test_there_are_plenty_of_exercises_with_unique_slugs():
     slugs = [guide.slug for guide in lib.GUIDES]
-    assert len(slugs) >= 250
+    assert len(slugs) >= 440
     assert len(slugs) == len(set(slugs))
 
 
@@ -112,7 +112,31 @@ def test_filters():
     assert {guide.slug for guide in lib.filtered(group="legs", equipment="cable")} == {
         "cable-pull-through",
         "cable-glute-kickback",
+        "cable-hip-abduction",
     }
+
+
+def test_bands_and_other_gear_have_their_own_filters():
+    bands = {guide.slug for guide in lib.filtered(equipment="band")}
+    assert bands >= {"band-pull-apart", "banded-side-walk", "band-row", "band-curl", "band-squat"}
+    gear = {guide.slug for guide in lib.filtered(equipment="gear")}
+    assert gear >= {"trx-row", "ring-dip", "ab-wheel-rollout", "medicine-ball-slam", "sled-push", "wrist-roller"}
+    bodyweight = lib.filtered(equipment="bodyweight")
+    assert not [guide.slug for guide in bodyweight if re.search(r"\b(TRX|Ring|Ball|Band|Banded)\b", guide.name)]
+    # What's in the name is what it's filed under
+    for word, key in (
+        ("Dumbbell", "dumbbell"),
+        ("Kettlebell", "kettlebell"),
+        ("Cable", "cable"),
+        ("Barbell", "barbell"),
+    ):
+        assert {guide.equipment for guide in lib.GUIDES if word in guide.name.split()} == {key}, word
+
+
+def test_the_app_and_the_site_have_the_same_filters():
+    app = (STATIC.parent.parent / "ios" / "App" / "ExercisesView.swift").read_text(encoding="utf-8")
+    listed = app.split("static let equipment = [")[1].split("]")[0]
+    assert re.findall(r'\("(\w+)", "([^"]+)"\)', listed) == list(lib.EQUIPMENT)
 
 
 def test_muscle_filter_goes_by_main_muscles():

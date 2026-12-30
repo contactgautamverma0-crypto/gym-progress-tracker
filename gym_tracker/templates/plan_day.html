@@ -69,7 +69,7 @@
   </div>
   {% if setup %}<a class="about-form__skip plan-later" href="{{ url_for('main.dashboard') }}">Finish later</a>{% endif %}
 </form>
-{{ m.picture_credit() }}
+{{ m.picture_credit(both=true) }}
 <script type="application/json" id="picker-data">{{ picker|tojson }}</script>
 {% endblock %}
 

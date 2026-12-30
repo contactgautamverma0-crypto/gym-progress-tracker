@@ -411,8 +411,8 @@
 </li>
 {%- endmacro %}
 
-{% macro picture_credit(open=false) -%}
-<p class="credit">{% if open %}Exercise pictures from <a href="https://github.com/hitmanrepo/open-exercise-illustrations" rel="nofollow">Open Exercise Illustrations</a> (CC0){% else %}Exercise pictures by <a href="https://repdb.co" rel="nofollow">RepDB (repdb.co)</a>{% endif %}</p>
+{% macro picture_credit(open=false, both=false) -%}
+<p class="credit">{% if open %}Exercise pictures from <a href="https://github.com/hitmanrepo/open-exercise-illustrations" rel="nofollow">Open Exercise Illustrations</a> (CC0){% else %}Exercise pictures by <a href="https://repdb.co" rel="nofollow">RepDB (repdb.co)</a>{% if both %} and <a href="https://github.com/hitmanrepo/open-exercise-illustrations" rel="nofollow">Open Exercise Illustrations</a>{% endif %}{% endif %}</p>
 {%- endmacro %}
 
 {# A filled flame for streaks. Unlit (grey) when there's no streak going. #}
