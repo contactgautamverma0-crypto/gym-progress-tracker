@@ -164,7 +164,7 @@
       const typed = state.q.trim();
       emptyTitle.textContent = typed ? `Nothing matches “${typed}”` : sentence(0).replace(/^0/, "No");
       emptyText.textContent = all.length ? "There are some with other equipment." : "Try fewer filters, or log it as your own exercise.";
-      own.href = typed ? `${data.logUrl}?exercise=${encodeURIComponent(typed)}` : data.logUrl;
+      own.href = typed ? `${data.logUrl}?lift=${encodeURIComponent(typed)}` : data.logUrl;
       own.querySelector("span").textContent = typed ? `Log “${typed.length > 24 ? `${typed.slice(0, 23)}…` : typed}” anyway` : "Log your own exercise";
     }
     picks.forEach((pick) => {

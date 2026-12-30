@@ -110,11 +110,11 @@ def test_a_planned_exercise_takes_a_drop(browser, app, saved, monkeypatch):
     weekday = app.config["TODAY"].weekday() if app.config.get("TODAY") else datetime.date.today().weekday()
     browser.post(f"/plan/{weekday}", data={"part": "chest", "exercise": "Bench press"})
     page = browser.get("/today").text
-    assert "Add a drop set" in page
+    assert "Drop set" in page
     form = {"day": weekday, "exercise": "Bench press", "weight": "120", "reps": "6", "sets": "3"}
     browser.post("/today", data={**form, "drop_weight": "100", "drop_reps": "4"})
     assert saved()[-2:] == [(120, 6, 0), (100, 4, 1)]
-    page = browser.get("/today").text
+    page = browser.get("/today?lift=Bench+press").text
     assert "drop 100 kg &times; 4" in page
     assert 'name="weight" type="number" inputmode="decimal" step="any" min="0.25" max="1000" value="120"' in page
 

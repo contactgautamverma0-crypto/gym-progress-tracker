@@ -9,6 +9,7 @@
   <p class="food-head__day">{{ day_name }}</p>
 </div>
 
+{% with tip_key = "food" %}{% include "_tip.html" %}{% endwith %}
 <nav class="food-week" aria-label="Choose a day">
   <a class="food-week__move" href="{{ url_for('food.index', day=week_before.isoformat()) }}">{{ m.icon("chevron-left") }}<span class="sr-only">The week before</span></a>
   <ol class="food-week__days">

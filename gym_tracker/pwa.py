@@ -64,7 +64,7 @@ def manifest():
             },
         ],
         "shortcuts": [
-            {"name": "Log a set", "url": "/log"},
+            {"name": "Start workout", "url": "/today"},
             {"name": "Workout photo", "url": "/photo"},
             {"name": "Find an exercise", "url": "/library"},
             {"name": "Scan food", "url": "/food/scan"},

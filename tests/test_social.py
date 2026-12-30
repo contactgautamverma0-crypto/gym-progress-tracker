@@ -32,7 +32,7 @@ def profile(person, bodyweight="", feet="", inches="", in_averages=True):
 def test_nobody_can_see_or_change_someone_elses_lifts(browser, make_browser):
     browser.log(exercise="Secret squat", weight="140", sets="2")
     other = make_browser("other")
-    assert "Start with your first set" in text(other.get("/"))
+    assert "set up your workouts" in text(other.get("/"))
     assert "Secret squat" not in text(other.get("/log"))
     assert other.get("/exercises/1").status_code == 404
     assert other.post("/exercises/1/equipment", {"equipment": "dumbbell"}).status_code == 404

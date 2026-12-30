@@ -103,7 +103,7 @@ def test_new_accounts_are_asked_then_shown_their_target(app, make_browser):
     response = person.post("/about-you/food", {"first": "1", "diet": "veg"})
     assert response.headers["Location"] == "/about-you/injuries?first=1"
     response = person.post("/about-you/injuries", {"first": "1", "hurts": "no"})
-    assert response.headers["Location"] == "/your-target?first=1"
+    assert response.headers["Location"] == "/your-target?first=1&next=/plan/cycle?first%3D1"
     page = text(person.get("/your-target?first=1"))
     assert "<strong>3,040</strong>" in page and "Start training" in page
     user, targets = account(app, "newbie")
@@ -118,7 +118,9 @@ def test_a_few_blanks_are_fine(app, make_browser):
     response = person.post("/about-you", {"goal": "lose", "first": "1", "in_averages": "1"})
     assert response.headers["Location"] == "/about-you/food?first=1"
     assert person.post("/about-you/food", {"first": "1"}).headers["Location"] == "/about-you/injuries?first=1"
-    assert person.post("/about-you/injuries", {"first": "1", "hurts": "no"}).headers["Location"] == "/"
+    assert (
+        person.post("/about-you/injuries", {"first": "1", "hurts": "no"}).headers["Location"] == "/plan/cycle?first=1"
+    )
     assert account(app, "newbie")[1]["kcal"] is None
     assert person.get("/your-target").headers["Location"] == "/about-you"
 
@@ -238,14 +240,12 @@ def test_the_averages_page_shows_your_range(app, browser):
     assert "once you&#39;re 18" in text(browser.get("/averages")).replace("'", "&#39;")
 
 
-def test_your_range_is_on_home_and_the_lifts_page(browser):
+def test_your_range_is_on_the_lifts_page(browser):
     browser.log(exercise="Bench press", weight="60", reps="5", session_date=str(TODAY))
     browser.log(exercise="Curl", weight="20", session_date=str(TODAY))
-    for path in ("/", "/exercises/1"):
+    for path in ("/averages", "/exercises/1"):
         assert "weight, age, sex and time lifting" in text(browser.get(path)), path
     browser.post("/about-you", {**FORM, "lifting_years": "2"})
-    home = text(browser.get("/"))
-    assert "80&ndash;96 kg" in home and "You: 70" in home
     assert "<strong>80&ndash;96</strong> kg" in text(browser.get("/exercises/1"))
     assert "usual-lift" not in text(browser.get("/exercises/2"))  # there are no numbers for a curl
 

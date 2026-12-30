@@ -10,14 +10,24 @@
   const status = document.querySelector("[data-week-status]");
   const rows = () => [...list.children];
   const names = rows().map((row) => row.querySelector("[data-day-name]").innerHTML);
+  const whens = rows().map((row) => row.querySelector(".plan-row__when")?.textContent || "");
+  const today = rows().findIndex((row) => row.querySelector(".is-today"));
   const links = rows().map((row) => row.querySelector("a").href);
-  document.querySelector("[data-week-hint]").hidden = false;
 
   // Put the days' names back in order after the workouts have moved.
   function relabel() {
     rows().forEach((row, at) => {
       row.querySelector("[data-day-name]").innerHTML = names[at];
-      row.querySelector("a").href = links[at];
+      const link = row.querySelector("a");
+      link.href = links[at];
+      link.classList.toggle("is-today", at === today);
+      let when = row.querySelector(".plan-row__when");
+      if (!when && whens[at]) {
+        when = document.createElement("span");
+        when.className = "plan-row__when";
+        row.querySelector(".plan-row__text").after(when);
+      }
+      if (when) when.textContent = whens[at];
     });
   }
 
@@ -35,7 +45,7 @@
       .then((response) => {
         if (response.status !== 204) throw new Error("not saved");
         const day = row.querySelector("[data-day-name]").textContent;
-        status.textContent = `${row.querySelector(".plan-row__title").textContent} is now on ${day}.`;
+        status.textContent = `${row.querySelector(".plan-row__title").textContent} is now on ${/^\d/.test(day) ? `day ${day}` : day}.`;
       })
       .catch(() => window.location.reload()); // shows the week as it's really saved
   }

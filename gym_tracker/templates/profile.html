@@ -133,9 +133,9 @@
 {% if not lifts %}
 <div class="quiet">
   {% if has_sample %}
-  <p>Sample workouts only show for you, so your profile fills up once you <a href="{{ url_for('main.log_set') }}">log your own</a>.</p>
+  <p>Sample workouts only show for you, so your profile fills up once you <a href="{{ url_for('training.workout') }}">log your own</a>.</p>
   {% else %}
-  <p>Your profile fills up as you <a href="{{ url_for('main.log_set') }}">log workouts</a>: your badges, and every personal record you set.</p>
+  <p>Your profile fills up as you <a href="{{ url_for('training.workout') }}">log workouts</a>: your badges, and every personal record you set.</p>
   {% endif %}
 </div>
 {% else %}
@@ -146,10 +146,11 @@
 </ul>
 {% endif %}
 
+{% with tip_key = "profile" %}{% include "_tip.html" %}{% endwith %}
 <section class="profile-section" aria-labelledby="profile-more-title">
   <h2 class="section-title" id="profile-more-title">More</h2>
   <ul class="me-links">
-    {% set links = [("training.index", "Your week", "calendar"), ("training.cardio_log", "Cardio", "flame"), ("main.progress", "Progress", "trending-up"), ("main.badges", "Badges", "award")] %}
+    {% set links = [("training.index", "Your workouts", "calendar"), ("training.cardio_log", "Cardio", "flame"), ("main.progress", "Progress", "trending-up"), ("main.badges", "Badges", "award"), ("tips.features", "What's inside", "lightbulb")] %}
     {% set links = links + [("social.averages", "Averages", "chart-no-axes-column")] %}
     {% for endpoint, label, icon_name in links + [("accounts.account", "Account settings", "settings"), ("pwa.get_app", "Get the app", "smartphone"), ("pwa.privacy", "Privacy policy", "lock"), ("pwa.terms", "Terms of use", "file-text")] %}
     <li><a href="{{ url_for(endpoint) }}">{{ m.icon(icon_name) }}<span>{{ label }}</span>{{ m.icon("chevron-right", cls="me-links__go") }}</a></li>

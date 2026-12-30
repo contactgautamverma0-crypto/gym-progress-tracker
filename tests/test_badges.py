@@ -331,11 +331,3 @@ def test_badges_are_your_own(browser, make_browser):
     page = text(other.get("/badges"))
     assert "Your first badge is one workout away" in page
     assert "Earned" not in page
-
-
-def test_home_shows_your_next_badge(browser):
-    browser.log(exercise="Back squat", weight="100", reps="5")
-    page = text(browser.get("/"))
-    tile = page.split('<a class="tile tile--badge"')[1].split("</a>")[0]
-    assert "Next badge" in tile and "medal--small" in tile
-    assert "award__bar" in tile  # how close you are

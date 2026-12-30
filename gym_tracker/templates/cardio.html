@@ -4,7 +4,7 @@
 {% block title %}Log cardio | {% endblock %}
 
 {% block content %}
-{{ m.log_tabs("cardio", has_plan_days()) }}
+<a class="back-link" href="{{ url_for('training.workout', day=weekday) }}">{{ m.icon("chevron-left") }}<span>Workout</span></a>
 {% if chosen %}
 <div class="page-head">
   <a class="back-link" href="{{ url_for('training.cardio_log') }}">{{ m.icon("chevron-left") }}<span>All cardio</span></a>

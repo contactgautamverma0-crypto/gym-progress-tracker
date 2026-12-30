@@ -1,0 +1,16 @@
+{% import "_macros.html" as m with context %}
+{# Which of your days an exercise is on. Used on its own page, and in the sheet that slides up on a guide. #}
+{% macro add_sheet(sheet, back="") -%}
+<form class="add-sheet" method="post" action="{{ url_for('training.add_to_workout') }}">
+  {{ m.csrf_field() }}
+  <input type="hidden" name="exercise" value="{{ sheet.name }}">
+  {% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
+  <ul class="add-sheet__days">
+    {% for row in sheet.days %}
+    <li><label class="add-sheet__day"><input class="sr-only" type="checkbox" name="day" value="{{ row.day.weekday }}"{% if row.on %} checked{% endif %}><span class="add-sheet__when">{{ row.day.day[:3] if row.day.length == 7 else row.day.day }}</span><span class="add-sheet__name{% if row.day.rest %} is-rest{% endif %}">{{ "Rest" if row.day.rest else row.day.title }}{% if row.today %} <small>today</small>{% endif %}</span><span class="add-sheet__box" aria-hidden="true">{{ m.icon("check") }}</span></label></li>
+    {% endfor %}
+  </ul>
+  <button class="button button--primary button--large" type="submit">Save</button>
+  <a class="wk__next" href="{{ url_for('training.workout', lift=sheet.name) }}">Do it now instead</a>
+</form>
+{%- endmacro %}

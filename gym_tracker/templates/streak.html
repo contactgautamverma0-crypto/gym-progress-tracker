@@ -22,7 +22,7 @@
     {% endif %}
   </div>
   {% if streak.state != "none" %}
-  <a class="button button--primary streak-hero__log" href="{{ url_for('main.log_set') }}">{{ m.icon("plus") }}<span>{% if streak.state == "last_chance" %}Save your streak{% else %}Log a set{% endif %}</span></a>
+  <a class="button button--primary streak-hero__log" href="{{ url_for('training.workout') }}">{{ m.icon("plus") }}<span>{% if streak.state == "last_chance" %}Save your streak{% else %}Log a set{% endif %}</span></a>
   {% endif %}
 </section>
 

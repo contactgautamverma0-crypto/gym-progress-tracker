@@ -47,7 +47,7 @@
       {% set nav = [("dashboard", "main.dashboard", "Home", "house"), ("library", "library.index", "Exercises", "dumbbell"), ("food", "food.index", "Food", "utensils"), ("photo", "main.workout_photo", "Photo", "camera"), ("progress", "main.progress", "Progress", "trending-up"), ("badges", "main.badges", "Badges", "award")] %}
       {% set tabbed = ("dashboard", "library", "food") %}
       {% set more = [("sharing", "social.sharing", "Friends", "users"), ("notices", "notices.index", "Notifications", "bell")] %}
-      {% set more = [("plan", "training.index", "Your week", "calendar"), ("cardio", "training.cardio_log", "Cardio", "flame"), ("averages", "social.averages", "Averages", "chart-no-axes-column")] + more %}
+      {% set more = [("plan", "training.index", "Your workouts", "calendar"), ("cardio", "training.cardio_log", "Cardio", "flame"), ("features", "tips.features", "What's inside", "lightbulb"), ("averages", "social.averages", "Averages", "chart-no-axes-column")] + more %}
       <nav class="topnav" aria-label="Main">
         {% for key, endpoint, label, icon_name in nav %}
         <a class="topnav__link topnav__link--wide{% if page == key %} is-current{% endif %}" href="{{ url_for(endpoint) }}"{% if page == key %} aria-current="page"{% endif %}>{{ label }}</a>
@@ -56,7 +56,7 @@
         {% if top_streak %}
         <a class="streak-chip streak-chip--{{ top_streak.state }}" href="{{ url_for('main.streak') }}" title="{{ top_streak.message }}"{% if page == 'streak' %} aria-current="page"{% endif %}>{{ m.flame(lit=top_streak.days > 0) }}<span class="streak-chip__num">{{ top_streak.days }}</span><span class="sr-only">-day streak. {{ top_streak.message }}</span></a>
         {% endif %}
-        <a class="button button--primary topnav__log" href="{{ url_for('training.workout' if has_plan_days() else 'main.log_set') }}"{% if page in ("log", "today", "cardio") %} aria-current="page"{% endif %}>{{ m.icon("plus") }}<span>{{ "Log workout" if has_plan_days() else "Log a set" }}</span></a>
+        <a class="button button--primary topnav__log" href="{{ url_for('training.workout') }}"{% if page in ("workout", "workout-list", "cardio") %} aria-current="page"{% endif %}>{{ m.icon("play") }}<span>Workout</span></a>
         <details class="account-menu" data-account-menu>
           <summary class="account-menu__button">
             {{ m.avatar(current_user) }}<span class="sr-only">Account menu for </span><span class="account-menu__name">{{ current_user.username }}</span>{{ m.icon("chevron-down", cls="account-menu__chevron") }}
@@ -119,7 +119,7 @@
   <nav class="tabbar" aria-label="Sections">
     {% for key, endpoint, label, icon_name in nav if key in tabbed %}
     {% if loop.index == 3 %}
-    <a class="tabbar__item tabbar__item--log" href="{{ url_for('training.workout' if has_plan_days() else 'main.log_set') }}" aria-label="{{ "Log your workout" if has_plan_days() else "Log a set" }}"{% if page in ("log", "today", "cardio") %} aria-current="page"{% endif %}><span class="tabbar__log">{{ m.icon("plus") }}</span><span class="tabbar__label">Log</span></a>
+    <a class="tabbar__item tabbar__item--log" href="{{ url_for('training.workout') }}" aria-label="Workout"{% if page in ("workout", "workout-list", "cardio") %} aria-current="page"{% endif %}><span class="tabbar__log">{{ m.icon("play") }}</span><span class="tabbar__label">Workout</span></a>
     {% endif %}
     <a class="tabbar__item{% if page == key or (key == "dashboard" and page == "progress") %} is-current{% endif %}" href="{{ url_for(endpoint) }}"{% if page == key %} aria-current="page"{% endif %}>{{ m.icon(icon_name, cls="tabbar__icon") }}<span class="tabbar__label">{{ label }}</span></a>
     {% endfor %}
@@ -165,6 +165,7 @@
 
   {% block scripts %}{% endblock %}
   <script src="{{ asset('js/app.js') }}" defer></script>
+  {% if current_user %}<script src="{{ asset('js/tips.js') }}" defer></script>{% endif %}
   {% if current_user and page not in ("photo", "welcome") %}<script src="{{ asset('js/rest-timer.js') }}" defer></script>{% endif %}
   {% if current_user and page in ("dashboard", "progress", "profile", "photo") %}<script src="{{ asset('js/swipe-photo.js') }}" defer></script>{% endif %}
   <script src="{{ asset('js/fast-pages.js') }}" defer></script>

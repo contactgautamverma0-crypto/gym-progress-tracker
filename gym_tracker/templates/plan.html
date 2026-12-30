@@ -1,46 +1,61 @@
 {% extends "base.html" %}
 {% import "_macros.html" as m %}
 
-{% block title %}Your week | {% endblock %}
+{% block title %}Your workouts | {% endblock %}
 
 {% block content %}
-<div class="page-head">
-  <h1 class="page-title">Your week</h1>
-  <p class="page-sub">{% if plan %}Tap a day to change it. On the day, your exercises are lined up and ready to log.<span data-week-hint hidden> Drag the handles to move workouts to other days.</span>{% else %}Tell us what you train each day. On the day, your exercises are lined up, so you only put in the weights.{% endif %}</p>
+<div class="plan-head">
+  <div class="page-head">
+    <h1 class="page-title">Your workouts</h1>
+    <p class="page-sub">{% if plan %}{{ "Every week" if cycle.weekly else cycle.length ~ "-day cycle" }}{% else %}Say what you train on each day. When it comes round, your exercises are lined up.{% endif %}</p>
+  </div>
+  {% if plan %}<a class="plan-head__change" href="{{ url_for('training.cycle_length') }}">Change<span class="sr-only"> the length</span></a>{% endif %}
 </div>
 
 {% if not plan %}
 <div class="plan-start">
-  <a class="button button--primary button--large" href="{{ url_for('training.make') }}">{{ m.icon("dumbbell") }}<span>Make it for me</span></a>
-  <a class="button button--secondary button--large" href="{{ url_for('training.edit_day', weekday=0, setup=1) }}">{{ m.icon("calendar") }}<span>Set up my week</span></a>
+  <a class="button button--primary button--large" href="{{ url_for('training.make', first=request.args.get('first')) }}">Make them for me</a>
+  <a class="button button--secondary button--large" href="{{ url_for('training.edit_day', weekday=0, setup=1) }}">I'll choose</a>
 </div>
+<p class="section-note">{{ "Your week starts on Monday." if cycle.weekly else "It's a " ~ cycle.length ~ "-day cycle, and today is day " ~ (now + 1) ~ "." }} <a href="{{ url_for('training.cycle_length') }}">Change</a></p>
 {% endif %}
 {% if clashes %}
-<p class="food-note">{{ m.icon("circle-alert") }}<span>{{ clashes }} {{ "exercise" if clashes == 1 else "exercises" }} in your week can load your {{ sore }}. Open the day's workout to swap {{ "it" if clashes == 1 else "them" }}, or make a new week.</span></p>
+<p class="food-note">{{ m.icon("circle-alert") }}<span>{{ clashes }} {{ "exercise" if clashes == 1 else "exercises" }} in your workouts can load your {{ sore }}. Open the workout to swap {{ "it" if clashes == 1 else "them" }}, or have new ones made.</span></p>
 {% endif %}
 
 <ol class="plan-week"{% if plan %} data-week="{{ url_for('training.reorder') }}" data-token="{{ csrf_token() }}"{% endif %}>
-  {% for name in days %}
-  {% set day = plan.get(loop.index0) %}
-  <li class="plan-day" data-day="{{ loop.index0 }}">
-    <a class="plan-row{% if not day or day.rest %} is-quiet{% endif %}" href="{{ url_for('training.edit_day', weekday=loop.index0) }}">
-      <span class="plan-row__day" data-day-name>{{ name[:3] }}<span class="sr-only">{{ name[3:] }}</span></span>
+  {% for day in days %}
+  {% set at = loop.index0 %}
+  {% set when = cycle.next_date(at, today) %}
+  <li class="plan-day" data-day="{{ at }}">
+    <a class="plan-row{% if day.rest %} is-quiet{% endif %}{% if at == now %} is-today{% endif %}" href="{{ url_for('training.edit_day', weekday=at) }}">
+      <span class="plan-row__day" data-day-name>{% if cycle.weekly %}{{ day.day[:3] }}<span class="sr-only">{{ day.day[3:] }}</span>{% else %}<span class="sr-only">Day </span>{{ at + 1 }}{% endif %}</span>
       <span class="plan-row__text">
-        <span class="plan-row__title">{{ day.title if day else "Not set yet" }}</span>
-        {% if day and not day.rest %}<span class="plan-row__list">{{ (day.exercises|list + day.cardio_kinds|map(attribute="name")|list)|join(", ") }}</span>{% endif %}
+        <span class="plan-row__title">{{ "Rest" if at in plan and day.rest else day.title if at in plan else "Not set yet" }}</span>
+        {% if not day.rest %}<span class="plan-row__list">{{ (day.exercises|list + day.cardio_kinds|map(attribute="name")|list)|join(", ") }}</span>{% endif %}
       </span>
+      {% if at == now %}<span class="plan-row__when">Today</span>{% elif not cycle.weekly %}<span class="plan-row__when">{{ when.strftime("%a") }}</span>{% endif %}
       <span class="plan-row__edit">{{ m.icon("pencil") }}</span>
     </a>
-    {% if plan %}<button class="plan-day__grip" type="button" data-grip hidden aria-label="Move {{ day.title if day else "this empty day" }}. Use the up and down arrow keys.">{{ m.icon("grip") }}</button>{% endif %}
+    {% if plan %}<button class="plan-day__grip" type="button" data-grip hidden aria-label="Move {{ day.title }}. Use the up and down arrow keys.">{{ m.icon("grip") }}</button>{% endif %}
   </li>
   {% endfor %}
 </ol>
 <p class="sr-only" role="status" data-week-status></p>
+{% if plan %}{% with tip_key = "plan" %}{% include "_tip.html" %}{% endwith %}{% endif %}
+
+{% if plan and not cycle.weekly %}
+<form class="plan-today" method="post" action="{{ url_for('training.move_today') }}">
+  {{ m.csrf_field() }}
+  <span>Missed a day?</span>
+  <button class="button button--secondary button--small" type="submit" name="at" value="{{ (now - 1) % cycle.length }}">Push everything back a day</button>
+</form>
+{% endif %}
 {% if plan and advice %}<p class="section-note plan-advice"><strong>For your goals:</strong> {{ advice }}</p>{% endif %}
 <div class="plan-more">
-  {% if plan %}<a class="button button--secondary button--small" href="{{ url_for('training.make') }}">{{ m.icon("dumbbell") }}<span>Make a new week for me</span></a>{% endif %}
-  <a class="button button--secondary button--small" href="{{ url_for('training.warm_up') }}">{{ m.icon("flame") }}<span>Warm-ups</span></a>
-  <a class="button button--secondary button--small" href="{{ url_for('accounts.about_injuries') }}">{{ m.icon("shield") }}<span>{{ "Going round your " ~ sore if sore else "Anything hurt?" }}</span></a>
+  {% if plan %}<a href="{{ url_for('training.make') }}">Make new ones for me</a>{% endif %}
+  <a href="{{ url_for('training.warm_up') }}">Warm-ups</a>
+  <a href="{{ url_for('accounts.about_injuries') }}">{{ "Going round your " ~ sore if sore else "Anything hurt?" }}</a>
 </div>
 {% if sore %}<p class="section-note">{{ warning }}</p>{% endif %}
 {% endblock %}

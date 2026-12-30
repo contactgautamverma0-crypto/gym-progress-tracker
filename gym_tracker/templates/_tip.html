@@ -1,0 +1,12 @@
+{# A small pointer to something that's easy to miss. It shows three times at most (tips.py). #}
+{% set now = tip_for(tip_key) %}
+{% if now %}
+<form class="tip" method="post" action="{{ url_for('tips.seen', key=tip_key) }}" data-tip>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="closed" value="1">
+  <input type="hidden" name="next" value="{{ request.path }}">
+  <p class="tip__title">{{ now.title }}</p>
+  <p class="tip__words">{{ now.words }}</p>
+  <div class="tip__end"><span>Tip shown {{ now.number }} of {{ now.of }} times</span><button type="submit">Got it</button></div>
+</form>
+{% endif %}

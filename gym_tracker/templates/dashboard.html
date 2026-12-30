@@ -2,70 +2,43 @@
 {% import "_macros.html" as m %}
 {% import "_feed.html" as f with context %}
 
-{% block content %}
-{% set feed = home_feed() %}
-{% if feed and not lifts %}{{ f.invite(feed) if feed.state == "ask" else f.story_row(feed) }}{% endif %}
-{% if not lifts %}
-<section class="empty" aria-labelledby="empty-title">
-  <div class="empty__text">
-    <h1 class="empty__title" id="empty-title">Start with your first set</h1>
-    <p class="empty__lede">Log what you lifted and this page fills up with your progress: records, streaks, what to lift next, and a photo of your workout to share.</p>
-    <div class="empty__actions">
-      {% if plan_today and not plan_today.rest %}
-      <a class="button button--primary button--large" href="{{ url_for('training.workout') }}">{{ m.icon("play") }}<span>Start {{ plan_today.title|lower }}</span></a>
-      {% elif not has_plan %}
-      <a class="button button--primary button--large" href="{{ url_for('training.edit_day', weekday=0, setup=1) }}">{{ m.icon("calendar") }}<span>Plan my week</span></a>
-      {% endif %}
-      <a class="button {{ "button--secondary" if not has_plan or (plan_today and not plan_today.rest) else "button--primary" }} button--large" href="{{ url_for('main.log_set') }}">{{ m.icon("plus") }}<span>Log a set</span></a>
-      <form method="post" action="{{ url_for('main.add_sample') }}">
-        {{ m.csrf_field() }}
-        <button class="button button--secondary button--large" type="submit">Add sample workouts</button>
-      </form>
-    </div>
-    <p class="empty__note">Coming from Strong, Hevy or a spreadsheet? <a href="{{ url_for('importer.start') }}">Import your workouts</a>.</p>
-    {% if cardio_count %}<p class="empty__note"><a href="{{ url_for('training.cardio_log') }}">Your cardio</a> is saved. This page needs a set with weights to get going.</p>{% endif %}
-    <p class="empty__note">Sample workouts are ten weeks of example training, so you can look around. You can remove them at any time.</p>
-  </div>
-</section>
-{% else %}
-
-{{ m.home_switch("dashboard") }}
-
-{{ f.ask_record() }}
-{% if feed %}{{ f.invite(feed) if feed.state == "ask" else f.story_row(feed) }}{% endif %}
-
-<div class="hello">
-  <div class="hello__text">
-    <p class="hello__date">{{ today.strftime("%A") }} {{ today.day }} {{ today.strftime("%B") }}</p>
-    <h1 class="hello__title">Hi, {{ current_user.username[:1]|upper }}{{ current_user.username[1:] }}</h1>
-  </div>
-  {% set unread = unread_notices() %}
-  <a class="bell{% if unread %} has-news{% endif %}" href="{{ url_for('notices.index') }}">{{ m.icon("bell") }}<span class="sr-only">Notifications</span>{% if unread %}<span class="bell__count">{{ "9+" if unread > 9 else unread }}<span class="sr-only"> new</span></span>{% endif %}</a>
-  <section class="week week--{{ streak.state }}" aria-labelledby="week-title">
-    <a class="week__link" href="{{ url_for('main.streak') }}">
-      {{ m.flame(cls="week__flame", lit=streak.days > 0) }}
-      <span class="week__text">
-        <strong class="week__title" id="week-title">{% if streak.days %}{{ streak.days }}-day streak{% else %}{{ streak.headline }}{% endif %}</strong>
-        <span class="week__msg">{{ streak.message }}</span>
-      </span>
-    </a>
-    {{ m.streak_week(week) }}
-  </section>
-</div>
-
-{% if not has_plan %}
-<a class="plan-strip" href="{{ url_for('training.edit_day', weekday=0, setup=1) }}">{{ m.icon("calendar") }}<span><strong>Plan your week</strong><span>Set your days once, like back and biceps, and log faster</span></span>{{ m.icon("chevron-right") }}</a>
-{% endif %}
-
-<div class="home">
-  {% if plan_today and not plan_today.rest %}
-  <section class="next-up next-up--plan" aria-labelledby="next-up-title">
-    <p class="next-up__kicker"><span>{{ plan_today.day }}</span><span class="next-up__change next-up__change--add_weight">{{ plan_done }} of {{ plan_today.count }} done</span></p>
-    <h2 class="next-up__lift" id="next-up-title"><a href="{{ url_for('training.workout') }}">{{ plan_today.title }}</a></h2>
-    <p class="next-up__why">{{ (plan_today.exercises|list + plan_today.cardio_kinds|map(attribute="name")|list)|join(", ") }}</p>
-    <a class="button button--primary button--large next-up__log" href="{{ url_for('training.workout') }}" data-soon>{{ m.icon("check" if plan_done == plan_today.count else "play") }}<span>{{ "Workout done" if plan_done == plan_today.count else "Carry on" if plan_done else "Start workout" }}</span></a>
-  </section>
-  {% elif next_up %}
+{% macro hero() -%}
+{% set day = plan_today if plan_today and not plan_today.rest else none %}
+<section class="hero" aria-labelledby="hero-title">
+  <p class="hero__when">{% if has_plan and not planned.weekly %}Day {{ planned.now + 1 }} of {{ planned.days|length }}{% else %}{{ today.strftime("%A") }}{% endif %}</p>
+  {% if day %}
+  <h1 class="hero__title" id="hero-title"><a href="{{ url_for('training.workout') }}">{{ day.title }}</a></h1>
+  {% elif has_plan %}
+  <h1 class="hero__title" id="hero-title">Rest day</h1>
+  {% else %}
+  <h1 class="hero__title" id="hero-title">{{ "Ready to train?" if lifts else "Let's set up your workouts" }}</h1>
+  {% endif %}
+  {% if streak and streak.state == "last_chance" %}<a class="hero__streak" href="{{ url_for('main.streak') }}">{{ streak.message }}</a>{% endif %}
+  {% if has_plan %}
+  <div class="hero__cycle" role="img" aria-label="{{ "Today is " ~ today.strftime("%A") if planned.weekly else "Day " ~ (planned.now + 1) ~ " of " ~ planned.days|length }}">{% for trains in planned.days %}<span class="{{ "is-now" if loop.index0 == planned.now else "is-past" if loop.index0 < planned.now }}{% if not trains %} is-rest{% endif %}"></span>{% endfor %}</div>
+  {% endif %}
+  {% if day %}
+  <ul class="wk-list hero__list">
+    {% for each in planned.cards %}
+    <li><a class="wk-list__row{% if each.done %} is-done{% endif %}" href="{{ url_for('training.workout', lift=each.name) }}">
+      {% if each.picture %}<img class="wk-list__pic" src="{{ asset(each.picture) }}" alt="" width="224" height="224" decoding="async">{% else %}<span class="wk-list__pic"></span>{% endif %}
+      <span class="wk-list__name">{{ each.name }}</span>
+      <span class="wk-list__sets">{% if each.done %}{{ each.sets_done }} of {{ [each.aim, each.sets_done]|max }} sets{% elif each.weight and each.reps %}{{ each.weight }} kg &times; {{ each.reps }}{% else %}First time{% endif %}</span>
+      {% if each.done %}<span class="wk-list__tick">{{ m.icon("check") }}<span class="sr-only">Done</span></span>{% endif %}
+    </a></li>
+    {% endfor %}
+    {% for kind in day.cardio_kinds %}
+    <li><a class="wk-list__row" href="{{ url_for('training.cardio_log', kind=kind.key, day=day.weekday) }}"><img class="wk-list__pic" src="{{ asset('cardio/' ~ kind.picture ~ '.webp') }}" alt="" width="224" height="224" decoding="async"><span class="wk-list__name">{{ kind.name }}</span><span class="wk-list__sets">Cardio</span></a></li>
+    {% endfor %}
+  </ul>
+  <a class="button button--primary hero__go" href="{{ url_for('training.workout') }}" data-soon>{{ "Workout done" if plan_done == day.count else "Carry on" if plan_done else "Start workout" }}</a>
+  <a class="hero__other" href="{{ url_for('training.index') }}">Your workouts</a>
+  {% elif has_plan %}
+  <p class="hero__words">{% if planned.next %}Next is {{ planned.next[1].title|lower }}, {{ "tomorrow" if (planned.next[0] - today).days == 1 else "on " ~ planned.next[0].strftime("%A") }}.{% else %}Nothing's planned yet.{% endif %}</p>
+  <a class="button button--secondary hero__go" href="{{ url_for('training.workout') }}">Train anyway</a>
+  <a class="hero__other" href="{{ url_for('training.index') }}">Your workouts</a>
+  {% else %}
+  {% if next_up %}
   {% set advice = next_up.advice %}
   {% set equipment = next_up.lift.exercise.equipment %}
   <section class="next-up" aria-labelledby="next-up-title">
@@ -80,16 +53,40 @@
       Last time {{ next_up.last.weight|weight }} kg &times;&nbsp;{{ next_up.last.reps }}, {{ relative_day(next_up.last.day, today) }}.
     </p>
     {% if equipment == "barbell" %}<p class="next-up__plates">{{ plate_caption(advice.weight) }}</p>{% endif %}
-    <a class="button button--primary button--large next-up__log" href="{{ url_for('main.log_set', exercise=next_up.lift.exercise.name, weight=advice.weight|plain, reps=advice.reps) }}" data-soon>{{ m.icon("plus") }}<span>Log this set</span></a>
+    <a class="button button--primary button--large next-up__log" href="{{ url_for('training.workout', lift=next_up.lift.exercise.name, weight=advice.weight|plain, reps=advice.reps) }}" data-soon><span>Start with this</span></a>
   </section>
-  {% else %}
-  <section class="next-up next-up--done" aria-labelledby="next-up-title">
-    <p class="next-up__kicker">Today</p>
-    <h2 class="next-up__lift" id="next-up-title">Every lift done</h2>
-    <p class="next-up__why">You've trained everything you usually do. Nice work.</p>
-    <a class="button button--secondary button--large next-up__log" href="{{ url_for('main.log_set') }}">{{ m.icon("plus") }}<span>Log another set</span></a>
-  </section>
+  {% elif lifts %}
+  <p class="hero__words">Every lift done. You've trained everything you usually do.</p>
   {% endif %}
+  <p class="hero__words">Choose how many days your workouts go round in, and what you do on each. Then all you do is put in the weights.</p>
+  <a class="button {{ "button--secondary" if next_up else "button--primary" }} hero__go" href="{{ url_for('training.cycle_length') }}">Create my workouts</a>
+  <a class="hero__other" href="{{ url_for('training.workout') }}">Just start training</a>
+  {% endif %}
+</section>
+{%- endmacro %}
+
+{% block content %}
+{% set feed = home_feed() %}
+{% if feed %}{{ f.invite(feed) if feed.state == "ask" else f.story_row(feed) }}{% endif %}
+{% if not lifts %}
+{{ hero() }}
+<div class="hero-extra">
+  <p>Coming from Strong, Hevy or a spreadsheet? <a href="{{ url_for('importer.start') }}">Import your workouts</a>.</p>
+  <form method="post" action="{{ url_for('main.add_sample') }}">{{ m.csrf_field() }}<p>Want to look around first? <button type="submit">Add sample workouts</button>. You can remove them at any time.</p></form>
+  {% if cardio_count %}<p><a href="{{ url_for('training.cardio_log') }}">Your cardio</a> is saved. The rest of this page needs a set with weights to get going.</p>{% endif %}
+</div>
+{% else %}
+{{ f.ask_record() }}
+{{ hero() }}
+{% with tip_key = "home" %}{% include "_tip.html" %}{% endwith %}
+
+<div class="home">
+  {% set unread = unread_notices() %}
+  <nav class="home-links" aria-label="More">
+    <a href="{{ url_for('main.streak') }}">Streak</a>
+    <a href="{{ url_for('main.progress') }}">Progress</a>
+    <a href="{{ url_for('notices.index') }}">Notifications{% if unread %} <span class="home-links__new">{{ "9+" if unread > 9 else unread }}<span class="sr-only"> new</span></span>{% endif %}</a>
+  </nav>
 
   {% if feed and feed.state == "on" and (feed.posts or feed.news) %}
   <section class="home-feed" aria-labelledby="home-feed-title">
@@ -103,16 +100,6 @@
   {% endif %}
 
   {{ m.friends_card(friends, current_user) }}
-
-  {% set when = relative_day(photo_day, today) %}
-  <a class="share-card" href="{{ url_for('main.workout_photo', day=photo.day) }}" data-soon>
-    <span class="share-card__text">
-      <span class="share-card__title">Share {{ {"today": "today’s workout", "yesterday": "yesterday’s workout"}.get(when, "your last workout") }}</span>
-      <span class="share-card__detail">{{ photo.title }}, {{ photo.sets }} {{ "set" if photo.sets == 1 else "sets" }}{% if photo.records %} and {{ photo.records|length }} {{ "record" if photo.records|length == 1 else "records" }}{% endif %}{% if when not in ("today", "yesterday") %}, {{ when }}{% endif %}</span>
-      <span class="button button--primary share-card__button">{{ m.icon("camera") }}<span>Make a photo</span></span>
-    </span>
-    <span class="share-card__frame" aria-hidden="true"><canvas class="share-card__canvas" width="432" height="540" data-share-preview></canvas></span>
-  </a>
 
   {% set kcal = food.totals.kcal or 0 %}
   {% set kcal_target = food.targets.kcal %}
@@ -184,79 +171,6 @@
     {% if muscles.unknown %}<p class="muscle-card__note">Doesn't count {{ muscles.unknown[:2]|join(" or ") }}{% if muscles.unknown|length > 2 %} and others{% endif %}, as the exercise list doesn't have {{ "it" if muscles.unknown|length == 1 else "them" }}.</p>{% endif %}
   </section>
 
-  <div class="tiles">
-    {% if record %}
-    <a class="tile tile--record" href="{{ url_for('main.exercise', exercise_id=record.exercise.id) }}">
-      <span class="tile__label">{{ m.icon("trophy") }}Latest record</span>
-      <span class="tile__value">{{ record.lift.weight|weight }}<span class="tile__unit"> kg &times;&nbsp;{{ record.lift.reps }}</span></span>
-      <span class="tile__note">{{ record.exercise.name }}, {{ relative_day(record.lift.day, today) }}</span>
-    </a>
-    {% endif %}
-    {% set lifted = volume_parts(volume.this_week) %}
-    <a class="tile tile--volume" href="{{ url_for('main.progress') }}">
-      <span class="tile__label">Lifted this week</span>
-      <span class="tile__value">{{ lifted.value }}<span class="tile__unit"> {{ lifted.unit }}</span></span>
-      <span class="tile__bars" aria-hidden="true">{% for share in volume.bars %}<span class="tile__bar{% if loop.last %} is-now{% endif %}" style="--share: {{ share }}%"></span>{% endfor %}</span>
-      <span class="sr-only">The bars show the last {{ volume.weeks|length }} weeks.</span>
-    </a>
-    {% for status in awards.next_up(1) %}
-    <a class="tile tile--badge" href="{{ url_for('main.badges') }}">
-      {{ m.medal(status, size="small") }}
-      <span class="tile__text">
-        <span class="tile__label">Next badge</span>
-        <span class="tile__name">{{ status.badge.name }}</span>
-        {% if status.target %}<span class="award__bar" aria-hidden="true"><span style="width: {{ status.percent }}%"></span></span>{% endif %}
-        <span class="tile__note">{{ status.note }}</span>
-      </span>
-    </a>
-    {% endfor %}
-  </div>
-
-  <section class="usual-card" aria-labelledby="usual-card-title">
-    <div class="card-head">
-      <h2 class="card-title" id="usual-card-title">People like you lift</h2>
-      <a class="card-more" href="{{ url_for('social.averages') }}">More{{ m.icon("chevron-right") }}</a>
-    </div>
-    {% if usual.typical %}
-    <ul class="usual-card__rows">
-      {% for row in usual.typical %}
-      <li>
-        <span class="usual-card__name">{{ row.name }}</span>
-        <span class="usual-card__range">{% if row.low < 0.5 %}up to {{ row.high|round|int }}{% elif row.high is none %}{{ row.low|round|int }}+{% else %}{{ row.low|round|int }}&ndash;{{ row.high|round|int }}{% endif %} kg</span>
-        <span class="usual-card__you{% if row.mine and row.gap > -0.5 %} is-there{% endif %}">{% if row.mine %}You: {{ row.mine|round|int }}{% else %}Not logged{% endif %}</span>
-      </li>
-      {% endfor %}
-    </ul>
-    <p class="usual-card__note">For {{ usual.time }} of lifting at {{ current_user.bodyweight|plain }} kg.</p>
-    {% elif usual.under_age %}
-    <p class="usual-card__note">These numbers are for adults, so they show up once you're 18.</p>
-    {% else %}
-    <p class="usual-card__note">Add your {{ m.listed(usual.missing) }} to see what people like you squat, bench and deadlift.</p>
-    <a class="button button--secondary" href="{{ url_for('accounts.about_you') }}">{{ m.icon("pencil") }}<span>Add your details</span></a>
-    {% endif %}
-  </section>
-
-  <section class="board" aria-labelledby="board-title">
-    <div class="card-head">
-      <h2 class="card-title" id="board-title">Your lifts</h2>
-      <a class="card-more" href="{{ url_for('main.progress') }}">Progress{{ m.icon("chevron-right") }}</a>
-    </div>
-    <ul class="board__rows">
-      {% for lift in lifts %}
-      {% set stats = lift.stats %}
-      <li class="lift-row">
-        <span class="lift-row__name">
-          <a class="lift-row__link" href="{{ url_for('main.exercise', exercise_id=lift.exercise.id) }}" style="view-transition-name: lift-{{ lift.exercise.id }}">{{ lift.exercise.name }}</a>
-          <span class="lift-row__sub">{% set when = relative_day(stats.latest.day, today) %}{% if stats.status == "plateau" %}Plateau, {{ when }}{% elif stats.status == "record" %}New record, {{ when }}{% else %}{{ when[:1]|upper }}{{ when[1:] }}{% endif %}</span>
-        </span>
-        {{ m.spark(stats.spark_values(), loop.index0) }}
-        <span class="lift-row__max"><strong>{{ stats.best_e1rm|estimate }}</strong> kg<span class="sr-only"> best estimated max</span></span>
-      </li>
-      {% endfor %}
-    </ul>
-    {% if lift_count > lifts|length %}<a class="board__all" href="{{ url_for('library.index') }}#ex-yours">All {{ lift_count }} lifts</a>{% endif %}
-  </section>
-
   <section class="recent" aria-labelledby="recent-title">
     <h2 class="card-title" id="recent-title">Recent workouts</h2>
     <ol class="recent__list">
@@ -277,7 +191,6 @@
     </ol>
   </section>
 </div>
-<script type="application/json" id="photo-data">{{ photo|tojson }}</script>
 {% endif %}
 {% endblock %}
 
@@ -286,9 +199,5 @@
 {% if not current_user.seen_tour or request.args.get("tour") %}
 {% include "_tour.html" %}
 <script src="{{ asset('js/tour.js') }}" defer></script>
-{% endif %}
-{% if lifts %}
-<script src="{{ asset('js/photo-styles.js') }}" defer></script>
-<script src="{{ asset('js/share-card.js') }}" defer data-brand="{{ asset('brand.svg') }}" data-backdrop="{{ asset('img/gym-rack.webp') }}"></script>
 {% endif %}
 {% endblock %}

@@ -542,7 +542,9 @@ def about_you():
 
 
 def _after_questions(next_page: Optional[str]):
-    """Where the first questions end: your target, if there's enough to work one out."""
+    """Where the first questions end: your target, if there's enough to work one out, then setting up your workouts."""
+    if not next_page and not db.plan_week(get_db(), g.user.id):
+        next_page = url_for("training.cycle_length", first=1)
     if g.user.plan(today()) or (g.user.goals and under_age(g.user)):
         return redirect(url_for("accounts.your_target", first=1, next=next_page), code=303)
     return redirect(next_page or url_for("main.dashboard"), code=303)

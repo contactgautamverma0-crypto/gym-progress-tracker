@@ -210,7 +210,7 @@ def test_every_workout_starts_with_a_warm_up(browser):
     browser.log(exercise="Back squat", weight="100", reps="5", session_date="2026-12-04")
     browser.post("/plan/4", {"parts": "legs", "exercise": ["Back squat"]})
     page = text(browser.get("/today?day=4"))
-    assert "Warm up first" in page and "Bodyweight squats" in page and "Back squat: 50 kg" in page
+    assert "Warm-up <span>about" in page and "Bodyweight squats" in page and "Back squat: 50 kg" in page
     alone = text(browser.get("/warm-up?part=chest"))
     assert "Wall push-ups" in alone and "stop doing it" in alone
     browser.post("/about-you/injuries", {"hurts": "yes", "spots": ["wrist"]})

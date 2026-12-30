@@ -180,7 +180,7 @@ def index():
             "groups": lib.GROUP_NAMES,
             "equipment": lib.EQUIPMENT_NAMES,
             "skip": sorted(lib.SKIP_WORDS),
-            "logUrl": url_for("main.log_set"),
+            "logUrl": url_for("training.workout"),
         },
     )
 

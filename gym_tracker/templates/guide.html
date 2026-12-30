@@ -3,6 +3,7 @@
 
 {% block title %}{{ guide.name }} | {% endblock %}
 
+{% from "_add_sheet.html" import add_sheet as days_form with context %}
 {% block content %}
 <nav class="crumbs" aria-label="Breadcrumb">
   <a href="{{ url_for('library.index') }}">{{ m.icon("chevron-left") }}<span>Exercises</span></a>
@@ -50,7 +51,7 @@
     <p class="guide-tip">{{ m.icon("lightbulb") }}<span><strong>Tip:</strong> {{ guide.tip }}</span></p>
 
     <div class="guide__actions">
-      <a class="button button--primary" href="{{ url_for('main.log_set', exercise=log_name, equipment=guide.log_equipment) }}">{{ m.icon("plus") }}<span>Log this exercise</span></a>
+      <a class="button button--primary button--large" href="{{ url_for('training.add_to_workout', exercise=log_name) }}" data-sheet="add-sheet">Add to workout</a>
       {% if lift %}<a class="button button--secondary" href="{{ url_for('main.exercise', exercise_id=lift.exercise.id) }}">{{ m.icon("chart-line") }}<span>Your progress</span></a>{% endif %}
     </div>
     {% if lift %}
@@ -90,4 +91,11 @@
 {% endif %}
 
 {{ m.picture_credit(guide.open_pictures) }}
+
+<dialog class="slide" id="add-sheet" aria-labelledby="add-title">
+  <div class="slide__head"><h2 class="slide__title" id="add-title">Add to which day?</h2><form method="dialog"><button class="slide__close" type="submit" aria-label="Close">{{ m.icon("x") }}</button></form></div>
+  {{ days_form(add_sheet(log_name), back="guide") }}
+</dialog>
 {% endblock %}
+
+{% block scripts %}<script src="{{ asset('js/workout.js') }}" defer></script>{% endblock %}

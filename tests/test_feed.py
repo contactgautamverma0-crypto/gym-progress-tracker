@@ -113,7 +113,7 @@ def test_friends_see_a_post_and_nobody_else_does(pair, make_browser):
         assert "Quads are gone" in page and "leg day" in page
         picture = person.get("/posts/1/picture")
         assert picture.mimetype == "image/jpeg" and "private" in picture.headers["Cache-Control"]
-    assert "From your friends" in text(friend.get("/")) or "Start with your first set" in text(friend.get("/"))
+    assert "From your friends" in text(friend.get("/")) or "set up your workouts" in text(friend.get("/"))
     for person in (stranger, one_way):
         assert "Quads are gone" not in text(person.get("/feed"))
         assert person.get("/posts/1/picture").status_code == 404

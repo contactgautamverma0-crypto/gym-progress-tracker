@@ -76,7 +76,7 @@
     <h2 class="coach__kicker" id="coach-title">Next workout</h2>
     <p class="coach__headline">{{ coach[0] }}</p>
     <p class="coach__detail">{{ coach[1] }}</p>
-    <a class="button button--primary" href="{{ url_for('main.log_set', exercise=exercise.name, weight=advice.weight|plain, reps=advice.reps) }}">{{ m.icon("plus") }}<span>Log next workout</span></a>
+    <a class="button button--primary" href="{{ url_for('training.workout', lift=exercise.name, weight=advice.weight|plain, reps=advice.reps) }}">{{ m.icon("plus") }}<span>Log next workout</span></a>
   </div>
   {{ m.lift_picture("coach-picture", exercise.equipment, advice.weight, size="small", animate="load") }}
 </section>

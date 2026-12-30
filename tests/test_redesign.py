@@ -40,16 +40,16 @@ def test_tab_bar_has_the_main_pages_log_and_profile(browser):
     page = text(browser.get("/food"))
     bar = re.search(r'<nav class="tabbar".*?</nav>', page, re.S).group(0)
     labels = re.findall(r'class="tabbar__label">([^<]+)<', bar)
-    assert labels == ["Home", "Exercises", "Log", "Food", "Profile"]
+    assert labels == ["Home", "Exercises", "Workout", "Food", "Profile"]
     assert 'href="/people/lifter"' in bar
-    assert 'href="/log" aria-label="Log a set"' in bar
+    assert 'href="/today" aria-label="Workout"' in bar
     current = re.findall(r'<a class="tabbar__item[^"]*"[^>]*aria-current="page"[^>]*>', bar)
     assert len(current) == 1 and 'href="/food"' in current[0] and "is-current" in current[0]
 
 
 def test_tab_bar_marks_the_log_page(browser):
-    bar = re.search(r'<nav class="tabbar".*?</nav>', text(browser.get("/log")), re.S).group(0)
-    assert re.search(r'tabbar__item--log" href="/log" aria-label="Log a set" aria-current="page"', bar)
+    bar = re.search(r'<nav class="tabbar".*?</nav>', text(browser.get("/today")), re.S).group(0)
+    assert re.search(r'tabbar__item--log" href="/today" aria-label="Workout" aria-current="page"', bar)
 
 
 def test_no_tab_bar_when_logged_out(guest):
@@ -79,7 +79,7 @@ def test_the_ai_coach_is_gone(browser):
 
 def test_today_and_progress_share_the_home_tab(browser):
     browser.log(session_date=ago(1))
-    for path, here in (("/", "Today"), ("/progress", "Progress")):
+    for path, here in (("/progress", "Progress"),):
         page = text(browser.get(path))
         switch = re.search(r'<nav class="switch".*?</nav>', page, re.S).group(0)
         assert re.findall(r'aria-current="page">([^<]+)<', switch) == [here]
@@ -113,13 +113,12 @@ def test_theme_colour_is_midnight(browser):
 # Home: next up
 
 
-def test_greets_you_by_name(browser):
+def test_home_opens_on_your_workout(browser):
     page = text(browser.get("/"))
-    assert "Hi, lifter" not in page  # nothing logged yet: the welcome screen instead
+    assert "set up your workouts" in page
     browser.log(session_date=ago(1))
     page = text(browser.get("/"))
-    assert '<h1 class="hello__title">Hi, Lifter</h1>' in page
-    assert "Friday 11 December" in page
+    assert "Ready to train?" in page and '<p class="hero__when">Friday</p>' in page
 
 
 def test_next_up_is_the_lift_most_due(browser):
@@ -140,8 +139,7 @@ def test_next_up_leaves_out_lifts_done_today(browser):
 
 def test_next_up_when_everything_is_done_today(browser):
     browser.log(exercise="Bench press", session_date=TODAY.isoformat(), weight="80")
-    html = next_up(browser)
-    assert "Every lift done" in html and "Log another set" in html
+    assert "Every lift done" in text(browser.get("/"))
 
 
 def test_next_up_skips_lifts_outside_your_routine(browser):
@@ -165,7 +163,7 @@ def test_next_up_shows_the_advice_and_prefills_the_log(browser):
     assert "Last time 105 kg &times;&nbsp;5, 4 days ago." in html
     assert '<span class="next-up__number">107.5</span>' in html
     assert ">+2.5 kg</span>" in html
-    assert 'href="/log?exercise=Back+squat&amp;weight=107.5&amp;reps=5"' in html
+    assert 'href="/today?lift=Back+squat&amp;weight=107.5&amp;reps=5"' in html
     assert "Each side: 25 + 15 + 2.5 + 1.25 kg." in html  # what to load
 
 
@@ -310,29 +308,6 @@ def test_progress_lists_the_closest_badges(browser):
 
 def test_progress_needs_login(guest):
     assert guest.get("/progress").status_code in (302, 303)
-
-
-# Log page: last time and your best
-
-
-def test_log_page_shows_last_time_and_best(browser):
-    browser.log(exercise="Back squat", session_date=ago(10), weight="110", reps="3")
-    browser.log(exercise="Back squat", session_date=ago(3), weight="100", reps="5")
-    page = text(browser.get("/log?exercise=back+squat"))
-    facts = re.search(r'<div class="lift-facts".*?</div>', page, re.S).group(0)
-    assert "hidden" not in facts.split(">")[0]
-    assert "Last time<span data-fact-when> · 3 days ago</span>" in facts
-    assert "100 kg &times; 5" in facts
-    # Your best is the set with the highest estimated max: 110 x 3 = 121, 100 x 5 = 116.7.
-    assert "110 kg &times; 3" in facts
-    known = json.loads(re.search(r'id="known-exercises">(.*?)</script>', page, re.S).group(1))
-    assert known[0]["when"] == "3 days ago"
-    assert (known[0]["bestWeight"], known[0]["bestReps"]) == (110, 3)
-
-
-def test_log_page_hides_the_facts_for_a_new_lift(browser):
-    page = text(browser.get("/log?exercise=Zercher+squat"))
-    assert re.search(r'<div class="lift-facts" data-lift-facts aria-live="polite" hidden>', page)
 
 
 def test_the_app_icon_is_a_bright_logo_on_a_dark_background(browser):

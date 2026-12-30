@@ -13,7 +13,7 @@ from typing import Dict, List, Optional, Sequence, Set, Tuple
 from . import exercise_library as library
 from . import injuries
 from .lifts import Lift
-from .week import DAYS, PlanDay
+from .week import WEEK, PlanDay
 
 PLACES = {
     "gym": ("Gym", "Bars, machines and cables"),
@@ -120,6 +120,12 @@ class Wish:
     goals: Tuple[str, ...] = ()
     sore: Tuple[str, ...] = ()
     months: Optional[int] = None  # lifting, if they've said
+    length: int = WEEK  # of the cycle to fill
+
+
+def training_days(days: int, length: int) -> Tuple[int, ...]:
+    """Which days of the cycle to train on, with the rest days spread out."""
+    return WEEKDAYS[days] if length == WEEK else tuple(at * length // days for at in range(days))
 
 
 def _has_gear(guide: library.Guide, place: str) -> bool:
@@ -155,7 +161,7 @@ def _cardio(wish: Wish) -> List[str]:
 
 
 def make_week(wish: Wish, lifts: Sequence[Lift] = ()) -> List[PlanDay]:
-    """All seven days, Monday first."""
+    """Every day of the cycle, in order. In a week, Monday is first."""
     yours = {}
     for lift in lifts:
         guide = library.find(lift.exercise.name)
@@ -164,7 +170,7 @@ def make_week(wish: Wish, lifts: Sequence[Lift] = ()) -> List[PlanDay]:
     used: Set[str] = set()
     trained: Dict[int, PlanDay] = {}
     split = SPLIT[wish.days]
-    for weekday, key in zip(WEEKDAYS[wish.days], split):
+    for weekday, key in zip(training_days(wish.days, wish.length), split):
         parts, moves = DAY[key]
         today: List[library.Guide] = []
 
@@ -179,7 +185,8 @@ def make_week(wish: Wish, lifts: Sequence[Lift] = ()) -> List[PlanDay]:
         kept = [part for part in parts if _group(part) in groups]
         if "core" in groups and "abs" not in kept and len(kept) < 2:
             kept.append("abs")
-        trained[weekday] = PlanDay(weekday, tuple(kept), tuple(yours.get(each.slug, each.name) for each in today))
+        names = tuple(yours.get(each.slug, each.name) for each in today)
+        trained[weekday] = PlanDay(weekday, tuple(kept), names, (), wish.length)
     return _with_cardio(trained, wish)
 
 
@@ -201,18 +208,18 @@ def _with_cardio(trained: Dict[int, PlanDay], wish: Wish) -> List[PlanDay]:
     rotate = min(2, len(kinds)) if wish.place == "gym" else 1  # not everyone has a bike at home
     gentle = [kind for kind in ("walk", "bike", "cycle", "elliptical") if kind in kinds] or kinds
     week = []
-    for weekday in range(len(DAYS)):
+    for weekday in range(wish.length):
         day = trained.get(weekday)
         if day is None:
-            if off and weekday != 6:  # one day a week with nothing at all
+            if off and weekday != wish.length - 1:  # one day with nothing at all
                 off -= 1
-                week.append(PlanDay(weekday, ("cardio",), (), (gentle[0],)))
+                week.append(PlanDay(weekday, ("cardio",), (), (gentle[0],), wish.length))
             else:
-                week.append(PlanDay(weekday))
+                week.append(PlanDay(weekday, length=wish.length))
             continue
         if after:
             after -= 1
-            day = PlanDay(weekday, (*day.parts, "cardio"), day.exercises, (kinds[weekday % rotate],))
+            day = PlanDay(weekday, (*day.parts, "cardio"), day.exercises, (kinds[weekday % rotate],), wish.length)
         week.append(day)
     return week
 

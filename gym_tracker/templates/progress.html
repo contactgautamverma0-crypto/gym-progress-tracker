@@ -12,7 +12,7 @@
 
 {% if not lifts %}
 <div class="quiet">
-  <p>Your progress shows up here once you <a href="{{ url_for('main.log_set') }}">log a set</a>.</p>
+  <p>Your progress shows up here once you <a href="{{ url_for('training.workout') }}">log a set</a>.</p>
 </div>
 {% else %}
 {% set best = stats.best_session %}
@@ -42,6 +42,7 @@
   </div>
   <a class="button button--secondary progress-summary__open" href="{{ url_for('main.exercise', exercise_id=chosen.exercise.id) }}"><span>Every workout</span>{{ m.icon("chevron-right") }}</a>
 </section>
+{% with tip_key = "progress" %}{% include "_tip.html" %}{% endwith %}
 
 {% with history_below=false %}{% include "_progress_chart.html" %}{% endwith %}
 

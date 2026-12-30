@@ -43,7 +43,7 @@ class AssetCollector(HTMLParser):
 
 def test_empty_dashboard_invites_you_to_start(browser):
     page = text(browser.get("/"))
-    assert "Start with your first set" in page
+    assert "set up your workouts" in page
     assert "Add sample workouts" in page
     assert "You're looking at sample workouts" not in page
 
@@ -78,25 +78,6 @@ def test_invalid_form_keeps_what_you_typed(browser):
     assert "Enter the weight as a number, like 60 or 62.5." in page
     assert 'value="Front squat"' in page
     assert 'aria-invalid="true"' in page
-
-
-def test_home_shows_lifts_records_and_volume(browser):
-    browser.log(weight="100", session_date="2026-12-01")
-    browser.log(weight="110", session_date="2026-12-08")
-    browser.log(exercise="Bench press", weight="70", reps="8", session_date="2026-12-08")
-    page = text(browser.get("/"))
-    tile = re.search(r'<a class="tile tile--record".*?</a>', page, re.S).group(0)
-    assert "Latest record" in tile and "110<" in tile and "Back squat, 3 days ago" in tile
-    # 110 x 5 and 70 x 8 this week, 100 x 5 last week.
-    volume = re.search(r'<a class="tile tile--volume".*?</a>', page, re.S).group(0)
-    assert "1.1<" in volume and "tonnes" in volume
-    assert re.findall(r"--share: (\d+)%", volume) == ["0"] * 6 + ["45", "100"]
-    assert ">Back squat</a>" in page
-    assert ">Bench press</a>" in page
-    assert "Recent workouts" in page
-    # Every lift has a unique view-transition name for the page animation.
-    names = re.findall(r"view-transition-name: (lift-\d+)", page)
-    assert len(names) == len(set(names)) == 2
 
 
 def test_exercise_page_has_chart_data_coach_and_history(browser):
@@ -137,14 +118,13 @@ def test_deleting_sets(browser):
 
 def test_invalid_values_are_not_put_back_into_date_and_number_inputs(browser):
     page = text(browser.log(follow=False, session_date="soon", weight="heavy", reps="5x", sets="2"))
-    assert 'name="session_date" type="date" value=""' in page
     assert 'name="weight" type="number"' in page and 'value="heavy"' not in page
     assert 'value="5x"' not in page
-    assert 'name="sets" type="number" inputmode="numeric" step="1" min="1" max="20" value="2"' in page
+    assert 'name="sets" type="number" inputmode="numeric" min="1" max="20" value="2"' in page
 
 
 def test_log_form_prefills_from_the_address(browser):
-    page = text(browser.get("/log?exercise=Deadlift&weight=160&reps=5"))
+    page = text(browser.get("/log?exercise=Deadlift&weight=160&reps=5", follow_redirects=True))
     assert 'value="Deadlift"' in page
     assert 'value="160"' in page
     assert "Each side: 25 + 25 + 20 kg." in page
@@ -153,9 +133,9 @@ def test_log_form_prefills_from_the_address(browser):
 
 @pytest.mark.parametrize("weight", ["1e12", "nan", "-5", "inf", "abc"])
 def test_log_form_survives_odd_prefill(browser, weight):
-    response = browser.get(f"/log?weight={weight}")
+    response = browser.get(f"/today?lift=Bench+press&weight={weight}")
     assert response.status_code == 200
-    assert "Enter a weight to see the plates." in text(response)
+    assert weight not in re.search(r'<input[^>]*name="weight"[^>]*>', text(response)).group(0)
 
 
 # --- sample workouts ---
@@ -165,14 +145,14 @@ def test_sample_workouts_can_be_added_and_removed(browser):
     page = text(browser.post("/sample", follow_redirects=True))
     assert "Sample workouts added." in page
     assert "Sample workouts. Only you see them." in page
-    assert "Deadlift" in page and "New record" in page
+    assert "Deadlift" in page
 
     page = text(browser.post("/sample", follow_redirects=True))
     assert "only be added when you haven&#39;t logged anything yet" in page
 
     page = text(browser.post("/sample/remove", follow_redirects=True))
     assert "Sample workouts removed." in page
-    assert "Start with your first set" in page
+    assert "set up your workouts" in page
 
     page = text(browser.post("/sample/remove", follow_redirects=True))
     assert "There were no sample workouts to remove." in page
@@ -182,7 +162,7 @@ def test_every_sample_page_renders(browser):
     browser.post("/sample")
     for exercise_id in range(1, 7):
         assert browser.get(f"/exercises/{exercise_id}").status_code == 200
-    assert browser.get("/log").status_code == 200
+    assert browser.get("/today").status_code == 200
 
 
 # --- export ---
@@ -213,7 +193,7 @@ def test_forms_without_the_token_are_refused(browser):
     assert response.status_code == 303
     page = text(browser.get("/"))
     assert "That form had expired" in page
-    assert "Start with your first set" in page
+    assert "set up your workouts" in page
 
 
 def test_a_wrong_or_unusual_token_is_refused(browser):
@@ -221,7 +201,7 @@ def test_a_wrong_or_unusual_token_is_refused(browser):
     for bad in ("wrong", "ünïcode"):
         response = browser.client.post("/sample", data={"csrf_token": bad})
         assert response.status_code == 303
-    assert "Start with your first set" in text(browser.get("/"))
+    assert "set up your workouts" in text(browser.get("/"))
 
 
 def test_expired_form_returns_to_the_same_page(app):
@@ -428,25 +408,12 @@ def test_the_log_form_changes_equipment_only_when_you_pick_it(browser):
     assert picture(text(browser.get("/exercises/1"))) == "none"
 
 
-def test_the_log_form_shows_a_known_lifts_equipment(browser):
+def test_a_workout_knows_what_each_lift_is_done_with(browser):
     browser.log(exercise="Dumbbell row", equipment="dumbbell", weight="30", reps="10")
-    page = text(browser.get("/log?exercise=Dumbbell%20row&weight=30&reps=10"))
-    assert 'id="equipment-dumbbell" name="equipment" value="dumbbell" checked' in page
-    assert "<span data-label-text>Weight per dumbbell</span>" in page
-    assert "The weight of one dumbbell." in page
-    assert 'data-picture="barbell" hidden' in page
-    known = json.loads(re.search(r'id="known-exercises">(.*?)</script>', page, re.S).group(1))
-    assert known[0]["equipment"] == "dumbbell"
-    page = text(browser.get("/log"))
-    assert 'id="equipment-barbell" name="equipment" value="barbell" checked' in page
-    assert 'name="equipment_touched" value="0"' in page
-
-
-def test_known_best_is_sent_with_full_precision(browser):
-    browser.log(weight="100", reps="7")  # 123.333... kg
-    page = text(browser.get("/log"))
-    known = json.loads(re.search(r'id="known-exercises">(.*?)</script>', page, re.S).group(1))
-    assert known[0]["best"] == pytest.approx(100 * (1 + 7 / 30), abs=1e-12)
+    page = text(browser.get("/today?lift=Dumbbell%20row"))
+    assert 'name="equipment" value="dumbbell"' in page and "kg each" in page and "Each side" not in page
+    page = text(browser.get("/today?lift=My%20own%20lift"))  # we can't know, so it asks
+    assert "What do you do it with?" in page and 'name="equipment" value="barbell" checked' in page
 
 
 def test_unknown_equipment_in_the_log_form_is_an_error(browser):
@@ -456,7 +423,7 @@ def test_unknown_equipment_in_the_log_form_is_an_error(browser):
 
 def test_choosing_an_exercise_from_the_drop_down(browser):
     browser.log(exercise="My own curl", session_date=TODAY.isoformat())
-    for path in ("/log", f"/workouts/{TODAY}/edit"):
+    for path in ("/today", f"/workouts/{TODAY}/edit"):
         page = browser.get(path).get_data(as_text=True)
         found = json.loads(re.search(r'id="picker-data">(.*?)</script>', page).group(1))
         assert found["yours"] == ["My own curl"] and "js/exercise-picker.js" in page, path
