@@ -13461,3 +13461,103 @@ body.is-typing .rest {
     animation: none;
   }
 }
+
+/* ---------- The owner page ---------- */
+
+.owner-block {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 36px;
+  scroll-margin-top: 88px;
+}
+
+.owner-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 26px;
+  height: 26px;
+  margin-left: 4px;
+  border-radius: 999px;
+  background: var(--lime);
+  color: var(--on-lime, #10140a);
+  font-size: 15px;
+}
+
+.owner-report {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+}
+
+.owner-report__reason {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.owner-report__reason span {
+  color: var(--steel);
+}
+
+.owner-report__reason .icon {
+  width: 18px;
+  height: 18px;
+}
+
+.owner-report__picture {
+  width: auto;
+  max-width: 100%;
+  max-height: 360px;
+  border-radius: 14px;
+}
+
+.owner-report blockquote {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.owner-report .section-note {
+  margin: 0;
+}
+
+.owner-report__actions,
+.owner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.owner-copies {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding-block: 6px;
+  list-style: none;
+}
+
+.owner-copies li {
+  display: grid;
+  grid-template-columns: 6em 1fr auto;
+  gap: 12px;
+  padding: 11px 0;
+}
+
+.owner-copies li + li {
+  border-top: 1px solid var(--hairline);
+}
+
+.owner-copies span {
+  color: var(--steel);
+}
+
+.owner-email {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+}
+
+.owner-email .field {
+  width: 100%;
+  max-width: 420px;
+}

@@ -57,7 +57,7 @@
 
 <h2>How long it's kept</h2>
 <p>Stories are deleted after 24 hours. You can delete a post or comment at any time, or turn off stories and posts under <strong>Friends</strong> to delete them all. If something is reported, a copy is kept until I've dealt with it.</p>
-<p>Your information is kept until you delete it or your account. Deleting your account, under <strong>Account settings</strong>, removes everything in it from the app's database straight away, and it can't be undone. If you reported something, the report stays without your name. Backup copies and website logs held by the hosting company may last a little longer.</p>
+<p>Your information is kept until you delete it or your account. Deleting your account, under <strong>Account settings</strong>, removes everything in it from the app's database straight away, and it can't be undone. If you reported something, the report stays without your name. The database is copied every day in case it breaks. Those copies are kept next to it for about a week, and I keep a downloaded one somewhere safe, so your information stays in them until they're replaced. If a copy ever has to be put back, something you deleted in the days before could come back, so I'll tell everyone and you can delete it again. Website logs held by the hosting company may last a little longer.</p>
 
 <h2>Seeing, fixing or downloading it</h2>
 <p>You can see and change your details in the app, and download your sets as a CSV file from your profile. For a copy of anything else, or to fix something you can't change yourself, contact me. I'll reply within 30 days, and it's free.</p>
@@ -66,7 +66,7 @@
 <p>You need to be at least 13 to use {{ app_name }}. Stories and posts are for people {{ feed_age }} and over. If you're under 18, check with a parent or guardian first. If you think a younger child has an account, contact me and I'll delete it.</p>
 
 <h2>Questions and complaints</h2>
-<p>Contact me through the <a href="{{ contact_url }}">{{ app_name }} page on GitHub</a>. Posts there are public, so leave out anything private and I'll arrange a private way to talk. I'll look into a complaint and reply within 30 days.</p>
+<p>{% if contact_email %}Email me at <a href="mailto:{{ contact_email }}">{{ contact_email }}</a>.{% else %}Contact me through the <a href="{{ contact_url }}">{{ app_name }} page on GitHub</a>. Posts there are public, so leave out anything private and I'll arrange a private way to talk.{% endif %} I'll look into a complaint and reply within 30 days.</p>
 <p>If you aren't happy with the answer, you can complain to the <a href="https://www.oaic.gov.au/privacy/privacy-complaints">Office of the Australian Information Commissioner</a>.</p>
 
 <h2>Changes</h2>

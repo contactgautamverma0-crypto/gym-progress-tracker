@@ -22,7 +22,7 @@ from .forms import EQUIPMENT, MAX_BODYWEIGHT, MAX_HEIGHT, MIN_BODYWEIGHT, MIN_HE
 from .targets import Plan, suggest
 from .week import PlanDay
 
-SCHEMA_VERSION = 14
+SCHEMA_VERSION = 15
 
 MAX_DEVICES = 10  # phones signed in to one account
 SENT_KEPT = 60 * 24 * 3600  # seconds to remember what the app has sent
@@ -259,6 +259,8 @@ SCHEMA = (
         at REAL NOT NULL
     )
     """,
+    # Version 15 added what whoever runs the site can set, like the email address people can write to.
+    "CREATE TABLE IF NOT EXISTS site (name TEXT PRIMARY KEY, value TEXT NOT NULL)",
 )
 
 # Version 4 added Google sign-in. Each Google account can belong to one account here.
@@ -279,6 +281,7 @@ PROFILE_COLUMNS = {
     "banner": "TEXT",  # version 11: changes with the banner, like picture
     "feed_joined": "TEXT",  # version 13: the day they turned on stories and posts, "no", or nothing yet
     "feed_seen": "REAL NOT NULL DEFAULT 0",  # when they last looked at what people said about their posts
+    "is_owner": "INTEGER NOT NULL DEFAULT 0",  # version 15: runs the site, so can see reports and backups
 }
 
 # Version 12 added what each kind of cardio is set to and counts, like a treadmill's speed and incline.
@@ -336,6 +339,7 @@ class User:
     banner: Optional[str] = None  # like picture, for the photo behind it
     feed_joined: Optional[str] = None  # the day they turned on stories and posts, "no", or None if not asked yet
     feed_seen: float = 0  # when they last looked at reactions and comments
+    is_owner: bool = False  # runs the site
 
     def months_lifting(self, today: date) -> Optional[int]:
         """Whole months since they started lifting."""
@@ -648,7 +652,7 @@ def set_food_targets(conn: sqlite3.Connection, user_id: int, targets: Dict[str, 
 
 USER_COLUMNS = (
     "id, username, session_key, created_on, bodyweight, height, in_averages, is_demo, email, picture, seen_tour, "
-    "age, age_on, sex, activity, goal, lifting_since, banner, feed_joined, feed_seen"
+    "age, age_on, sex, activity, goal, lifting_since, banner, feed_joined, feed_seen, is_owner"
 )
 
 
@@ -674,6 +678,7 @@ def _to_user(row: sqlite3.Row) -> User:
         banner=row["banner"],
         feed_joined=row["feed_joined"],
         feed_seen=row["feed_seen"],
+        is_owner=bool(row["is_owner"]),
     )
 
 
@@ -956,6 +961,21 @@ def banner(conn: sqlite3.Connection, user_id: int) -> Optional[bytes]:
 def tour_seen(conn: sqlite3.Connection, user_id: int) -> None:
     with conn:
         conn.execute("UPDATE users SET seen_tour = 1 WHERE id = ?", (user_id,))
+
+
+def set_owner(conn: sqlite3.Connection, user_id: int, owner: bool) -> None:
+    with conn:
+        conn.execute("UPDATE users SET is_owner = ? WHERE id = ?", (int(owner), user_id))
+
+
+def site_setting(conn: sqlite3.Connection, name: str) -> str:
+    row = conn.execute("SELECT value FROM site WHERE name = ?", (name,)).fetchone()
+    return row["value"] if row else ""
+
+
+def set_site_setting(conn: sqlite3.Connection, name: str, value: str) -> None:
+    with conn:
+        conn.execute("INSERT OR REPLACE INTO site (name, value) VALUES (?, ?)", (name, value))
 
 
 def delete_user(conn: sqlite3.Connection, user_id: int) -> bool:

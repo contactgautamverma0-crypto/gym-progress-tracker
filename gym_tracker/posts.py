@@ -423,6 +423,15 @@ def reports(conn: sqlite3.Connection) -> List[sqlite3.Row]:
     ).fetchall()
 
 
+def count_reports(conn: sqlite3.Connection) -> int:
+    return conn.execute("SELECT count(*) FROM reports").fetchone()[0]
+
+
+def reported_picture(conn: sqlite3.Connection, report_id: int) -> Optional[bytes]:
+    row = conn.execute("SELECT jpeg FROM reports WHERE id = ?", (report_id,)).fetchone()
+    return row["jpeg"] if row else None
+
+
 def settle_report(conn: sqlite3.Connection, report_id: int, *, remove: bool) -> bool:
     """Finish with a report, taking down what it was about if ``remove``."""
     row = conn.execute("SELECT post_id, comment_id FROM reports WHERE id = ?", (report_id,)).fetchone()

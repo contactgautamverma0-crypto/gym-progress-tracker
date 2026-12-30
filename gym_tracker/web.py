@@ -20,6 +20,7 @@ from . import (  # noqa: F401 - these add their addresses to api.bp
     api_food,
     api_friends,
     api_you,
+    backups,
     badges,
     context,
     db,
@@ -29,6 +30,7 @@ from . import (  # noqa: F401 - these add their addresses to api.bp
     google_auth,
     library,
     nutrition,
+    owner,
     pwa,
     social,
     streaks,
@@ -80,11 +82,11 @@ def create_app(config: Optional[Mapping[str, Any]] = None, instance_path: Option
 
     ``config`` can set DATABASE (path to the SQLite file), SECRET_KEY, TODAY
     (a fixed date, used by the tests), PASSWORD_HASH_METHOD,
-    AVERAGE_MIN_PEOPLE, GOOGLE (a google_auth.Settings, or None to turn
-    Google sign-in off) and LOCAL_SIGN_IN. Without them, the database, a
-    generated secret key and the Google settings are kept in the ``instance``
-    folder, next to the ``gym_tracker`` folder unless ``instance_path`` says
-    otherwise.
+    AVERAGE_MIN_PEOPLE, BACKUPS (whether to copy the database every day),
+    GOOGLE (a google_auth.Settings, or None to turn Google sign-in off) and
+    LOCAL_SIGN_IN. Without them, the database, a generated secret key and the
+    Google settings are kept in the ``instance`` folder, next to the
+    ``gym_tracker`` folder unless ``instance_path`` says otherwise.
 
     LOCAL_SIGN_IN lets people in with just a username when Google isn't set
     up. Only ``python -m gym_tracker`` turns it on, and only when it listens
@@ -107,6 +109,7 @@ def create_app(config: Optional[Mapping[str, Any]] = None, instance_path: Option
         GOOGLE_AUTH_URL=google_auth.AUTH_URL,
         GOOGLE_TOKEN_URL=google_auth.TOKEN_URL,
         PERMANENT_SESSION_LIFETIME=timedelta(days=30),
+        BACKUPS=not config,  # copy the real database every day, but not a test's
         MAX_CONTENT_LENGTH=280 * 1024,  # enough for a shared photo, which the browser shrinks first
     )
     if config:
@@ -118,6 +121,8 @@ def create_app(config: Optional[Mapping[str, Any]] = None, instance_path: Option
         app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY") or _instance_secret_key(app)
     if "GOOGLE" not in app.config:
         app.config["GOOGLE"] = google_auth.load_settings(app.instance_path)
+    if app.config["BACKUPS"]:
+        backups.before_update(app.config["DATABASE"], db.SCHEMA_VERSION)
     settings = app.config["GOOGLE"]
     online = settings is not None and (settings.public_url or "").startswith("https://")
     if online:
@@ -131,6 +136,7 @@ def create_app(config: Optional[Mapping[str, Any]] = None, instance_path: Option
             abort(400)
 
     context.init_app(app)
+    backups.init_app(app)
     delivery.init_app(app)
     init_csrf(app)  # before the blueprints, so a forged form is turned away first
     register_template_helpers(app)
@@ -145,6 +151,7 @@ def create_app(config: Optional[Mapping[str, Any]] = None, instance_path: Option
     app.register_blueprint(training.bp)
     app.register_blueprint(nutrition.bp)
     app.register_blueprint(pwa.bp)
+    app.register_blueprint(owner.bp)
     feed.register(app)
     app.register_blueprint(api.bp)
     app.register_blueprint(api.connect)

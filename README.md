@@ -266,6 +266,7 @@ Open `https://yourname.pythonanywhere.com`, press **Continue with Google**, and 
 
 ### Keeping it running
 
+- **Backups** make themselves: the first page someone opens each day copies the database into `instance/backups`, and about a week of copies are kept. To see them, reports and the contact email on the website, run `~/gym-venv/bin/python -m gym_tracker --owner your-username`, then open **Account settings**, **Running the site**. Download a copy from there every week or two, as the others are on the same disk. To put one back, run `~/gym-venv/bin/python -m gym_tracker --restore gym-2026-12-30.db.gz` and reload the website.
 - **Once a month,** log in to PythonAnywhere and press **Run until 1 month from today** on the **Web** tab. Free websites switch off if nobody does, and PythonAnywhere emails you a reminder before that happens.
 - **To update it** after new code is pushed to GitHub, run this in a Bash console, then press **Reload** on the **Web** tab:
 

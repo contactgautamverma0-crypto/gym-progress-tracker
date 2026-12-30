@@ -12,7 +12,7 @@ from typing import Callable, Dict, List, Optional
 
 from flask import Flask
 
-from . import APP_NAME, __version__, auth, db, feed, google_auth, posts
+from . import APP_NAME, __version__, auth, backups, db, feed, google_auth, posts
 from .demo_people import DEMO_PEOPLE, add_demo_people
 from .web import create_app
 
@@ -59,7 +59,66 @@ def build_parser() -> argparse.ArgumentParser:
     actions.add_argument(
         "--dismiss-report", metavar="NUMBER", type=int, help="finish with a report, leaving what it's about up"
     )
+    actions.add_argument(
+        "--owner",
+        metavar="USERNAME",
+        help="let this account see reports and backups on the website, instead of whoever could before",
+    )
+    actions.add_argument("--backup", action="store_true", help="copy the database into the backups folder now")
+    actions.add_argument("--restore", metavar="FILE", help="put a copy back in place of the database")
     return parser
+
+
+def make_owner(app: Flask, username: str) -> int:
+    conn = db.connect(app.config["DATABASE"])
+    try:
+        user = db.find_user(conn, username)
+        if user is None or user.is_demo:
+            print(f"There's no account called {username}.", file=sys.stderr)
+            return 1
+        for name in db.usernames(conn):
+            other = db.find_user(conn, name)
+            if other is not None and other.is_owner and other.id != user.id:
+                db.set_owner(conn, other.id, False)
+        db.set_owner(conn, user.id, True)
+    finally:
+        conn.close()
+    print(f"{user.username} runs the site now. Open the owner page from Account settings.")
+    return 0
+
+
+def back_up(app: Flask) -> int:
+    try:
+        made = backups.make(app.config["DATABASE"], date.today(), "by hand")
+    except backups.BackupError as error:
+        print(error, file=sys.stderr)
+        return 1
+    print(f"Saved in {made.path}")
+    return 0
+
+
+def restore(app: Flask, file: str, ask: Optional[Callable[[str], str]] = None) -> int:
+    source = Path(file)
+    if not source.is_file():
+        source = backups.folder(app.config["DATABASE"]) / file
+    if not source.is_file():
+        print(f"There's no file called {file}. These copies are here:", file=sys.stderr)
+        for backup in backups.listed(app.config["DATABASE"]):
+            print(f"  {backup.path.name}", file=sys.stderr)
+        return 1
+    print(f"This puts {source.name} in place of the database. Anything logged since then is lost.")
+    if (ask or input)("Type yes to go ahead: ").strip().lower() != "yes":
+        print("Nothing was changed.")
+        return 1
+    try:
+        before = backups.restore(app.config["DATABASE"], source, date.today())
+    except backups.BackupError as error:
+        print(error, file=sys.stderr)
+        return 1
+    print("Done. Reload the website now.")
+    if before:
+        print(f"What was there before is in {before.path}")
+    return 0
 
 
 def reset_password(app: Flask, username: str, ask: Optional[Callable[[str], str]] = None) -> int:
@@ -235,6 +294,12 @@ def main(argv: Optional[List[str]] = None) -> int:
         return add_demo(app)
     if args.remove_demo_people:
         return remove_demo(app)
+    if args.owner is not None:
+        return make_owner(app, args.owner)
+    if args.backup:
+        return back_up(app)
+    if args.restore is not None:
+        return restore(app, args.restore)
     if args.reports:
         return show_reports(app)
     if args.take_down is not None:
@@ -242,6 +307,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     if args.dismiss_report is not None:
         return settle_report(app, args.dismiss_report, remove=False)
 
+    app.config["BACKUPS"] = True
     settings = app.config["GOOGLE"]
     on_this_computer = args.host in LOOPBACK
     if settings is None and on_this_computer:

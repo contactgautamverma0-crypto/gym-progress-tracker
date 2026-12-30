@@ -71,6 +71,18 @@
   </div>
 </section>
 
+{% if user.is_owner %}
+<section class="setting" aria-labelledby="owner-title">
+  <div class="setting__intro">
+    <h2 class="section-title" id="owner-title">Running the site</h2>
+    <p>Reports from people, backups and the contact email. Only you can see this.</p>
+  </div>
+  <div class="setting__actions">
+    <a class="button button--secondary" href="{{ url_for('owner.home') }}">{{ m.icon("shield") }}<span>Open the owner page</span></a>
+  </div>
+</section>
+{% endif %}
+
 <section class="setting setting--danger" id="delete" aria-labelledby="delete-title">
   <div class="setting__intro">
     <h2 class="section-title" id="delete-title">Delete account</h2>
