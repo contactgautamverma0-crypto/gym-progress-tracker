@@ -595,7 +595,7 @@ def _day(day: week.PlanDay) -> Dict[str, Any]:
 def _week():
     """The seven days, and what there is to choose from for each part."""
     saved = db.plan_week(get_db(), g.user.id)
-    options = planning.suggestions(load_lifts(get_db(), g.user.id))
+    options = planning.suggestions(load_lifts(get_db(), g.user.id), db.personal(get_db(), g.user.id).sore)
     return jsonify(
         days=[_day(saved.get(at, week.PlanDay(at))) for at in range(7)],
         parts=[

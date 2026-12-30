@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+
+{% block title %}Make my week | {% endblock %}
+
+{% block content %}
+<a class="back-link" href="{{ url_for('training.index') }}">{{ m.icon("chevron-left") }}<span>Your week</span></a>
+<div class="page-head">
+  <h1 class="page-title">Make my week</h1>
+  <p class="page-sub">We'll pick your days, exercises and cardio. You can change any of it after.</p>
+</div>
+
+<form class="about-form" method="post" action="{{ url_for('training.make') }}"{% if replaces %} data-confirm="This replaces the whole week you have now. What you've logged stays." data-confirm-title="Make a new week?" data-confirm-button="Make a new week"{% endif %}>
+  {{ m.csrf_field() }}
+  <ul class="made-from">
+    <li>{{ m.icon("target") }}<span>{% if goal %}For: <strong>{{ goal|lower }}</strong>{% else %}You haven't picked a goal{% endif %}</span><a href="{{ url_for('accounts.about_you') }}">{{ "Change" if goal else "Pick one" }}</a></li>
+    <li>{{ m.icon("shield") }}<span>{% if sore %}Going round your <strong>{{ sore }}</strong>{% elif answers.injuries is none %}Does anything hurt?{% else %}Nothing hurts{% endif %}</span><a href="{{ url_for('accounts.about_injuries', next=url_for('training.make')) }}">{{ "Tell us" if answers.injuries is none else "Change" }}</a></li>
+  </ul>
+
+  <fieldset class="choice">
+    <legend class="field__label">Days you can train</legend>
+    <div class="segmented">
+      {% for count in range(fewest, most + 1) %}
+      <input type="radio" id="days-{{ count }}" name="days" value="{{ count }}"{% if count == usual %} checked{% endif %}>
+      <label for="days-{{ count }}">{{ count }}</label>
+      {% endfor %}
+    </div>
+  </fieldset>
+
+  <fieldset class="pick-cards">
+    <legend class="field__label">Where you train</legend>
+    {% for key, words in places.items() %}
+    <label class="pick-card">
+      <input class="pick-card__input" type="radio" name="place" value="{{ key }}"{% if loop.first %} checked{% endif %}>
+      <span class="pick-card__title">{{ words[0] }}</span><span class="pick-card__detail">{{ words[1] }}</span>
+    </label>
+    {% endfor %}
+  </fieldset>
+
+  {% if sore %}<p class="food-note">{{ m.icon("circle-alert") }}<span>{{ warning }}</span></p>{% endif %}
+  <div class="about-form__end"><button class="button button--primary button--large" type="submit">{{ m.icon("check") }}<span>Make my week</span></button></div>
+</form>
+{% endblock %}

@@ -9,7 +9,7 @@ from typing import Dict, Optional
 
 from flask import Blueprint, Response, abort, flash, g, redirect, render_template, request, url_for
 
-from . import cardio, db, week
+from . import cardio, coach, db, injuries, targets, warmups, week
 from . import exercise_library as library
 from . import plan as planning
 from .accounts import require_login
@@ -32,7 +32,96 @@ RECENT_CARDIO = 20
 
 @bp.get("/plan")
 def index():
-    return render_template("plan.html", page="plan", days=week.DAYS, plan=db.plan_week(get_db(), g.user.id))
+    conn = get_db()
+    plan, answers = db.plan_week(conn, g.user.id), db.personal(conn, g.user.id)
+    clashes = [
+        name
+        for day in plan.values()
+        for name in (*day.exercises, *(kind.name for kind in day.cardio_kinds))
+        if injuries.strains(library.find(name), answers.sore)
+    ]
+    return render_template(
+        "plan.html",
+        page="plan",
+        days=week.DAYS,
+        plan=plan,
+        answers=answers,
+        sore=injuries.named(answers.sore),
+        clashes=len(set(clashes)),
+        advice=coach.how_to_train(g.user.goals) if g.user.goals else "",
+        warning=injuries.ADVICE,
+    )
+
+
+@bp.route("/plan/make", methods=["GET", "POST"])
+def make():
+    """A week made for them: how many days they have and what gear, with the rest from what they've told us."""
+    conn = get_db()
+    answers = db.personal(conn, g.user.id)
+    if request.method == "POST":
+        days, place = request.form.get("days", type=int), request.form.get("place", "")
+        if days not in coach.SPLIT or place not in coach.PLACES:
+            abort(400)
+        wish = coach.Wish(days, place, g.user.goals, answers.sore, g.user.months_lifting(today()))
+        db.save_plan_week(conn, g.user.id, coach.make_week(wish, load_lifts(conn, g.user.id)))
+        flash("Your week is ready. Tap a day to change anything.", "success")
+        return redirect(url_for("training.index"), code=303)
+    aim = targets.combined(g.user.goals)
+    return render_template(
+        "plan_make.html",
+        page="plan",
+        goal=aim.name if aim else "",
+        answers=answers,
+        sore=injuries.named(answers.sore),
+        usual={"low": 2, "light": 3, "moderate": 4, "high": 5}.get(g.user.activity or "", 3),
+        most=coach.MOST_DAYS,
+        fewest=coach.FEW_DAYS,
+        places=coach.PLACES,
+        replaces=bool(db.plan_week(conn, g.user.id)),
+        warning=injuries.ADVICE,
+    )
+
+
+@bp.post("/plan/<int:weekday>/swap")
+def swap_exercise(weekday: int):
+    """Change one exercise of a day for one that's easier on what hurts."""
+    conn = get_db()
+    day = db.plan_week(conn, g.user.id).get(weekday)
+    was = name_key(request.form.get("exercise", ""))
+    guide = library.find(was)
+    if day is None or guide is None or was not in map(name_key, day.exercises):
+        abort(400)
+    taken = [found.slug for found in map(library.find, day.exercises) if found]
+    other = injuries.instead(guide, db.personal(conn, g.user.id).sore, taken)
+    if other is None:
+        abort(400)
+    names = tuple(other.name if name_key(name) == was else name for name in day.exercises)
+    db.save_plan_day(conn, g.user.id, week.PlanDay(weekday, day.parts, names, day.cardio))
+    flash(f"Swapped {guide.name.lower()} for {other.name.lower()}.", "success")
+    return redirect(url_for("training.workout", day=weekday), code=303)
+
+
+# ---------- Warming up ----------
+
+
+@bp.get("/warm-up")
+def warm_up():
+    """A warm-up for whatever they're about to train, whether or not it's in their plan."""
+    answers, asked = db.personal(get_db(), g.user.id), request.args.getlist("part")
+    planned = db.plan_week(get_db(), g.user.id).get(today().weekday())
+    parts = [part.key for part in week.PARTS if part.key in asked]
+    if not asked and planned and not planned.rest:
+        parts = list(planned.parts)
+    return render_template(
+        "warm_up.html",
+        page="warmup",
+        parts=week.PARTS,
+        chosen=parts,
+        warmup=warmups.warmup(parts or ["full"], answers.sore),
+        answers=answers,
+        sore=injuries.named(answers.sore),
+        warning=injuries.ADVICE,
+    )
 
 
 @bp.post("/plan/order")
@@ -72,7 +161,8 @@ def edit_day(weekday: int):
     if copied and not copied.rest:
         day = week.PlanDay(weekday, copied.parts, copied.exercises, copied.cardio)
     lifts = load_lifts(conn, g.user.id)
-    options = planning.suggestions(lifts)
+    sore = db.personal(conn, g.user.id).sore
+    options = planning.suggestions(lifts, sore)
     listed = {name_key(option.name) for key in day.parts for option in options.get(key, [])}
     return render_template(
         "plan_day.html",
@@ -84,7 +174,8 @@ def edit_day(weekday: int):
         options=options,
         chosen={name_key(name) for name in day.exercises},
         extras=[name for name in day.exercises if name_key(name) not in listed],
-        cardio_kinds=cardio.KINDS,
+        cardio_kinds=[kind for kind in cardio.KINDS if not injuries.cardio_strains(kind.key, sore)],
+        sore=injuries.named(sore),
         others=[other for other in saved.values() if other.weekday != weekday and not other.rest],
         name_key=name_key,
         longest=MAX_NAME_LENGTH,
@@ -100,6 +191,8 @@ def day_cards(day: week.PlanDay) -> list:
     conn = get_db()
     lifts = {name_key(lift.exercise.name): lift for lift in load_lifts(conn, g.user.id)}
     logged = {name_key(exercise.name): sets for exercise, sets in db.sets_on(conn, g.user.id, today())}
+    sore = db.personal(conn, g.user.id).sore
+    slugs = [guide.slug for guide in map(library.find, day.exercises) if guide]
     cards = []
     for name in day.exercises:
         key = name_key(name)
@@ -114,7 +207,11 @@ def day_cards(day: week.PlanDay) -> list:
             "sets": USUAL_SETS,
             "last": None,
             "url": url_for("main.exercise", exercise_id=lift.exercise.id) if lift else None,
+            "sore": injuries.named(injuries.strains(guide, sore)),
         }
+        if guide and card["sore"]:
+            other = injuries.instead(guide, sore, slugs)
+            card["instead"] = other.name if other else None
         if guide and guide.equipment == "bodyweight" and g.user.bodyweight:
             card["weight"] = plain_number(g.user.bodyweight)  # what you lift is yourself
         if card["done"]:
@@ -166,6 +263,9 @@ def _render_today(day: Optional[week.PlanDay], errors: Dict[str, str], typed: Di
                 warmup=typed["warmup"],
             )
     done = sum(bool(card["done"]) for card in cards + runs)
+    answers = db.personal(get_db(), g.user.id)
+    first = next((card for card in cards if card["equipment"] in ("barbell", "dumbbell", "other")), None)
+    lighter = warmups.lighter_sets(float(first["weight"] or 0), str(first["equipment"])) if first else []
     return render_template(
         "today.html",
         page="today",
@@ -176,6 +276,12 @@ def _render_today(day: Optional[week.PlanDay], errors: Dict[str, str], typed: Di
         total=len(cards) + len(runs),
         others=[other for other in saved.values() if not other.rest and other != day],
         weekday_today=today().weekday(),
+        warmup=warmups.warmup(day.parts, answers.sore) if day else None,
+        lighter=lighter,
+        lighter_for=first["name"] if first else None,
+        answers=answers,
+        advice=coach.how_to_train(g.user.goals) if g.user.goals and cards else "",
+        warning=injuries.ADVICE,
         limits={"weight": MAX_WEIGHT, "reps": MAX_REPS, "sets": MAX_SETS, "drops": MAX_DROPS},
     )
 

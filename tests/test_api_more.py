@@ -259,11 +259,23 @@ def test_your_details(phone):
     details = {"bodyweight": 82.5, "heightFeet": 5, "heightInches": 11, "age": 25, "sex": "male", "goal": "muscle"}
     details.update(activity="high", liftingYears=2, liftingMonths=6, inAverages=False)
     me = phone.send("PUT", "/me/details", details).get_json()
-    assert me["details"] == details and me["plan"]["inUse"]
+    assert me["details"] == {**details, "goals": ["muscle"]} and me["plan"]["inUse"]
     wrong = phone.send("PUT", "/me/details", {**details, "age": 5})
     assert wrong.status_code == 422 and "age" in wrong.get_json()["fields"]
     assert phone.get("/me")["details"]["age"] == 25
     assert phone.send("PUT", "/me/details", {}).get_json()["details"]["age"] is None
+
+
+def test_the_app_keeps_goals_it_cannot_show(app, phone):
+    details = {"bodyweight": 82.5, "heightFeet": 5, "heightInches": 11, "age": 25, "goal": "lose"}
+    phone.send("PUT", "/me/details", details)
+    conn = db.connect(app.config["DATABASE"])
+    conn.execute("UPDATE users SET goals = 'lose,muscle' WHERE id = 1")
+    conn.commit()
+    conn.close()
+    assert phone.send("PUT", "/me/details", details).get_json()["details"]["goals"] == ["lose", "muscle"]
+    changed = phone.send("PUT", "/me/details", {**details, "goal": "gain"}).get_json()
+    assert changed["details"]["goals"] == ["gain"]
 
 
 def test_your_picture_and_banner(app, phone, make_browser, now):

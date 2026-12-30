@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+
+{% block title %}Injuries | {% endblock %}
+
+{% block content %}
+<div class="page-head about-head">
+  {% if first %}<p class="plan-step">Step 3 of 3</p>{% endif %}
+  <h1 class="page-title">Does anything hurt?</h1>
+  <p class="page-sub">Any injury or sore spot, new or old. We'll leave out exercises and warm-ups that load it. Nobody else ever sees this.</p>
+</div>
+
+{% set hurts = answers.injuries %}
+<form class="about-form" method="post" action="{{ url_for('accounts.about_injuries') }}" data-injury-form>
+  {{ m.csrf_field() }}
+  {% if first %}<input type="hidden" name="first" value="1">{% endif %}
+  {% if next_page %}<input type="hidden" name="next" value="{{ next_page }}">{% endif %}
+  {% if missing %}{{ m.form_alert("Choose No, or Yes and where it hurts.") }}{% endif %}
+
+  <fieldset class="choice">
+    <legend class="sr-only">Does anything hurt?</legend>
+    <div class="segmented">
+      <input type="radio" id="hurts-no" name="hurts" value="no"{% if hurts is not none and not hurts %} checked{% endif %}><label for="hurts-no">No</label>
+      <input type="radio" id="hurts-yes" name="hurts" value="yes"{% if hurts %} checked{% endif %}><label for="hurts-yes">Yes</label>
+    </div>
+  </fieldset>
+
+  <fieldset class="chip-group" data-spots>
+    <legend class="field__label">Where?</legend>
+    <div class="plan-parts">
+      {% for key, name in spots.items() %}<label class="plan-part"><input class="sr-only" type="checkbox" name="spots" value="{{ key }}"{% if key in (hurts or ()) %} checked{% endif %}><span class="pill">{{ name }}</span></label>{% endfor %}
+    </div>
+    <p class="field__hint">If it isn't listed, choose Somewhere else. We can't go round that for you, so ask a doctor or physio what to avoid.</p>
+    <p class="food-note">{{ m.icon("circle-alert") }}<span><strong>{{ see_someone }}</strong><br>{{ advice }}</span></p>
+  </fieldset>
+
+  <div class="about-form__end">
+    <button class="button button--primary button--large" type="submit">{% if first %}<span>Finish</span>{% else %}{{ m.icon("check") }}<span>Save</span>{% endif %}</button>
+    {% if first %}<a class="about-form__skip" href="{{ url_for('accounts.your_target', first=1, next=next_page) if current_user.goals and current_user.age_given else (next_page or url_for('main.dashboard')) }}">Skip for now</a>{% endif %}
+  </div>
+</form>
+{% endblock %}
+
+{% block scripts %}<script src="{{ asset('js/about.js') }}" defer></script>{% endblock %}

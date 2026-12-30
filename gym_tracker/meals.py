@@ -79,9 +79,15 @@ class Meal:
 
 def _item(text: str) -> Item:
     label, _, count = text.strip().partition(" x")
+    return item(label, float(count))
+
+
+@functools.lru_cache(maxsize=2048)
+def item(label: str, count: float) -> Item:
+    """So many of a dish's usual portion."""
     dish, choice = foods.dishes()[label], foods.scan_choices()[label]
     food = foods.get(dish.food_id)
-    portion, count = food.portion_choices[choice["portion"]], float(count) * choice["count"]
+    portion, count = food.portion_choices[choice["portion"]], count * choice["count"]
     grams = round(portion.grams * count, 1)
     return Item(
         name=dish.name,

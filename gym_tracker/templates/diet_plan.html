@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+
+{% block title %}Your diet plan | {% endblock %}
+
+{% block content %}
+<nav class="crumbs" aria-label="Breadcrumb"><a href="{{ url_for('food.index') }}">Food</a><span aria-hidden="true">/</span><span>Diet plan</span></nav>
+<div class="page-head page-head--tight">
+  <h1 class="page-title">Your diet plan</h1>
+  <p class="page-sub">{{ diet_name }}{% if avoided %}, without {{ m.listed(avoided) }}{% endif %}. <a href="{{ url_for('accounts.about_food') }}">Change what you eat</a></p>
+</div>
+
+<nav class="idea-filters diet-days" aria-label="Day">
+  {% for name in days %}<a class="chip{% if loop.index0 == weekday %} is-active{% endif %}" href="{{ url_for('food.diet_plan', weekday=loop.index0) }}"{% if loop.index0 == weekday %} aria-current="true"{% endif %}>{{ name[:3] }}<span class="sr-only">{{ name[3:] }}</span></a>{% endfor %}
+</nav>
+
+{% if plates %}
+{% if not young %}
+<dl class="idea-nums diet-totals">
+  <div><dt>Calories</dt><dd>{{ "{:,.0f}".format(totals.kcal) }}{% if aim.kcal %} <span>of {{ "{:,}".format(aim.kcal) }}</span>{% endif %}</dd></div>
+  <div class="idea-nums--protein"><dt>Protein</dt><dd>{{ totals.protein|round|int }} g{% if aim.protein %} <span>of {{ aim.protein }} g</span>{% endif %}</dd></div>
+  <div class="idea-nums--carbs"><dt>Carbs</dt><dd>{{ totals.carbs|round|int }} g</dd></div>
+  <div class="idea-nums--fat"><dt>Fat</dt><dd>{{ totals.fat|round|int }} g</dd></div>
+</dl>
+{% endif %}
+{% if young %}
+<p class="food-note">{{ m.icon("lightbulb") }}<span>These are ordinary portions, not a target. While you're growing, eat when you're hungry.</span></p>
+{% elif not aim.kcal %}
+<p class="food-note">{{ m.icon("target") }}<span>These are ordinary portions. <a href="{{ url_for('accounts.about_you') }}">Add your goal and size</a> to have them fit your calories.</span></p>
+{% elif raised %}
+<p class="food-note">{{ m.icon("circle-alert") }}<span>The target you set is lower than we'd plan for, so these meals add up to {{ "{:,}".format(aim.kcal) }} kcal. To eat less than that, ask a doctor or dietitian first.</span></p>
+{% elif short > 10 %}
+<p class="food-note">{{ m.icon("lightbulb") }}<span>Protein is about {{ short }} g under your target, as it's harder to fit in with what you eat. Protein powder that suits your diet is an easy way to add some.</span></p>
+{% endif %}
+
+<ol class="diet">
+  {% for plate in plates %}
+  <li class="diet__meal panel" id="meal-{{ loop.index0 }}">
+    <div class="diet__head">
+      <div><p class="diet__slot">{{ plate.title }}</p><h2 class="diet__name">{{ plate.meal.name }}</h2></div>
+      <p class="diet__nums"><strong>{{ "{:,.0f}".format(plate.total("kcal")) }}</strong> kcal<br><strong>{{ plate.total("protein")|round|int }}</strong> g protein</p>
+    </div>
+    <ul class="diet__items">
+      {% for item in plate.items %}<li>{{ m.food_pic(item.picture) }}<span><span class="diet__food">{{ item.name }}</span><span class="diet__portion">{{ item.portion if "×" not in item.portion else "{:,.0f} g".format(item.grams) }}</span></span></li>{% endfor %}
+    </ul>
+    <div class="diet__buttons">
+      <form method="post" action="{{ url_for('food.log_plate') }}">{{ m.csrf_field() }}<input type="hidden" name="weekday" value="{{ weekday }}"><input type="hidden" name="at" value="{{ loop.index0 }}"><button class="button button--primary button--small" type="submit">{{ m.icon("plus") }}<span>Log it today</span></button></form>
+      <form method="post" action="{{ url_for('food.swap_meal') }}">{{ m.csrf_field() }}<input type="hidden" name="weekday" value="{{ weekday }}"><input type="hidden" name="at" value="{{ loop.index0 }}"><button class="button button--secondary button--small" type="submit">{{ m.icon("repeat") }}<span>Swap</span><span class="sr-only"> {{ plate.meal.name }}</span></button></form>
+    </div>
+  </li>
+  {% endfor %}
+</ol>
+{% endif %}
+{% if missing %}<p class="food-note">{{ m.icon("circle-alert") }}<span>We don't have a {{ m.listed(missing)|lower }} that fits everything you leave out, so add your own.</span></p>{% endif %}
+
+<form method="post" action="{{ url_for('food.new_diet_week') }}">{{ m.csrf_field() }}<input type="hidden" name="weekday" value="{{ weekday }}"><button class="button button--secondary" type="submit">{{ m.icon("repeat") }}<span>Give me a new week</span></button></form>
+{% if avoided %}<p class="section-note"><strong>Allergic?</strong> We go by what's usually in a dish, so check every label. Traces and recipes differ.</p>{% endif %}
+<p class="section-note">Calories are estimates, for healthy adults. If you're pregnant, have a condition like diabetes or kidney disease, or have had an eating disorder, ask a doctor or dietitian for a plan instead.</p>
+{{ m.food_credit() }}
+{% endblock %}

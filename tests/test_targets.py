@@ -11,7 +11,7 @@ from gym_tracker.formatting import time_lifting
 from gym_tracker.standards import competitors_lift, level, typical
 from gym_tracker.targets import ACTIVITIES, GOALS, SEXES, suggest
 
-ME = {"bodyweight": 80.0, "height": 69, "age": 23, "sex": "male", "activity": "moderate", "goal": "muscle"}
+ME = {"bodyweight": 80.0, "height": 69, "age": 23, "sex": "male", "activity": "moderate", "goals": ("muscle",)}
 FORM = {
     "bodyweight": "80",
     "height_feet": "5",
@@ -48,7 +48,7 @@ def test_a_target_worked_out_by_hand():
 
 
 def test_each_goal_moves_the_calories_the_right_way():
-    by_goal = {goal: suggest(**{**ME, "goal": goal}) for goal in GOALS}
+    by_goal = {goal: suggest(**{**ME, "goals": (goal,)}) for goal in GOALS}
     assert by_goal["maintain"].change == 0
     assert by_goal["lose"].change == -500  # never more than this
     assert 0 < by_goal["strength"].change < by_goal["muscle"].change < by_goal["gain"].change <= 500
@@ -60,16 +60,16 @@ def test_without_a_sex_its_halfway_between():
 
 
 def test_something_missing_or_under_18_means_no_target():
-    for missing in ("bodyweight", "height", "age", "activity", "goal"):
-        assert suggest(**{**ME, missing: None}) is None, missing
+    for missing in ("bodyweight", "height", "age", "activity", "goals"):
+        assert suggest(**{**ME, missing: () if missing == "goals" else None}) is None, missing
     assert suggest(**{**ME, "age": 17}) is None
     assert suggest(**{**ME, "age": 18}) is not None
 
 
 def test_nobody_underweight_is_told_to_lose_weight():
-    plan = suggest(**{**ME, "bodyweight": 52.0, "goal": "lose"})  # a BMI of 16.9
+    plan = suggest(**{**ME, "bodyweight": 52.0, "goals": ("lose", "muscle")})  # a BMI of 16.9
     assert plan.underweight and plan.change == 0
-    assert not suggest(**{**ME, "bodyweight": 52.0, "goal": "gain"}).underweight
+    assert not suggest(**{**ME, "bodyweight": 52.0, "goals": ("gain",)}).underweight
 
 
 def test_every_target_is_sensible():
@@ -80,7 +80,7 @@ def test_every_target_is_sensible():
                     for height in (48, 60, 69, 83):
                         for bodyweight in (30, 45, 60, 80, 120, 300):
                             plan = suggest(
-                                bodyweight=bodyweight, height=height, age=age, sex=sex, activity=activity, goal=goal
+                                bodyweight=bodyweight, height=height, age=age, sex=sex, activity=activity, goals=(goal,)
                             )
                             assert plan.kcal >= plan.resting - 10
                             assert plan.kcal >= min(plan.used, 1200)
@@ -99,6 +99,10 @@ def test_new_accounts_are_asked_then_shown_their_target(app, make_browser):
     page = text(person.get("/about-you?first=1"))
     assert "What are you training for?" in page and "Skip for now" in page
     response = person.post("/about-you", {**FORM, "first": "1"})
+    assert response.headers["Location"] == "/about-you/food?first=1"
+    response = person.post("/about-you/food", {"first": "1", "diet": "veg"})
+    assert response.headers["Location"] == "/about-you/injuries?first=1"
+    response = person.post("/about-you/injuries", {"first": "1", "hurts": "no"})
     assert response.headers["Location"] == "/your-target?first=1"
     page = text(person.get("/your-target?first=1"))
     assert "<strong>3,040</strong>" in page and "Start training" in page
@@ -112,7 +116,9 @@ def test_a_few_blanks_are_fine(app, make_browser):
     person = make_browser()
     person.signup("newbie")
     response = person.post("/about-you", {"goal": "lose", "first": "1", "in_averages": "1"})
-    assert response.headers["Location"] == "/"
+    assert response.headers["Location"] == "/about-you/food?first=1"
+    assert person.post("/about-you/food", {"first": "1"}).headers["Location"] == "/about-you/injuries?first=1"
+    assert person.post("/about-you/injuries", {"first": "1", "hurts": "no"}).headers["Location"] == "/"
     assert account(app, "newbie")[1]["kcal"] is None
     assert person.get("/your-target").headers["Location"] == "/about-you"
 

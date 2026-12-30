@@ -10,7 +10,13 @@
 </div>
 
 {% if not plan %}
-<a class="button button--primary button--large plan-start" href="{{ url_for('training.edit_day', weekday=0, setup=1) }}">{{ m.icon("calendar") }}<span>Set up my week</span></a>
+<div class="plan-start">
+  <a class="button button--primary button--large" href="{{ url_for('training.make') }}">{{ m.icon("dumbbell") }}<span>Make it for me</span></a>
+  <a class="button button--secondary button--large" href="{{ url_for('training.edit_day', weekday=0, setup=1) }}">{{ m.icon("calendar") }}<span>Set up my week</span></a>
+</div>
+{% endif %}
+{% if clashes %}
+<p class="food-note">{{ m.icon("circle-alert") }}<span>{{ clashes }} {{ "exercise" if clashes == 1 else "exercises" }} in your week can load your {{ sore }}. Open the day's workout to swap {{ "it" if clashes == 1 else "them" }}, or make a new week.</span></p>
 {% endif %}
 
 <ol class="plan-week"{% if plan %} data-week="{{ url_for('training.reorder') }}" data-token="{{ csrf_token() }}"{% endif %}>
@@ -30,6 +36,13 @@
   {% endfor %}
 </ol>
 <p class="sr-only" role="status" data-week-status></p>
+{% if plan and advice %}<p class="section-note plan-advice"><strong>For your goals:</strong> {{ advice }}</p>{% endif %}
+<div class="plan-more">
+  {% if plan %}<a class="button button--secondary button--small" href="{{ url_for('training.make') }}">{{ m.icon("dumbbell") }}<span>Make a new week for me</span></a>{% endif %}
+  <a class="button button--secondary button--small" href="{{ url_for('training.warm_up') }}">{{ m.icon("flame") }}<span>Warm-ups</span></a>
+  <a class="button button--secondary button--small" href="{{ url_for('accounts.about_injuries') }}">{{ m.icon("shield") }}<span>{{ "Going round your " ~ sore if sore else "Anything hurt?" }}</span></a>
+</div>
+{% if sore %}<p class="section-note">{{ warning }}</p>{% endif %}
 {% endblock %}
 
 {% block scripts %}{% if plan %}<script src="{{ asset('js/week-order.js') }}" defer></script>{% endif %}{% endblock %}

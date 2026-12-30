@@ -18,7 +18,7 @@ from .compare import compare_with_groups, group_sizes, height_band, race_data, w
 from .context import get_db, today
 from .delivery import YEAR
 from .lifts import load_lifts, record_board, totals_for
-from .targets import GOALS
+from .targets import combined
 
 ON_THE_PAGE = 12  # friends with a score on the Friends page. The rest are listed without one
 
@@ -126,7 +126,7 @@ def render_own_profile():
     return render_template(
         "profile.html",
         page="profile",
-        goal_name=GOALS[g.user.goal].name if g.user.goal in GOALS else None,
+        goal_name=getattr(combined(g.user.goals), "name", None),
         lifts=lifts,
         totals=totals_for(lifts, today(), cardio) if lifts or cardio else None,
         awards=awards,

@@ -80,6 +80,8 @@
   </form>
 </div>
 
+<a class="link-row panel" href="{{ url_for('food.diet_plan') }}">{{ m.icon("calendar") }}<span class="link-row__text"><strong>Your diet plan</strong><span>A week of meals for what you eat and your goals</span></span>{{ m.icon("chevron-right") }}</a>
+
 {% for meal, label in meals.items() %}
 <section class="meal" id="meal-{{ meal }}" aria-labelledby="meal-{{ meal }}-title">
   <header class="meal__head">

@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+
+{% block title %}What you eat | {% endblock %}
+
+{% macro chips(name, legend, options, picked, hint=none) -%}
+<fieldset class="chip-group">
+  <legend class="field__label">{{ legend }}</legend>
+  {% if hint %}<p class="field__hint">{{ hint }}</p>{% endif %}
+  <div class="plan-parts">
+    {% for key, label in options %}<label class="plan-part"><input class="sr-only" type="checkbox" name="{{ name }}" value="{{ key }}"{% if key in picked %} checked{% endif %}><span class="pill">{{ label }}</span></label>{% endfor %}
+  </div>
+</fieldset>
+{%- endmacro %}
+
+{% block content %}
+<div class="page-head about-head">
+  {% if first %}<p class="plan-step">Step 2 of 3</p>{% endif %}
+  <h1 class="page-title">What do you eat?</h1>
+  <p class="page-sub">We'll make you a week of meals from this. Nobody else ever sees it.</p>
+</div>
+
+<form class="about-form" method="post" action="{{ url_for('accounts.about_food') }}" data-diet-form>
+  {{ m.csrf_field() }}
+  {% if first %}<input type="hidden" name="first" value="1">{% endif %}
+  {% if next_page %}<input type="hidden" name="next" value="{{ next_page }}">{% endif %}
+  {% if missing %}{{ m.form_alert("Pick veg, non-veg or one of the others first.") }}{% endif %}
+
+  <fieldset class="pick-cards pick-cards--pairs">
+    <legend class="field__label">Veg or non-veg?</legend>
+    {% for key, words in diets.items() %}
+    <label class="pick-card">
+      <input class="pick-card__input" type="radio" name="diet" value="{{ key }}" data-never="{{ words[2]|join(" ") }}"{% if key == answers.diet %} checked{% endif %}>
+      <span class="pick-card__title">{{ words[0] }}</span><span class="pick-card__detail">{{ words[1] }}</span>
+    </label>
+    {% endfor %}
+  </fieldset>
+
+  <div class="field">
+    <label class="field__label" for="region">Where do you live?</label>
+    <select class="field__input" id="region" name="region">
+      <option value="">Rather not say</option>
+      {% for key, words in regions.items() %}<option value="{{ key }}"{% if key == answers.region %} selected{% endif %}>{{ words[0] }}</option>{% endfor %}
+    </select>
+    <p class="field__hint">So the meals are ones you can easily buy or make there.</p>
+  </div>
+
+  {{ chips("cuisines", "What kind of food do you like?", cuisines.items(), answers.cuisines) }}
+  {{ chips("likes", "Which of these do you like?", likes.items(), answers.likes, "We'll use these more.") }}
+
+  {% set avoid_names = [] %}{% for key, words in avoids.items() %}{% set _ = avoid_names.append((key, words[0])) %}{% endfor %}
+  {{ chips("avoids", "Anything you don't eat, or are allergic to?", avoid_names, answers.avoids, "We'll leave these out.") }}
+  <p class="food-note">{{ m.icon("circle-alert") }}<span>If you have an allergy, don't rely on this alone. We go by what's usually in a dish, so always check labels and ask when you eat out.</span></p>
+
+  <div class="about-form__end">
+    <button class="button button--primary button--large" type="submit">{% if first %}<span>Next: injuries</span>{{ m.icon("chevron-right") }}{% else %}{{ m.icon("check") }}<span>Save</span>{% endif %}</button>
+    {% if first %}<a class="about-form__skip" href="{{ url_for('accounts.about_injuries', first=1, next=next_page) }}">Skip for now</a>{% endif %}
+  </div>
+</form>
+{% endblock %}
+
+{% block scripts %}<script src="{{ asset('js/about.js') }}" defer></script>{% endblock %}

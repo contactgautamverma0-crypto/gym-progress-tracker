@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% import "_macros.html" as m %}
 {% import "_feed.html" as f with context %}
+{% import "_warmup.html" as w %}
 
 {% block title %}{{ day.title if day else "Today" }} | {% endblock %}
 
@@ -31,6 +32,16 @@
   <p class="page-sub">{{ done }} of {{ total }} done. <a href="{{ url_for('training.edit_day', weekday=day.weekday) }}">Change this day</a></p>
 </div>
 
+{% if warmup %}
+<details class="warmup panel"{% if not done %} open{% endif %}>
+  <summary class="warmup__head">{{ m.icon("flame") }}<span class="warmup__title">Warm up first <span>about {{ warmup.minutes }} min</span></span>{{ m.icon("chevron-down") }}</summary>
+  {{ w.steps(warmup, lighter, lighter_for) }}
+  {% if answers.injuries is none %}<p class="warmup__ask">Does anything hurt? <a href="{{ url_for('accounts.about_injuries', next=url_for('training.workout')) }}">Tell us</a> and we'll go round it.</p>{% endif %}
+</details>
+{% endif %}
+{% if advice %}<p class="section-note today-advice"><strong>For your goals:</strong> {{ advice }}</p>{% endif %}
+{% if answers.sore %}<p class="section-note today-advice">{{ warning }}</p>{% endif %}
+
 <button class="rest-start" type="button" data-rest-start hidden>{{ m.icon("timer") }}<span>Start rest timer</span></button>
 
 <ol class="today">
@@ -49,6 +60,12 @@
       </div>
       {% if card.done %}<span class="today-card__tick">{{ m.icon("check") }}<span class="sr-only">Done</span></span>{% endif %}
     </div>
+    {% if card.sore and not card.done %}
+    <div class="today-sore">
+      <p>{{ m.icon("circle-alert") }}<span>Can load your {{ card.sore }}.</span></p>
+      {% if card.instead %}<form method="post" action="{{ url_for('training.swap_exercise', weekday=day.weekday) }}">{{ m.csrf_field() }}<input type="hidden" name="exercise" value="{{ card.name }}"><button class="button button--small button--secondary" type="submit">{{ m.icon("repeat") }}<span>Swap for {{ card.instead|lower }}</span></button></form>{% endif %}
+    </div>
+    {% endif %}
     <form class="today-form" method="post" action="{{ url_for('training.workout') }}" novalidate data-rest-form>
       {{ m.csrf_field() }}
       <input type="hidden" name="rest" value="">

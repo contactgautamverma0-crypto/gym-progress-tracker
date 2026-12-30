@@ -34,6 +34,8 @@
   <p class="plan-copy">Same as another day? {% for other in others %}<a class="pill" href="{{ url_for('training.edit_day', weekday=day.weekday, copy=other.weekday, setup=1 if setup else none) }}">{{ other.day }}</a> {% endfor %}</p>
   {% endif %}
 
+  {% if sore %}<p class="section-note">Exercises that can load your {{ sore }} aren't suggested. <a href="{{ url_for('accounts.about_injuries') }}">Change</a></p>{% endif %}
+
   <p class="plan-hint" data-plan-hint hidden>Pick one or more. We'll suggest the most common exercises for them.</p>
 
   {% for part in parts %}

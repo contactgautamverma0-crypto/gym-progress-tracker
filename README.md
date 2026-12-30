@@ -19,6 +19,9 @@ Built with Python, Flask and SQLite, plus plain JavaScript and Chart.js. Run it 
 - **Find an exercise in seconds.** Tap a muscle, tap your equipment, or type something like "triceps cable" or "db curl". Typos are fine. There are 441 guides, from bench press to Turkish get-up, with pictures of the start and finish, three steps, a tip and the muscles each one trains, and a button on every one to log it.
 - **Quick logging.** Log several identical sets at once, add drop sets, pick from your recent lifts, and nudge numbers with buttons big enough for gym hands. You see your last time, your best, the plates to load and your estimated max as you type, and whether it'd be a new record before you save it.
 - **Warm-ups and supersets.** Mark a set as a warm-up and it stays out of your records, charts and totals. Log two exercises as a superset in one go, and the app remembers they went together.
+- **Workouts made for you.** Pick one goal or several, like losing weight and building muscle, say how many days you have and what gear, and get a full week with cardio. If something hurts, exercises that load it are left out, or swapped in a tap.
+- **Warm-ups for every workout.** A few minutes for the muscles you're about to train, then lighter sets worked out from your weights.
+- **Diet plan.** A week of meals from what you eat (veg, non-veg, eggs, vegan), what you like and avoid, and where you live, with portions sized to your calories and protein. Swap any meal, or log it in a tap.
 - **Bring your history.** Import a CSV from Strong, Hevy or any spreadsheet. Exercises are matched to the names used here, you see what was found before anything is saved, and sets you already have are skipped.
 - **Quick everything else.** The pages you're likely to open next load in the background, so tabs open straight away even when the server is on the other side of the world. [How that works](#how-its-built).
 

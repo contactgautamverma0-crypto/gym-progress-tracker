@@ -28,7 +28,7 @@ from urllib.parse import urlsplit
 
 from flask import Blueprint, abort, current_app, flash, g, redirect, render_template, request, session, url_for
 
-from . import auth, badges, db, google_auth, pictures, targets
+from . import auth, badges, db, google_auth, injuries, personal, pictures, targets
 from .context import get_db, today
 from .csrf import same_site_path
 from .formatting import plain_number
@@ -506,7 +506,7 @@ def about_you():
             "lifting_months": "" if months is None else str(months % 12),
             "sex": user.sex or "",
             "activity": user.activity or "",
-            "goal": user.goal or "",
+            "goals": user.goals,
             "in_averages": user.in_averages,
         }
         return _render_about(details, {}, request.args.get("first") == "1", safe_next(request.args.get("next")))
@@ -517,7 +517,8 @@ def about_you():
         profile = parse_profile(request.form)
     except FormErrors as exc:
         # Number boxes only accept plain numbers, so anything else isn't put back.
-        details = {name: request.form.get(name, "").strip() for name in ("sex", "activity", "goal")}
+        details = {name: request.form.get(name, "").strip() for name in ("sex", "activity")}
+        details["goals"] = request.form.getlist("goal")
         details["in_averages"] = request.form.get("in_averages") == "1"
         bodyweight = request.form.get("bodyweight", "").strip().replace(",", ".")
         details["bodyweight"] = bodyweight if _BODYWEIGHT.match(bodyweight) else ""
@@ -533,11 +534,85 @@ def about_you():
     if fresh:
         flash(badges.unlocked_message(fresh), "badge")
         session["new_badges"] = [status.badge.id for status in fresh]
-    if plan or (profile.goal and under_age(updated)):
-        return redirect(url_for("accounts.your_target", first=1 if first else None, next=next_page), code=303)
     if first:
-        return redirect(next_page or url_for("main.dashboard"), code=303)
+        return redirect(url_for("accounts.about_food", first=1, next=next_page), code=303)
+    if plan or (profile.goal and under_age(updated)):
+        return redirect(url_for("accounts.your_target", next=next_page), code=303)
     return redirect(url_for("social.person", username=user.username), code=303)
+
+
+def _after_questions(next_page: Optional[str]):
+    """Where the first questions end: your target, if there's enough to work one out."""
+    if g.user.plan(today()) or (g.user.goals and under_age(g.user)):
+        return redirect(url_for("accounts.your_target", first=1, next=next_page), code=303)
+    return redirect(next_page or url_for("main.dashboard"), code=303)
+
+
+@bp.route("/about-you/food", methods=["GET", "POST"])
+@login_required
+def about_food():
+    """What they eat, for the diet plan. The second of the first questions."""
+    conn, first = get_db(), request.values.get("first") == "1"
+    next_page = safe_next(request.values.get("next"))
+    answers = db.personal(conn, g.user.id)
+    if request.method == "POST":
+        lists = {name: request.form.getlist(name) for name in ("cuisines", "likes", "avoids")}
+        diet, region = request.form.get("diet", ""), request.form.get("region", "")
+        answers = personal.food_answers(answers, diet, region, **lists)
+        if first or answers.diet:
+            db.save_personal(conn, g.user.id, answers)
+            if first:
+                return redirect(url_for("accounts.about_injuries", first=1, next=next_page), code=303)
+            flash("Saved what you eat.", "success")
+            return redirect(next_page or url_for("food.diet_plan"), code=303)
+    return render_template(
+        "about_food.html",
+        page="about",
+        answers=answers,
+        first=first,
+        next_page=next_page,
+        missing=request.method == "POST",
+        diets=personal.DIETS,
+        regions=personal.REGIONS,
+        cuisines=personal.CUISINES,
+        likes=personal.LIKES,
+        avoids=personal.AVOIDS,
+    ), 422 if request.method == "POST" else 200
+
+
+@bp.route("/about-you/injuries", methods=["GET", "POST"])
+@login_required
+def about_injuries():
+    """What hurts, so workouts and warm-ups can go round it. The last of the first questions."""
+    conn, first = get_db(), request.values.get("first") == "1"
+    next_page = safe_next(request.values.get("next"))
+    answers = db.personal(conn, g.user.id)
+    missing = False
+    if request.method == "POST":
+        hurts = request.form.get("hurts", "")
+        spots = request.form.getlist("spots") if hurts == "yes" else []
+        missing = hurts not in ("yes", "no") or (hurts == "yes" and not spots)
+        if not missing:
+            answers = personal.injury_answers(answers, spots)
+            db.save_personal(conn, g.user.id, answers)
+            if first:
+                return _after_questions(next_page)
+            if answers.sore:
+                flash(f"Saved. We'll go round your {injuries.named(answers.sore)}.", "success")
+            else:
+                flash("Saved.", "success")
+            return redirect(next_page or url_for("training.index"), code=303)
+    return render_template(
+        "about_injuries.html",
+        page="about",
+        answers=answers,
+        first=first,
+        next_page=next_page,
+        missing=missing,
+        spots=injuries.NAMES,
+        advice=injuries.ADVICE,
+        see_someone=injuries.SEE_SOMEONE,
+    ), 422 if missing else 200
 
 
 def save_details(profile: Profile) -> List[badges.Status]:
@@ -560,7 +635,7 @@ def save_details(profile: Profile) -> List[badges.Status]:
         age_on=age_on,
         sex=profile.sex,
         activity=profile.activity,
-        goal=profile.goal,
+        goals=profile.goals,
         lifting_since=since,
     )
     plan = updated.plan(day)
