@@ -11,6 +11,7 @@
 #              so moves done with an EZ bar, a trap bar or one end of a bar say "other"
 #   pictures:  where its pictures came from: the exercise's id in RepDB. "a + b" takes the first from
 #              one and the second from another. "picture:" means there's just the one
+#   open:      instead of pictures:, the exercise's id in Open Exercise Illustrations, for moves RepDB doesn't have
 #
 # Within a body part, the most common come first. The app lists them in this order.
 # After adding one, run tools/copy_exercise_pictures.py for its pictures.
@@ -603,16 +604,16 @@ tip: Keep your shoulders square. Don't twist to finish the rep.
 also: Single arm cable row; One arm seated cable row; Single-arm seated row
 pictures: one-arm-seated-cable-row
 
-one-arm-high-cable-row | One-arm high cable row | back | cable
-main: lats
-helps: upper_back, rear_delts, biceps
-about: A one-arm row from a high pulley, somewhere between a row and a pulldown. You get a long stretch at the top.
-1: Attach a single handle to a high pulley. Sit on a bench a step back from it and rest your free hand on the machine.
-2: Lean in and reach up until your arm is straight and you feel a stretch down your side.
-3: Sit up tall as you pull the handle down to the side of your chest, elbow close to your body. Go back slowly, then swap sides.
-tip: The pictures show it from right under the pulley. Sit further back than that, so the cable comes down at an angle.
-also: Single arm high cable row; Single-arm high row; Cable single arm high row; One arm high row; High to low single arm row; High pulley row
-pictures: one-arm-lat-pulldown
+one-arm-chest-supported-cable-row | One-arm chest-supported cable row | back | cable
+main: lats, upper_back
+helps: rear_delts, biceps
+about: A cable row with a pad in front of your chest, one arm at a time. The pad holds you steady, so your back does the work.
+1: Set the back of a bench up steep in front of a cable machine. Sit facing the pad and take a single handle in one hand.
+2: Lean into the pad and reach until your arm is straight. Then pull the handle to the side of your chest, elbow close to your body.
+3: Let it go back slowly until you feel a stretch down your side. Do all your reps, then swap.
+tip: The pulley can be at chest height or up high. From up high you pull down as well as back, like a mix of a row and a pulldown.
+also: Chest supported cable row; Single arm chest supported cable row; One-arm high cable row; Single arm high cable row; Single-arm high row; Cable single arm high row; High to low single arm row
+open: machine-row
 
 pendlay-row | Pendlay row | back | barbell
 main: upper_back, lats
