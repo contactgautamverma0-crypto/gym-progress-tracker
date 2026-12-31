@@ -10432,7 +10432,7 @@ span.picker__pic {
 }
 
 .rest[hidden],
-.rest__goal[hidden],
+.rest__set[hidden],
 .rest-start[hidden] {
   display: none;
 }
@@ -10484,17 +10484,6 @@ body.is-typing .rest {
 .rest.is-over .rest__time,
 .rest.is-over .rest__note {
   color: var(--lime-text);
-}
-
-.rest__goal select {
-  height: 44px;
-  padding: 0 8px;
-  border: 1px solid var(--axis);
-  border-radius: 12px;
-  background: var(--mat);
-  color: var(--chalk);
-  font: inherit;
-  font-size: 16px;
 }
 
 .rest__stop {
@@ -17579,10 +17568,6 @@ body:has(.can-swipe) {
     flex: 1 0 64px;
   }
 
-  .rest__goal select {
-    width: 92px;
-    padding: 0 4px;
-  }
 }
 
 /* ---------- Taps you can feel on an iPhone (haptics.js) ---------- */
@@ -17622,4 +17607,130 @@ body:has(.can-swipe) {
   margin: 0;
   opacity: 0.001;
   pointer-events: none;
+}
+
+/* ---------- Setting the rest timer ---------- */
+
+.rest__set {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 44px;
+  padding: 0 8px 0 12px;
+  border: 1px solid var(--axis);
+  border-radius: 12px;
+  background: var(--mat);
+  color: var(--chalk);
+  font: inherit;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.rest__set .icon {
+  width: 16px;
+  height: 16px;
+  color: var(--lime-text);
+}
+
+.rest-sheet form {
+  display: grid;
+  gap: 22px;
+}
+
+.rest-sheet h2 {
+  margin: 0;
+}
+
+.rest-sheet__part {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.rest-sheet__part[hidden],
+.rest-sheet__end[hidden] {
+  display: none;
+}
+
+.rest-sheet__part legend {
+  margin-bottom: 10px;
+  padding: 0;
+  color: var(--steel);
+}
+
+.rest-sheet__times {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.rest-sheet__times .pill {
+  justify-content: center;
+  min-height: 46px;
+  text-align: center;
+}
+
+.rest-sheet__times .pill:has(:checked) {
+  border-color: var(--lime);
+  background: var(--lime);
+  color: var(--ink-on-lime);
+}
+
+.rest-sheet__times .pill:has(:focus-visible) {
+  outline: 2px solid var(--chalk);
+  outline-offset: 2px;
+}
+
+.rest-sheet__own {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.rest-sheet__time {
+  font-family: var(--display, inherit);
+  font-size: 46px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.rest-sheet__end {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 52px;
+  border-top: 1px solid var(--hairline);
+  cursor: pointer;
+}
+
+.rest-sheet__end input {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--lime);
+}
+
+.rest-sheet__end strong,
+.rest-sheet__end span span {
+  display: block;
+}
+
+.rest-sheet__end span span {
+  color: var(--steel);
+  font-size: 14px;
+}
+
+.rest-sheet__close {
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: var(--steel);
+  font: inherit;
+  cursor: pointer;
 }

@@ -17,7 +17,7 @@
     ".button, .goal-card__target, .tabs__tab, .studio-kinds__link, .days__day, .plan-row, .plan-strip",
     ".drop__head, .drop__option, .drops__toggle, .drops__more, .feat__row, .fold > summary, .dots__button, .dots__item",
     ".wk__back, .wk__count, .wk__next, .wk__swap, .wk__finish, .wk-menu__open, .wk-menu__row, .wk-list__row, .wk-extras__open, .wk-adding__open, .wk-ask__tab",
-    ".rest__stop, .rest__close, .rest-start, .stepper__button, .hero__other, .hero__next, .hero__streak",
+    ".rest__stop, .rest__close, .rest__set, .rest-sheet__end, .rest-sheet__own .dial__button, .rest-sheet__close, .rest-start, .stepper__button, .hero__other, .hero__next, .hero__streak",
     ".ex-row__log, .ex-row__link, .ex-section__more, .finder__wipe, .finder__clear, .add-sheet__day, .pick-card",
     ".food-actions__scan, .food-now__add, .food-hit__link, .food-week__move, .usual__add, .meal__add, .idea__add",
     ".food-line, .home-links a, .food-day, .plate__target, .link-row, .food-card__action, .person-row__name, .me-links a, .me-links button, .face-off, .switch__item, .tab, .plan-head__change, .pr-row__name",
@@ -96,6 +96,9 @@
     label.addEventListener("click", (event) => {
       event.stopPropagation(); // the thing itself gets a click of its own
       tapped = host;
+      // An open sheet switches off everything behind it, so the switch goes in there too.
+      const place = host.closest("dialog[open]") || document.body;
+      if (flip.parentNode !== place) place.append(flip);
       window.setTimeout(pass, 0); // in case the switch didn't flip
     });
     host.classList.add("has-tap");
