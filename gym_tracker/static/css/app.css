@@ -17584,3 +17584,42 @@ body:has(.can-swipe) {
     padding: 0 4px;
   }
 }
+
+/* ---------- Taps you can feel on an iPhone (haptics.js) ---------- */
+
+/* Only if nothing else has said where it goes. */
+:where(.has-tap) {
+  position: relative;
+}
+
+.has-tap > .tap {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: block;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.has-tap:disabled > .tap {
+  display: none;
+}
+
+.tap-switch {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0.001;
+  pointer-events: none;
+}

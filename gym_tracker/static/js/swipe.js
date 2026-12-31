@@ -152,6 +152,7 @@
       leave(href);
       return;
     }
+    if (speed && navigator.vibrate) navigator.vibrate(8); // Android only: an iPhone won't tick for a swipe
     const time = Math.round(Math.min(360, Math.max(220, 360 - speed * 90)));
     move(side, 1, glideFor(time));
     const cover = panel;
