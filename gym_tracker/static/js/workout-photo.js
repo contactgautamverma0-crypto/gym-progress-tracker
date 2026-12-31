@@ -56,7 +56,7 @@
 
   const chosen = (name) => (all(name).find((input) => input.checked) || {}).value || "";
 
-  const styleNow = () => chosen("style") || "receipt";
+  const styleNow = () => (data.kind === "plain" ? "plain" : chosen("style") || "receipt");
 
   function options() {
     const shows = (name) => {
@@ -68,7 +68,7 @@
       style: styleNow(),
       shape: chosen("shape") || "portrait",
       look: chosen("look") || undefined,
-      title: titleField.value.trim() || data.title,
+      title: (titleField && titleField.value.trim()) || data.title,
       minutes: Number.isInteger(minutes) && minutes > 0 && minutes <= 600 ? minutes : null,
       spotter: spotterField ? spotterField.value.trim() : "",
       records: shows("records"),
@@ -80,7 +80,7 @@
   // Dragging, pinching and the slider work on the words or on the photo, whichever is picked.
   const studio = window.SpotStudio(canvas, data, {
     options,
-    onWords: () => chosen("target") !== "photo",
+    onWords: () => chosen("target") !== "photo" && styleNow() !== "plain",
     places,
     kept: keepPlaces,
     changed: showSize,
@@ -93,7 +93,7 @@
   // Words to paste under the post, as apps ignore text sent along with a picture.
   let written = "";
   function writeCaption() {
-    if (caption.value !== written) return; // you've changed it, so leave it alone
+    if (!caption || caption.value !== written) return; // you've changed it, so leave it alone
     written = studio.caption();
     caption.value = written;
   }
@@ -108,6 +108,7 @@
   // Says whose picture it is, before it goes in.
   function using(isYours, url) {
     hint.hidden = !isYours;
+    if (isYours) root.classList.remove("is-empty");
     all("backdrop").forEach((button) => {
       const on = !isYours && button.dataset.photoBackdrop === url;
       button.classList.toggle("is-active", on);
@@ -241,7 +242,8 @@
     showError("");
     try {
       const cameras = await studio.openCamera(stage);
-      root.querySelector('[data-photo-target][value="words"]').checked = true;
+      const words = root.querySelector('[data-photo-target][value="words"]');
+      if (words) words.checked = true;
       showSize();
       hint.hidden = false;
       cover(true);
@@ -400,7 +402,7 @@
       try {
         const body = new FormData(form);
         body.delete("save");
-        body.set("title", titleField.value.trim() || data.title);
+        body.set("title", styleNow() === "plain" ? "" : titleField.value.trim() || data.title); // no words means no words
         body.set("picture", await studio.toSend(), "photo.jpg");
         const response = await fetch(form.action, { method: "POST", body, headers: { Accept: "application/json" }, credentials: "same-origin" });
         const answer = response.headers.get("Content-Type") === "application/json" ? await response.json() : {};
@@ -417,7 +419,32 @@
     });
   }
 
-  copyButton.addEventListener("click", async () => {
+  // ---------- Keeping it just for you ----------
+
+  const keepForm = find("keep");
+  if (keepForm) keepForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const go = keepForm.querySelector("button");
+    showError("");
+    go.disabled = true;
+    try {
+      await make();
+      const body = new FormData(keepForm);
+      body.set("picture", await studio.toSend(), "photo.jpg");
+      const response = await fetch(keepForm.action, { method: "POST", body, headers: { Accept: "application/json" }, credentials: "same-origin" });
+      const answer = response.headers.get("Content-Type") === "application/json" ? await response.json() : {};
+      if (answer.next) {
+        window.location.assign(answer.next);
+        return;
+      }
+      showError(answer.error || "That didn't save. Refresh the page and try again.");
+    } catch (error) {
+      showError("That didn't save. Check your connection and try again.");
+    }
+    go.disabled = false;
+  });
+
+  if (copyButton) copyButton.addEventListener("click", async () => {
     const label = copyButton.querySelector("span");
     try {
       await navigator.clipboard.writeText(caption.value);
@@ -455,7 +482,11 @@
   Promise.all([
     studio.load({ brand: script.dataset.brand, body: script.dataset.body }),
     scannedPhoto()
-      .then((found) => found || useBackdrop(backdrop.dataset.photoBackdrop))
+      .then((found) => found || (backdrop ? useBackdrop(backdrop.dataset.photoBackdrop) : studio.use(studio.shrink(canvas))))
       .catch(() => studio.use(studio.shrink(canvas))),
-  ]).then(studio.begin);
+  ]).then(() => {
+    studio.begin();
+    // The gym picture behind the canvas is only for while it loads. It showed as a thin line along the top.
+    canvas.classList.add("is-drawn");
+  });
 })();

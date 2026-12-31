@@ -91,6 +91,8 @@
 </div>
 {% endif %}
 
+<a class="goal-card__target" href="{{ url_for('own_photos.album') }}"><span>Your private photos, only for you</span>{{ m.icon("chevron-right") }}</a>
+
 {{ m.friends_card(friends, current_user) }}
 
 <dialog class="confirm crop" aria-labelledby="crop-title" data-crop>

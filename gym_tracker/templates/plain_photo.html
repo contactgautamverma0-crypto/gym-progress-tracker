@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% import "_studio.html" as studio with context %}
+
+{% block title %}Just a photo | {% endblock %}
+
+{% block content %}
+{{ studio.head("plain") }}
+
+<div class="studio studio--plain is-empty" data-studio>
+  {{ studio.stage("Your photo", [], empty="Take a photo or pick one. No filter, and nothing written on it.") }}
+
+  {{ studio.sources(gym=false) }}
+
+  <div class="studio__side">
+    <p class="studio__error" role="alert" data-photo-error hidden></p>
+
+    <div class="studio__ready">
+      <div class="studio-size">
+        <div class="studio-size__row">
+          <input class="slider" type="range" min="100" max="400" value="100" step="1" aria-label="Zoom" data-photo-size>
+          <button class="studio-size__reset" type="button" data-photo-reset disabled>Reset</button>
+        </div>
+      </div>
+      {{ studio.shape() }}
+
+      {% if keeping == "yes" %}
+      <form method="post" action="{{ url_for('own_photos.album') }}" data-photo-keep>{{ m.csrf_field() }}<button class="button button--primary button--large studio__keep" type="submit">{{ m.icon("lock") }}<span>Keep it just for me</span></button></form>
+      {% elif keeping == "ask" %}
+      <p class="studio__private">{{ m.icon("lock") }}<span>To keep photos here just for you, <a href="{{ url_for('accounts.about_you') }}">add your age</a> first. It's for people {{ feed_age }} and over.</span></p>
+      {% endif %}
+      {{ studio.save(note="Your workout isn't mentioned anywhere on it." if keeping != "yes" else "Kept photos are only for you. Friends can't see them, and your workout isn't mentioned.") }}
+    </div>
+
+    <a class="goal-card__target studio__album" href="{{ url_for('own_photos.album') }}"><span>Your private photos</span>{{ m.icon("chevron-right") }}</a>
+  </div>
+</div>
+{{ studio.share_sheet() }}
+<script type="application/json" id="photo-data">{{ photo|tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ asset('js/photo-styles.js') }}" defer></script>
+<script src="{{ asset('js/touch-move.js') }}" defer></script>
+<script src="{{ asset('js/photo-studio.js') }}" defer></script>
+<script src="{{ asset('js/workout-photo.js') }}" defer data-brand="{{ asset('brand.svg') }}"></script>
+{% endblock %}

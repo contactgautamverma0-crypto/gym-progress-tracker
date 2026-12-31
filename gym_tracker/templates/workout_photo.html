@@ -12,12 +12,12 @@
 {% if not day %}
 <div class="quiet quiet--photo">
   <p class="quiet__title">Your first workout photo starts with a workout</p>
-  <p>Once you've <a href="{{ url_for('training.workout') }}">logged a workout</a>, you can put its stats on a photo here and share it.</p>
+  <p>Once you've <a href="{{ url_for('training.workout') }}">logged a workout</a>, you can put its stats on a photo here and share it. Or <a href="{{ url_for('own_photos.make') }}">add just a photo</a>.</p>
 </div>
 {% else %}
 <div class="studio" data-studio>
   {% set label %}Your workout photo: {{ photo.title }} on {{ photo.date }}, {{ photo.sets }} {{ 'set' if photo.sets == 1 else 'sets' }}, heaviest {{ photo.top.name|lower }} {{ photo.top.best }}{% if photo.records %}, {{ photo.records|length }} {{ 'record' if photo.records|length == 1 else 'records' }}{% endif %}.{% endset %}
-  {% set choices = [("receipt", "Receipt"), ("muscles", "Muscles"), ("manga", "Manga"), ("brush", "Ink brush"), ("clean", "Clean"), ("big", "Big lift"), ("movie", "Movie"), ("cover", "Cover"), ("snapshot", "Snapshot")] %}
+  {% set choices = [("receipt", "Receipt"), ("muscles", "Muscles"), ("manga", "Manga"), ("brush", "Ink brush"), ("clean", "Clean"), ("big", "Big lift"), ("movie", "Movie"), ("cover", "Cover"), ("snapshot", "Snapshot"), ("plain", "No words")] %}
   {{ studio.stage(label, choices) }}
 
   {{ studio.sources() }}

@@ -35,6 +35,7 @@ from . import (  # noqa: F401 - some add their addresses to api.bp or food.bp
     library,
     notices,
     nutrition,
+    own_photos,
     owner,
     pwa,
     social,
@@ -170,6 +171,7 @@ def create_app(config: Optional[Mapping[str, Any]] = None, instance_path: Option
     app.register_blueprint(importer.bp)
     app.register_blueprint(invites.bp)
     feed.register(app)
+    own_photos.register(app)
     notices.register(app)
     app.register_blueprint(api.bp)
     app.register_blueprint(api.connect)

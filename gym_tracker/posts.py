@@ -107,7 +107,10 @@ def leave(conn: sqlite3.Connection, user_id: int) -> None:
 
 
 def room_left(conn: sqlite3.Connection) -> bool:
-    used = conn.execute("SELECT COALESCE(SUM(LENGTH(jpeg)), 0) FROM post_pictures").fetchone()[0]
+    used = sum(
+        conn.execute(f"SELECT COALESCE(SUM(LENGTH(jpeg)), 0) FROM {table}").fetchone()[0]
+        for table in ("post_pictures", "own_photos")
+    )
     return used < ROOM
 
 

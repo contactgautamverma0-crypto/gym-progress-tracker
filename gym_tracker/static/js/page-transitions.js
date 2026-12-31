@@ -72,3 +72,116 @@
     window.addEventListener("pageshow", (event) => event.persisted && sessionStorage.removeItem(WAY));
   }
 })();
+
+/*
+  Turns this page into another one without the browser opening it, so nothing blinks, jumps or is built twice.
+  swipe.js uses it once the next page has slid in. The new page's scripts run as they do on any other page,
+  after everything the last page's scripts were listening to or waiting for has been let go.
+*/
+(() => {
+  "use strict";
+
+  let shown = window.location.pathname;
+  let heard = []; // what the page's scripts are listening to outside the page itself
+  let turn = 0;
+
+  window.addEventListener("popstate", () => {
+    if (window.location.pathname === shown) return; // only the part after the # or ? changed
+    const reload = () => window.location.reload();
+    const { pathname, search } = window.location;
+    window.pageWords(pathname + search)
+      .then((words) => window.pageBecome(words, { scroll: (window.history.state || {}).scroll || 0 }))
+      .then((done) => done || reload(), reload);
+  });
+
+  [window, document, navigator.serviceWorker].filter(Boolean).forEach((target) => {
+    const listen = target.addEventListener.bind(target);
+    target.addEventListener = (type, job, options) => {
+      heard.push([target, type, job, options]);
+      listen(type, job, options);
+    };
+  });
+
+  const KEPT_FOR = 5 * 60 * 1000; // as long as the service worker shows a kept page
+
+  // A page as the service worker has it, or from the server.
+  window.pageWords = async (address) => {
+    if ("caches" in window) {
+      const names = (await caches.keys()).filter((name) => name.startsWith("pages-"));
+      for (const name of names) {
+        const kept = await (await caches.open(name)).match(address);
+        if (kept && Date.now() - Number(kept.headers.get("X-Kept-At")) < KEPT_FOR) return kept.text();
+      }
+    }
+    const response = await fetch(address, { credentials: "same-origin", redirect: "error", headers: { "X-Preload": "1" } });
+    return response.ok ? response.text() : "";
+  };
+
+  // The app's own files. If they differ, the app has been updated and the browser should open the page.
+  const files = (page) => [...page.head.querySelectorAll('link[rel="stylesheet"], script[src]')]
+    .map((each) => each.getAttribute("href") || each.getAttribute("src")).join();
+
+  function letGo() {
+    window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: false }));
+    heard.forEach(([target, type, job, options]) => target.removeEventListener(type, job, options));
+    heard = [];
+    const last = window.setTimeout(() => {}, 0);
+    for (let id = 1; id <= last; id += 1) window.clearTimeout(id); // intervals too: they share their numbers
+    const frame = window.requestAnimationFrame(() => {});
+    for (let id = Math.max(1, frame - 500); id <= frame; id += 1) window.cancelAnimationFrame(id);
+  }
+
+  const run = (script) => new Promise((done) => {
+    const fresh = document.createElement("script");
+    [...script.attributes].forEach(({ name, value }) => fresh.setAttribute(name, value));
+    fresh.async = false; // in their order
+    fresh.onload = done;
+    fresh.onerror = done;
+    script.replaceWith(fresh);
+  });
+
+  const soon = (jobs, most) => Promise.race([Promise.all(jobs), new Promise((done) => { window.setTimeout(done, most); })]);
+
+  /*
+    `address` is for a page you haven't been to yet, which gets its own step in the history. `cover` stays on
+    top until the page under it is finished. Says false, and changes nothing, if the browser should open it.
+  */
+  window.pageBecome = async (words, { address = "", cover = null, scroll = 0 } = {}) => {
+    const page = new DOMParser().parseFromString(words, "text/html");
+    const scripts = [...page.body.querySelectorAll("script[src]")];
+    if (!page.getElementById("main") || files(page) !== files(document) || scripts.some((each) => each.type === "module")) return false;
+    turn += 1;
+    const mine = turn;
+    letGo();
+    const root = document.documentElement;
+    window.pageFrom = window.location.href;
+    if (address) {
+      window.history.replaceState({ ...window.history.state, scroll: window.scrollY }, "");
+      window.history.pushState(null, "", address);
+    }
+    shown = window.location.pathname;
+    document.title = page.title;
+    root.dataset.today = page.documentElement.dataset.today;
+    root.className = "has-arrived";
+    document.body.className = page.body.className;
+    [...document.body.childNodes].forEach((each) => each !== cover && each.remove());
+    const parts = document.createDocumentFragment();
+    parts.append(...document.adoptNode(page.body).childNodes);
+    document.body.prepend(parts);
+    window.scrollTo(0, scroll);
+    await soon(scripts.map(run), 3000);
+    if (mine !== turn) return true;
+    window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: false }));
+    const main = document.getElementById("main");
+    main.focus({ preventScroll: true });
+    // Its entrances were seen as it slid in.
+    document.getAnimations().forEach((each) => {
+      const { target } = each.effect;
+      if (main.contains(target) && each.effect.getComputedTiming().endTime !== Infinity) each.finish();
+    });
+    const near = [...document.images].filter((each) => each.src && each.getBoundingClientRect().top < window.innerHeight && each.offsetWidth);
+    await soon(near.map((each) => each.decode().catch(() => {})), 250);
+    if (cover) cover.remove();
+    return true;
+  };
+})();

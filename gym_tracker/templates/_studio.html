@@ -2,9 +2,10 @@
 {% import "_macros.html" as m %}
 {% import "_feed.html" as f with context %}
 
-{% macro stage(label, choices) -%}
+{% macro stage(label, choices, empty="") -%}
 <div class="studio__stage" data-photo-stage>
   <canvas class="studio__canvas" width="1080" height="1350" tabindex="0" data-photo-canvas role="img" aria-label="{{ label }}"></canvas>
+  {% if empty %}<p class="studio__empty">{{ m.icon("image") }}<span>{{ empty }}</span></p>{% endif %}
   <p class="studio__hint" data-photo-hint hidden>{{ m.icon("move") }}<span>Drag to move, pinch to resize</span></p>
   {# Over the picture while the camera is on. #}
   <div class="live" data-photo-live hidden>
@@ -43,7 +44,7 @@
 </div>
 {%- endmacro %}
 
-{% macro sources() -%}
+{% macro sources(gym=true) -%}
 <div class="studio__sources" role="group" aria-label="Picture">
   <label class="source">
     {{ m.icon("camera") }}<span>Camera</span>
@@ -53,7 +54,7 @@
     {{ m.icon("image") }}<span>Photos</span>
     <input class="scanner__input" type="file" accept="image/*" data-photo-input>
   </label>
-  {% for value, label in [("gym-rack", "rack"), ("gym-neon", "neon sign")] %}
+  {% for value, label in [("gym-rack", "rack"), ("gym-neon", "neon sign")] if gym %}
   <button class="source source--pic{% if loop.first %} is-active{% endif %}" type="button" aria-pressed="{{ 'true' if loop.first else 'false' }}" data-photo-backdrop="{{ asset('img/' ~ value ~ '.webp') }}"><img src="{{ asset('img/' ~ value ~ '-small.webp') }}" alt="" width="108" height="192"><span class="sr-only">Use the {{ label }} picture</span></button>
   {% endfor %}
 </div>
@@ -74,8 +75,7 @@
 </fieldset>
 {%- endmacro %}
 
-{% macro shape_and_colours() -%}
-<div class="studio__pair">
+{% macro shape() -%}
   <fieldset class="studio__group">
     <legend class="studio__label">Shape</legend>
     <div class="segmented segmented--three">
@@ -85,6 +85,11 @@
       {% endfor %}
     </div>
   </fieldset>
+{%- endmacro %}
+
+{% macro shape_and_colours() -%}
+<div class="studio__pair">
+  {{ shape() }}
   <fieldset class="studio__group">
     <legend class="studio__label">Colours</legend>
     <div class="tones">
@@ -97,14 +102,14 @@
 </div>
 {%- endmacro %}
 
-{% macro save() -%}
+{% macro save(note="The picture is made right here, and stays on this device unless you share it.") -%}
 {% set in_app = feed_state() in ("on", "ask") %}
 <div class="studio__save">
   {% if in_app %}<button class="button button--primary button--large" type="button" data-photo-friends hidden>{{ m.icon("send") }}<span>Share</span></button>{% endif %}
   <button class="button button--primary button--large" type="button" data-photo-share hidden>{{ m.icon("share") }}<span>Share</span></button>
   <button class="button button--secondary button--large" type="button" data-photo-save>{{ m.icon("download") }}<span>Save</span></button>
 </div>
-<p class="studio__private">{{ m.icon("lock") }}<span>The picture is made right here, and stays on this device unless you share it.</span></p>
+<p class="studio__private">{{ m.icon("lock") }}<span>{{ note }}</span></p>
 {%- endmacro %}
 
 {# Where to share it: your story, your posts, or out of the app. #}
@@ -144,12 +149,12 @@
 </div>
 {%- endmacro %}
 
-{# Workout or meal: the two things you can make a photo of. #}
+{# What the photo is of. "Just a photo" has nothing written on it. #}
 {% macro head(kind) -%}
 <div class="studio-head">
-  <h1 class="page-title studio-head__title">{{ "Meal photo" if kind == "meal" else "Workout photo" }}</h1>
+  <h1 class="page-title studio-head__title">{{ {"meal": "Meal photo", "plain": "Just a photo"}.get(kind, "Workout photo") }}</h1>
   <nav class="studio-kinds" aria-label="Photo of">
-    {% for value, label, endpoint in [("workout", "Workout", "main.workout_photo"), ("meal", "Meal", "food.photo")] %}
+    {% for value, label, endpoint in [("workout", "Workout", "main.workout_photo"), ("meal", "Meal", "food.photo"), ("plain", "Just a photo", "own_photos.make")] %}
     <a class="studio-kinds__link{% if value == kind %} is-active{% endif %}" href="{{ url_for(endpoint) }}"{% if value == kind %} aria-current="page"{% endif %}>{{ label }}</a>
     {% endfor %}
   </nav>

@@ -75,6 +75,7 @@ def _copy(source_path: str, target: Path, *, pictures: bool) -> None:
         if not pictures:
             with contextlib.suppress(sqlite3.OperationalError):  # a database from before posts has no such table
                 copy.execute("DELETE FROM post_pictures")
+                copy.execute("DELETE FROM own_photos")
                 copy.commit()
                 copy.execute("VACUUM")
         if copy.execute("PRAGMA quick_check").fetchone()[0] != "ok":
