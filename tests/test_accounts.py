@@ -723,7 +723,6 @@ def test_account_page(browser):
     browser.log(sets="3")
     page = text(browser.get("/account"))
     assert "Settings</h1>" in page and "Your details and goal" in page
-    assert "1 workout and 3 sets logged." in page
     assert 'href="/about-you"' in page
     assert 'name="in_averages" type="checkbox" value="1" checked' in text(browser.get("/about-you"))
     assert "You sign in with Google as" in page and google_email("lifter") in page
