@@ -6,11 +6,12 @@ The link has a long random key in it, and making a new one stops the old one wor
 
 from __future__ import annotations
 
-from flask import Blueprint, flash, g, redirect, render_template, url_for
+from flask import Blueprint, flash, g, redirect, render_template, request, url_for
 
 from . import db, feed, notices, posts
 from .accounts import login_required
 from .context import get_db, site_url, today
+from .nutrition import WASM_CSP
 
 bp = Blueprint("invites", __name__)
 
@@ -29,7 +30,24 @@ def _inviter(key: str):
 @bp.get("/invite")
 @login_required
 def invite():
-    return render_template("invite.html", page="invite", link=invite_url(g.user))
+    return render_template("invite.html", page="invite", link=invite_url(g.user), site=site_url() + "/")
+
+
+@bp.get("/invite/scan")
+@login_required
+def scan():
+    """Reads a friend's code with the camera."""
+    return render_template("scan_code.html", page="invite")
+
+
+@bp.after_request
+def allow_the_reader(response):
+    """The page that reads codes may compile WebAssembly."""
+    if request.endpoint == "invites.scan":
+        from .web import CONTENT_SECURITY_POLICY
+
+        response.headers["Content-Security-Policy"] = CONTENT_SECURITY_POLICY.replace("script-src 'self'", WASM_CSP)
+    return response
 
 
 @bp.post("/invite/new")
@@ -68,5 +86,5 @@ def accept(key: str):
     db.share(conn, g.user.id, who.id, today())
     if nothing_new:  # they don't need telling what they've just done
         db.read_news(conn, g.user.id, feed.clock())
-    flash(f"You and {who.username} are friends now.", "success")
+    flash(f"You and {who.username} are friends now.", "friend")
     return redirect(url_for("social.person", username=who.username), code=303)

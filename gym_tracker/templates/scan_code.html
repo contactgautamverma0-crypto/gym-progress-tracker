@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+
+{% block title %}Scan a code | {% endblock %}
+
+{% block content %}
+<a class="back-link" href="{{ url_for('invites.invite') }}">{{ m.icon("chevron-left") }}<span>Your code</span></a>
+<div class="page-head">
+  <h1 class="page-title">Scan a friend's code</h1>
+  <p class="page-sub">They'll find it on their profile, under My code.</p>
+</div>
+<section class="barcode code-scan" data-code-scan data-reader="{{ url_for('pwa.barcode_reader', v='3.1.9') }}">
+  <div class="barcode__stage">
+    <video class="barcode__video" playsinline muted hidden data-code-video></video>
+    <span class="barcode__frame" aria-hidden="true"></span>
+    <p class="barcode__status" role="status" data-code-status>Starting the camera…</p>
+  </div>
+  <button class="button button--secondary" type="button" data-code-retry hidden>Try the camera again</button>
+  <label class="button button--secondary barcode__pick">
+    {{ m.icon("image") }}<span>Use a picture of the code</span>
+    <input class="scanner__input" type="file" accept="image/*" data-code-photo>
+  </label>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ asset('vendor/zxing-reader.min.js') }}" defer></script>
+<script src="{{ asset('js/code-scan.js') }}" defer></script>
+{% endblock %}

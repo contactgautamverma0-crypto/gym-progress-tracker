@@ -9,7 +9,10 @@
   <p class="page-sub">Compare your lifts with the people you train with. Your bodyweight and height always stay private.</p>
 </div>
 
-<a class="invite-row panel" href="{{ url_for('invites.invite') }}">{{ m.icon("user-plus") }}<span class="invite-row__text"><strong>Invite a friend</strong><span>Show them your QR code or send your link</span></span>{{ m.icon("chevron-right") }}</a>
+<div class="code-links">
+  <a class="button button--primary button--large" href="{{ url_for('invites.invite') }}">{{ m.icon("qr-code") }}<span>My code</span></a>
+  <a class="button button--secondary button--large" href="{{ url_for('invites.scan') }}">{{ m.icon("scan") }}<span>Scan a code</span></a>
+</div>
 
 <div class="sharing">
   <section class="sharing__theirs" aria-labelledby="with-me-title">
