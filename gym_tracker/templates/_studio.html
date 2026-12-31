@@ -66,7 +66,7 @@
   <div class="looks" data-photo-styles>
     {% for value, label in choices %}
     <label class="look">
-      <input class="look__input" type="radio" name="photo-style" value="{{ value }}"{% if loop.first %} checked{% endif %} data-photo-style>
+      <input class="look__input" type="radio" name="photo-style" value="{{ value }}"{% if value == "receipt" %} checked{% endif %} data-photo-style>
       <canvas class="look__pic" width="216" height="270" data-photo-thumb="{{ value }}" aria-hidden="true"></canvas>
       <span class="look__name">{{ label }}</span>
     </label>

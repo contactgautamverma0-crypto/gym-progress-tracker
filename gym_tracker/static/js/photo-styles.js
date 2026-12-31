@@ -28,7 +28,7 @@ window.SpotPhoto = (() => {
     { id: "movie", name: "Movie", look: "midnight" },
     { id: "cover", name: "Cover", look: "original" },
     { id: "snapshot", name: "Snapshot", look: "film" },
-    { id: "plain", name: "No words", look: "original" },
+    { id: "plain", name: "Normal", look: "original" },
   ];
   const LOOKS = [
     { id: "original", name: "Original" },

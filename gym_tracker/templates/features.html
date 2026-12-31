@@ -7,11 +7,21 @@
 <div class="feat">
   <div class="page-head"><h1 class="page-title">Easy to miss, worth knowing</h1></div>
   <ul class="feat__list">
-    {% for name, what, endpoint in features %}
-    <li><a class="feat__row" href="{{ url_for(endpoint) }}"><span><strong>{{ name }}</strong><span>{{ what }}</span></span><span class="feat__try">Try it</span></a></li>
+    {% for each in features %}
+    <li><details class="feat__item" data-feature>
+      <summary class="feat__row"><span><strong>{{ each.name }}</strong><span>{{ each.what }}</span></span>{{ m.icon("chevron-down", cls="feat__chevron") }}</summary>
+      <div class="feat__in">
+        <video class="feat__clip" src="{{ asset('clips/' ~ each.clip ~ '.mp4') }}" data-poster="{{ asset('clips/' ~ each.clip ~ '.webp') }}" width="720" height="1120" preload="none" muted loop playsinline controls disablepictureinpicture aria-label="{{ each.name }}, shown in the app"></video>
+        <p>{{ each.steps }}</p>
+        <a class="button button--primary" href="{{ url_for(each.endpoint) }}">Try it<span class="sr-only">: {{ each.name }}</span></a>
+      </div>
+    </details></li>
     {% endfor %}
   </ul>
   {% if not first %}<a class="feat__tour" href="{{ url_for('main.dashboard', tour=1) }}">Take the tour again</a>{% endif %}
   <a class="button button--primary button--large" href="{{ url_for('main.dashboard') }}">{{ "Start training" if first else "Home" }}</a>
+  {{ m.picture_credit(both=true) }}
 </div>
 {% endblock %}
+
+{% block scripts %}<script src="{{ asset('js/features.js') }}" defer></script>{% endblock %}

@@ -58,6 +58,8 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(openPage(request, url.pathname + url.search));
     return;
   }
+  // Phones ask for videos a piece at a time, which a kept copy can't answer. The browser keeps those itself.
+  if (request.headers.has("range") || url.pathname.endsWith(".mp4")) return;
   if (url.pathname.startsWith("/static/")) {
     event.respondWith(cacheFirst(request, STATIC_CACHE, false));
     return;
