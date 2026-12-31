@@ -28,6 +28,7 @@ window.SpotPhoto = (() => {
     { id: "movie", name: "Movie", look: "midnight" },
     { id: "cover", name: "Cover", look: "original" },
     { id: "snapshot", name: "Snapshot", look: "film" },
+    { id: "plain", name: "No words", look: "original" },
   ];
   const LOOKS = [
     { id: "original", name: "Original" },
@@ -1519,7 +1520,7 @@ window.SpotPhoto = (() => {
     pinned(() => logo(left, h - (tall ? 160 : middle ? 78 : 66), tall ? 46 : 38, { ink, plate: ink, bubble: ink, bar: rgb([200, 245, 61]) }));
   }
 
-  const DRAW = { brush, manga, clean, big, movie, receipt, muscles, cover: coverStyle, snapshot };
+  const DRAW = { brush, manga, clean, big, movie, receipt, muscles, cover: coverStyle, snapshot, plain() {} }; // plain is just the photo
 
   /**
    * Draws a workout photo.
@@ -1545,7 +1546,7 @@ window.SpotPhoto = (() => {
     const [ax, ay] = style === "clean" || style === "big" ? [s.l, h - s.b] : [w / 2, h / 2];
     const dx = ax + place.x * w;
     const dy = ay + place.y * h;
-    const onItsOwn = ["receipt", "snapshot", "manga", "brush"].includes(style); // on paper, so it reads the same anywhere
+    const onItsOwn = ["receipt", "snapshot", "manga", "brush", "plain"].includes(style); // on paper, so it reads the same anywhere
     away = onItsOwn ? Number(place.x !== 0 || place.y !== 0 || place.size !== 1) : Math.min(1, (Math.abs(place.x) + Math.abs(place.y)) / 0.4);
     settled = ([x, y, wide_, tall_]) => [dx + (x - ax) * place.size, dy + (y - ay) * place.size, wide_ * place.size, tall_ * place.size];
     c.save();
@@ -1561,7 +1562,7 @@ window.SpotPhoto = (() => {
     c.translate(-ax, -ay);
     onPhoto = true;
     area = [s.l, s.t, w - s.l - s.r, h - s.t - s.b];
-    DRAW[style](facts(data, settings), w, h, s, layer, source, settings, scale);
+    DRAW[style](style === "plain" ? null : facts(data, settings), w, h, s, layer, source, settings, scale);
     c.restore();
     live = null;
     const [x, y, across, down] = settled(area);

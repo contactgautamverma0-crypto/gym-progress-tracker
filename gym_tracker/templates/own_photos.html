@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+
+{% block title %}Your private photos | {% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <a class="back-link" href="{{ url_for('social.person', username=current_user.username) }}">{{ m.icon("chevron-left") }}<span>Your profile</span></a>
+  <h1 class="page-title">Your private photos</h1>
+</div>
+<p class="studio__private own-photos__note">{{ m.icon("lock") }}<span>Only you can see these.</span></p>
+<p><a class="button button--primary" href="{{ url_for('own_photos.make') }}">{{ m.icon("camera") }}<span>Add a photo</span></a></p>
+
+{% if found %}
+<ul class="own-photos">
+  {% for photo in found %}
+  <li>
+    <img src="{{ url_for('own_photos.picture', photo_id=photo.id) }}" alt="Your photo from {{ photo.day|date_long }}" width="{{ photo.width }}" height="{{ photo.height }}" loading="lazy" decoding="async">
+    <div class="own-photos__line">
+      <span>{{ photo.day|date_long }}</span>
+      <form method="post" action="{{ url_for('own_photos.delete', photo_id=photo.id) }}" data-confirm="It'll be gone for good." data-confirm-title="Delete this photo?" data-confirm-button="Delete">{{ m.csrf_field() }}<button class="icon-button" type="submit">{{ m.icon("trash-2") }}<span class="sr-only">Delete the photo from {{ photo.day|date_long }}</span></button></form>
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<div class="quiet"><p class="quiet__title">Nothing here yet</p><p>Take one every few weeks, in the same spot, and you'll see the change.</p></div>
+{% endif %}
+{% endblock %}

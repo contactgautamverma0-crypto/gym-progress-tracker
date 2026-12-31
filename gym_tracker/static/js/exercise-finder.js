@@ -156,6 +156,7 @@
   }
 
   function show() {
+    if (!root.isConnected) return; // you've gone to another page
     const on = filtering();
     const all = on ? fitting() : exercises;
     const found = on ? all.filter((entry) => !state.equipment.size || state.equipment.has(kit(entry))) : [];

@@ -1039,11 +1039,12 @@
   const standalone = () => ["standalone", "fullscreen", "minimal-ui"].some((mode) => window.matchMedia(`(display-mode: ${mode})`).matches) || navigator.standalone === true;
 
   // Android and computers offer to install it, and will wait until we ask.
-  let offer = null;
+  let offer = window.installOffer || null; // kept when one page turns into the next
   const offered = [];
   window.addEventListener("beforeinstallprompt", (event) => {
     event.preventDefault();
     offer = event;
+    window.installOffer = event;
     offered.forEach((tell) => tell());
   });
   async function install() {
@@ -1051,6 +1052,7 @@
     offer.prompt();
     const { outcome } = await offer.userChoice;
     offer = null;
+    window.installOffer = null;
     return outcome === "accepted";
   }
 

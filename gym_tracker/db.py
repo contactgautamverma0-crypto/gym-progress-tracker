@@ -24,7 +24,7 @@ from .personal import Personal
 from .targets import Plan, suggest
 from .week import Cycle, PlanDay
 
-SCHEMA_VERSION = 20
+SCHEMA_VERSION = 21
 
 MAX_DEVICES = 10  # phones signed in to one account
 SENT_KEPT = 60 * 24 * 3600  # seconds to remember what the app has sent
@@ -205,6 +205,18 @@ SCHEMA = (
         jpeg BLOB NOT NULL
     )
     """,
+    # Photos only their owner ever sees. Kept apart from posts, so nothing that shows posts can show them.
+    """
+    CREATE TABLE IF NOT EXISTS own_photos (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        taken_on TEXT NOT NULL,
+        width INTEGER NOT NULL,
+        height INTEGER NOT NULL,
+        jpeg BLOB NOT NULL
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_own_photos_user ON own_photos (user_id, id)",
     """
     CREATE TABLE IF NOT EXISTS reactions (
         post_id INTEGER NOT NULL REFERENCES posts (id) ON DELETE CASCADE,

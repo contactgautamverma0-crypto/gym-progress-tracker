@@ -3,8 +3,8 @@
   photos, Home, Exercises, Workout, Food, Profile.
 
   The next page is really there while you swipe: its words and pictures are read from the copy the service
-  worker keeps, and both pages move together under your finger. Once it has slid into place the browser opens
-  the page itself, which looks the same, so there's nothing to wait for. Tapping a tab does the same.
+  worker keeps, and both pages move together under your finger. Once it has slid into place this page becomes
+  that one (page-transitions.js), so nothing is opened or built again. Tapping a tab does the same.
 
   Without this script the tabs, the plus and the cross are plain links.
 */
@@ -20,12 +20,12 @@
   const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
   const EDGE = 22; // pixels at each side left for the phone's own swipe back
   const GAP = 14; // between the two pages
-  const KEPT_FOR = 5 * 60 * 1000; // as long as the service worker shows a kept page
+  const KEPT_FOR = 5 * 60 * 1000;
   const moving = [main, document.querySelector(".footer")].filter(Boolean);
   const here = cross ? -1 : tabs.findIndex((tab) => new URL(tab.href).pathname === window.location.pathname);
 
   // Back to the page you came from, if that was one with a plus on it.
-  const from = cross && document.referrer ? new URL(document.referrer) : null;
+  const from = cross && (window.pageFrom || document.referrer) ? new URL(window.pageFrom || document.referrer) : null;
   const known = from && from.origin === window.location.origin && /^\/($|people\/|progress)/.test(from.pathname);
   const beside = {}; // -1 is before this page and 1 is after it
   if (cross) beside[1] = known ? from.href : cross.href;
@@ -39,16 +39,26 @@
 
   const pages = new Map(); // by address: { made, at }
 
-  async function wordsOf(address) {
-    if ("caches" in window) {
-      const names = (await caches.keys()).filter((name) => name.startsWith("pages-"));
-      for (const name of names) {
-        const kept = await (await caches.open(name)).match(address);
-        if (kept && Date.now() - Number(kept.headers.get("X-Kept-At")) < KEPT_FOR) return kept.text();
-      }
-    }
-    const response = await fetch(address, { credentials: "same-origin", redirect: "error", headers: { "X-Preload": "1" } });
-    return response.ok ? response.text() : "";
+  // What the page's own scripts add as it opens, so it doesn't change once it's here.
+  function dress(inside) {
+    inside.querySelectorAll("[data-finder-more]").forEach((more) => { more.hidden = false; });
+    inside.querySelectorAll("[data-finder]").forEach((finder) => finder.classList.add("is-ready"));
+    if (!document.body.classList.contains("has-rest")) inside.querySelectorAll("[data-rest-start]").forEach((button) => { button.hidden = false; });
+    inside.querySelectorAll("div[data-tabs]").forEach((root) => {
+      const panels = [...root.querySelectorAll("[data-tab-panel]")];
+      if (panels.length < 2) return;
+      const list = document.createElement("div");
+      list.className = "tabs";
+      panels.forEach((each, at) => {
+        const tab = document.createElement("button");
+        tab.className = "tabs__tab";
+        tab.textContent = each.dataset.tabPanel;
+        tab.setAttribute("aria-selected", String(at === 0));
+        list.append(tab);
+        each.hidden = at > 0;
+      });
+      root.prepend(list);
+    });
   }
 
   function prepare(href) {
@@ -56,11 +66,12 @@
     const address = url.pathname + url.search;
     const had = pages.get(address);
     if (had && Date.now() - had.at < KEPT_FOR) return had.made;
-    const made = wordsOf(address).then((words) => {
+    const made = window.pageWords(address).then((words) => {
       const page = new DOMParser().parseFromString(words, "text/html");
       const inside = page.getElementById("main");
       if (!inside) return null;
       inside.querySelectorAll("script, .toast").forEach((each) => each.remove());
+      dress(inside);
       const box = document.createElement("div");
       box.className = `${page.body.className} swipe-page__in`;
       const middle = document.createElement("div");
@@ -80,7 +91,7 @@
   window.setTimeout(() => {
     if (!phone.matches || calm.matches || (navigator.connection && navigator.connection.saveData)) return;
     Object.values(beside).forEach(prepare);
-  }, 1600);
+  }, document.documentElement.classList.contains("has-arrived") ? 250 : 1600);
 
   let panel = null;
   let going = false;
@@ -95,10 +106,12 @@
     panel.inert = true;
     panel.setAttribute("aria-hidden", "true");
     panel.style.paddingTop = `${top}px`;
-    if (window.pageBlocks) panel.append(window.pageBlocks(new URL(href).pathname));
     move(side, 0, "none");
     document.body.append(panel);
     const mine = panel;
+    window.setTimeout(() => {
+      if (!mine.firstChild && window.pageBlocks) mine.append(window.pageBlocks(new URL(href).pathname));
+    }, 100);
     prepare(href).then((made) => {
       if (made && mine.isConnected) mine.replaceChildren(made);
     });
@@ -141,9 +154,19 @@
     }
     const time = Math.round(Math.min(360, Math.max(220, 360 - speed * 90)));
     move(side, 1, glideFor(time));
-    tell("still"); // the page that opens is already in place
-    window.setTimeout(() => leave(href), time - 30);
-    window.setTimeout(reset, 9000); // if the next page never came
+    const cover = panel;
+    const url = new URL(href);
+    const address = url.pathname + url.search;
+    const open = () => {
+      tell("still"); // the page that opens is already in place
+      leave(href);
+      window.setTimeout(reset, 9000); // if the next page never came
+    };
+    // Asked for again, as something may have been saved since it was got ready.
+    const words = window.pageWords(address).catch(() => "");
+    window.setTimeout(() => {
+      words.then((page) => page && window.pageBecome(page, { address, cover })).then((done) => done || open(), open);
+    }, time);
   }
 
   // ---------- Tapping ----------

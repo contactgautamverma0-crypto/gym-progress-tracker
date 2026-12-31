@@ -16772,7 +16772,7 @@ span.demo__row,
   .days__day:nth-child(n + 7)::after { animation-delay: 0.48s; }
 
   .tabbar__item.is-going .tabbar__icon {
-    animation: hop 0.4s var(--ease-out);
+    animation: hop 0.22s var(--ease-out);
   }
 
   .toast--streak .flame,
@@ -16921,6 +16921,22 @@ span.demo__row,
   display: block;
   min-height: 0;
   padding: 0;
+}
+
+/* It stands still, so nothing sticks, and its entrances don't play under your finger. */
+.swipe-page :is(.finder__search, .studio__stage, .studio__save) {
+  position: relative;
+  inset: auto;
+}
+
+.swipe-page__in *,
+.swipe-page__in *::before,
+.swipe-page__in *::after {
+  animation: none !important;
+}
+
+.main:focus {
+  outline: none;
 }
 
 .swipe-page .outline__blocks {
@@ -17408,4 +17424,93 @@ body:has(.can-swipe) {
   font: inherit;
   font-size: 15px;
   cursor: pointer;
+}
+
+/* ---------- Just a photo, and the ones you keep for yourself ---------- */
+
+.studio__canvas.is-drawn,
+.studio--plain .studio__canvas {
+  background: #0d1218;
+}
+
+.studio__empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 24px;
+  color: var(--steel);
+  text-align: center;
+  pointer-events: none;
+}
+
+.studio:not(.is-empty) .studio__empty,
+.studio.is-live .studio__empty,
+.studio.is-empty .studio__ready {
+  display: none;
+}
+
+.studio__ready {
+  display: grid;
+  gap: 22px;
+}
+
+.studio__keep {
+  width: 100%;
+}
+
+.studio--plain .studio__save {
+  position: static;
+  padding: 0;
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.studio--plain .studio__save .button--primary {
+  background: var(--mat-raised);
+  color: var(--chalk);
+  box-shadow: none;
+}
+
+.own-photos__note {
+  margin: 0 0 16px;
+}
+
+.own-photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 18px 10px;
+  margin: 22px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.own-photos img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  border-radius: 14px;
+  background: var(--mat);
+  object-fit: cover;
+}
+
+.own-photos__line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--steel);
+  font-size: 14px;
+}
+
+@media (max-width: 760px) {
+  .studio-kinds__link {
+    padding-inline: 8px;
+    font-size: 14px;
+    white-space: nowrap;
+  }
 }
