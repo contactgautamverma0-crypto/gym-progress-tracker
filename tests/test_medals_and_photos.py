@@ -279,4 +279,4 @@ def test_every_photo_style_can_be_drawn(browser):
     script = text(browser.get("/static/js/photo-styles.js"))
     known = set(re.findall(r'\{ id: "(\w+)", name: "[^"]+", look:', script))
     offered = re.findall(r'name="photo-style" value="(\w+)"', text(browser.get("/photo")))
-    assert set(offered) == known and offered[:4] == ["receipt", "muscles", "manga", "brush"]
+    assert set(offered) == known and offered[:5] == ["plain", "receipt", "muscles", "manga", "brush"]

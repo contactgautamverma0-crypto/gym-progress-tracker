@@ -485,8 +485,19 @@ def test_tips_show_three_times(browser):
 
 def test_the_list_of_features_goes_somewhere(browser):
     page = text(browser.get("/whats-inside"))
-    links = re.findall(r'class="feat__row" href="([^"]+)"', page)
+    links = re.findall(r'class="button button--primary" href="([^"]+)">Try it', page)
     assert len(links) == 8 and all(browser.get(link).status_code in (200, 302) for link in links)
+
+
+def test_every_feature_has_a_clip_that_phones_can_play(browser):
+    page = text(browser.get("/whats-inside"))
+    clips = re.findall(r'<video class="feat__clip" src="([^"]+)" data-poster="([^"]+)"', page)
+    assert len(clips) == 8
+    for clip, poster in clips:
+        assert browser.get(poster).status_code == 200
+        part = browser.get(clip, headers={"Range": "bytes=0-1"})  # iPhones won't play it without this
+        assert part.status_code == 206 and part.mimetype == "video/mp4" and len(part.data) == 2
+        assert "immutable" in part.headers["Cache-Control"]
 
 
 # --- skipping, and finishing early ---

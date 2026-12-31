@@ -118,7 +118,7 @@ def init_app(app: Flask) -> None:
 
     @app.after_request
     def deliver(response: Response) -> Response:
-        if request.endpoint == "static" and response.status_code in (200, 304):
+        if request.endpoint == "static" and response.status_code in (200, 206, 304):
             versioned = bool(request.args.get("v"))
             response.headers["Cache-Control"] = (
                 f"public, max-age={YEAR}, immutable" if versioned else f"public, max-age={WEEK}"

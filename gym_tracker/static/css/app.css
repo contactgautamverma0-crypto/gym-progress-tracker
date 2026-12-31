@@ -17514,3 +17514,73 @@ body:has(.can-swipe) {
     white-space: nowrap;
   }
 }
+
+/* ---------- What's inside: a clip of each one ---------- */
+
+.feat__item > summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.feat__item > summary::-webkit-details-marker {
+  display: none;
+}
+
+.feat__chevron {
+  flex: none;
+  color: var(--lime-text);
+  transition: transform 0.25s var(--ease-out);
+}
+
+.feat__item[open] .feat__chevron {
+  transform: rotate(180deg);
+}
+
+.feat__item[open] .feat__in {
+  animation: rise 0.35s var(--ease-out);
+}
+
+.feat__in {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 6px 0 24px;
+  text-align: center;
+}
+
+.feat__in p {
+  max-width: 34ch;
+  margin: 0;
+  color: var(--steel);
+}
+
+.feat__in .button {
+  width: min(100%, 290px);
+}
+
+.feat__clip {
+  display: block;
+  width: min(100%, 290px);
+  height: auto;
+  aspect-ratio: 720 / 1120;
+  border: 1px solid var(--hairline);
+  border-radius: 26px;
+  background: var(--mat);
+  box-shadow: 0 22px 50px -20px rgba(0, 0, 0, 0.9);
+}
+
+/* On a narrow phone the timer's time needs the room more than its ring does. */
+@media (max-width: 400px) {
+  .rest__ring {
+    display: none;
+  }
+
+  .rest__clock {
+    flex: 1 0 64px;
+  }
+
+  .rest__goal select {
+    width: 92px;
+    padding: 0 4px;
+  }
+}

@@ -30,16 +30,73 @@ TIPS: Dict[str, Tip] = {
     "progress": Tip("Tap a point on the chart", "It shows what you lifted that day."),
 }
 
-# What new people don't find by themselves: name, what it does, and where it is.
+
+class Feature(NamedTuple):
+    name: str
+    what: str
+    endpoint: str  # where it is
+    clip: str  # a short recording of the app doing it, in static/clips
+    steps: str  # the same in words
+
+
+# What new people don't find by themselves.
 FEATURES = (
-    ("Scan your food", "A photo or a barcode", "food.index"),
-    ("Rest timer", "Starts by itself after a set", "training.workout"),
-    ("Photos with your lifts on", "Share your workout or your meal", "main.workout_photo"),
-    ("Compare with friends", "See who lifts more", "social.sharing"),
-    ("Warm-ups for each day", "They go round anything that hurts", "training.warm_up"),
-    ("A diet plan", "Built from what you like to eat", "food.diet_plan"),
-    ("People like you", "What others your size lift", "social.averages"),
-    ("Bring your old workouts", "From Strong, Hevy or a CSV file", "importer.start"),
+    Feature(
+        "Scan your food",
+        "A photo or a barcode",
+        "food.index",
+        "scan",
+        "Take a photo of your meal, tap the right guess, check the portion and add it.",
+    ),
+    Feature(
+        "Rest timer",
+        "Starts by itself after a set",
+        "training.workout",
+        "rest",
+        "Log a set and the clock starts. Tap Start set when you're ready, and your rest is saved.",
+    ),
+    Feature(
+        "Photos with your lifts on",
+        "Share your workout or your meal",
+        "main.workout_photo",
+        "photo",
+        "Pick a style, then drag your stats wherever you like.",
+    ),
+    Feature(
+        "Compare with friends",
+        "See who lifts more",
+        "social.sharing",
+        "compare",
+        "Open a friend and tap the score to see your lifts side by side.",
+    ),
+    Feature(
+        "Warm-ups for each day",
+        "They go round anything that hurts",
+        "training.warm_up",
+        "warmup",
+        "Choose what you're training and get a warm-up for it.",
+    ),
+    Feature(
+        "A diet plan",
+        "Built from what you like to eat",
+        "food.diet_plan",
+        "diet",
+        "Get a week of meals that fits your target. Don't fancy one? Tap Swap.",
+    ),
+    Feature(
+        "People like you",
+        "What others your size lift",
+        "social.averages",
+        "averages",
+        "See the usual range for your size on each lift. The white line is you.",
+    ),
+    Feature(
+        "Bring your old workouts",
+        "From Strong, Hevy or a CSV file",
+        "importer.start",
+        "import",
+        "Choose the file you exported, check what was found, then import it.",
+    ),
 )
 
 
