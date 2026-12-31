@@ -35,7 +35,7 @@
   {% if not is_today %}<p class="wk__date">For {{ on|date_long }}. <a href="{{ url_for('training.workout') }}">Back to today</a></p>{% endif %}
 
   {% if card %}
-  <form class="wk-form" method="post" action="{{ url_for('training.workout') }}" novalidate data-rest-form data-workout>
+  <form class="wk-form" method="post" action="{{ url_for('training.workout') }}" novalidate data-rest-form data-workout data-stay>
     {{ m.csrf_field() }}
     <input type="hidden" name="rest" value="">
     <input type="hidden" name="exercise" value="{{ card.name }}">

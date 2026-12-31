@@ -149,8 +149,38 @@
     window.clearTimeout(outlineTimer);
     outlineTimer = window.setTimeout(showOutline, OUTLINE_AFTER, page.address);
   });
+  // Logging a set: the next page takes this one's place without the browser opening it, so it's quicker, and the
+  // rest timer keeps the sound your tap allowed.
+  async function saveInPlace(form, submitter) {
+    const body = new FormData(form);
+    if (submitter && submitter.name) body.append(submitter.name, submitter.value);
+    const address = (submitter && submitter.hasAttribute("formaction") ? submitter : form)[submitter && submitter.hasAttribute("formaction") ? "formAction" : "action"];
+    let response;
+    try {
+      response = await fetch(address, { method: "POST", body, credentials: "same-origin" });
+    } catch (error) {
+      form.submit(); // no signal: the browser says so
+      return;
+    }
+    const url = new URL(response.url);
+    const next = url.pathname + url.search;
+    const words = await response.text();
+    if (await window.pageBecome(words, { address: response.redirected ? next : "", fresh: true })) return;
+    window.location.assign(response.redirected ? next : window.location.href);
+  }
+
   document.addEventListener("submit", (event) => {
     if (event.defaultPrevented || event.target.method === "dialog") return;
+    if (event.target.matches("[data-stay]") && window.pageBecome) {
+      event.preventDefault();
+      if (event.target.dataset.sent) return; // tapped twice
+      event.target.dataset.sent = "1";
+      noteSave();
+      start();
+      if (event.submitter) event.submitter.classList.add("is-working");
+      saveInPlace(event.target, event.submitter);
+      return;
+    }
     start();
     const button = event.submitter;
     if (button && button.matches(".button")) button.classList.add("is-working");

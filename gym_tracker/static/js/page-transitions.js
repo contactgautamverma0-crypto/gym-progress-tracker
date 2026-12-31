@@ -144,9 +144,10 @@
 
   /*
     `address` is for a page you haven't been to yet, which gets its own step in the history. `cover` stays on
-    top until the page under it is finished. Says false, and changes nothing, if the browser should open it.
+    top until the page under it is finished. `fresh` is for a page you just saved something on, which hasn't been
+    seen yet, so its entrances play. Says false, and changes nothing, if the browser should open it.
   */
-  window.pageBecome = async (words, { address = "", cover = null, scroll = 0 } = {}) => {
+  window.pageBecome = async (words, { address = "", cover = null, scroll = 0, fresh = false } = {}) => {
     const page = new DOMParser().parseFromString(words, "text/html");
     const scripts = [...page.body.querySelectorAll("script[src]")];
     if (!page.getElementById("main") || files(page) !== files(document) || scripts.some((each) => each.type === "module")) return false;
@@ -157,12 +158,13 @@
     window.pageFrom = window.location.href;
     if (address) {
       window.history.replaceState({ ...window.history.state, scroll: window.scrollY }, "");
-      window.history.pushState(null, "", address);
+      const same = new URL(address, window.location.href).pathname === window.location.pathname;
+      window.history[same ? "replaceState" : "pushState"](null, "", address); // logging five sets isn't five steps back
     }
     shown = window.location.pathname;
     document.title = page.title;
     root.dataset.today = page.documentElement.dataset.today;
-    root.className = "has-arrived";
+    root.className = fresh ? "" : "has-arrived";
     document.body.className = page.body.className;
     [...document.body.childNodes].forEach((each) => each !== cover && each.remove());
     const parts = document.createDocumentFragment();
@@ -175,7 +177,7 @@
     const main = document.getElementById("main");
     main.focus({ preventScroll: true });
     // Its entrances were seen as it slid in.
-    document.getAnimations().forEach((each) => {
+    if (!fresh) document.getAnimations().forEach((each) => {
       const { target } = each.effect;
       if (main.contains(target) && each.effect.getComputedTiming().endTime !== Infinity) each.finish();
     });

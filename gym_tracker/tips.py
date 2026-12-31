@@ -53,7 +53,7 @@ FEATURES = (
         "Starts by itself after a set",
         "training.workout",
         "rest",
-        "Log a set and the clock starts. Tap Start set when you're ready, and your rest is saved.",
+        "Log a set and the clock starts. Set it to 2 or 3 minutes and it counts down, then tap Start set.",
     ),
     Feature(
         "Photos with your lifts on",

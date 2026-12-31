@@ -21,3 +21,13 @@ def test_taps_can_be_felt_on_every_page(browser):
         assert page.count("js/haptics.js") == 1, path
         # Last, so buttons the other scripts add are there, and their clicks are listened to first.
         assert page.rindex("js/haptics.js") > page.rindex("js/swipe.js")
+
+
+def test_the_rest_timer_can_be_set(browser):
+    page = browser.get("/today").get_data(as_text=True)
+    sheet = page[page.index("data-rest-sheet") :]
+    sheet = sheet[: sheet.index("</dialog>")]
+    assert re.findall(r'name="time" value="(\d+)"', sheet) == ["0", "60", "90", "120", "180", "300"]
+    assert re.findall(r'name="end" value="(\w+)"', sheet) == ["ring", "vibrate", "music", "none"]
+    # Only some phones can do these two, so the script shows them where they work.
+    assert re.findall(r'__end" hidden><input type="radio" name="end" value="(\w+)"', sheet) == ["vibrate", "music"]
