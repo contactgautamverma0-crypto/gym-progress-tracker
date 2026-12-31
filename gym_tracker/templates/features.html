@@ -11,6 +11,7 @@
     <li><a class="feat__row" href="{{ url_for(endpoint) }}"><span><strong>{{ name }}</strong><span>{{ what }}</span></span><span class="feat__try">Try it</span></a></li>
     {% endfor %}
   </ul>
+  {% if not first %}<a class="feat__tour" href="{{ url_for('main.dashboard', tour=1) }}">Take the tour again</a>{% endif %}
   <a class="button button--primary button--large" href="{{ url_for('main.dashboard') }}">{{ "Start training" if first else "Home" }}</a>
 </div>
 {% endblock %}

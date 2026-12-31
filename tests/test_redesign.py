@@ -69,7 +69,7 @@ def test_header_and_menu_links(browser):
     ]
     menu = re.search(r'<ul class="account-menu__list">.*?</ul>', page, re.S).group(0)
     assert '<li><a class="account-menu__item" href="/sharing"' in menu
-    assert "/averages" in menu
+    assert "Settings" in menu and "/averages" not in menu  # it's on the goal card and each lift
 
 
 def test_the_ai_coach_is_gone(browser):

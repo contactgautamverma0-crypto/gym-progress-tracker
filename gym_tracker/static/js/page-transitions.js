@@ -53,6 +53,7 @@
       return;
     }
     if (way) root.dataset.slide = way;
+    if (way === "still") root.classList.add("has-arrived"); // it was already on screen, sliding in
   };
   const settle = () => delete root.dataset.slide;
 

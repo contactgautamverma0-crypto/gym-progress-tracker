@@ -722,7 +722,7 @@ def test_is_loopback_host():
 def test_account_page(browser):
     browser.log(sets="3")
     page = text(browser.get("/account"))
-    assert "Member since 11 Dec." in page
+    assert "Settings</h1>" in page and "Your details and goal" in page
     assert "1 workout and 3 sets logged." in page
     assert 'href="/about-you"' in page
     assert 'name="in_averages" type="checkbox" value="1" checked' in text(browser.get("/about-you"))

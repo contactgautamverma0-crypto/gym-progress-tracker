@@ -93,6 +93,18 @@
     [/./, "title line tall row row row"],
   ];
 
+  function blocksFor(path) {
+    const blocks = document.createElement("div");
+    blocks.className = "outline__blocks";
+    SHAPES.find(([kind]) => kind.test(path))[1].split(" ").forEach((name) => {
+      const block = document.createElement("span");
+      block.className = `outline__block outline__block--${name}`;
+      blocks.append(block);
+    });
+    return blocks;
+  }
+  window.pageBlocks = blocksFor; // swipe.js shows them if the next page isn't here yet
+
   // It lies over the page instead of replacing it, so coming back finds everything where it was.
   function showOutline(address) {
     const path = address.split("?")[0];
@@ -103,13 +115,7 @@
     const words = document.createElement("span");
     words.className = "sr-only";
     words.textContent = "Loading";
-    const blocks = document.createElement("div");
-    blocks.className = "outline__blocks";
-    SHAPES.find(([kind]) => kind.test(path))[1].split(" ").forEach((name) => {
-      const block = document.createElement("span");
-      block.className = `outline__block outline__block--${name}`;
-      blocks.append(block);
-    });
+    const blocks = blocksFor(path);
     // On slow signal a barbell goes up and down until the page is here.
     const wait = document.createElement("div");
     wait.className = "outline__lift";

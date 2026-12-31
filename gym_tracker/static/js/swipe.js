@@ -1,8 +1,10 @@
 /*
   Swiping between the tab bar's pages, in their order, with photos just before Home:
-  photos, Home, Exercises, Workout, Food, Profile. The page follows your finger and the next one's
-  picture comes in from the side. page-transitions.js then slides the new page over this one, whether you
-  swiped or tapped its tab.
+  photos, Home, Exercises, Workout, Food, Profile.
+
+  The next page is really there while you swipe: its words and pictures are read from the copy the service
+  worker keeps, and both pages move together under your finger. Once it has slid into place the browser opens
+  the page itself, which looks the same, so there's nothing to wait for. Tapping a tab does the same.
 
   Without this script the tabs, the plus and the cross are plain links.
 */
@@ -17,99 +19,167 @@
   const phone = window.matchMedia("(max-width: 760px)");
   const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
   const EDGE = 22; // pixels at each side left for the phone's own swipe back
+  const GAP = 14; // between the two pages
+  const KEPT_FOR = 5 * 60 * 1000; // as long as the service worker shows a kept page
+  const moving = [main, document.querySelector(".footer")].filter(Boolean);
   const here = cross ? -1 : tabs.findIndex((tab) => new URL(tab.href).pathname === window.location.pathname);
-  const iconOf = (link) => link.querySelector("svg, img, .avatar");
 
-  // What's on each side: -1 is before this page and 1 is after it.
-  const beside = {};
-  if (cross) beside[1] = { link: cross, icon: iconOf(tabs[0] || cross), leave: backHome };
+  // Back to the page you came from, if that was one with a plus on it.
+  const from = cross && document.referrer ? new URL(document.referrer) : null;
+  const known = from && from.origin === window.location.origin && /^\/($|people\/|progress)/.test(from.pathname);
+  const beside = {}; // -1 is before this page and 1 is after it
+  if (cross) beside[1] = known ? from.href : cross.href;
   else if (here >= 0) {
-    if (tabs[here + 1]) beside[1] = { link: tabs[here + 1], icon: iconOf(tabs[here + 1]) };
-    if (here > 0) beside[-1] = { link: tabs[here - 1], icon: iconOf(tabs[here - 1]) };
-    else if (plus) beside[-1] = { link: plus, icon: null };
+    if (tabs[here + 1]) beside[1] = tabs[here + 1].href;
+    if (here > 0) beside[-1] = tabs[here - 1].href;
+    else if (plus) beside[-1] = plus.href;
   }
 
-  let peek = null; // the round picture of where you're going
-  let going = false;
+  // ---------- The next page ----------
 
-  const tell = (side) => {
-    if (window.pageSlide) window.pageSlide(side > 0 ? "next" : "back");
-  };
+  const pages = new Map(); // by address: { made, at }
 
-  // Back to the page you came from, exactly as you left it, if that was one with a plus on it.
-  function backHome() {
-    const from = document.referrer ? new URL(document.referrer) : null;
-    const known = from && from.origin === window.location.origin && /^\/($|people\/|progress)/.test(from.pathname);
-    if (known && window.history.length > 1) window.history.back();
-    else window.location.assign(cross.href);
-  }
-
-  function place(side, share, glide) {
-    const ease = "cubic-bezier(0.2, 0.8, 0.2, 1)";
-    main.style.transition = glide ? `transform 0.3s ${ease}, opacity 0.3s` : "none";
-    main.style.transform = `perspective(1000px) translate3d(${-side * share * 92}%, 0, 0) rotateY(${side * share * 14}deg) scale(${1 - share * 0.1})`;
-    main.style.transformOrigin = side > 0 ? "0% 40vh" : "100% 40vh";
-    main.style.opacity = String(1 - share * 0.65);
-    if (!peek) {
-      peek = document.createElement("div");
-      peek.className = `peek peek--${side > 0 ? "next" : "back"}`;
-      peek.setAttribute("aria-hidden", "true");
-      const { icon } = beside[side];
-      if (icon) peek.append(icon.cloneNode(true));
-      else peek.innerHTML = plus.innerHTML.replace("i-square-plus", "i-camera");
-      document.body.append(peek);
-      void peek.offsetWidth;
+  async function wordsOf(address) {
+    if ("caches" in window) {
+      const names = (await caches.keys()).filter((name) => name.startsWith("pages-"));
+      for (const name of names) {
+        const kept = await (await caches.open(name)).match(address);
+        if (kept && Date.now() - Number(kept.headers.get("X-Kept-At")) < KEPT_FOR) return kept.text();
+      }
     }
-    const near = Math.min(share / 0.35, 1);
-    peek.style.transition = glide ? `transform 0.3s ${ease}, opacity 0.3s` : "background-color 0.15s, color 0.15s";
-    peek.style.transform = `translate3d(${-side * (near * 84 + Math.max(share - 0.35, 0) * window.innerWidth * 0.42)}px, -50%, 0) scale(${0.5 + near * 0.5})`;
-    peek.style.opacity = String(near);
-    peek.classList.toggle("is-ready", share >= 0.3);
+    const response = await fetch(address, { credentials: "same-origin", redirect: "error", headers: { "X-Preload": "1" } });
+    return response.ok ? response.text() : "";
+  }
+
+  function prepare(href) {
+    const url = new URL(href);
+    const address = url.pathname + url.search;
+    const had = pages.get(address);
+    if (had && Date.now() - had.at < KEPT_FOR) return had.made;
+    const made = wordsOf(address).then((words) => {
+      const page = new DOMParser().parseFromString(words, "text/html");
+      const inside = page.getElementById("main");
+      if (!inside) return null;
+      inside.querySelectorAll("script, .toast").forEach((each) => each.remove());
+      const box = document.createElement("div");
+      box.className = `${page.body.className} swipe-page__in`;
+      const middle = document.createElement("div");
+      middle.className = "main";
+      middle.append(...document.adoptNode(inside).childNodes);
+      box.append(middle);
+      return box;
+    }).catch(() => {
+      pages.delete(address);
+      return null;
+    });
+    pages.set(address, { made, at: Date.now() });
+    return made;
+  }
+
+  // Once this page has settled, get the ones beside it ready, so the first swipe has nothing to do.
+  window.setTimeout(() => {
+    if (!phone.matches || calm.matches || (navigator.connection && navigator.connection.saveData)) return;
+    Object.values(beside).forEach(prepare);
+  }, 1600);
+
+  let panel = null;
+  let going = false;
+  let wide = window.innerWidth;
+
+  function open(side, href) {
+    if (panel) return;
+    wide = window.innerWidth;
+    const top = main.getBoundingClientRect().top + window.scrollY;
+    panel = document.createElement("div");
+    panel.className = "swipe-page";
+    panel.inert = true;
+    panel.setAttribute("aria-hidden", "true");
+    panel.style.paddingTop = `${top}px`;
+    if (window.pageBlocks) panel.append(window.pageBlocks(new URL(href).pathname));
+    move(side, 0, "none");
+    document.body.append(panel);
+    const mine = panel;
+    prepare(href).then((made) => {
+      if (made && mine.isConnected) mine.replaceChildren(made);
+    });
+    moving.forEach((each) => { each.style.willChange = "transform"; });
+  }
+
+  function move(side, share, glide) {
+    moving.forEach((each) => {
+      each.style.transition = glide;
+      each.style.transform = `translate3d(${-side * share * (wide + GAP)}px, 0, 0)`;
+    });
+    panel.style.transition = glide;
+    panel.style.transform = `translate3d(${side * (1 - share) * (wide + GAP)}px, 0, 0)`;
   }
 
   function reset() {
     going = false;
-    if (peek) peek.remove();
-    peek = null;
-    main.removeAttribute("style");
+    if (panel) panel.remove();
+    panel = null;
+    moving.forEach((each) => each.removeAttribute("style"));
   }
 
-  function go(side) {
+  const glideFor = (time) => `transform ${time}ms cubic-bezier(0.32, 0.72, 0, 1)`;
+  const tell = (way) => window.pageSlide && window.pageSlide(way);
+
+  function leave(href) {
+    if (cross && known && window.history.length > 1) window.history.back();
+    else window.location.assign(href);
+  }
+
+  // `speed` is how fast your finger was going, in pixels a millisecond.
+  function go(side, href, tab, speed = 0) {
     if (going) return;
     going = true;
-    const { link, leave } = beside[side];
-    tell(side);
-    if (peek) {
-      place(side, 1, true);
-      peek.classList.add("is-ready", "is-going");
+    tabs.forEach((each) => each.classList.toggle("is-going", each === tab));
+    if (calm.matches || !panel) {
+      tell(side > 0 ? "next" : "back");
+      leave(href);
+      return;
     }
-    if (link.matches(".tabbar__item")) link.classList.add("is-going");
-    if (leave) leave();
-    else window.location.assign(link.href);
-    window.setTimeout(reset, 8000); // if the next page never came
+    const time = Math.round(Math.min(360, Math.max(220, 360 - speed * 90)));
+    move(side, 1, glideFor(time));
+    tell("still"); // the page that opens is already in place
+    window.setTimeout(() => leave(href), time - 30);
+    window.setTimeout(reset, 9000); // if the next page never came
   }
 
   // ---------- Tapping ----------
 
-  const plain = (event) => !(event.metaKey || event.ctrlKey || event.shiftKey || event.button);
-  if (cross) {
-    cross.addEventListener("click", (event) => {
-      if (!plain(event)) return;
+  const plain = (event) => !(event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.button);
+  function slideOnTap(link, side, href, tab) {
+    link.addEventListener("pointerdown", () => {
+      if (phone.matches && !calm.matches) prepare(href);
+    }, { passive: true });
+    link.addEventListener("click", (event) => {
+      if (!plain(event) || !phone.matches) return;
       event.preventDefault();
-      go(1);
+      if (going) return;
+      if (!calm.matches) {
+        open(side, href);
+        void panel.offsetWidth; // so it starts from the side
+      }
+      go(side, href, tab);
     });
   }
-  if (plus) plus.addEventListener("click", (event) => plain(event) && tell(-1));
-  tabs.forEach((tab, at) => tab.addEventListener("click", (event) => {
-    if (plain(event) && here >= 0 && at !== here) tell(at - here);
-  }));
+  if (cross) slideOnTap(cross, 1, beside[1], tabs[0]);
+  if (plus) slideOnTap(plus, -1, plus.href);
+  tabs.forEach((tab, at) => {
+    if (cross || (here >= 0 && at !== here)) slideOnTap(tab, at > here ? 1 : -1, tab.href, tab);
+  });
+
+  // Coming back to this page finds it where it should be.
+  window.addEventListener("pagehide", (event) => event.persisted && reset());
+  window.addEventListener("pageshow", reset);
+  if (!beside[1] && !beside[-1]) return;
 
   // ---------- Swiping ----------
 
-  window.addEventListener("pageshow", reset); // coming back finds the page where it should be
-  if (!beside[1] && !beside[-1]) return;
   let start = null;
   let side = 0; // which neighbour is coming in, once this is clearly a swipe
+  let frame = 0;
 
   // Things you already drag, type in or scroll sideways keep doing that.
   function taken(target) {
@@ -124,21 +194,22 @@
   function drop() {
     const back = start && side;
     start = null;
-    if (!back || going) return;
-    place(side, 0, true);
+    window.cancelAnimationFrame(frame);
+    if (!back || going || !panel) return;
+    move(side, 0, glideFor(260));
     window.setTimeout(() => {
       if (!going && !start) reset();
-    }, 320);
+    }, 280);
   }
 
   main.classList.add("can-swipe");
   main.addEventListener("touchstart", (event) => {
     const [finger] = event.touches;
     const edge = finger.clientX < EDGE || finger.clientX > window.innerWidth - EDGE;
-    if (peek && !going) reset();
+    if (panel && !going) reset();
     side = 0;
     start = !going && phone.matches && event.touches.length === 1 && !edge && !taken(event.target)
-      ? { x: finger.clientX, y: finger.clientY, time: event.timeStamp }
+      ? { x: finger.clientX, y: finger.clientY, trail: [] }
       : null;
   }, { passive: true });
   main.addEventListener("touchmove", (event) => {
@@ -151,26 +222,38 @@
     const y = event.touches[0].clientY - start.y;
     if (!side) {
       if (Math.abs(y) > 10 && Math.abs(y) > Math.abs(x)) start = null; // scrolling
-      if (!start || Math.abs(x) < 12 || Math.abs(x) < Math.abs(y) * 1.5) return;
+      if (!start || Math.abs(x) < 10 || Math.abs(x) < Math.abs(y) * 1.4) return;
       side = -Math.sign(x);
       if (!beside[side]) {
         start = null; // nothing that way
         return;
       }
+      start.x = event.touches[0].clientX; // so it moves off from your finger without a jump
+      if (!calm.matches) open(side, beside[side]);
+      return;
     }
     start.moved = Math.max(-x * side, 0);
-    if (!calm.matches) place(side, Math.min(start.moved / window.innerWidth, 1), false);
+    start.trail.push([event.timeStamp, start.moved]);
+    if (start.trail.length > 5) start.trail.shift();
+    if (calm.matches) return;
+    window.cancelAnimationFrame(frame);
+    frame = window.requestAnimationFrame(() => {
+      if (start && panel && !going) move(side, Math.min(start.moved / wide, 1), "none");
+    });
   }, { passive: true });
   main.addEventListener("touchend", (event) => {
     if (!start || !side) {
       start = null;
       return;
     }
-    const { moved = 0, time } = start;
-    const quick = moved > 50 && moved / (event.timeStamp - time) > 0.5;
-    if (moved > window.innerWidth * 0.3 || quick) {
+    const { moved = 0, trail } = start;
+    const [first] = trail;
+    const speed = first ? (moved - first[1]) / Math.max(event.timeStamp - first[0], 1) : 0; // over the last few moves
+    if ((moved > wide * 0.35 && speed > -0.15) || (moved > 30 && speed > 0.35)) {
       start = null;
-      go(side);
+      window.cancelAnimationFrame(frame);
+      const at = here + side;
+      go(side, beside[side], cross ? tabs[0] : tabs[at], speed);
     } else {
       drop();
     }

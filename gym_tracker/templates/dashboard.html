@@ -76,6 +76,7 @@
 
 {% block content %}
 {% set feed = home_feed() %}
+<a class="app-bar" href="{{ url_for('pwa.get_app') }}">{{ m.icon("smartphone") }}<span>Use it as an app</span><strong>Get it</strong></a>
 {% if feed %}{{ f.invite(feed) if feed.state == "ask" else f.story_row(feed) }}{% endif %}
 {% if not lifts %}
 {{ hero() }}

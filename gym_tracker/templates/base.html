@@ -48,7 +48,7 @@
       {% set nav = [("dashboard", "main.dashboard", "Home", "house"), ("library", "library.index", "Exercises", "dumbbell"), ("food", "food.index", "Food", "utensils"), ("photo", "main.workout_photo", "Photo", "camera"), ("progress", "main.progress", "Progress", "trending-up"), ("badges", "main.badges", "Badges", "award")] %}
       {% set tabbed = ("dashboard", "library", "food") %}
       {% set more = [("sharing", "social.sharing", "Friends", "users"), ("notices", "notices.index", "Notifications", "bell")] %}
-      {% set more = [("plan", "training.index", "Your workouts", "calendar"), ("cardio", "training.cardio_log", "Cardio", "flame"), ("features", "tips.features", "What's inside", "lightbulb"), ("averages", "social.averages", "Averages", "chart-no-axes-column")] + more %}
+      {% set more = [("plan", "training.index", "Your workouts", "calendar"), ("cardio", "training.cardio_log", "Cardio", "flame")] + more %}
       <nav class="topnav" aria-label="Main">
         {% for key, endpoint, label, icon_name in nav %}
         <a class="topnav__link topnav__link--wide{% if page == key %} is-current{% endif %}" href="{{ url_for(endpoint) }}"{% if page == key %} aria-current="page"{% endif %}>{{ label }}</a>
@@ -57,6 +57,7 @@
         {% if top_streak %}
         <a class="streak-chip streak-chip--{{ top_streak.state }}" href="{{ url_for('main.streak') }}" title="{{ top_streak.message }}"{% if page == 'streak' %} aria-current="page"{% endif %}>{{ m.flame(lit=top_streak.days > 0) }}<span class="streak-chip__num">{{ top_streak.days }}</span><span class="sr-only">-day streak. {{ top_streak.message }}</span></a>
         {% endif %}
+        {% if page == "profile" %}<a class="topbar__gear" href="{{ url_for('accounts.account') }}" aria-label="Settings" title="Settings">{{ m.icon("settings") }}</a>{% endif %}
         <a class="button button--primary topnav__log" href="{{ url_for('training.workout') }}"{% if page in ("workout", "workout-list", "cardio") %} aria-current="page"{% endif %}>{{ m.icon("play") }}<span>Workout</span></a>
         <details class="account-menu" data-account-menu>
           <summary class="account-menu__button">
@@ -72,9 +73,7 @@
               {% for key, endpoint, label, icon_name in more %}
               <li><a class="account-menu__item" href="{{ url_for(endpoint) }}"{% if page == key %} aria-current="page"{% endif %}>{{ m.icon(icon_name) }}<span>{{ label }}</span></a></li>
               {% endfor %}
-              <li><a class="account-menu__item" href="{{ url_for('pwa.get_app') }}"{% if page == 'app' %} aria-current="page"{% endif %}>{{ m.icon("smartphone") }}<span>Get the app</span></a></li>
-              <li><a class="account-menu__item" href="{{ url_for('accounts.account') }}"{% if page == 'account' %} aria-current="page"{% endif %}>{{ m.icon("settings") }}<span>Account</span></a></li>
-              <li><a class="account-menu__item" href="{{ url_for('main.export_csv') }}">{{ m.icon("download") }}<span>Export CSV</span></a></li>
+              <li><a class="account-menu__item" href="{{ url_for('accounts.account') }}"{% if page == 'account' %} aria-current="page"{% endif %}>{{ m.icon("settings") }}<span>Settings</span></a></li>
               <li>
                 <form method="post" action="{{ url_for('accounts.logout') }}">
                   {{ m.csrf_field() }}
@@ -126,6 +125,24 @@
     {% endfor %}
     <a class="tabbar__item{% if page in ("profile", "about", "target", "plan", "account", "badges", "sharing", "averages", "person", "app") %} is-current{% endif %}" href="{{ url_for('social.person', username=current_user.username) }}"{% if page == "profile" %} aria-current="page"{% endif %}>{{ m.avatar(current_user, size="tab") }}<span class="tabbar__label">Profile</span></a>
   </nav>
+  {% endif %}
+
+  {% if current_user and page in ("dashboard", "library", "workout", "workout-list", "food", "profile") %}
+  <dialog class="slide app-ask" aria-labelledby="app-ask-title" data-app-ask>
+    <div class="app-ask__in">
+      <img class="app-ask__icon" src="{{ asset('icons/icon-192.png') }}" alt="" width="96" height="96">
+      <h2 class="app-ask__title" id="app-ask-title">Use it as an app</h2>
+      <ul class="app-ask__why">
+        <li>{{ m.icon("smartphone") }}<span>Full screen, with no browser bars</span></li>
+        <li>{{ m.icon("play") }}<span>One tap from your home screen to your workout</span></li>
+        <li>{{ m.icon("check") }}<span>Free, and nothing to download from a store</span></li>
+      </ul>
+      <p class="app-ask__first" data-app-ask-inside hidden>You're inside another app. Open this page in Safari or Chrome first.</p>
+      <button class="button button--primary button--large" type="button" data-app-ask-install hidden>Install it now</button>
+      <a class="button button--primary button--large" href="{{ url_for('pwa.get_app') }}" data-app-ask-how>Show me how, it takes 10 seconds</a>
+      <form method="dialog"><button class="app-ask__later" type="submit">Not now</button></form>
+    </div>
+  </dialog>
   {% endif %}
 
   {% if current_user and page not in ("photo", "welcome") %}

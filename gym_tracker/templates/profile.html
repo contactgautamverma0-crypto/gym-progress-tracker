@@ -149,25 +149,6 @@
 {% endif %}
 
 {% with tip_key = "profile" %}{% include "_tip.html" %}{% endwith %}
-<section class="profile-section" aria-labelledby="profile-more-title">
-  <h2 class="section-title" id="profile-more-title">More</h2>
-  <ul class="me-links">
-    {% set links = [("training.index", "Your workouts", "calendar"), ("training.cardio_log", "Cardio", "flame"), ("main.progress", "Progress", "trending-up"), ("main.badges", "Badges", "award"), ("tips.features", "What's inside", "lightbulb")] %}
-    {% set links = links + [("social.averages", "Averages", "chart-no-axes-column")] %}
-    {% for endpoint, label, icon_name in links + [("accounts.account", "Account settings", "settings"), ("pwa.get_app", "Get the app", "smartphone"), ("pwa.privacy", "Privacy policy", "lock"), ("pwa.terms", "Terms of use", "file-text")] %}
-    <li><a href="{{ url_for(endpoint) }}">{{ m.icon(icon_name) }}<span>{{ label }}</span>{{ m.icon("chevron-right", cls="me-links__go") }}</a></li>
-    {% endfor %}
-    <li><a href="{{ url_for('main.dashboard', tour=1) }}">{{ m.icon("lightbulb") }}<span>Take the tour again</span>{{ m.icon("chevron-right", cls="me-links__go") }}</a></li>
-    <li><a href="{{ url_for('main.export_csv') }}">{{ m.icon("download") }}<span>Export CSV</span></a></li>
-    {% if current_user.picture %}
-    <li><form method="post" action="{{ url_for('accounts.change_picture') }}">{{ m.csrf_field() }}<button type="submit" name="remove" value="1">{{ m.icon("trash-2") }}<span>Remove your picture</span></button></form></li>
-    {% endif %}
-    {% if current_user.banner %}
-    <li><form method="post" action="{{ url_for('accounts.change_banner') }}">{{ m.csrf_field() }}<button type="submit" name="remove" value="1">{{ m.icon("trash-2") }}<span>Remove your banner</span></button></form></li>
-    {% endif %}
-    <li><form method="post" action="{{ url_for('accounts.logout') }}">{{ m.csrf_field() }}<button type="submit">{{ m.icon("log-out") }}<span>Log out</span></button></form></li>
-  </ul>
-</section>
 {% endblock %}
 
 {% block scripts %}<script src="{{ asset('js/touch-move.js') }}" defer></script>
