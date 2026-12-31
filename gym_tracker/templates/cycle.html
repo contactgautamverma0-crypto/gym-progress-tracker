@@ -12,9 +12,9 @@
     <p class="page-sub">Count your rest days too. It starts again after the last day.</p>
   </div>
   <div class="dial dial--huge" data-dial data-by="1" data-start="7">
-    <button class="dial__button" type="button" data-dial-step="-1" aria-label="One day shorter">{{ m.icon("minus") }}</button>
+    <button class="dial__button" type="button" data-tick data-dial-step="-1" aria-label="One day shorter">{{ m.icon("minus") }}</button>
     <label class="dial__middle"><input class="dial__input" id="length" name="length" type="number" inputmode="numeric" min="{{ shortest }}" max="{{ longest }}" step="1" value="{{ cycle.length }}" required><span class="dial__unit">days</span></label>
-    <button class="dial__button" type="button" data-dial-step="1" aria-label="One day longer">{{ m.icon("plus") }}</button>
+    <button class="dial__button" type="button" data-tick data-dial-step="1" aria-label="One day longer">{{ m.icon("plus") }}</button>
   </div>
   <div class="cyc__dots" aria-hidden="true" data-cycle-dots>{% for _ in range(cycle.length) %}<span></span>{% endfor %}</div>
   <div class="cyc__picks" data-cycle-picks hidden>{% for days, label in ((7, "Weekly"), (8, "8"), (9, "9"), (10, "10")) %}<button type="button" value="{{ days }}" aria-pressed="{{ 'true' if days == cycle.length else 'false' }}">{{ label }}</button>{% endfor %}</div>

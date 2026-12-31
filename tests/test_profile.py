@@ -107,7 +107,7 @@ def test_your_profile_leaves_out_bodyweight_badges_and_sample_workouts(browser, 
     page = text(browser.get("/people/lifter"))
     assert "Three-plate deadlift" in page
     assert "2× bodyweight deadlift" not in page
-    assert re.search(r"<dt>Badges</dt><dd>\d+</dd>", page)
+    assert re.search(r"<dt>Badges</dt><dd[^>]*>\d+</dd>", page)
     assert "2× bodyweight deadlift" in text(browser.get("/badges"))  # still yours to see
 
     sampler = make_browser("sampler")

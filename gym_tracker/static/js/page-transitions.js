@@ -32,6 +32,42 @@
       if (promise && typeof promise.catch === "function") promise.catch(() => {});
     }
   };
+  // swipe.js says which way the next page should come in, just before it opens. The new page draws both, so
+  // it has to be told, and only this once.
+  const WAY = "spot-me-bro-slide";
+  const root = document.documentElement;
+  window.pageSlide = (way) => {
+    try {
+      sessionStorage.setItem(WAY, `${way} ${Date.now()}`);
+    } catch (error) {
+      // Then it fades in as any other page does.
+    }
+  };
+  const slide = () => {
+    let way = "";
+    try {
+      const [name, at] = (sessionStorage.getItem(WAY) || "").split(" ");
+      sessionStorage.removeItem(WAY);
+      if (Date.now() - Number(at) < 12000) way = name;
+    } catch (error) {
+      return;
+    }
+    if (way) root.dataset.slide = way;
+  };
+  const settle = () => delete root.dataset.slide;
+
   window.addEventListener("pageswap", quiet);
-  window.addEventListener("pagereveal", quiet);
+  if ("onpagereveal" in window) {
+    window.addEventListener("pagereveal", (event) => {
+      quiet(event);
+      slide();
+      if (event.viewTransition) event.viewTransition.finished.then(settle, settle);
+      else window.setTimeout(settle, 500);
+    });
+  } else {
+    root.classList.add("slides-itself"); // no transitions between pages here, so only the new page moves
+    slide();
+    window.setTimeout(settle, 900);
+    window.addEventListener("pageshow", (event) => event.persisted && sessionStorage.removeItem(WAY));
+  }
 })();

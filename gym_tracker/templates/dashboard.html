@@ -36,7 +36,7 @@
   {% if day %}
   {% set other = none if planned.is_today else day.weekday %}
   {% if planned.is_today and planned.done %}<p class="hero__words">{% if planned.done == day.count %}Nearly there{% else %}{{ planned.done }} of {{ day.count }} done{% endif %}</p>{% endif %}
-  <a class="button button--primary hero__go" href="{{ url_for('training.workout', day=other) }}" data-soon>{{ "Carry on" if planned.done and planned.is_today else "Start workout" if planned.is_today else "Do this one today" }}</a>
+  <a class="button button--primary hero__go" href="{{ url_for('training.workout', day=other) }}"{% if planned.is_today and not planned.done %} data-start{% else %} data-soon{% endif %}>{{ "Carry on" if planned.done and planned.is_today else "Start workout" if planned.is_today else "Do this one today" }}</a>
   {% if planned.is_today and planned.done %}<form class="hero__finish" method="post" action="{{ url_for('training.finish_workout') }}">{{ m.csrf_field() }}<button class="button button--secondary button--large" type="submit">Finish for today</button></form>{% endif %}
   {% else %}
   <p class="hero__words">{% if not planned.is_today %}Nothing on this day.{% elif planned.next %}Next is {{ planned.next[1].title|lower }}, {{ "tomorrow" if (planned.next[0] - today).days == 1 else "on " ~ planned.next[0].strftime("%A") }}.{% else %}Nothing's planned yet.{% endif %}</p>

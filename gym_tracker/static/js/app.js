@@ -854,6 +854,7 @@
     if (!region) return;
     const toasts = Array.from(region.querySelectorAll("[data-toast]"));
     if (toasts.length === 0) return;
+    cheer(toasts);
     // Adding them again after the page loads makes screen readers announce them.
     toasts.forEach((toast) => toast.remove());
     window.requestAnimationFrame(() => {
@@ -863,13 +864,14 @@
       });
     });
     if (toasts.some((toast) => toast.dataset.toast === "record" || toast.dataset.toast === "badge")) {
-      window.setTimeout(celebrate, 300);
+      window.setTimeout(() => celebrate(), 300);
     }
   }
 
   /* ---------- Record celebration: plate-coloured confetti ---------- */
 
-  function celebrate() {
+  // From both sides of the screen, or bursting out of one spot.
+  function celebrate(from) {
     if (reducedMotion()) return;
     const canvas = document.createElement("canvas");
     const context = canvas.getContext("2d");
@@ -899,18 +901,20 @@
       const fromLeft = index % 2 === 0;
       const angle = ((fromLeft ? -62 : -118) + (Math.random() - 0.5) * 34) * (Math.PI / 180);
       const speed = 900 + Math.random() * 700; // pixels per second
+      const round = Math.random() * Math.PI * 2;
+      const burst = 250 + Math.random() * 850;
       return {
-        x: fromLeft ? -8 : width + 8,
-        y: height * (0.72 + Math.random() * 0.12),
-        vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed,
+        x: from ? from.x : fromLeft ? -8 : width + 8,
+        y: from ? from.y : height * (0.72 + Math.random() * 0.12),
+        vx: from ? Math.cos(round) * burst : Math.cos(angle) * speed,
+        vy: from ? Math.sin(round) * burst - 450 : Math.sin(angle) * speed,
         size: 7 + Math.random() * 7,
         colour: colours[index % colours.length],
         disc: Math.random() < 0.35,
         angle: Math.random() * Math.PI,
         spin: (Math.random() - 0.5) * 12,
         flip: Math.random() * Math.PI * 2,
-        delay: Math.random() * 0.25,
+        delay: from ? 0 : Math.random() * 0.25,
       };
     });
 
@@ -1040,6 +1044,8 @@
     const installed = () => {
       button.hidden = true;
       status.textContent = "Installed. It's on your home screen now.";
+      const icon = box.querySelector(".get-app__icon").getBoundingClientRect();
+      celebrate({ x: icon.left + icon.width / 2, y: icon.top + icon.height / 2 });
     };
     const standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
     if (standalone) {
@@ -1068,7 +1074,136 @@
       if (choice.outcome === "accepted") installed();
       else button.hidden = true;
     });
-    window.addEventListener("appinstalled", installed);
+    window.addEventListener("appinstalled", () => {
+      if (!button.hidden || !/^Installed/.test(status.textContent)) installed();
+    });
+  }
+
+  // 3, 2, 1, Go on the way into a workout. A tap skips it.
+  function initStart() {
+    const link = document.querySelector("a[data-start]");
+    if (!link || reducedMotion()) return;
+    let screen = null;
+    const clear = () => {
+      if (screen) screen.remove();
+      screen = null;
+    };
+    window.addEventListener("pageshow", clear); // coming back shouldn't find it still there
+    link.addEventListener("click", (event) => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.button) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (screen) return;
+      const box = link.getBoundingClientRect();
+      screen = document.createElement("div");
+      screen.className = "countdown";
+      screen.setAttribute("role", "status");
+      screen.style.setProperty("--x", `${box.left + box.width / 2}px`);
+      screen.style.setProperty("--y", `${box.top + box.height / 2}px`);
+      document.body.append(screen);
+      let left = false;
+      const go = () => {
+        if (left) return;
+        left = true;
+        window.location.href = link.href;
+      };
+      screen.addEventListener("click", go);
+      ["3", "2", "1", "Go"].forEach((word, at) => window.setTimeout(() => {
+        if (left || !screen) return;
+        const number = document.createElement("strong");
+        number.textContent = word;
+        screen.replaceChildren(number);
+        if (navigator.vibrate) navigator.vibrate(word === "Go" ? 60 : 15);
+      }, 200 + at * 520));
+      window.setTimeout(go, 200 + 3 * 520 + 260);
+    }, true);
+  }
+
+  // Bars race the first time you see them.
+  function initRaces() {
+    const races = document.querySelectorAll(".duel, .h2h-score");
+    if (!races.length || reducedMotion() || !("IntersectionObserver" in window)) return;
+    const watch = new IntersectionObserver((seen) => seen.forEach(({ isIntersecting, target }) => {
+      if (!isIntersecting) return;
+      target.classList.replace("is-waiting", "is-racing");
+      watch.unobserve(target);
+    }), { threshold: 0.35 });
+    races.forEach((race) => {
+      race.classList.add("is-waiting");
+      watch.observe(race);
+    });
+  }
+
+  // iPhones never say when the app's been added, so the first time it's opened gets the party popper.
+  function initFirstOpen() {
+    const standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+    const KEY = "spot-me-bro-opened";
+    if (!standalone || !document.querySelector(".tabbar")) return;
+    try {
+      if (localStorage.getItem(KEY)) return;
+      localStorage.setItem(KEY, "1");
+    } catch (error) {
+      return;
+    }
+    window.setTimeout(() => celebrate({ x: window.innerWidth / 2, y: window.innerHeight * 0.4 }), 600);
+  }
+
+  // A new record fills the screen for a moment. The message at the top says it too, for screen readers.
+  function cheer(toasts) {
+    const cards = [toasts.find((toast) => toast.dataset.toast === "record"), toasts.find((toast) => toast.dataset.toast === "badge")]
+      .map((toast) => toast && (toast.dataset.toast === "record" ? slam(toast) : unlock(toast)))
+      .filter(Boolean);
+    const next = () => {
+      const card = cards.shift();
+      if (!card) return;
+      let closing = false;
+      const close = () => {
+        if (closing) return;
+        closing = true;
+        card.classList.add("is-leaving");
+        window.setTimeout(() => {
+          card.remove();
+          next();
+        }, 200);
+      };
+      card.addEventListener("click", close);
+      document.body.append(card);
+      window.setTimeout(close, 2200);
+      if (navigator.vibrate) navigator.vibrate([30, 60, 90]);
+    };
+    next();
+  }
+
+  // A new badge spins in and catches the light.
+  function unlock(toast) {
+    const medal = toast.querySelector(".medal");
+    if (!medal) return null;
+    const card = document.createElement("div");
+    card.className = "slam slam--badge";
+    card.setAttribute("aria-hidden", "true");
+    const face = document.createElement("div");
+    face.className = "slam__medal";
+    face.append(medal.cloneNode(true));
+    const words = document.createElement("p");
+    words.className = "slam__name";
+    words.textContent = toast.querySelector(".toast__message").textContent;
+    card.append(face, words);
+    return card;
+  }
+
+  function slam(toast) {
+    const said = /^New record on (.+?): estimated max ([\d.,]+) kg/.exec(toast.textContent.trim());
+    if (!said) return null;
+    const card = document.createElement("div");
+    card.className = "slam";
+    card.setAttribute("aria-hidden", "true");
+    [["slam__title", "New record"], ["slam__number", said[2]], ["slam__name", said[1]], ["slam__note", "kg estimated max"]].forEach(([name, text]) => {
+      const line = document.createElement("p");
+      line.className = name;
+      line.textContent = text;
+      card.append(line);
+    });
+    return card;
   }
 
   // ---------- Food log ----------
@@ -1211,6 +1346,9 @@
     initViewer();
     initServiceWorker();
     initInstall();
+    initFirstOpen();
+    initStart();
+    initRaces();
     initMealAuto();
     initFoodAdd();
   }

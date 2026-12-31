@@ -504,7 +504,7 @@ def test_skipping_goes_on_and_comes_back_if_done_after_all(browser):
     skip["exercise"] = "Dumbbell curl"
     assert browser.post("/today/skip", skip).headers["Location"] == "/today?finish=1"
     page = text(browser.get("/today"))
-    assert "Nice work, bro" in page and "1 of 3 done, 3 sets" in page
+    assert "Nice work, bro" in page and "1 of 3 done, <span data-count-up>3</span> sets" in page
     assert "Done for today" in text(browser.get("/")) and "1 exercise, 3 sets" in text(browser.get("/"))
     browser.post("/today", {**row, "exercise": "Dumbbell curl"})
     assert "2 exercises, 6 sets" in text(browser.get("/"))
@@ -517,7 +517,11 @@ def test_finishing_early_marks_the_day_done(app, browser, make_browser):
     assert "Finish workout" in text(browser.get("/today")) and "Finish for today" in text(browser.get("/"))
     assert browser.post("/today/finish", {"day": FRIDAY}).headers["Location"] == "/today?finish=1"
     page = text(browser.get("/today"))
-    assert "Nice work, bro" in page and "1 of 4 done, 1 set." in page and page.count("Skipped") == 3
+    assert (
+        "Nice work, bro" in page
+        and "1 of 4 done, <span data-count-up>1</span> set." in page
+        and page.count("Skipped") == 3
+    )
     assert "Done for today" in text(browser.get("/"))
     app.config["TODAY"] = TODAY + timedelta(days=7)  # skipping is only for that day
     assert "Start workout" in text(browser.get("/")) and "Skipped" not in text(browser.get("/today"))
@@ -543,3 +547,21 @@ def test_skipping_everything_is_not_a_workout(browser):
         browser.get("/today")
     )
     assert "Done for today" not in text(browser.get("/"))
+
+
+def test_the_finished_page_lights_up_what_was_trained(browser):
+    browser.post(f"/plan/{FRIDAY}", {"parts": ["chest"], "exercise": ["Bench press"]})
+    browser.post("/today", {"day": FRIDAY, "exercise": "Bench press", "weight": "60", "reps": "8", "sets": "3"})
+    page = text(browser.get("/today?finish=1")).split('class="wk-end"')[1].split("</section>")[0]
+    assert 'body-figure__area--3" href="/static/body.svg' in page and "#front-chest" in page
+    assert "#front-quads" not in page and "data-count-up" in page
+
+
+def test_the_app_page_has_a_phone_to_practise_on(browser):
+    page = text(browser.get("/app"))
+    phones = page.split('data-demo="')[1:]
+    assert [phone.split('"')[0] for phone in phones] == ["ios", "android", "desktop"]
+    assert [phone.count("data-hit") for phone in phones] == [5, 3, 2]
+    for phone in phones:  # every tap has its words, and it ends on a home screen with the app on it
+        assert phone.count("data-hit data-say=") == phone.count("data-hit") and phone.count("data-landed") == 1
+    assert "<ol" in page.split("data-guide-steps")[1]  # the written steps, for anyone without the script

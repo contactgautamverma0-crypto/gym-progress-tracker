@@ -19,13 +19,87 @@
     <button class="button button--primary get-app__button" type="button" data-install-button hidden>{{ m.icon("download") }}<span>Install</span></button>
   </div>
 
+  <section class="guide-demo" aria-labelledby="guide-title" data-guide hidden>
+    <h2 class="section-title" id="guide-title">Practise it here first</h2>
+    <div class="guide-demo__tabs" role="group" aria-label="What do you have?">
+      {% for key, label in [("ios", "iPhone"), ("android", "Android"), ("desktop", "Computer")] %}<button type="button" data-guide-tab="{{ key }}" aria-pressed="false">{{ label }}</button>{% endfor %}
+    </div>
+    <p class="guide-demo__count" data-guide-count></p>
+    <p class="guide-demo__words" data-guide-words role="status" tabindex="-1"></p>
+
+    {% macro site() -%}
+    <div class="demo__site" aria-hidden="true"><img src="{{ asset('icons/icon-192.png') }}" alt="" width="64" height="64"><strong>{{ app_name }}</strong><i></i><i></i><i></i></div>
+    {%- endmacro %}
+    {% macro row(label, icon) -%}<span class="demo__row">{{ label }}{{ m.icon(icon) }}</span>{%- endmacro %}
+    {% macro home(at, cols=16) -%}
+    <div class="demo__home" data-from="{{ at }}" hidden>
+      {% for n in range(cols) %}<span class="demo__app{% if n == 5 %} demo__app--ours{% endif %}"{% if n == 5 %} data-landed{% endif %}>{% if n == 5 %}<img src="{{ asset('icons/icon-192.png') }}" alt="" width="64" height="64"><b>{{ app_name }}</b>{% endif %}</span>{% endfor %}
+    </div>
+    {%- endmacro %}
+
+    <div class="demo" data-demo="ios" data-done="It's on your Home Screen. Now do the same in Safari's own bar." hidden>
+      {{ site() }}
+      <div class="demo__bar demo__bar--bottom"><span class="demo__address">Address</span><button class="demo__dots" type="button" data-hit data-say="Tap the menu button beside the address. On the newest iPhones it's three lines." aria-label="Menu">{{ m.icon("ellipsis") }}</button></div>
+      <div class="demo__menu demo__menu--up" data-from="1" hidden>
+        <button class="demo__row" type="button" data-hit data-say="Tap Share.">Share{{ m.icon("share") }}</button>
+        {{ row("Bookmark", "award") }}{{ row("New tab", "plus") }}
+      </div>
+      <div class="demo__sheet" data-from="2" hidden>
+        <div class="demo__circles">{{ row("Copy", "copy") }}{{ row("Save", "award") }}<button type="button" data-hit data-say="Tap View More. If you don't see it, scroll down instead.">{{ m.icon("chevron-down") }}<b>View More</b></button></div>
+      </div>
+      <div class="demo__sheet" data-from="3" hidden>
+        {{ row("Copy", "copy") }}{{ row("Find on page", "search") }}
+        <button class="demo__row" type="button" data-hit data-say="Tap Add to Home Screen.">Add to Home Screen{{ m.icon("square-plus") }}</button>
+        {{ row("Print", "file-text") }}
+      </div>
+      <div class="demo__sheet" data-from="4" hidden>
+        <div class="demo__top"><span>Cancel</span><button type="button" data-hit data-say="Tap Add. Leave Open as Web App switched on.">Add</button></div>
+        <div class="demo__name"><img src="{{ asset('icons/icon-192.png') }}" alt="" width="64" height="64"><strong>{{ app_name }}</strong></div>
+        <span class="demo__row">Open as Web App<i class="demo__on"></i></span>
+      </div>
+      {{ home(5) }}
+    </div>
+
+    <div class="demo" data-demo="android" data-done="It's on your home screen. Now do the same in Chrome's own bar." hidden>
+      <div class="demo__bar"><span class="demo__address">Address</span><button class="demo__dots demo__dots--down" type="button" data-hit data-say="Tap the three dots at the top of Chrome." aria-label="Menu">{{ m.icon("ellipsis") }}</button></div>
+      {{ site() }}
+      <div class="demo__menu" data-from="1" hidden>
+        {{ row("New tab", "plus") }}{{ row("History", "history") }}
+        <button class="demo__row" type="button" data-hit data-say="Tap Add to home screen. Some phones say Install app.">Add to home screen{{ m.icon("smartphone") }}</button>
+        {{ row("Settings", "settings") }}
+      </div>
+      <div class="demo__sheet" data-from="2" hidden>
+        <div class="demo__name"><img src="{{ asset('icons/icon-192.png') }}" alt="" width="64" height="64"><strong>{{ app_name }}</strong></div>
+        <button class="demo__go" type="button" data-hit data-say="Tap Install.">Install</button>
+      </div>
+      {{ home(3) }}
+    </div>
+
+    <div class="demo demo--wide" data-demo="desktop" data-done="It opens in its own window now. On a Mac in Safari, choose File, then Add to Dock." hidden>
+      <div class="demo__bar"><span class="demo__address">Address</span><button class="demo__dots" type="button" data-hit data-say="Click the install icon at the right of the address bar in Chrome or Edge." aria-label="Install icon">{{ m.icon("download") }}</button></div>
+      {{ site() }}
+      <div class="demo__menu" data-from="1" hidden>
+        <div class="demo__name"><img src="{{ asset('icons/icon-192.png') }}" alt="" width="64" height="64"><strong>{{ app_name }}</strong></div>
+        <button class="demo__go" type="button" data-hit data-say="Click Install.">Install</button>
+      </div>
+      {{ home(2, 12) }}
+    </div>
+
+    <div class="guide-demo__end">
+      <button class="button button--secondary" type="button" data-guide-show>{{ m.icon("play") }}<span>Show me</span></button>
+      <button class="button button--secondary" type="button" data-guide-again hidden>{{ m.icon("repeat") }}<span>Do it again</span></button>
+    </div>
+  </section>
+
+  <details class="get-app__written" data-guide-steps open>
+    <summary>Read the steps instead{{ m.icon("chevron-down") }}</summary>
   <div class="get-app__steps">
     <section class="get-app__card" data-platform="ios">
       <h2 class="get-app__heading">iPhone and iPad</h2>
       <ol class="get-app__list">
         <li>Open this page in <strong>Safari</strong>.</li>
-        <li>Tap the <strong>Share</strong> button {{ m.icon("share") }}. On newer iPhones it's in the <strong>•••</strong> menu.</li>
-        <li>Scroll down and tap <strong>Add to Home Screen</strong>, then <strong>Add</strong>.</li>
+        <li>Tap the menu button beside the address: <strong>•••</strong>, or three lines on the newest iPhones. Then tap <strong>Share</strong> {{ m.icon("share") }}. On older iPhones, <strong>Share</strong> is right there at the bottom.</li>
+        <li>Tap <strong>View More</strong> if you see it, then <strong>Add to Home Screen</strong>, then <strong>Add</strong>.</li>
       </ol>
     </section>
     <section class="get-app__card" data-platform="android">
@@ -44,7 +118,10 @@
       </ol>
     </section>
   </div>
+  </details>
 
   <p class="section-note">The app and this website are the same thing, so your workouts, meals and badges are always in sync. When the site updates, the app updates too.</p>
 </section>
 {% endblock %}
+
+{% block scripts %}<script src="{{ asset('js/app-guide.js') }}" defer></script>{% endblock %}

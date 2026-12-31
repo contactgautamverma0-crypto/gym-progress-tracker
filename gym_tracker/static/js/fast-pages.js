@@ -110,7 +110,12 @@
       block.className = `outline__block outline__block--${name}`;
       blocks.append(block);
     });
-    outline.append(words, blocks);
+    // On slow signal a barbell goes up and down until the page is here.
+    const wait = document.createElement("div");
+    wait.className = "outline__lift";
+    wait.setAttribute("aria-hidden", "true");
+    for (let part = 0; part < 5; part += 1) wait.append(document.createElement("i"));
+    outline.append(words, blocks, wait);
     document.body.append(outline);
     outlineTimer = window.setTimeout(stop, GIVE_UP);
   }

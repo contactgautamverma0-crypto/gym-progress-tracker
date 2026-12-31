@@ -190,6 +190,7 @@ def render_workout(form: Optional[Dict[str, str]] = None, errors: Optional[Dict[
         runs=runs,
         done=sum(bool(each["done"]) for each in [*cards, *runs]),
         total=len(cards) + len(runs),
+        trained=_trained(cards),
         skipped=sum(each["skipped"] for each in [*cards, *runs]),
         started=any(each["done"] for each in cards),
         set_count=sum(int(each["sets_done"]) for each in cards),
@@ -212,6 +213,13 @@ def render_workout(form: Optional[Dict[str, str]] = None, errors: Optional[Dict[
         picker=picker_data([lift.exercise.name for lift in lifts], with_cardio=True),
         quick=[lift.exercise.name for lift in lifts if name_key(lift.exercise.name) not in here][:QUICK_PICKS],
     )
+
+
+def _trained(cards: List[dict]) -> Dict[str, int]:
+    """The body-map areas today's exercises trained, brighter for the ones they're mainly for."""
+    guides = [library.find(str(card["name"])) for card in cards if card["done"]]
+    levels = {area: 1 for guide in guides if guide for area in guide.helped_areas}
+    return {**levels, **{area: 3 for guide in guides if guide for area in guide.areas}}
 
 
 def _plain(text: object) -> str:

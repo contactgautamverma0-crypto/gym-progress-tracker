@@ -13,6 +13,7 @@
   const LONGEST = 30 * 60; // seconds; after that you've stopped resting and gone home
   const time = bar.querySelector("[data-rest-time]");
   const note = bar.querySelector("[data-rest-note]");
+  const arc = bar.querySelector("[data-rest-arc]");
   const goal = bar.querySelector("[data-rest-goal]");
   const stop = bar.querySelector("[data-rest-stop]");
   const starts = [...document.querySelectorAll("[data-rest-start]")];
@@ -86,6 +87,9 @@
     time.textContent = clock(seconds);
     note.textContent = state.rested ? "Saves with your next set" : over ? "Time to lift" : "Resting";
     bar.classList.toggle("is-over", over);
+    // Empties by the time you asked for. With no alert it goes round once a minute.
+    const gone = over || state.rested ? 0 : target ? seconds / target : (seconds % 60) / 60;
+    arc.style.strokeDashoffset = String(gone * 100);
     stop.textContent = state.rested ? "Rest again" : "Start set";
     goal.parentElement.hidden = Boolean(state.rested);
     if (over && !state.told) {
