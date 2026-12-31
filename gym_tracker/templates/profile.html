@@ -33,13 +33,13 @@
   <p class="me__error" role="alert" data-picture-error hidden></p>
 
   <dl class="me__stats">
-    <div><dt>Workouts</dt><dd>{{ (totals.workouts if totals else 0)|integer }}</dd></div>
+    <div><dt>Workouts</dt><dd data-countup="{{ totals.workouts if totals else 0 }}">{{ (totals.workouts if totals else 0)|integer }}</dd></div>
     {% if feed_on %}
     <div><dt>Posts</dt><dd>{{ post_count()|integer }}</dd></div>
     <div><dt>Friends</dt><dd>{{ share_audience()|length }}</dd></div>
     {% else %}
-    <div><dt>Records</dt><dd>{{ (totals.records if totals else 0)|integer }}</dd></div>
-    <div><dt>Badges</dt><dd>{{ awards.count }}</dd></div>
+    <div><dt>Records</dt><dd data-countup="{{ totals.records if totals else 0 }}">{{ (totals.records if totals else 0)|integer }}</dd></div>
+    <div><dt>Badges</dt><dd data-countup="{{ awards.count }}">{{ awards.count }}</dd></div>
     {% endif %}
   </dl>
 

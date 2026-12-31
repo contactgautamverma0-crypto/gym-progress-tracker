@@ -200,7 +200,7 @@ def test_finishing_offers_a_photo(browser):
 def test_home_and_profile_have_a_plus_for_photos(browser):
     for path in ("/", "/people/lifter"):
         assert re.search(r'<a class="topbar__photo" href="/photo" aria-label="Make a photo"', text(browser.get(path)))
-        assert "js/swipe-photo.js" in text(browser.get(path))
+        assert "js/swipe.js" in text(browser.get(path))
     assert re.search(r'topbar__close" href="/" aria-label="Close"', text(browser.get("/photo")))
     assert "topbar__photo" not in text(browser.get("/food"))
 

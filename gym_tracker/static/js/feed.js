@@ -5,6 +5,27 @@
 (() => {
   "use strict";
 
+  // A few of the same picture fly up out of the one you tapped.
+  function burst(button) {
+    const picture = button.querySelector("svg, img, [aria-hidden]");
+    if (!picture || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const box = picture.getBoundingClientRect();
+    for (let number = 0; number < 7; number += 1) {
+      const bit = document.createElement("span");
+      bit.className = "burst";
+      bit.setAttribute("aria-hidden", "true");
+      bit.style.left = `${box.left}px`;
+      bit.style.top = `${box.top}px`;
+      bit.style.fontSize = `${box.height * 0.8}px`;
+      bit.style.setProperty("--x", `${Math.round((Math.random() - 0.5) * 130)}px`);
+      bit.style.setProperty("--y", `${Math.round(-70 - Math.random() * 110)}px`);
+      bit.style.animationDelay = `${number * 35}ms`;
+      bit.append(picture.cloneNode(true));
+      bit.addEventListener("animationend", () => bit.remove());
+      document.body.append(bit);
+    }
+  }
+
   document.addEventListener("submit", async (event) => {
     const form = event.target.closest("[data-react]");
     const button = event.submitter;
@@ -26,6 +47,7 @@
         button.classList.remove("is-popping");
         void button.offsetWidth; // starts the animation again
         button.classList.add("is-popping");
+        burst(button);
       }
     } catch (error) {
       window.location.reload();
