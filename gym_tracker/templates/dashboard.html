@@ -35,18 +35,7 @@
   {% if planned.is_today and streak and streak.state == "last_chance" %}<a class="hero__streak" href="{{ url_for('main.streak') }}">{{ streak.message }}</a>{% endif %}
   {% if day %}
   {% set other = none if planned.is_today else day.weekday %}
-  <ul class="wk-list hero__list">
-    {% for each in planned.cards %}
-    <li><a class="wk-list__row{% if each.done %} is-done{% endif %}" href="{{ url_for('training.workout', day=other, lift=each.name) }}">
-      {% if each.picture %}<img class="wk-list__pic" src="{{ asset(each.picture) }}" alt="" width="224" height="224" decoding="async">{% else %}<span class="wk-list__pic"></span>{% endif %}
-      <span class="wk-list__name">{{ each.name }}</span>
-      <span class="wk-list__sets">{% if each.done %}{{ each.sets_done }} of {{ [each.aim, each.sets_done]|max }} sets{% elif each.weight and each.reps %}{{ each.weight }} kg &times; {{ each.reps }}{% else %}First time{% endif %}</span>
-    </a></li>
-    {% endfor %}
-    {% for kind in day.cardio_kinds %}
-    <li><a class="wk-list__row" href="{{ url_for('training.cardio_log', kind=kind.key, day=day.weekday) }}"><img class="wk-list__pic" src="{{ asset('cardio/' ~ kind.picture ~ '.webp') }}" alt="" width="224" height="224" decoding="async"><span class="wk-list__name">{{ kind.name }}</span><span class="wk-list__sets">Cardio</span></a></li>
-    {% endfor %}
-  </ul>
+  {% if planned.is_today and planned.done %}<p class="hero__words">{{ planned.done }} of {{ day.count }} done</p>{% endif %}
   <a class="button button--primary hero__go" href="{{ url_for('training.workout', day=other) }}" data-soon>{{ "Carry on" if planned.done and planned.is_today else "Start workout" if planned.is_today else "Do this one today" }}</a>
   {% else %}
   <p class="hero__words">{% if not planned.is_today %}Nothing on this day.{% elif planned.next %}Next is {{ planned.next[1].title|lower }}, {{ "tomorrow" if (planned.next[0] - today).days == 1 else "on " ~ planned.next[0].strftime("%A") }}.{% else %}Nothing's planned yet.{% endif %}</p>
@@ -142,8 +131,6 @@
     {% if feed.posts %}<div class="feed" data-feed>{% for post in feed.posts %}{{ f.post_card(post) }}{% endfor %}</div>{% endif %}
   </section>
   {% endif %}
-
-  {{ m.friends_card(friends, current_user) }}
 
   <section class="muscle-card" aria-labelledby="muscle-card-title">
     <h2 class="card-title" id="muscle-card-title">Muscles, last 7 days</h2>

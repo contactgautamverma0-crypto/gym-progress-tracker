@@ -129,7 +129,8 @@ def test_todays_workout_is_lined_up_and_logged_one_at_a_time(app, browser):
     browser.log(exercise="Lat pulldown", weight="50", reps="8", sets="4", session_date=str(TODAY - timedelta(days=7)))
     browser.post(f"/plan/{FRIDAY}", PULL)
     home = text(browser.get("/"))
-    assert "Back and biceps" in home and "Start workout" in home and "Lat pulldown" in home
+    assert "Back and biceps" in home and "Start workout" in home
+    assert "Lat pulldown" not in home.split('class="recent"')[0]  # only the workout's name, not everything in it
     page = text(browser.get("/today"))
     assert "1 of 3" in page and "Last time 50 kg &times; 8" in page and "0 of 4 sets done" in page
     assert re.search(r'name="sets"[^>]*value="1"', page)  # one at a time, however many last time
@@ -382,19 +383,19 @@ def eight(app, browser):
 
 def test_a_cycle_comes_round_on_its_own_days(app, eight):
     page = text(eight.get("/"))
-    assert "day 3 of 8" in page and "Bench press" in page
+    assert "day 3 of 8" in page and "Start workout" in page
     assert "8-day cycle" in text(eight.get("/plan")) and eight.get("/plan/7").status_code == 200
     app.config["TODAY"] = TODAY + timedelta(days=5)
-    assert "Curl" in text(eight.get("/")) and "day 8 of 8" in text(eight.get("/"))
+    assert "Curl" in text(eight.get("/today")) and "day 8 of 8" in text(eight.get("/"))
     app.config["TODAY"] = TODAY + timedelta(days=8)  # not the same weekday, but the same workout
-    assert "Bench press" in text(eight.get("/"))
+    assert "Bench press" in text(eight.get("/today"))
 
 
 def test_missing_a_day_pushes_the_rest_back(app, eight):
     eight.post("/plan/today", {"at": "1"})
     assert "day 2 of 8" in text(eight.get("/"))
     app.config["TODAY"] = TODAY + timedelta(days=1)
-    assert "Bench press" in text(eight.get("/"))
+    assert "Bench press" in text(eight.get("/today"))
 
 
 def test_a_shorter_cycle_drops_the_days_past_its_end(app, eight):

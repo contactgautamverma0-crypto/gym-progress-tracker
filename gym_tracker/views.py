@@ -28,7 +28,7 @@ from flask import (
     url_for,
 )
 
-from . import badges, cardio, db, feed, friends, notices, nutrition, pwa, standards, streaks, week
+from . import badges, cardio, db, feed, notices, nutrition, pwa, standards, streaks, week
 from . import exercise_library as library
 from .accounts import require_login, safe_next
 from .analytics import Advice, ExerciseStats, SetRecord, estimated_1rm, summarize, weekly_streak
@@ -410,7 +410,6 @@ def dashboard():
         planned=planned,
         has_plan=bool(week_plan),
         muscles=muscle_week(lifts, today()),
-        friends=friends.friends_board(conn, g.user.id, today(), lifts=lifts),
         streak=day_streak(conn),
     )
 
