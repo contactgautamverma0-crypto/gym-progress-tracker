@@ -487,3 +487,59 @@ def test_the_list_of_features_goes_somewhere(browser):
     page = text(browser.get("/whats-inside"))
     links = re.findall(r'class="feat__row" href="([^"]+)"', page)
     assert len(links) == 8 and all(browser.get(link).status_code in (200, 302) for link in links)
+
+
+# --- skipping, and finishing early ---
+
+
+def test_skipping_goes_on_and_comes_back_if_done_after_all(browser):
+    browser.post(f"/plan/{FRIDAY}", PULL)
+    skip = {"day": FRIDAY, "exercise": "Lat pulldown"}
+    assert browser.post("/today/skip", skip).headers["Location"] == "/today?lift=Barbell+row"
+    page = text(browser.get("/today"))
+    assert "Barbell row</h1>" in page and ">Skipped<" in page
+    row = {"day": FRIDAY, "exercise": "Barbell row", "weight": "50", "reps": "8", "sets": "3"}
+    assert browser.post("/today", row).headers["Location"] == "/today?lift=Dumbbell+curl"
+    assert "1 of 3 done" in text(browser.get("/")) and "Done for today" not in text(browser.get("/"))
+    skip["exercise"] = "Dumbbell curl"
+    assert browser.post("/today/skip", skip).headers["Location"] == "/today?finish=1"
+    page = text(browser.get("/today"))
+    assert "Nice work, bro" in page and "1 of 3 done, 3 sets" in page
+    assert "Done for today" in text(browser.get("/")) and "1 exercise, 3 sets" in text(browser.get("/"))
+    browser.post("/today", {**row, "exercise": "Dumbbell curl"})
+    assert "2 exercises, 6 sets" in text(browser.get("/"))
+
+
+def test_finishing_early_marks_the_day_done(app, browser, make_browser):
+    browser.post(f"/plan/{FRIDAY}", {**PULL, "cardio": ["stairs"]})
+    assert 'form="finish"' not in text(browser.get("/today"))  # nothing to finish yet
+    browser.post("/today", {"day": FRIDAY, "exercise": "Lat pulldown", "weight": "50", "reps": "8"})
+    assert "Finish workout" in text(browser.get("/today")) and "Finish for today" in text(browser.get("/"))
+    assert browser.post("/today/finish", {"day": FRIDAY}).headers["Location"] == "/today?finish=1"
+    page = text(browser.get("/today"))
+    assert "Nice work, bro" in page and "1 of 4 done, 1 set." in page and page.count("Skipped") == 3
+    assert "Done for today" in text(browser.get("/"))
+    app.config["TODAY"] = TODAY + timedelta(days=7)  # skipping is only for that day
+    assert "Start workout" in text(browser.get("/")) and "Skipped" not in text(browser.get("/today"))
+
+
+def test_home_waits_for_the_last_exercise(browser):
+    browser.post(f"/plan/{FRIDAY}", {"parts": ["chest"], "exercise": ["Bench press"]})
+    one = {"day": FRIDAY, "exercise": "Bench press", "weight": "50", "reps": "8"}
+    browser.post("/today", one)
+    assert "Nearly there" in text(browser.get("/")) and "data-rest-over" not in text(browser.get("/"))
+    browser.post("/today", one)
+    browser.post("/today", one)
+    assert "Done for today" in text(browser.get("/"))
+
+
+def test_skipping_everything_is_not_a_workout(browser):
+    browser.log(exercise="Curl", session_date=str(TODAY - timedelta(days=3)))
+    browser.post(f"/plan/{FRIDAY}", PULL)
+    for name in PULL["exercise"]:
+        browser.post("/today/skip", {"day": FRIDAY, "exercise": name})
+    browser.post("/today/skip", {"day": FRIDAY, "exercise": "Something else"})
+    assert "Everything&#39;s skipped" in text(browser.get("/today")) or "Everything's skipped" in text(
+        browser.get("/today")
+    )
+    assert "Done for today" not in text(browser.get("/"))

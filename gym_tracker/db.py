@@ -14,7 +14,7 @@ import time
 from dataclasses import asdict, dataclass
 from datetime import date, datetime, timezone
 from pathlib import Path
-from typing import Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
+from typing import Dict, Iterable, List, Mapping, Optional, Sequence, Set, Tuple
 
 from .analytics import SetRecord, estimated_1rm
 from .auth import username_key
@@ -24,7 +24,7 @@ from .personal import Personal
 from .targets import Plan, suggest
 from .week import Cycle, PlanDay
 
-SCHEMA_VERSION = 19
+SCHEMA_VERSION = 20
 
 MAX_DEVICES = 10  # phones signed in to one account
 SENT_KEPT = 60 * 24 * 3600  # seconds to remember what the app has sent
@@ -170,6 +170,16 @@ SCHEMA = (
         key TEXT NOT NULL,
         seen INTEGER NOT NULL DEFAULT 0,
         PRIMARY KEY (user_id, key)
+    )
+    """,
+    # Version 20 remembers what was skipped, so a workout can be finished without doing all of it. The key is an
+    # exercise's, or "cardio:" and the kind.
+    """
+    CREATE TABLE IF NOT EXISTS skips (
+        user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        day TEXT NOT NULL,
+        key TEXT NOT NULL,
+        PRIMARY KEY (user_id, day, key)
     )
     """,
     # Version 13 added stories and posts (posts.py). Times are in seconds since 1970, as a story lasts 24 hours.
@@ -593,6 +603,19 @@ def see_tip(conn: sqlite3.Connection, user_id: int, key: str, times: int = 1) ->
             "INSERT INTO tips (user_id, key, seen) VALUES (?, ?, ?) "
             "ON CONFLICT (user_id, key) DO UPDATE SET seen = seen + excluded.seen",
             (user_id, key, times),
+        )
+
+
+def skipped(conn: sqlite3.Connection, user_id: int, on: date) -> Set[str]:
+    rows = conn.execute("SELECT key FROM skips WHERE user_id = ? AND day = ?", (user_id, on.isoformat()))
+    return {row["key"] for row in rows}
+
+
+def skip(conn: sqlite3.Connection, user_id: int, on: date, keys: Iterable[str]) -> None:
+    with conn:
+        conn.executemany(
+            "INSERT OR IGNORE INTO skips (user_id, day, key) VALUES (?, ?, ?)",
+            [(user_id, on.isoformat(), key) for key in keys],
         )
 
 

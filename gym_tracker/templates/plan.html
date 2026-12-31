@@ -53,9 +53,9 @@
 {% endif %}
 {% if plan and advice %}<p class="section-note plan-advice"><strong>For your goals:</strong> {{ advice }}</p>{% endif %}
 <div class="plan-more">
-  {% if plan %}<a href="{{ url_for('training.make') }}">Make new ones for me</a>{% endif %}
-  <a href="{{ url_for('training.warm_up') }}">Warm-ups</a>
-  <a href="{{ url_for('accounts.about_injuries') }}">{{ "Going round your " ~ sore if sore else "Anything hurt?" }}</a>
+  {% if plan %}<a href="{{ url_for('training.make') }}">{{ m.icon("repeat") }}<span>Make new ones for me</span>{{ m.icon("chevron-right") }}</a>{% endif %}
+  <a href="{{ url_for('training.warm_up') }}">{{ m.icon("flame") }}<span>Warm-ups</span>{{ m.icon("chevron-right") }}</a>
+  <a href="{{ url_for('accounts.about_injuries') }}">{{ m.icon("shield") }}<span>{{ "Going round your " ~ sore if sore else "Anything hurt?" }}</span>{{ m.icon("chevron-right") }}</a>
 </div>
 {% if sore %}<p class="section-note">{{ warning }}</p>{% endif %}
 {% endblock %}
