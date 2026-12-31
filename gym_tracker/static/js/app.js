@@ -425,7 +425,7 @@
 
   function initCounters() {
     const counters = Array.from(document.querySelectorAll("[data-countup]"));
-    if (!counters.length || reducedMotion()) return;
+    if (!counters.length || reducedMotion() || document.documentElement.classList.contains("has-arrived")) return;
     whenFontsReady().then(() => counters.forEach((element, index) => countUp(element, 60 + index * 70)));
   }
 
@@ -1036,6 +1036,66 @@
     else window.addEventListener("load", register, { once: true });
   }
 
+  const standalone = () => ["standalone", "fullscreen", "minimal-ui"].some((mode) => window.matchMedia(`(display-mode: ${mode})`).matches) || navigator.standalone === true;
+
+  // Android and computers offer to install it, and will wait until we ask.
+  let offer = null;
+  const offered = [];
+  window.addEventListener("beforeinstallprompt", (event) => {
+    event.preventDefault();
+    offer = event;
+    offered.forEach((tell) => tell());
+  });
+  async function install() {
+    if (!offer) return false;
+    offer.prompt();
+    const { outcome } = await offer.userChoice;
+    offer = null;
+    return outcome === "accepted";
+  }
+
+  // On a phone's browser, ask people to use it as an app. It comes back a few hours after "Not now", and
+  // never shows in the app itself.
+  function initAppAsk() {
+    const ask = document.querySelector("[data-app-ask]");
+    if (!ask || typeof ask.showModal !== "function" || standalone()) return;
+    if (!window.matchMedia("(max-width: 760px) and (pointer: coarse)").matches) return;
+    const KEY = "spot-me-bro-app-ask";
+    const AGAIN = 6 * 60 * 60 * 1000;
+    try {
+      if (Date.now() - Number(localStorage.getItem(KEY) || 0) < AGAIN) return;
+    } catch (error) {
+      return; // it would show on every page
+    }
+    const button = ask.querySelector("[data-app-ask-install]");
+    const how = ask.querySelector("[data-app-ask-how]");
+    const ready = () => {
+      button.hidden = !offer;
+      how.hidden = Boolean(offer);
+    };
+    offered.push(ready);
+    ready();
+    ask.querySelector("[data-app-ask-inside]").hidden = !/Instagram|FBAN|FBAV|TikTok|musical_ly|Snapchat|Line\//i.test(navigator.userAgent);
+    button.addEventListener("click", async () => {
+      if (await install()) ask.close();
+    });
+    const seen = () => {
+      try {
+        localStorage.setItem(KEY, String(Date.now()));
+      } catch (error) {
+        // Nothing to do.
+      }
+    };
+    ask.addEventListener("close", seen);
+    how.addEventListener("click", seen);
+    const show = () => {
+      const busy = document.querySelector("dialog[open], .slam, .countdown, .swipe-page, .has-drop");
+      if (busy) window.setTimeout(show, 1200); // after the tour, or a new record
+      else ask.showModal();
+    };
+    window.setTimeout(show, 900);
+  }
+
   function initInstall() {
     const box = document.querySelector("[data-install]");
     if (!box) return;
@@ -1047,8 +1107,7 @@
       const icon = box.querySelector(".get-app__icon").getBoundingClientRect();
       celebrate({ x: icon.left + icon.width / 2, y: icon.top + icon.height / 2 });
     };
-    const standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
-    if (standalone) {
+    if (standalone()) {
       status.textContent = "You're using the app right now.";
       return;
     }
@@ -1060,18 +1119,11 @@
       yours.classList.add("is-yours");
       yours.parentElement.prepend(yours);
     }
-    let deferred = null;
-    window.addEventListener("beforeinstallprompt", (event) => {
-      event.preventDefault();
-      deferred = event;
-      button.hidden = false;
-    });
+    const ready = () => { button.hidden = !offer; };
+    offered.push(ready);
+    ready();
     button.addEventListener("click", async () => {
-      if (!deferred) return;
-      deferred.prompt();
-      const choice = await deferred.userChoice;
-      deferred = null;
-      if (choice.outcome === "accepted") installed();
+      if (await install()) installed();
       else button.hidden = true;
     });
     window.addEventListener("appinstalled", () => {
@@ -1136,9 +1188,8 @@
 
   // iPhones never say when the app's been added, so the first time it's opened gets the party popper.
   function initFirstOpen() {
-    const standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
     const KEY = "spot-me-bro-opened";
-    if (!standalone || !document.querySelector(".tabbar")) return;
+    if (!standalone() || !document.querySelector(".tabbar")) return;
     try {
       if (localStorage.getItem(KEY)) return;
       localStorage.setItem(KEY, "1");
@@ -1333,7 +1384,19 @@
     });
   }
 
+  // A link to one part of the settings opens it.
+  function initFolds() {
+    const open = () => {
+      const part = window.location.hash && document.getElementById(window.location.hash.slice(1));
+      const fold = part && part.closest("details");
+      if (fold) fold.open = true;
+    };
+    open();
+    window.addEventListener("hashchange", open);
+  }
+
   function init() {
+    initFolds();
     initDrops();
     initTabBar();
     const pictures = initPictures();
@@ -1347,6 +1410,7 @@
     initServiceWorker();
     initInstall();
     initFirstOpen();
+    initAppAsk();
     initStart();
     initRaces();
     initMealAuto();

@@ -27,7 +27,7 @@ def test_they_are_linked_before_you_make_an_account(guest):
 
 def test_they_are_linked_from_your_profile(browser):
     profile = browser.get("/people/lifter").text
-    assert profile.count('href="/privacy"') == 2  # under More, and at the foot of the page
+    assert profile.count('href="/privacy"') == 1  # at the foot of the page
 
 
 def test_every_table_about_you_is_emptied_with_your_account(browser, app):

@@ -255,3 +255,21 @@ def test_banners_are_only_for_people_you_share_with(browser, make_browser):
 def test_your_profile_comes_first_in_the_account_menu(browser):
     menu = text(browser.get("/")).split('class="account-menu__list"')[1]
     assert re.search(r'href="([^"]+)"', menu).group(1) == "/people/lifter"
+
+
+def test_settings_are_behind_the_gear_not_in_a_long_list(browser):
+    profile = text(browser.get("/people/lifter"))
+    assert 'class="topbar__gear" href="/account"' in profile and "Take the tour" not in profile
+    assert "topbar__gear" not in text(browser.get("/"))
+    page = text(browser.get("/account"))
+    for link in ("/about-you", "/app", "/whats-inside", "/import", "/export.csv", "/logout"):
+        assert f'"{link}"' in page, link
+    wrong = text(browser.post("/account/delete", {"confirm_username": "nope"}))
+    assert re.search(r'id="delete" open>', wrong)  # so the mistake can be seen
+
+
+def test_phones_are_asked_to_use_it_as_an_app(browser):
+    for path in ("/", "/library", "/today", "/food", "/people/lifter"):
+        assert "data-app-ask" in text(browser.get(path)), path
+    for path in ("/app", "/account", "/photo"):
+        assert "data-app-ask" not in text(browser.get(path)), path

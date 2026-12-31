@@ -1,100 +1,68 @@
 {% extends "base.html" %}
 {% import "_macros.html" as m %}
 
-{% block title %}Account | {% endblock %}
+{% block title %}Settings | {% endblock %}
 
 {% block content %}
 {% set username_errors = errors.username or {} %}
 {% set delete_errors = errors.delete or {} %}
+<div class="prefs">
+<a class="back-link" href="{{ url_for('social.person', username=user.username) }}">{{ m.icon("chevron-left") }}<span>Profile</span></a>
+<h1 class="page-title">Settings</h1>
 
-<div class="page-head account-head">
-  {{ m.avatar(user, size="large") }}
-  <div>
-    <h1 class="page-title">{{ user.username }}</h1>
-    <p class="page-sub">
-      Member since {{ user.created_on|date_short(today) }}.
-      {% if summary.sets %}{{ summary.workouts|integer }} {{ "workout" if summary.workouts == 1 else "workouts" }} and {{ summary.sets|integer }} {{ "set" if summary.sets == 1 else "sets" }} logged.{% else %}Nothing logged yet.{% endif %}
-    </p>
-  </div>
+<ul class="me-links" aria-label="You">
+  <li id="profile"><a href="{{ url_for('accounts.about_you') }}">{{ m.icon("target") }}<span>Your details and goal</span>{{ m.icon("chevron-right", cls="me-links__go") }}</a></li>
+  <li><details class="fold" id="name"{% if username_errors %} open{% endif %}>
+    <summary>{{ m.icon("user") }}<span>Name and pictures</span><small>{{ user.username }}</small>{{ m.icon("chevron-down", cls="me-links__go") }}</summary>
+    <div class="fold__in">
+      <form method="post" action="{{ url_for('accounts.change_username') }}" novalidate>
+        {{ m.csrf_field() }}
+        {{ m.field("username", "Username", value=new_username, error=username_errors.username,
+                   hint="Letters, numbers, dots, dashes and underscores. Friends type it to share with you.", autocomplete="username", maxlength=username_max, plain=true) }}
+        <button class="button button--secondary" type="submit">Change username</button>
+      </form>
+      {% if user.picture %}<form method="post" action="{{ url_for('accounts.change_picture') }}">{{ m.csrf_field() }}<button class="button button--secondary" type="submit" name="remove" value="1">{{ m.icon("trash-2") }}<span>Remove your picture</span></button></form>{% endif %}
+      {% if user.banner %}<form method="post" action="{{ url_for('accounts.change_banner') }}">{{ m.csrf_field() }}<button class="button button--secondary" type="submit" name="remove" value="1">{{ m.icon("trash-2") }}<span>Remove your banner</span></button></form>{% endif %}
+      <p>To add or change a picture, tap it on your profile.</p>
+    </div>
+  </details></li>
+  <li><details class="fold" id="sign-in">
+    <summary>{{ m.icon("lock") }}<span>Signing in</span>{{ m.icon("chevron-down", cls="me-links__go") }}</summary>
+    <div class="fold__in">
+      {% if user.email %}
+      <p>You sign in with Google as <strong class="setting__email">{{ user.email }}</strong>. Only you can see this address. Google looks after your password and sign-in codes.</p>
+      {% else %}
+      <p>This account signs in on this computer with just its username.</p>
+      {% endif %}
+      <p>Signed in on a phone or computer that isn't yours? This logs out everywhere except here.</p>
+      <form method="post" action="{{ url_for('accounts.logout_everywhere') }}">{{ m.csrf_field() }}<button class="button button--secondary" type="submit">Log out everywhere else</button></form>
+    </div>
+  </details></li>
+</ul>
+
+<ul class="me-links" aria-label="App and data">
+  <li class="not-in-app"><a href="{{ url_for('pwa.get_app') }}">{{ m.icon("smartphone") }}<span>Use it as an app</span>{{ m.icon("chevron-right", cls="me-links__go") }}</a></li>
+  <li><a href="{{ url_for('tips.features') }}">{{ m.icon("lightbulb") }}<span>What it can do</span>{{ m.icon("chevron-right", cls="me-links__go") }}</a></li>
+  <li><a href="{{ url_for('importer.start') }}">{{ m.icon("file-text") }}<span>Import workouts</span>{{ m.icon("chevron-right", cls="me-links__go") }}</a></li>
+  <li><a href="{{ url_for('main.export_csv') }}">{{ m.icon("download") }}<span>Export CSV</span></a></li>
+  {% if user.is_owner %}<li><a href="{{ url_for('owner.home') }}">{{ m.icon("shield") }}<span>Running the site</span>{{ m.icon("chevron-right", cls="me-links__go") }}</a></li>{% endif %}
+</ul>
+
+<ul class="me-links" aria-label="Leaving">
+  <li><form method="post" action="{{ url_for('accounts.logout') }}">{{ m.csrf_field() }}<button type="submit">{{ m.icon("log-out") }}<span>Log out</span></button></form></li>
+  <li><details class="fold fold--danger" id="delete"{% if delete_errors %} open{% endif %}>
+    <summary>{{ m.icon("trash-2") }}<span>Delete account</span>{{ m.icon("chevron-down", cls="me-links__go") }}</summary>
+    <div class="fold__in">
+      <p>Deletes your account and every workout in it, and stops all sharing. This can't be undone, so export your data first if you want to keep it.</p>
+      <form method="post" action="{{ url_for('accounts.delete_account') }}" novalidate
+            data-confirm="Your account {{ user.username }} and all {{ summary.sets|integer }} {{ 'set' if summary.sets == 1 else 'sets' }} in it will be deleted. This can't be undone."
+            data-confirm-title="Delete your account?" data-confirm-button="Delete account">
+        {{ m.csrf_field() }}
+        {{ m.field("confirm_username", "Type your username, " ~ user.username ~ ", to confirm", error=delete_errors.confirm_username, autocomplete="off", maxlength=60, plain=true) }}
+        <button class="button button--danger" type="submit">{{ m.icon("trash-2") }}<span>Delete account</span></button>
+      </form>
+    </div>
+  </details></li>
+</ul>
 </div>
-
-<section class="setting" id="name" aria-labelledby="username-title">
-  <div class="setting__intro">
-    <h2 class="section-title" id="username-title">Username</h2>
-    <p>People see it when you share your progress with them, and type it to share theirs with you.</p>
-  </div>
-  <form class="setting__form" method="post" action="{{ url_for('accounts.change_username') }}" novalidate>
-    {{ m.csrf_field() }}
-    {{ m.field("username", "Username", value=new_username, error=username_errors.username,
-               hint="Letters, numbers, dots, dashes and underscores.", autocomplete="username", maxlength=username_max, plain=true) }}
-    <button class="button button--secondary" type="submit">Change username</button>
-  </form>
-</section>
-
-<section class="setting" id="profile" aria-labelledby="profile-title">
-  <div class="setting__intro">
-    <h2 class="section-title" id="profile-title">About you</h2>
-    <p>Your weight, height, age and goal. They set your calorie target, your <a href="{{ url_for('main.badges') }}#bodyweight">bodyweight badges</a> and your classes on the <a href="{{ url_for('social.averages') }}">Averages</a> page. Nobody else ever sees them.</p>
-  </div>
-  <div class="setting__actions">
-    <a class="button button--secondary" href="{{ url_for('accounts.about_you') }}">{{ m.icon("pencil") }}<span>Edit your details</span></a>
-  </div>
-</section>
-
-<section class="setting" id="sign-in" aria-labelledby="sign-in-title">
-  <div class="setting__intro">
-    <h2 class="section-title" id="sign-in-title">Signing in</h2>
-    {% if user.email %}
-    <p>You sign in with Google as <strong class="setting__email">{{ user.email }}</strong>. Only you can see this address. Google looks after your password and sign-in codes.</p>
-    {% else %}
-    <p>This account signs in on this computer with just its username.</p>
-    {% endif %}
-  </div>
-  <form class="setting__form" method="post" action="{{ url_for('accounts.logout_everywhere') }}">
-    {{ m.csrf_field() }}
-    <p class="setting__note">Signed in on a phone or computer that isn't yours? This logs out everywhere except here.</p>
-    <button class="button button--secondary" type="submit">{{ m.icon("log-out") }}<span>Log out everywhere else</span></button>
-  </form>
-</section>
-
-<section class="setting" aria-labelledby="data-title">
-  <div class="setting__intro">
-    <h2 class="section-title" id="data-title">Your data</h2>
-    <p>Bring your workouts over from Strong, Hevy or a spreadsheet, download every set you've logged, or log out of this browser.</p>
-  </div>
-  <div class="setting__actions">
-    <a class="button button--secondary" href="{{ url_for('importer.start') }}">{{ m.icon("file-text") }}<span>Import workouts</span></a>
-    <a class="button button--secondary" href="{{ url_for('main.export_csv') }}">{{ m.icon("download") }}<span>Export CSV</span></a>
-    <form method="post" action="{{ url_for('accounts.logout') }}">
-      {{ m.csrf_field() }}
-      <button class="button button--secondary" type="submit">{{ m.icon("log-out") }}<span>Log out</span></button>
-    </form>
-  </div>
-</section>
-
-{% if user.is_owner %}
-<section class="setting" aria-labelledby="owner-title">
-  <div class="setting__intro">
-    <h2 class="section-title" id="owner-title">Running the site</h2>
-    <p>Reports from people, backups and the contact email. Only you can see this.</p>
-  </div>
-  <div class="setting__actions">
-    <a class="button button--secondary" href="{{ url_for('owner.home') }}">{{ m.icon("shield") }}<span>Open the owner page</span></a>
-  </div>
-</section>
-{% endif %}
-
-<section class="setting setting--danger" id="delete" aria-labelledby="delete-title">
-  <div class="setting__intro">
-    <h2 class="section-title" id="delete-title">Delete account</h2>
-    <p>Deletes your account and every workout in it, and stops all sharing. This can't be undone, so export your data first if you want to keep it.</p>
-  </div>
-  <form class="setting__form" method="post" action="{{ url_for('accounts.delete_account') }}" novalidate
-        data-confirm="Your account {{ user.username }} and all {{ summary.sets|integer }} {{ 'set' if summary.sets == 1 else 'sets' }} in it will be deleted. This can't be undone."
-        data-confirm-title="Delete your account?" data-confirm-button="Delete account">
-    {{ m.csrf_field() }}
-    {{ m.field("confirm_username", "Type your username, " ~ user.username ~ ", to confirm", error=delete_errors.confirm_username, autocomplete="off", maxlength=60, plain=true) }}
-    <button class="button button--danger" type="submit">{{ m.icon("trash-2") }}<span>Delete account</span></button>
-  </form>
-</section>
 {% endblock %}

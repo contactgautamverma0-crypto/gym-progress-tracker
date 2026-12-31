@@ -50,7 +50,7 @@ Built with Python, Flask and SQLite, plus plain JavaScript and Chart.js. Run it 
 - **Rest timer.** It starts when you log a set, stays on screen while you change pages, tells you when your rest is up, and saves how long you rested with the next set.
 - **Cardio.** Treadmill, incline walks, running, jogging, walking, stairmaster, bikes, elliptical, rowing and jump rope. Each asks for what its machine shows: speed and incline for a treadmill, level and floors for a stairmaster, metres for a rower. The app works out your distance or pace, and remembers the settings for next time. It counts for streaks.
 - **Fix any workout.** Tap the pencil on a workout to change its weights, reps, exercises or date, or delete sets. Records, streaks and badges are worked out again.
-- **Every page is a swipe away.** Swipe left to go from Home to Exercises, Workout, Food and Profile, and right to go back. Photos are to the left of Home, or tap the plus at the top left.
+- **Every page is a swipe away.** Swipe left to go from Home to Exercises, Workout, Food and Profile, and right to go back. The next page moves in under your finger, already loaded. Photos are to the left of Home, or tap the plus at the top left.
 - **Line up the photo first.** The camera shows your stats on the picture live, before you take it. Drag them anywhere, and pinch or use the slider to resize them. Each style remembers where you like it.
 - **Nothing stays hidden.** Setting up ends with a list of what's easy to miss, and small tips on each page show up to three times, or until you close them.
 - **Personal records.** Every lift has a card with its best set and how much it has gone up. Tap it for the chart, each record along the way, and the set to aim for next.
