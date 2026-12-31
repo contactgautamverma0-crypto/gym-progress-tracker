@@ -43,6 +43,8 @@
     {% endif %}
   </dl>
 
+  <a class="button button--primary me__code" href="{{ url_for('invites.invite') }}">{{ m.icon("qr-code") }}<span>My code</span></a>
+
   <p class="me__who">{{ m.icon("users" if sharing_with else "lock") }}<span>
     {%- if sharing_with -%}
     {% set names = sharing_with|map(attribute="user.username")|list %}

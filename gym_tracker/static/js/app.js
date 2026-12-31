@@ -863,7 +863,7 @@
         setupToast(toast, index);
       });
     });
-    if (toasts.some((toast) => toast.dataset.toast === "record" || toast.dataset.toast === "badge")) {
+    if (toasts.some((toast) => ["record", "badge", "friend"].includes(toast.dataset.toast))) {
       window.setTimeout(() => celebrate(), 300);
     }
   }

@@ -1,25 +1,35 @@
 {% extends "base.html" %}
 {% import "_macros.html" as m %}
 
-{% block title %}Invite a friend | {% endblock %}
+{% block title %}Your code | {% endblock %}
 
 {% block content %}
 <a class="back-link" href="{{ url_for('social.sharing') }}">{{ m.icon("chevron-left") }}<span>Friends</span></a>
-<div class="page-head">
-  <h1 class="page-title">Invite a friend</h1>
-  <p class="page-sub">They scan this with their phone's camera, or open your link. Once they say yes, you see each other's progress.</p>
-</div>
-<section class="invite panel" aria-label="Your invite">
-  <div class="invite__code" data-qr="{{ link }}" role="img" aria-label="QR code of your invite link"></div>
-  <p class="invite__name">{{ current_user.username }}</p>
-  <label class="field invite__field"><span class="sr-only">Your invite link</span><input class="field__input" type="text" readonly value="{{ link }}" data-invite-link></label>
-  <div class="invite__actions">
-    <button class="button button--primary" type="button" data-invite-share hidden>{{ m.icon("share") }}<span>Send the link</span></button>
-    <button class="button button--secondary" type="button" data-invite-copy>{{ m.icon("copy") }}<span>Copy link</span></button>
+<section class="invite" data-invite data-icon="{{ asset('icons/icon-192.png') }}">
+  <h1 class="page-title">Your code</h1>
+  <div class="guide-demo__tabs" role="group" aria-label="What the code is for" data-invite-tabs hidden>
+    <button type="button" data-invite-tab="friend" aria-pressed="true">Add me</button>
+    <button type="button" data-invite-tab="site" aria-pressed="false">Share the website</button>
   </div>
+  {% for key, address, name, words, sent, poster in [
+    ("friend", link, current_user.username, "They point their phone's camera at this and tap the link. Once they say yes, you're friends.", "Train with me on " ~ app_name, "Train with me"),
+    ("site", site, app_name, "Anyone who scans this gets the website. It doesn't add them as a friend.", "Try " ~ app_name ~ ", a free gym tracker", "Try it out"),
+  ] %}
+  <div class="invite__side" data-invite-side="{{ key }}" data-sent="{{ sent }}" data-poster="{{ poster }}" data-name="{{ name }}">
+    <div class="invite__card"><div class="invite__code" data-qr="{{ address }}" role="img" aria-label="QR code {{ "to add you as a friend" if key == "friend" else "of the website" }}"></div><strong class="invite__name">{{ name }}</strong></div>
+    <p class="invite__words">{{ words }}</p>
+    <label class="field invite__field"><span class="sr-only">{{ "Your invite link" if key == "friend" else "The website's address" }}</span><input class="field__input" type="text" readonly value="{{ address }}" data-invite-link></label>
+  </div>
+  {% endfor %}
+  <div class="invite__actions">
+    <button class="button button--primary" type="button" data-invite-share hidden>{{ m.icon("send") }}<span>Send the link</span></button>
+    <button class="button button--secondary" type="button" data-invite-copy hidden>{{ m.icon("copy") }}<span>Copy link</span></button>
+    <button class="button button--secondary" type="button" data-invite-picture hidden>{{ m.icon("image") }}<span>Send as a picture</span></button>
+  </div>
+  <a class="button button--secondary button--large invite__scan" href="{{ url_for('invites.scan') }}">{{ m.icon("scan") }}<span>Scan a friend's code</span></a>
 </section>
-<p class="section-note">Anyone with this link can become your friend here, so only give it to people you know. They'd see your lifts, records, badges and the days you trained, but never your bodyweight, height or food.</p>
-<form method="post" action="{{ url_for('invites.new_link') }}" data-confirm="Your old link and code will stop working. Friends you already have stay." data-confirm-title="Make a new link?" data-confirm-button="Make a new link">{{ m.csrf_field() }}<button class="button button--small button--secondary" type="submit">Make a new link</button></form>
+<p class="section-note">Anyone with your Add me code can become your friend here, so only give it to people you know. They'd see your lifts, records, badges and the days you trained, but never your bodyweight, height or food.</p>
+<form method="post" action="{{ url_for('invites.new_link') }}" data-confirm="Your old link and code will stop working. Friends you already have stay." data-confirm-title="Make a new code?" data-confirm-button="Make a new code">{{ m.csrf_field() }}<button class="button button--small button--secondary" type="submit">Make a new code</button></form>
 {% endblock %}
 
 {% block scripts %}

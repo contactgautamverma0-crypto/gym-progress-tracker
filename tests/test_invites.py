@@ -72,3 +72,19 @@ def test_your_own_link(browser):
 @pytest.mark.parametrize("key", ["x", "a" * 16, "a" * 200, "%00%00%00%00%00%00%00%00"])
 def test_made_up_keys(browser, key):
     assert browser.get(f"/join/{key}").status_code == 404
+
+
+def test_your_code_page_has_both_codes_and_a_scanner(browser):
+    page = text(browser.get("/invite"))
+    assert re.findall(r'data-qr="http://localhost(/[a-z]*)', page) == ["/join", "/"]  # one adds you, one is the website
+    assert 'href="/invite/scan"' in page
+    scan = browser.get("/invite/scan")
+    assert "data-code-scan" in text(scan) and "'wasm-unsafe-eval'" in scan.headers["Content-Security-Policy"]
+    assert "wasm-unsafe-eval" not in browser.get("/invite").headers["Content-Security-Policy"]
+    for path_ in ("/people/lifter", "/sharing"):
+        assert 'href="/invite"' in text(browser.get(path_))
+
+
+def test_becoming_friends_gets_the_party_popper(browser, make_browser):
+    page = text(make_browser("other").post(path(browser), follow_redirects=True))
+    assert 'data-toast="friend"' in page and "are friends now" in page

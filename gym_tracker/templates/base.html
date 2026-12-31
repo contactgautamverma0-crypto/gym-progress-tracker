@@ -142,10 +142,10 @@
   <section class="toasts-region" aria-label="Notifications">
   <div class="toasts" data-toasts role="status" aria-live="polite">
     {% for category, message in get_flashed_messages(with_categories=true) %}
-    {% set kind = category if category in ("record", "error", "badge", "streak") else "success" %}
+    {% set kind = category if category in ("record", "error", "badge", "streak", "friend") else "success" %}
     <div class="toast toast--{{ kind }}" data-toast="{{ kind }}">
       {% set medal_status = new_badge() if kind == "badge" else none %}
-      {% if kind == "streak" %}{{ m.flame(cls="toast__icon") }}{% elif medal_status %}{{ m.medal(medal_status, size="small") }}{% else %}{{ m.icon({"record": "trophy", "error": "circle-alert", "badge": "award"}.get(kind, "check"), cls="toast__icon") }}{% endif %}
+      {% if kind == "streak" %}{{ m.flame(cls="toast__icon") }}{% elif medal_status %}{{ m.medal(medal_status, size="small") }}{% else %}{{ m.icon({"record": "trophy", "error": "circle-alert", "badge": "award", "friend": "users"}.get(kind, "check"), cls="toast__icon") }}{% endif %}
       <p class="toast__message">{{ message }}</p>
       <button class="toast__close" type="button" data-toast-close aria-label="Dismiss message">{{ m.icon("x") }}</button>
     </div>
