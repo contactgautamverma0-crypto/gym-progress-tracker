@@ -7259,12 +7259,6 @@ a.person-row__name:hover {
 .food-card,
 .muscle-card,
 .tiles { grid-column: span 4; }
-.home > .friends-card { grid-column: 1 / -1; }
-
-@media (min-width: 861px) {
-  /* Under the first row, which "Next up" and the photo share. */
-  .home > .friends-card { grid-row: 2; }
-}
 
 .board { grid-column: span 6; }
 .recent { grid-column: span 6; }
@@ -11382,7 +11376,6 @@ body.is-typing .rest {
 
 @media (min-width: 861px) {
   .home > .home-feed { grid-row: 2; }
-  .home > .home-feed + .friends-card { grid-row: 3; }
 }
 
 .home-feed__head {
@@ -13245,10 +13238,6 @@ body {
   font-size: 17px;
 }
 
-.hero__list {
-  margin-top: 18px;
-}
-
 .hero__go {
   width: 100%;
   min-height: 60px;
@@ -13306,8 +13295,7 @@ body {
 .home .food-card,
 .home .muscle-card,
 .home .recent,
-.home .rivals,
-.home .friends-card {
+.home .rivals {
   padding: 0;
   border: 0;
   border-radius: 0;
@@ -14905,10 +14893,6 @@ a.pill:hover {
   line-height: 1.08;
 }
 
-.hero__list {
-  margin-top: 10px;
-}
-
 .hero__go {
   min-height: 56px;
   margin-top: 18px;
@@ -15610,4 +15594,20 @@ a.pill:hover {
 
 .finder .tip {
   margin-bottom: 26px;
+}
+
+.wk__timer {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.wk__timer[hidden] {
+  display: none;
+}
+
+.wk__timer .icon {
+  width: 22px;
+  height: 22px;
 }

@@ -325,30 +325,29 @@ def test_demo_lifters(app, browser, make_browser):
     assert text(later.get("/sharing")).count('class="badge badge--demo"') == len(DEMO_PEOPLE)
 
 
-# --- friends on Home and Profile ---
+# --- friends on your profile ---
 
 
 def friends_card(page):
     return re.search(r'<section class="friends-card".*?</section>', page, re.S).group(0)
 
 
-def test_your_score_against_a_friend_is_on_home_and_profile(browser, make_browser):
+def test_your_score_against_a_friend_is_on_your_profile(browser, make_browser):
     friend = make_browser("friend")
     browser.log(exercise="Bench press", weight="80", reps="5", session_date=str(TODAY))
-    for path in ("/", "/people/lifter"):
-        card = friends_card(text(browser.get(path)))
-        assert "Compare with a friend" in card and 'href="/sharing"' in card
+    card = friends_card(text(browser.get("/people/lifter")))
+    assert "Compare with a friend" in card and 'href="/sharing"' in card
+    assert "friends-card" not in text(browser.get("/"))
     browser.post("/sharing", {"username": "friend"})
-    assert "friend can see your progress. Ask them to share theirs" in friends_card(text(browser.get("/")))
+    assert "friend can see your progress. Ask them to share theirs" in friends_card(text(browser.get("/people/lifter")))
     friend.log(exercise="Bench press", weight="85", reps="5", session_date=str(TODAY))
     friend.post("/sharing", {"username": "lifter"})
     person = text(browser.get("/people/friend"))
-    for path in ("/", "/people/lifter"):
-        card = friends_card(text(browser.get(path)))
-        assert "friend is winning" in card and 'href="/people/friend#show-compare"' in card
-        assert re.findall(r"<strong[^>]*>(\d+)</strong>", card) == ["0", "1"]
-        assert "friend is winning" in person  # the same score as on the full page
-    assert "You&#39;re winning" in friends_card(text(friend.get("/")))
+    card = friends_card(text(browser.get("/people/lifter")))
+    assert "friend is winning" in card and 'href="/people/friend#show-compare"' in card
+    assert re.findall(r"<strong[^>]*>(\d+)</strong>", card) == ["0", "1"]
+    assert "friend is winning" in person  # the same score as on the full page
+    assert "You&#39;re winning" in friends_card(text(friend.get("/people/friend")))
 
 
 def test_several_friends_get_a_row_each_and_demo_lifters_dont(browser, make_browser, app):
@@ -356,12 +355,12 @@ def test_several_friends_get_a_row_each_and_demo_lifters_dont(browser, make_brow
     conn = db.connect(app.config["DATABASE"])
     add_demo_people(conn, TODAY)
     conn.close()
-    assert "Compare with a friend" in friends_card(text(browser.get("/")))
+    assert "Compare with a friend" in friends_card(text(browser.get("/people/lifter")))
     for number, name in enumerate(("amy", "ben", "cal", "dee")):
         friend = make_browser(name)
         friend.log(exercise="Bench press", weight="60", reps="5", session_date=str(TODAY - timedelta(days=number)))
         friend.post("/sharing", {"username": "lifter"})
-    card = friends_card(text(browser.get("/")))
+    card = friends_card(text(browser.get("/people/lifter")))
     assert re.findall(r'href="/people/(\w+)"', card) == ["amy", "ben", "cal"]  # whoever trained last comes first
     assert "1 more" in card
     page = text(browser.get("/sharing"))

@@ -14,6 +14,7 @@
     <a class="wk__count" href="#workout-list">{% if card %}{{ at + 1 }} of {{ cards|length }}{% elif total %}{{ done }} of {{ total }} done{% endif %}</a>
     <div class="wk__right">
       {% if card and started %}<a class="wk__finish" href="{{ link(finish=1) }}">Finish</a>{% endif %}
+      <button class="wk-menu__open wk__timer" type="button" data-rest-start hidden aria-label="Start rest timer" title="Start rest timer">{{ m.icon("timer") }}</button>
       <details class="drop wk-menu" data-drop>
         <summary class="wk-menu__open" aria-label="More">{{ m.icon("ellipsis") }}</summary>
         <div class="drop__panel" data-drop-panel><div class="drop__sheet">
@@ -22,7 +23,6 @@
           {% if has_plan %}<a class="wk-menu__row" href="{{ url_for('main.dashboard') }}">Do a different day</a>{% endif %}
           {% if started %}<a class="wk-menu__row" href="{{ url_for('main.edit_workout', day=on.isoformat()) }}">Fix or delete a set</a>{% endif %}
           <a class="wk-menu__row" href="{{ url_for('training.cardio_log') }}">Log cardio</a>
-          <button class="wk-menu__row" type="button" data-rest-start data-drop-close hidden>Start rest timer</button>
           <form class="wk-menu__row wk-menu__date" method="get" action="{{ url_for('training.workout') }}" data-other-date>
             <label for="other-date">Log for an earlier day</label>
             <input class="field__input" id="other-date" type="date" name="on" max="{{ today.isoformat() }}" value="{{ on.isoformat() }}">
