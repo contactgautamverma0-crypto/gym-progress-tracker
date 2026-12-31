@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from dataclasses import replace
 from datetime import date
-from typing import Dict, List, Optional, Sequence
+from typing import Dict, List, Optional, Sequence, Tuple
 
 from flask import abort, flash, g, redirect, render_template, request, url_for
 
-from . import cardio, coach, db, injuries, warmups, week
+from . import cardio, coach, db, injuries, supersets, warmups, week
 from . import exercise_library as library
 from . import plan as planning
 from .context import get_db, today
@@ -37,8 +37,11 @@ FIELDS = ("exercise", "weight", "reps", "sets", "rest", "warmup", "equipment")
 LIMITS = {"weight": MAX_WEIGHT, "reps": MAX_REPS, "sets": MAX_SETS, "drops": MAX_DROPS, "name": MAX_NAME_LENGTH}
 
 
-def day_cards(names: Sequence[str], on: Optional[date] = None) -> List[dict]:
-    """What to lift for each exercise, going by last time, and what's done already that day."""
+def day_cards(names: Sequence[str], on: Optional[date] = None, pairs: Sequence[supersets.Pair] = ()) -> List[dict]:
+    """What to lift for each exercise, going by last time, and what's done already that day.
+
+    Both halves of a superset get the same number of sets, as they're done together.
+    """
     conn, on = get_db(), on or today()
     lifts = {name_key(lift.exercise.name): lift for lift in load_lifts(conn, g.user.id)}
     logged = {name_key(exercise.name): sets for exercise, sets in db.sets_on(conn, g.user.id, on)}
@@ -79,10 +82,37 @@ def day_cards(names: Sequence[str], on: Optional[date] = None) -> List[dict]:
             advice = lift.stats.advice
             card.update(weight=plain_number(advice.weight), reps=advice.reps)
         card["sets_done"] = sum(not (item.drop or item.warmup) for item in card["done"])
+        cards.append(card)
+    by_key = {name_key(card["name"]): card for card in cards}
+    for card in cards:
+        other = supersets.partner_of(card["name"], pairs)
+        card["pair"] = other if other and name_key(other) in by_key else None
+    for first, second in pairs:
+        both = [by_key[key] for key in map(name_key, (first, second)) if key in by_key]
+        for card in both:
+            card["aim"] = max(each["aim"] for each in both)
+    for key, card in by_key.items():
         # Begun, with sets still to do, unless they've moved on from it or finished.
         card["under_way"] = 0 < card["sets_done"] < card["aim"] and not skipped & {key, FINISHED}
-        cards.append(card)
     return cards
+
+
+def _pairs(day: Optional[week.PlanDay], name: str = "", other: str = "") -> Tuple[supersets.Pair, ...]:
+    """The day's supersets, with one they've just put together in front."""
+    planned = day.supersets if day else ()
+    if not name or not other or name_key(name) == name_key(other):
+        return planned
+    new = {name_key(name), name_key(other)}
+    return ((name, other), *(pair for pair in planned if not new & set(map(name_key, pair))))
+
+
+def _together(card: dict, cards: List[dict]) -> Optional[Tuple[dict, dict]]:
+    """An exercise and the one it's done with, in order, unless one of them is finished or skipped already."""
+    both = [each for each in cards if name_key(each["name"]) in (name_key(card["name"]), name_key(card["pair"] or ""))]
+    if len(both) != 2 or any(each["skipped"] for each in both):
+        return None
+    ended = [each["sets_done"] >= each["aim"] for each in both]
+    return (both[0], both[1]) if ended[0] == ended[1] else None
 
 
 def set_words(sets: Sequence) -> str:
@@ -159,10 +189,28 @@ def render_workout(form: Optional[Dict[str, str]] = None, errors: Optional[Dict[
     if day is not None and day.rest:
         day = None
     asked = (form.get("exercise") or request.values.get("lift", "")).strip()[:MAX_NAME_LENGTH]
-    cards = day_cards(_names(day, on, asked), on)
+    solo = request.values.get("solo") == "1"  # they'd rather do a superset's exercises one after the other
+    partner = partner_row()
+    together = request.form.get("both") == "1"  # sent from a superset's own screen, not the box for adding one
+    other = ("" if solo else partner["exercise"] if together else request.args.get("pair", "")).strip()[
+        :MAX_NAME_LENGTH
+    ]
+    names = _names(day, on, asked)
+    if asked and other and name_key(other) not in map(name_key, names):
+        names.append(other)
+    cards = day_cards(names, on, () if solo else _pairs(day, asked, other))
     runs = _cardio_cards(day, on) if day else []
     at = None if request.args.get("finish") == "1" else _focus(cards, asked)
     card = cards[at] if at is not None else None
+    both = _together(card, cards) if card else None
+    second = None
+    if both:
+        if other and asked and name_key(both[1]["name"]) == name_key(asked):
+            both = both[::-1]  # the one they started with stays on top
+        card, second = both
+        at = cards.index(card)
+        if together:
+            second.update(weight=partner["weight"], reps=partner["reps"])
     if card:
         for name in ("weight", "reps"):  # from a link, like what to lift next
             if request.args.get(name) and not card["done"]:
@@ -208,11 +256,25 @@ def render_workout(form: Optional[Dict[str, str]] = None, errors: Optional[Dict[
         warning=injuries.ADVICE,
         limits=LIMITS,
         errors=errors,
-        partner=partner_row(),
+        partner=partner,
+        second=second,
+        solo=solo,
+        to_pair=_to_pair(card, cards) if card and not second else [],
         plates=plate_caption(float(card["weight"])) if card and barbell else "",
         picker=picker_data([lift.exercise.name for lift in lifts], with_cardio=True),
         quick=[lift.exercise.name for lift in lifts if name_key(lift.exercise.name) not in here][:QUICK_PICKS],
     )
+
+
+def _to_pair(card: dict, cards: List[dict]) -> List[dict]:
+    """What's left today that this could be a superset with. The ones best suited to it come first."""
+    if card["done"]:
+        return []
+    side = supersets.side(card["name"])
+    left = [each for each in cards if each is not card and not (each["done"] or each["skipped"])]
+    suits = [bool(side) and supersets.side(each["name"]) == supersets.OPPOSITE[side] for each in left]
+    ordered = sorted(zip(suits, left), key=lambda each: not each[0])
+    return [{"name": each["name"], "suits": fits} for fits, each in ordered]
 
 
 def _trained(cards: List[dict]) -> Dict[str, int]:
@@ -256,10 +318,15 @@ def workout():
     except FormErrors as exc:
         return render_workout({**form, "session_date": on.isoformat()}, exc.errors)
     save_sets(conn, entry, partner)
-    cards = day_cards(_names(day, on, ""), on)
+    solo = request.form.get("solo") == "1"
+    pairs = () if solo else _pairs(day, entry.exercise, partner.exercise if partner else "")
+    cards = day_cards(_names(day, on, ""), on, pairs)
     here = next(card for card in cards if name_key(card["name"]) == name_key(entry.exercise))
     if here["sets_done"] < here["aim"]:
-        return redirect(_link(day, on, usual, lift=here["name"]), code=303)
+        planned = supersets.partner_of(entry.exercise, day.supersets) if day else None
+        new = partner and name_key(partner.exercise) != name_key(planned or "")
+        more = {"pair": partner.exercise} if partner and new else {"solo": 1} if solo and planned else {}
+        return redirect(_link(day, on, usual, lift=here["name"], **more), code=303)
     return _onwards(cards, day, on, usual)
 
 
@@ -286,7 +353,8 @@ def skip_exercise():
     names = _names(day, on, "")
     keys = [name_key(each) for each in names]
     if name_key(name) in keys:
-        db.skip(get_db(), g.user.id, on, [name_key(name)])
+        both = name_key(request.form.get("partner_exercise", "")) if request.form.get("both") == "1" else ""
+        db.skip(get_db(), g.user.id, on, [name_key(name), *([both] if both in keys else [])])
         at = keys.index(name_key(name)) + 1
         names = names[at:] + names[:at]  # carry on from here, then go back for any passed over
     return _onwards(day_cards(names, on), day, on, usual)

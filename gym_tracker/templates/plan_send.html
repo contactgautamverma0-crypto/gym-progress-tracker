@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+
+{% block title %}Send a plan | {% endblock %}
+
+{% block content %}
+<a class="back-link" href="{{ url_for('training.index') }}">{{ m.icon("chevron-left") }}<span>Your workouts</span></a>
+<div class="page-head">
+  <h1 class="page-title">Send {{ plan.name }}</h1>
+  <p class="page-sub">They get the exercises, not your weights. They can change their copy without changing yours.</p>
+</div>
+{% if friends %}
+<form class="plan-send" method="post" action="{{ url_for('training.send_plan', plan_id=plan.id) }}">
+  {{ m.csrf_field() }}
+  {% for user in friends %}
+  <label class="share-to">{{ m.avatar(user) }}<span class="share-to__text"><strong>{{ user.username }}</strong></span><input class="share-to__box" type="checkbox" name="to" value="{{ user.username }}"{% if friends|length == 1 %} checked{% endif %}></label>
+  {% endfor %}
+  <button class="button button--primary button--large" type="submit">{{ m.icon("send") }}<span>Send</span></button>
+</form>
+{% else %}
+<div class="quiet"><p>You can send plans to friends: people you share with who share with you too.</p><a class="button button--secondary" href="{{ url_for('invites.invite') }}">{{ m.icon("user-plus") }}<span>Invite a friend</span></a></div>
+{% endif %}
+{% endblock %}

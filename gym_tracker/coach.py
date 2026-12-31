@@ -7,11 +7,11 @@ list that they have the gear for and that doesn't load a sore spot. No database 
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Dict, List, Optional, Sequence, Set, Tuple
 
 from . import exercise_library as library
-from . import injuries
+from . import injuries, supersets
 from .lifts import Lift
 from .week import WEEK, PlanDay
 
@@ -186,7 +186,9 @@ def make_week(wish: Wish, lifts: Sequence[Lift] = ()) -> List[PlanDay]:
         if "core" in groups and "abs" not in kept and len(kept) < 2:
             kept.append("abs")
         names = tuple(yours.get(each.slug, each.name) for each in today)
-        trained[weekday] = PlanDay(weekday, tuple(kept), names, (), wish.length)
+        # New lifters learn each exercise on its own first.
+        names, pairs = supersets.tidy(names, supersets.suggest(names) if (wish.months or 0) >= NEW else ())
+        trained[weekday] = PlanDay(weekday, tuple(kept), names, (), wish.length, pairs)
     return _with_cardio(trained, wish)
 
 
@@ -219,7 +221,7 @@ def _with_cardio(trained: Dict[int, PlanDay], wish: Wish) -> List[PlanDay]:
             continue
         if after:
             after -= 1
-            day = PlanDay(weekday, (*day.parts, "cardio"), day.exercises, (kinds[weekday % rotate],), wish.length)
+            day = replace(day, parts=(*day.parts, "cardio"), cardio=(kinds[weekday % rotate],))
         week.append(day)
     return week
 

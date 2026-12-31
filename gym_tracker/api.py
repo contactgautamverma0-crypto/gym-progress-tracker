@@ -792,6 +792,10 @@ def save_day(weekday: int):
     )
     cycle = db.cycle(get_db(), g.user.id)
     at = weekday if cycle.weekly else cycle.on(today() - timedelta(days=today().weekday() - weekday))
+    before = db.plan_week(get_db(), g.user.id).get(
+        at
+    )  # the app doesn't know about supersets, so they stay as they were
+    day = replace(day, supersets=before.supersets if before else ())
     db.save_plan_day(get_db(), g.user.id, week.PlanDay(at) if day.rest else replace(day, weekday=at))
     return _week()
 

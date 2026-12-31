@@ -13,7 +13,7 @@ from typing import List, Optional
 
 from flask import Blueprint, Flask, g, render_template, url_for
 
-from . import db, feed, posts, streaks
+from . import db, feed, my_plans, posts, streaks
 from .accounts import login_required
 from .context import get_db, local_time, today
 from .formatting import weight
@@ -25,7 +25,7 @@ MOST = 40
 
 @dataclass(frozen=True)
 class Notice:
-    kind: str  # streak, record, friend, reaction or comment
+    kind: str  # streak, record, friend, plan, reaction or comment
     text: str
     link: str
     at: float  # when, in seconds since 1970. 0 for a streak, which is about today.
@@ -62,6 +62,10 @@ def everything(conn: sqlite3.Connection, user: db.User, since: float = 0) -> Lis
         found.append(
             Notice("friend", words, url_for("social.person", username=who.username), at, at > user.news_seen, who)
         )
+    for gift in my_plans.gifts(conn, user.id, since):
+        words = f"sent you a workout plan: {gift.plan.name}"
+        link = url_for("training.plan_from_friend", gift_id=gift.id)
+        found.append(Notice("plan", words, link, gift.at, gift.at > user.news_seen, gift.user))
     if user.feed_joined not in (None, "no"):
         for item in posts.news(conn, user.id, since=since):
             thing = "story" if item.is_story else "post"

@@ -16,6 +16,7 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Dict, Iterable, List, Mapping, Optional, Sequence, Set, Tuple
 
+from . import supersets
 from .analytics import SetRecord, estimated_1rm
 from .auth import username_key
 from .cardio import CardioEntry
@@ -24,7 +25,7 @@ from .personal import Personal
 from .targets import Plan, suggest
 from .week import Cycle, PlanDay
 
-SCHEMA_VERSION = 21
+SCHEMA_VERSION = 22
 
 MAX_DEVICES = 10  # phones signed in to one account
 SENT_KEPT = 60 * 24 * 3600  # seconds to remember what the app has sent
@@ -159,9 +160,36 @@ SCHEMA = (
         parts TEXT NOT NULL,
         exercises TEXT NOT NULL,
         cardio TEXT NOT NULL,
+        supersets TEXT NOT NULL DEFAULT '[]',
         PRIMARY KEY (user_id, weekday)
     )
     """,
+    # Version 22: several plans each. The one in use is in plan_days, and the rest wait here. "start" is a date that
+    # was day 1, for a cycle that isn't a week. A plan sent by a friend waits in plan_gifts until it's answered.
+    """
+    CREATE TABLE IF NOT EXISTS plans (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        name TEXT NOT NULL,
+        in_use INTEGER NOT NULL DEFAULT 0,
+        length INTEGER NOT NULL DEFAULT 7,
+        days TEXT NOT NULL DEFAULT '[]',
+        made_by TEXT NOT NULL DEFAULT ''
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_plans_user ON plans (user_id, id)",
+    """
+    CREATE TABLE IF NOT EXISTS plan_gifts (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        from_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        name TEXT NOT NULL,
+        length INTEGER NOT NULL,
+        days TEXT NOT NULL,
+        at REAL NOT NULL
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_plan_gifts_user ON plan_gifts (user_id, id)",
     # Version 19 lets workouts go round in any number of days from 2 to 14 (CYCLE_COLUMNS), and counts how often each
     # tip has been seen.
     """
@@ -537,6 +565,8 @@ def _upgrade(conn: sqlite3.Connection) -> None:
                 conn.execute("INSERT INTO plan_days_v19 SELECT * FROM plan_days")
                 conn.execute("DROP TABLE plan_days")
                 conn.execute("ALTER TABLE plan_days_v19 RENAME TO plan_days")
+            if "supersets" not in _columns(conn, "plan_days"):
+                conn.execute("ALTER TABLE plan_days ADD COLUMN supersets TEXT NOT NULL DEFAULT '[]'")
             conn.execute(INVITE_INDEX)
             conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
         conn.commit()
@@ -631,25 +661,27 @@ def skip(conn: sqlite3.Connection, user_id: int, on: date, keys: Iterable[str]) 
         )
 
 
+_ADD_PLAN_DAY = (
+    "INSERT OR REPLACE INTO plan_days (user_id, weekday, parts, exercises, cardio, supersets) VALUES (?, ?, ?, ?, ?, ?)"
+)
+
+
+def _plan_row(day: PlanDay) -> Tuple[str, ...]:
+    """A day as it's kept, without any superset whose exercise is no longer there."""
+    exercises, pairs = supersets.tidy(day.exercises, day.supersets)
+    return tuple(json.dumps(list(part)) for part in (day.parts, exercises, day.cardio, pairs))
+
+
 def save_plan_day(conn: sqlite3.Connection, user_id: int, day: PlanDay) -> None:
     with conn:
-        conn.execute(
-            "INSERT OR REPLACE INTO plan_days (user_id, weekday, parts, exercises, cardio) VALUES (?, ?, ?, ?, ?)",
-            (user_id, day.weekday, *(json.dumps(list(part)) for part in (day.parts, day.exercises, day.cardio))),
-        )
+        conn.execute(_ADD_PLAN_DAY, (user_id, day.weekday, *_plan_row(day)))
 
 
 def save_plan_week(conn: sqlite3.Connection, user_id: int, days: Sequence[PlanDay]) -> None:
     """Replace the whole week at once."""
     with conn:
         conn.execute("DELETE FROM plan_days WHERE user_id = ?", (user_id,))
-        conn.executemany(
-            "INSERT INTO plan_days (user_id, weekday, parts, exercises, cardio) VALUES (?, ?, ?, ?, ?)",
-            [
-                (user_id, day.weekday, *(json.dumps(list(part)) for part in (day.parts, day.exercises, day.cardio)))
-                for day in days
-            ],
-        )
+        conn.executemany(_ADD_PLAN_DAY, [(user_id, day.weekday, *_plan_row(day)) for day in days])
 
 
 def reorder_plan(conn: sqlite3.Connection, user_id: int, order: Sequence[int]) -> None:
@@ -659,9 +691,9 @@ def reorder_plan(conn: sqlite3.Connection, user_id: int, order: Sequence[int]) -
         days = {row["weekday"]: row for row in rows}
         conn.execute("DELETE FROM plan_days WHERE user_id = ?", (user_id,))
         conn.executemany(
-            "INSERT INTO plan_days (user_id, weekday, parts, exercises, cardio) VALUES (?, ?, ?, ?, ?)",
+            _ADD_PLAN_DAY,
             [
-                (user_id, weekday, days[was]["parts"], days[was]["exercises"], days[was]["cardio"])
+                (user_id, weekday, *(days[was][part] for part in ("parts", "exercises", "cardio", "supersets")))
                 for weekday, was in enumerate(order)
                 if was in days
             ],
@@ -674,7 +706,10 @@ def plan_week(conn: sqlite3.Connection, user_id: int) -> Dict[int, PlanDay]:
     rows = conn.execute("SELECT * FROM plan_days WHERE user_id = ? ORDER BY weekday", (user_id,))
     return {
         row["weekday"]: PlanDay(
-            row["weekday"], *(tuple(json.loads(row[column])) for column in ("parts", "exercises", "cardio")), length
+            row["weekday"],
+            *(tuple(json.loads(row[column])) for column in ("parts", "exercises", "cardio")),
+            length,
+            tuple(tuple(pair) for pair in json.loads(row["supersets"])),
         )
         for row in rows
     }

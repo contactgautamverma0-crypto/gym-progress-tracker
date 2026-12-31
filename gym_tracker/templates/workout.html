@@ -35,13 +35,16 @@
   {% if not is_today %}<p class="wk__date">For {{ on|date_long }}. <a href="{{ url_for('training.workout') }}">Back to today</a></p>{% endif %}
 
   {% if card %}
-  <form class="wk-form" method="post" action="{{ url_for('training.workout') }}" novalidate data-rest-form data-workout data-stay>
+  <form class="wk-form{% if second %} wk-form--pair{% endif %}" method="post" action="{{ url_for('training.workout') }}" novalidate data-rest-form data-workout data-stay>
     {{ m.csrf_field() }}
     <input type="hidden" name="rest" value="">
     <input type="hidden" name="exercise" value="{{ card.name }}">
     {% if day %}<input type="hidden" name="day" value="{{ day.weekday }}">{% endif %}
     {% if not is_today %}<input type="hidden" name="on" value="{{ on.isoformat() }}">{% endif %}
+    {% if solo %}<input type="hidden" name="solo" value="1">{% endif %}
+    {% if second %}<input type="hidden" name="both" value="1"><input type="hidden" name="partner_exercise" value="{{ second.name }}">{% endif %}
 
+    {% if second %}<p class="wk__pair">{{ m.icon("repeat") }}<span>Superset: both, then rest</span>{% if not card.done and not second.done %}<a href="{{ link(lift=card.name, solo=1) }}">Do them separately</a>{% endif %}</p>{% endif %}
     <div class="wk__lift">
       {% if card.picture %}<a href="{{ url_for('library.guide', slug=card.guide) }}" aria-label="How to do it"><img class="wk__pic" src="{{ asset(card.picture) }}" alt="" width="224" height="224" decoding="async"></a>{% endif %}
       <div>
@@ -59,13 +62,20 @@
 
     {% if not card.sets_done %}
     <div class="wk-ask">
-      {% if warmup %}<input class="sr-only" type="checkbox" id="ask-warm" data-ask><label class="wk-ask__tab" for="ask-warm">Warm up first{{ m.icon("chevron-down") }}</label>{% endif %}
-      <input class="sr-only" type="checkbox" id="ask-sets" data-ask><label class="wk-ask__tab" for="ask-sets">How many sets?{{ m.icon("chevron-down") }}</label>
+      {% if warmup %}<input class="sr-only" type="checkbox" id="ask-warm" data-ask><label class="wk-ask__tab" for="ask-warm">{{ "Warm up" if to_pair else "Warm up first" }}{{ m.icon("chevron-down") }}</label>{% endif %}
+      <input class="sr-only" type="checkbox" id="ask-sets" data-ask><label class="wk-ask__tab" for="ask-sets">{{ "Sets?" if to_pair and warmup else "How many sets?" }}{{ m.icon("chevron-down") }}</label>
+      {% if to_pair %}<input class="sr-only" type="checkbox" id="ask-pair" data-ask><label class="wk-ask__tab" for="ask-pair">Superset{{ m.icon("chevron-down") }}</label>{% endif %}
       {% if warmup %}
       <div class="wk-ask__words wk-ask__words--warm">
         <p>About {{ warmup.minutes }} minutes.</p>
         {{ w.steps(warmup, lighter, lighter_for) }}
         {% if answers.injuries is none %}<p>Does anything hurt? <a href="{{ url_for('accounts.about_injuries', next=url_for('training.workout')) }}">Tell us</a> and we'll go round it.</p>{% endif %}
+      </div>
+      {% endif %}
+      {% if to_pair %}
+      <div class="wk-ask__words wk-ask__words--pair">
+        <p>Do it back to back with:</p>
+        {% for each in to_pair %}<a class="wk-pair__pick" href="{{ link(lift=card.name, pair=each.name) }}"><span>{{ each.name }}</span>{% if each.suits %}<small>Good match</small>{% endif %}{{ m.icon("chevron-right") }}</a>{% endfor %}
       </div>
       {% endif %}
       <div class="wk-ask__words wk-ask__words--sets">
@@ -91,18 +101,35 @@
       <button class="dial__button" type="button" data-tick data-dial-step="1" aria-label="More: {{ name }}">{{ m.icon("plus") }}</button>
     </div>
     {%- endmacro %}
+    <div class="wk-dials">
     {{ dial("weight", "kg each" if card.equipment == "dumbbell" else "kg", card.weight, 1 if card.equipment == "dumbbell" else 2.5, 20 if card.equipment == "barbell" else 10, "any", 0.25, limits.weight|int, "decimal") }}
     {% if card.equipment == "barbell" %}<p class="wk__plates" data-plates>{{ plates }}</p>{% endif %}
     {{ dial("reps", "reps", card.reps, 1, 8, 1, 1, limits.reps, "numeric") }}
+    </div>
 
-    <button class="button button--primary wk__log" type="submit" data-tick><span>Log set {{ card.sets_done + 1 }}</span>{{ m.icon("check") }}</button>
+    {% if second %}
+    <div class="wk__lift wk__lift--second">
+      {% if second.picture %}<a href="{{ url_for('library.guide', slug=second.guide) }}" aria-label="How to do it"><img class="wk__pic" src="{{ asset(second.picture) }}" alt="" width="224" height="224" decoding="async"></a>{% endif %}
+      <div>
+        <h2 class="wk__name">{{ second.name }}</h2>
+        <p class="wk__last">{% if second.last %}Last time {{ second.last.weight|weight }} kg &times; {{ second.last.reps }}{% else %}First time. Start light.{% endif %}</p>
+      </div>
+    </div>
+    <div class="wk-dials">
+    {{ dial("partner_weight", "kg each" if second.equipment == "dumbbell" else "kg", second.weight, 1 if second.equipment == "dumbbell" else 2.5, 20 if second.equipment == "barbell" else 10, "any", 0.25, limits.weight|int, "decimal") }}
+    {{ dial("partner_reps", "reps", second.reps, 1, 8, 1, 1, limits.reps, "numeric") }}
+    </div>
+    {% if errors.partner %}<p class="field__error">{{ m.icon("circle-alert") }}<span>{{ errors.partner }}</span></p>{% endif %}
+    {% endif %}
+
+    <button class="button button--primary wk__log" type="submit" data-tick><span>Log {{ "both, " if second }}set {{ card.sets_done + 1 }}</span>{{ m.icon("check") }}</button>
     <div class="wk-under">
-      <details class="wk-extras"{% if errors.drops or errors.partner or card.warmup == "1" or (card.sets and card.sets != "1") or card.drops|default([])|selectattr("weight")|list or partner.exercise %} open{% endif %}>
-        <summary class="wk-extras__open">{{ m.icon("plus") }}Warm-up, drop set, superset</summary>
+      <details class="wk-extras"{% if errors.drops or (errors.partner and not second) or card.warmup == "1" or (card.sets and card.sets != "1") or card.drops|default([])|selectattr("weight")|list or (partner.exercise and not second) %} open{% endif %}>
+        <summary class="wk-extras__open">{{ m.icon("plus") }}Warm-up, drop set{{ ", superset" if not second }}</summary>
         <div class="wk-more">
           {{ m.warmup_check(card.warmup == "1") }}
           {{ m.drop_fields(card.drops or [], limits, error=errors.drops, dumbbell=card.equipment == "dumbbell") }}
-          {{ m.partner_fields(partner, limits, error=errors.partner) }}
+          {% if not second %}{{ m.partner_fields(partner, limits, error=errors.partner) }}{% endif %}
           <details class="drops wk-several"{% if card.sets and card.sets != "1" %} open{% endif %}>
             <summary class="drops__toggle">{{ m.icon("plus") }}<span class="drops__add">Several sets</span><span class="drops__remove">Several sets</span></summary>
             <div class="drops__rows"><label class="edit-set__box"><span class="sr-only">Sets</span><input class="field__input" name="sets" type="number" inputmode="numeric" min="1" max="{{ limits.sets }}" value="{{ card.sets or 1 }}"><span class="height__unit" aria-hidden="true">sets</span></label><p class="field__hint">All the same weight and reps, logged at once.</p></div>
@@ -152,7 +179,7 @@
       {% for each in cards %}
       <li><a class="wk-list__row{% if each.done %} is-done{% elif each.skipped %} is-skipped{% endif %}" href="{{ link(lift=each.name) }}"{% if loop.index0 == at %} aria-current="step"{% endif %}>
         {% if each.picture %}<img class="wk-list__pic" src="{{ asset(each.picture) }}" alt="" width="224" height="224" loading="lazy" decoding="async">{% else %}<span class="wk-list__pic"></span>{% endif %}
-        <span class="wk-list__name">{{ each.name }}</span>
+        <span class="wk-list__name">{{ each.name }}{% if each.pair %}<small class="wk-list__pair">Superset with {{ each.pair|lower }}</small>{% endif %}</span>
         <span class="wk-list__sets">{% if each.done %}{{ set_words(each.done) }}{% elif each.skipped %}Skipped{% elif each.weight and each.reps %}{{ each.weight }} kg &times; {{ each.reps }}{% else %}First time{% endif %}{{ m.icon("chevron-right") }}</span>
         {% if each.done %}<span class="sr-only">Done</span>{% endif %}
       </a></li>

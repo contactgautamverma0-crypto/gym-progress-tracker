@@ -4,8 +4,8 @@
 
 {% block title %}{{ day.day }} | {% endblock %}
 
-{% macro choice(field, value, name, picture, checked, note=none, gear=none, first=true) -%}
-<label class="plan-pick"{% if gear %} data-gear="{{ gear }}"{% endif %}{% if not first %} data-more{% endif %}>
+{% macro choice(field, value, name, picture, checked, note=none, gear=none, first=true, side="") -%}
+<label class="plan-pick"{% if gear %} data-gear="{{ gear }}"{% endif %}{% if not first %} data-more{% endif %}{% if side %} data-side="{{ side }}"{% endif %}>
   <input class="plan-pick__input" type="checkbox" name="{{ field }}" value="{{ value }}"{% if checked %} checked{% endif %}>
   {% if picture %}<img class="plan-pick__pic" src="{{ asset(picture) }}" alt="" width="224" height="224" loading="lazy" decoding="async">{% else %}<span class="plan-pick__pic"></span>{% endif %}
   <span class="plan-pick__name">{{ name }}{% if note %}<span class="plan-pick__note">{{ note }}</span>{% endif %}</span>
@@ -55,7 +55,7 @@
       {% if part.key == "cardio" %}
       {% for kind in cardio_kinds %}{{ choice("cardio", kind.key, kind.name, "cardio/" ~ kind.picture ~ ".webp", kind.key in day.cardio) }}{% endfor %}
       {% else %}
-      {% for option in options[part.key] %}{{ choice("exercise", option.name, option.name, option.picture, part.key in day.parts and name_key(option.name) in chosen, "You do this" if option.yours, option.gear, option.first) }}{% endfor %}
+      {% for option in options[part.key] %}{{ choice("exercise", option.name, option.name, option.picture, part.key in day.parts and name_key(option.name) in chosen, "You do this" if option.yours, option.gear, option.first, side(option.name)) }}{% endfor %}
       {% endif %}
     </div>
     <p class="plan-none" data-plan-none hidden>None with that equipment. <button type="button" data-plan-any>Show them all</button></p>
@@ -74,6 +74,20 @@
         <input class="field__input" id="extra" name="extra" type="text" maxlength="{{ longest }}" placeholder="Add another exercise" autocomplete="off" autocapitalize="sentences" spellcheck="false" data-plan-extra>
         <button class="picker__open" type="button" tabindex="-1" data-picker-open hidden>{{ m.icon("chevron-down") }}<span class="sr-only">Show all exercises</span></button>
       </div>
+    </div>
+  </section>
+
+  <section class="plan-pairs" aria-labelledby="pairs-title" data-plan-pairs data-opposite="{{ opposite|tojson|forceescape }}"{% if not day.supersets %} hidden{% endif %}>
+    <h2 class="plan-group__title" id="pairs-title">Supersets</h2>
+    <p class="section-note">Two exercises back to back, then a rest. It saves time, and opposite muscles work best.</p>
+    <ul class="plan-pairs__list" data-plan-pairs-list>
+      {% for a, b in day.supersets %}<li data-pair><input type="hidden" name="superset_a" value="{{ a }}"><input type="hidden" name="superset_b" value="{{ b }}"><span>{{ a }} + {{ b }}</span></li>{% endfor %}
+    </ul>
+    <div class="plan-pairs__ideas" data-plan-pairs-ideas></div>
+    <div class="plan-pairs__own" data-plan-pairs-own hidden>
+      <label><span class="sr-only">First exercise</span><select class="field__input" data-pair-first></select></label>
+      <span aria-hidden="true">+</span>
+      <label><span class="sr-only">Second exercise</span><select class="field__input" data-pair-second></select></label>
     </div>
   </section>
 

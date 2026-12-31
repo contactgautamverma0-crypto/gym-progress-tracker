@@ -10,7 +10,7 @@
   <p class="page-sub">We'll pick your days, exercises and cardio. You can change any of it after.</p>
 </div>
 
-<form class="about-form" method="post" action="{{ url_for('training.make') }}"{% if replaces %} data-confirm="This replaces the workouts you have now. What you've logged stays." data-confirm-title="Make new workouts?" data-confirm-button="Make new workouts"{% endif %}>
+<form class="about-form" method="post" action="{{ url_for('training.make') }}">
   {{ m.csrf_field() }}
   {% if first %}<input type="hidden" name="first" value="1">{% endif %}
   <ul class="made-from">
@@ -39,6 +39,7 @@
   </fieldset>
 
   {% if sore %}<p class="food-note">{{ m.icon("circle-alert") }}<span>{{ warning }}</span></p>{% endif %}
+  {% if replaces %}<p class="section-note">The plan you have now is kept, so you can switch back any time.</p>{% endif %}
   <div class="about-form__end"><button class="button button--primary button--large" type="submit">{{ m.icon("check") }}<span>Make my workouts</span></button></div>
 </form>
 {% endblock %}

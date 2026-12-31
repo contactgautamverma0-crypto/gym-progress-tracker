@@ -81,6 +81,7 @@ class PlanDay:
     exercises: Tuple[str, ...] = ()  # names, as they'll be logged
     cardio: Tuple[str, ...] = ()  # keys of cardio.KINDS
     length: int = WEEK  # of the cycle it's in
+    supersets: Tuple[Tuple[str, str], ...] = ()  # exercises done back to back
 
     @property
     def rest(self) -> bool:
@@ -100,6 +101,14 @@ class PlanDay:
             return "Workout"
         names = [names[0]] + [name.lower() for name in names[1:]]
         return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
+
+    @property
+    def lines(self) -> List[str]:
+        """The exercises in order, with supersets as "Cable curl + Triceps pushdown"."""
+        firsts, seconds = dict(self.supersets), {second for _, second in self.supersets}
+        return [
+            f"{name} + {firsts[name]}" if name in firsts else name for name in self.exercises if name not in seconds
+        ]
 
     @property
     def cardio_kinds(self) -> List[cardio.Kind]:

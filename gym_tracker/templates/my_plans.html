@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+
+{% block title %}Your plans | {% endblock %}
+
+{% block content %}
+<a class="back-link" href="{{ url_for('training.index') }}">{{ m.icon("chevron-left") }}<span>Your workouts</span></a>
+<div class="page-head"><h1 class="page-title">Your plans</h1></div>
+{% for gift in gifts %}
+<a class="plan-gift" href="{{ url_for('training.plan_from_friend', gift_id=gift.id) }}">{{ m.avatar(gift.user) }}<span><strong>{{ gift.user.username }}</strong> sent you a plan: {{ gift.plan.name }}</span>{{ m.icon("chevron-right") }}</a>
+{% endfor %}
+
+<ul class="my-plans">
+  {% for plan in plans %}
+  <li class="my-plan{% if plan.in_use %} is-on{% endif %}">
+    <div class="my-plan__head">
+      <div><h2>{{ plan.name }}</h2><p>{{ plan.summary }}{% if plan.made_by %}, from {{ plan.made_by }}{% endif %}</p></div>
+      {% if plan.in_use %}<span class="my-plan__on">{{ m.icon("check") }}Using</span>
+      {% else %}<form method="post" action="{{ url_for('training.use_plan') }}">{{ m.csrf_field() }}<button class="button button--primary button--small" type="submit" name="plan" value="{{ plan.id }}">Use this<span class="sr-only">: {{ plan.name }}</span></button></form>{% endif %}
+    </div>
+    {% if plan.training %}<p class="my-plan__days">{{ plan.training|map(attribute="title")|join(" · ") }}</p>{% endif %}
+    <div class="my-plan__more">
+      {% if plan.training %}<a href="{{ url_for('training.send_plan', plan_id=plan.id) }}">Send to a friend</a>{% endif %}
+      <details><summary>Rename</summary><form class="my-plan__name" method="post" action="{{ url_for('training.name_plan', plan_id=plan.id) }}">{{ m.csrf_field() }}<label class="sr-only" for="name-{{ plan.id }}">Its name</label><input class="field__input" id="name-{{ plan.id }}" name="name" type="text" maxlength="{{ name_most }}" value="{{ plan.name }}" required autocomplete="off"><button class="button button--secondary button--small" type="submit">Save</button></form></details>
+      {% if not plan.in_use %}<form method="post" action="{{ url_for('training.delete_plan', plan_id=plan.id) }}" data-confirm="What you've logged stays." data-confirm-title="Delete {{ plan.name }}?" data-confirm-button="Delete">{{ m.csrf_field() }}<button class="my-plan__delete" type="submit">Delete</button></form>{% endif %}
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+
+{% if plans|length < most %}
+<form class="panel my-plans__new" method="post" action="{{ url_for('training.new_plan') }}">
+  {{ m.csrf_field() }}
+  <label class="field__label" for="new-plan">Add another plan</label>
+  <input class="field__input" id="new-plan" name="name" type="text" maxlength="{{ name_most }}" placeholder="Like Cutting or Home gym" autocomplete="off">
+  <p class="field__hint">You'll start using it straight away. The one you have now is kept.</p>
+  <button class="button button--secondary" type="submit">{{ m.icon("plus") }}<span>Add it</span></button>
+</form>
+{% else %}<p class="section-note">You have {{ most }} plans, which is the most.</p>{% endif %}
+{% endblock %}

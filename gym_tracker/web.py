@@ -33,6 +33,7 @@ from . import (  # noqa: F401 - some add their addresses to api.bp or food.bp
     importer,
     invites,
     library,
+    my_plans,
     notices,
     nutrition,
     own_photos,
