@@ -183,6 +183,7 @@ def create_app(config: Optional[Mapping[str, Any]] = None, instance_path: Option
             "header_streak": _header_streak,
             "new_badge": _new_badge,
             "site_url": context.site_url,
+            "main_fonts": pwa.MAIN_FONTS,
         }
 
     # Also used for unexpected crashes, which Flask turns into a 500 error

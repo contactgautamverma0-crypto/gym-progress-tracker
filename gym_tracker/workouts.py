@@ -31,6 +31,7 @@ from .training import bp
 from .views import drop_rows, partner_row, save_sets, sent_drops
 
 USUAL_SETS = 3
+FINISHED = "workout:finished"  # kept with what was skipped, once they say they're done for the day
 QUICK_PICKS = 8
 FIELDS = ("exercise", "weight", "reps", "sets", "rest", "warmup", "equipment")
 LIMITS = {"weight": MAX_WEIGHT, "reps": MAX_REPS, "sets": MAX_SETS, "drops": MAX_DROPS, "name": MAX_NAME_LENGTH}
@@ -41,6 +42,7 @@ def day_cards(names: Sequence[str], on: Optional[date] = None) -> List[dict]:
     conn, on = get_db(), on or today()
     lifts = {name_key(lift.exercise.name): lift for lift in load_lifts(conn, g.user.id)}
     logged = {name_key(exercise.name): sets for exercise, sets in db.sets_on(conn, g.user.id, on)}
+    skipped = db.skipped(conn, g.user.id, on)
     sore = db.personal(conn, g.user.id).sore
     slugs = [guide.slug for guide in map(library.find, names) if guide]
     cards = []
@@ -52,6 +54,7 @@ def day_cards(names: Sequence[str], on: Optional[date] = None) -> List[dict]:
             "picture": guide.thumbnail if guide else None,
             "guide": guide.slug if guide else None,
             "done": logged.get(key, []),
+            "skipped": key in skipped and key not in logged,
             "equipment": lift.exercise.equipment if lift else guide.log_equipment if guide else "barbell",
             "new": not lift and not guide,  # their own exercise, so we have to ask what it's done with
             "weight": "",
@@ -76,6 +79,8 @@ def day_cards(names: Sequence[str], on: Optional[date] = None) -> List[dict]:
             advice = lift.stats.advice
             card.update(weight=plain_number(advice.weight), reps=advice.reps)
         card["sets_done"] = sum(not (item.drop or item.warmup) for item in card["done"])
+        # Begun, with sets still to do, unless they've moved on from it or finished.
+        card["under_way"] = 0 < card["sets_done"] < card["aim"] and not skipped & {key, FINISHED}
         cards.append(card)
     return cards
 
@@ -95,7 +100,15 @@ def set_words(sets: Sequence) -> str:
 
 def _cardio_cards(day: week.PlanDay, on: date) -> list:
     done = {item.kind: item for item in db.cardio_sessions(get_db(), g.user.id) if item.day == on}
-    return [{"kind": kind, "done": done.get(kind.key)} for kind in day.cardio_kinds]
+    skipped = db.skipped(get_db(), g.user.id, on)
+    return [
+        {
+            "kind": kind,
+            "done": done.get(kind.key),
+            "skipped": kind.key not in done and f"cardio:{kind.key}" in skipped,
+        }
+        for kind in day.cardio_kinds
+    ]
 
 
 def _date(text: str) -> date:
@@ -111,8 +124,8 @@ def _focus(cards: List[dict], asked: str) -> Optional[int]:
     keys = [name_key(card["name"]) for card in cards]
     if asked and name_key(asked) in keys:
         return keys.index(name_key(asked))
-    started = [at for at, card in enumerate(cards) if 0 < card["sets_done"] < card["aim"]]
-    waiting = [at for at, card in enumerate(cards) if not card["done"]]
+    started = [at for at, card in enumerate(cards) if card["under_way"]]
+    waiting = [at for at, card in enumerate(cards) if not (card["done"] or card["skipped"])]
     return (started or waiting or [None])[0]
 
 
@@ -177,6 +190,7 @@ def render_workout(form: Optional[Dict[str, str]] = None, errors: Optional[Dict[
         runs=runs,
         done=sum(bool(each["done"]) for each in [*cards, *runs]),
         total=len(cards) + len(runs),
+        skipped=sum(each["skipped"] for each in [*cards, *runs]),
         started=any(each["done"] for each in cards),
         set_count=sum(int(each["sets_done"]) for each in cards),
         planned_rest=planned_rest,
@@ -238,9 +252,47 @@ def workout():
     here = next(card for card in cards if name_key(card["name"]) == name_key(entry.exercise))
     if here["sets_done"] < here["aim"]:
         return redirect(_link(day, on, usual, lift=here["name"]), code=303)
-    waiting = next((card for card in cards if not card["done"]), None)
+    return _onwards(cards, day, on, usual)
+
+
+def _onwards(cards: List[dict], day: Optional[week.PlanDay], on: date, usual: Optional[int]):
+    """To the next exercise that hasn't been done or skipped, or the end."""
+    waiting = next((card for card in cards if not (card["done"] or card["skipped"])), None)
     more = {"lift": waiting["name"]} if waiting else {"finish": 1}
     return redirect(_link(day, on, usual, **more), code=303)
+
+
+def _sent_day() -> tuple:
+    """The date and workout a form is about, and which workout is usual then."""
+    conn, on = get_db(), _date(request.form.get("on", ""))
+    usual = db.cycle(conn, g.user.id).on(on)
+    day = db.plan_week(conn, g.user.id).get(request.form.get("day", usual, type=int))
+    return on, None if day is not None and day.rest else day, usual
+
+
+@bp.post("/today/skip")
+def skip_exercise():
+    """Leave one exercise out today. It can still be opened and done after all."""
+    on, day, usual = _sent_day()
+    name = " ".join(request.form.get("exercise", "").split())[:MAX_NAME_LENGTH]
+    names = _names(day, on, "")
+    keys = [name_key(each) for each in names]
+    if name_key(name) in keys:
+        db.skip(get_db(), g.user.id, on, [name_key(name)])
+        at = keys.index(name_key(name)) + 1
+        names = names[at:] + names[:at]  # carry on from here, then go back for any passed over
+    return _onwards(day_cards(names, on), day, on, usual)
+
+
+@bp.post("/today/finish")
+def finish_workout():
+    """That's it for today: whatever's left counts as skipped, so the day is done."""
+    on, day, usual = _sent_day()
+    if day:
+        left = [name_key(card["name"]) for card in day_cards(day.exercises, on) if not card["done"]]
+        left += [f"cardio:{run['kind'].key}" for run in _cardio_cards(day, on) if not run["done"]]
+        db.skip(get_db(), g.user.id, on, [*left, FINISHED])
+    return redirect(_link(day, on, usual, finish=1), code=303)
 
 
 @bp.route("/workouts/add", methods=["GET", "POST"])

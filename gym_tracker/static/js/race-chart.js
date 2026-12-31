@@ -29,7 +29,7 @@
   const LOCALE = "en-AU";
   const DAY_MS = 86400000;
   const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  const FONT = '"Archivo", system-ui, -apple-system, "Segoe UI", sans-serif';
+  const FONT = '"Barlow", system-ui, -apple-system, "Segoe UI", sans-serif';
 
   const style = window.getComputedStyle(document.documentElement);
   const token = (name, fallback) => style.getPropertyValue(name).trim() || fallback;

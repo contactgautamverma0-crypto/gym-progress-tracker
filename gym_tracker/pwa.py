@@ -38,6 +38,9 @@ RUNTIME_TYPES = {".mjs": "text/javascript", ".wasm": "application/wasm"}
 YEAR = 31536000
 APP_START = "/?source=app"
 
+# What nearly every page is written in, fetched early and kept for offline.
+MAIN_FONTS = [f"fonts/barlow-{cut}.woff2" for cut in ("latin-400", "latin-600", "latin-700", "condensed-latin-800")]
+
 
 @bp.get("/manifest.webmanifest")
 def manifest():
@@ -88,7 +91,7 @@ def service_worker():
         asset("icons.svg"),
         asset("body.svg"),
         asset("icons/icon-192.png"),
-        url_for("static", filename="fonts/archivo-latin-wdth-normal.woff2"),
+        *(url_for("static", filename=name) for name in MAIN_FONTS),
     ]
     body = render_template(
         "sw.js",

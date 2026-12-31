@@ -7,6 +7,7 @@ This app bundles a few open-source files so it works offline, with no CDN. Their
 | `static/vendor/chart.umd.min.js` | [Chart.js](https://www.chartjs.org) 4.6.3 | MIT |
 | `static/vendor/qrcode.min.js` | [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 2.0.4, minified | MIT |
 | `static/vendor/zxing-reader.min.js`, `runtime/barcode/zxing_reader.wasm` (stored gzipped) | [zxing-wasm](https://github.com/Sec-ant/zxing-wasm) 3.1.9, built from [zxing-cpp](https://github.com/zxing-cpp/zxing-cpp) | MIT, and Apache License 2.0 for zxing-cpp |
+| `static/fonts/barlow-*.woff2` | [Barlow and Barlow Condensed](https://github.com/jpt/barlow), via Fontsource | SIL Open Font License 1.1 |
 | `static/fonts/archivo-*.woff2` | [Archivo](https://github.com/Omnibus-Type/Archivo) variable font, via Fontsource 5.3.1 | SIL Open Font License 1.1 |
 | `static/fonts/photo-tall.woff2` | Archivo again, cut down to its narrow width for workout photos | SIL Open Font License 1.1 |
 | `static/fonts/photo-serif*.woff2` | [Instrument Serif](https://github.com/Instrument/instrument-serif), via Fontsource, for workout photos | SIL Open Font License 1.1 |
@@ -57,6 +58,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 ## Fonts (SIL Open Font License 1.1)
 
 ```
+Barlow: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
 Archivo: Copyright 2020 The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo) Archivo-Italic[wdth,wght].ttf: Copyright 2020 The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo)
 Instrument Serif: Copyright 2022 The Instrument Serif Project Authors (https://github.com/Instrument/instrument-serif)
 IBM Plex Mono: Copyright © 2017 IBM Corp. with Reserved Font Name "Plex"

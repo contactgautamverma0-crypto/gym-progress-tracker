@@ -14,29 +14,30 @@
     <span class="hero__tick" aria-hidden="true">{{ m.icon("check") }}</span>
     <div>
       <h1 id="hero-title">Done for today</h1>
-      <p>{% if planned.cards %}{{ planned.cards|length }} {{ "exercise" if planned.cards|length == 1 else "exercises" }}, {{ planned.sets }} {{ "set" if planned.sets == 1 else "sets" }}{% else %}{{ day.title }}{% endif %}</p>
+      <p>{% if planned.sets %}{% set count = planned.cards|selectattr("done")|list|length %}{{ count }} {{ "exercise" if count == 1 else "exercises" }}, {{ planned.sets }} {{ "set" if planned.sets == 1 else "sets" }}{% else %}{{ day.title }}{% endif %}</p>
     </div>
   </div>
   <details class="hero__what">
     <summary><span>{{ day.title }}</span>{{ m.icon("chevron-down") }}</summary>
     <ul>
-      {% for each in planned.cards %}<li><a href="{{ url_for('training.workout', day=day.weekday, lift=each.name) }}"><span>{{ each.name }}</span><span>{{ set_words(each.done) }}</span></a></li>{% endfor %}
-      {% for kind in day.cardio_kinds %}<li><a href="{{ url_for('training.cardio_log', kind=kind.key) }}"><span>{{ kind.name }}</span><span>Cardio</span></a></li>{% endfor %}
+      {% for each in planned.cards %}<li><a href="{{ url_for('training.workout', day=day.weekday, lift=each.name) }}"><span>{{ each.name }}</span><span>{{ set_words(each.done) if each.done else "Skipped" }}{{ m.icon("chevron-right") }}</span></a></li>{% endfor %}
+      {% for kind in day.cardio_kinds %}<li><a href="{{ url_for('training.cardio_log', kind=kind.key) }}"><span>{{ kind.name }}</span><span>Cardio{{ m.icon("chevron-right") }}</span></a></li>{% endfor %}
     </ul>
   </details>
   {% if planned.next %}
-  <a class="hero__next" href="{{ url_for('main.dashboard', day=planned.next[1].weekday) }}"><span>{{ "Tomorrow" if (planned.next[0] - today).days == 1 else planned.next[0].strftime("%A") }}</span><strong>{{ planned.next[1].title }}</strong></a>
+  <a class="hero__next" href="{{ url_for('main.dashboard', day=planned.next[1].weekday) }}"><span>{{ "Tomorrow" if (planned.next[0] - today).days == 1 else planned.next[0].strftime("%A") }}</span><strong>{{ planned.next[1].title }}{{ m.icon("chevron-right") }}</strong></a>
   {% endif %}
-  {% if planned.cards %}<a class="button button--primary hero__go" href="{{ url_for('main.workout_photo') }}">Make a photo</a>{% endif %}
-  <a class="hero__other" href="{{ url_for('training.workout', day=day.weekday, finish=1) }}">Do more</a>
+  {% if planned.sets %}<a class="button button--primary hero__go" href="{{ url_for('main.workout_photo') }}">Make a photo</a>{% endif %}
+  <a class="hero__other" href="{{ url_for('training.workout', day=day.weekday, finish=1) }}">Do more{{ m.icon("chevron-right") }}</a>
   {% elif has_plan %}
-  <div class="hero__when"><span>{{ "Today" if planned.is_today else planned.name }}{% if not planned.weekly and planned.is_today %}, day {{ planned.at + 1 }} of {{ planned.length }}{% endif %}</span><a href="{{ url_for('training.index') }}">Your workouts</a></div>
+  <div class="hero__when"><span>{{ "Today" if planned.is_today else planned.name }}{% if not planned.weekly and planned.is_today %}, day {{ planned.at + 1 }} of {{ planned.length }}{% endif %}</span><a href="{{ url_for('training.index') }}">Your workouts{{ m.icon("chevron-right") }}</a></div>
   <h1 class="hero__title" id="hero-title">{{ day.title if day else "Rest day" }}</h1>
   {% if planned.is_today and streak and streak.state == "last_chance" %}<a class="hero__streak" href="{{ url_for('main.streak') }}">{{ streak.message }}</a>{% endif %}
   {% if day %}
   {% set other = none if planned.is_today else day.weekday %}
-  {% if planned.is_today and planned.done %}<p class="hero__words">{{ planned.done }} of {{ day.count }} done</p>{% endif %}
+  {% if planned.is_today and planned.done %}<p class="hero__words">{% if planned.done == day.count %}Nearly there{% else %}{{ planned.done }} of {{ day.count }} done{% endif %}</p>{% endif %}
   <a class="button button--primary hero__go" href="{{ url_for('training.workout', day=other) }}" data-soon>{{ "Carry on" if planned.done and planned.is_today else "Start workout" if planned.is_today else "Do this one today" }}</a>
+  {% if planned.is_today and planned.done %}<form class="hero__finish" method="post" action="{{ url_for('training.finish_workout') }}">{{ m.csrf_field() }}<button class="button button--secondary button--large" type="submit">Finish for today</button></form>{% endif %}
   {% else %}
   <p class="hero__words">{% if not planned.is_today %}Nothing on this day.{% elif planned.next %}Next is {{ planned.next[1].title|lower }}, {{ "tomorrow" if (planned.next[0] - today).days == 1 else "on " ~ planned.next[0].strftime("%A") }}.{% else %}Nothing's planned yet.{% endif %}</p>
   {% if planned.is_today %}<a class="button button--secondary hero__go" href="{{ url_for('training.workout') }}">Train anyway</a>
@@ -68,7 +69,7 @@
   {% endif %}
   <p class="hero__words">Choose how many days your workouts go round in, and what you do on each. Then all you do is put in the weights.</p>
   <a class="button {{ "button--secondary" if next_up else "button--primary" }} hero__go" href="{{ url_for('training.cycle_length') }}">Create my workouts</a>
-  <a class="hero__other" href="{{ url_for('training.workout') }}">Just start training</a>
+  <a class="hero__other" href="{{ url_for('training.workout') }}">Just start training{{ m.icon("chevron-right") }}</a>
   {% endif %}
 </section>
 {%- endmacro %}
@@ -110,15 +111,15 @@
     {% if not kcal_target %}<p class="food-now__note"><a href="{{ url_for('accounts.about_you') if current_user.age_given is none else url_for('food.index') ~ '#targets' }}">{{ "Get" if current_user.age_given is none else "Set" }} a calorie target</a> to see what's left.</p>{% endif %}
   </section>
   {% else %}
-  <a class="food-line" href="{{ url_for('food.index') }}"><strong>Food today</strong><span>Nothing logged yet</span></a>
+  <a class="food-line" href="{{ url_for('food.index') }}"><strong>Food today</strong><span>Nothing logged yet{{ m.icon("chevron-right") }}</span></a>
   {% endif %}
 
   {% with tip_key = "home" %}{% include "_tip.html" %}{% endwith %}
   {% set unread = unread_notices() %}
   <nav class="home-links" aria-label="More">
-    <a href="{{ url_for('main.streak') }}">Streak</a>
-    <a href="{{ url_for('main.progress') }}">Progress</a>
-    <a href="{{ url_for('notices.index') }}">Notifications{% if unread %} <span class="home-links__new">{{ "9+" if unread > 9 else unread }}<span class="sr-only"> new</span></span>{% endif %}</a>
+    <a href="{{ url_for('main.streak') }}">{{ m.icon("flame") }}Streak</a>
+    <a href="{{ url_for('main.progress') }}">{{ m.icon("chart-line") }}Progress</a>
+    <a href="{{ url_for('notices.index') }}">{{ m.icon("bell") }}<span>Alerts</span>{% if unread %} <span class="home-links__new">{{ "9+" if unread > 9 else unread }}<span class="sr-only"> new</span></span>{% endif %}</a>
   </nav>
 
   {% if feed and feed.state == "on" and (feed.posts or feed.news) %}

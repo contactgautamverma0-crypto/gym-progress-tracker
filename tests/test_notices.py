@@ -14,7 +14,7 @@ def text(response):
 
 def bell(browser):
     page = text(browser.get("/"))
-    assert 'href="/notifications">Notifications' in page
+    assert '<a href="/notifications">' in page
     return int(page.split('class="home-links__new">')[1].split("<")[0]) if "home-links__new" in page else 0
 
 

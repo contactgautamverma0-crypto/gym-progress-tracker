@@ -339,14 +339,20 @@ def _planned(plan: Dict[int, week.PlanDay], cycle: week.Cycle, trained: Sequence
     logged = {name_key(item.name) for item, _ in db.sets_on(conn, g.user.id, today())}
     ran = {item.kind for item in db.cardio_sessions(conn, g.user.id) if item.day == today()}
 
-    def left(day: week.PlanDay) -> int:
-        """How much of a day hasn't been done today."""
-        waiting = sum(name_key(name) not in logged for name in day.exercises)
-        return waiting + sum(kind.key not in ran for kind in day.cardio_kinds)
+    skipped = db.skipped(conn, g.user.id, today())
+
+    def done(day: week.PlanDay) -> int:
+        """How much of a day has been done today."""
+        return sum(name_key(name) in logged for name in day.exercises) + sum(k.key in ran for k in day.cardio_kinds)
+
+    def over(day: week.PlanDay) -> bool:
+        """Nothing left, counting what was skipped. Skipping everything isn't a workout, though."""
+        keys = {name_key(name) for name in day.exercises} | {f"cardio:{kind.key}" for kind in day.cardio_kinds}
+        return bool(logged or ran) and keys <= logged | skipped | {f"cardio:{kind}" for kind in ran}
 
     # Whichever day they did, it's done. Today's own comes first, as another could have the same exercises.
     days = sorted((day for day in plan.values() if not day.rest), key=lambda day: day.weekday != now)
-    finished = next((day for day in days if not left(day)), None)
+    finished = next((day for day in days if over(day)), None)
     at = request.args.get("day", now, type=int)
     if not 0 <= at < cycle.length:
         at = now
@@ -354,6 +360,8 @@ def _planned(plan: Dict[int, week.PlanDay], cycle: week.Cycle, trained: Sequence
     if shown is not None and shown.rest:
         shown = None
     cards = day_cards(shown.exercises) if shown else []
+    if finished and at == now and any(card["under_way"] for card in cards):
+        finished = None  # on the last exercise, with sets to go
     strip = []
     for each in range(cycle.length):
         name = week.DAYS[each] if cycle.weekly else f"Day {each + 1}"
@@ -378,7 +386,7 @@ def _planned(plan: Dict[int, week.PlanDay], cycle: week.Cycle, trained: Sequence
         "length": cycle.length,
         "weekly": cycle.weekly,
         "next": upcoming(plan, cycle),
-        "done": shown.count - left(shown) if shown else 0,
+        "done": done(shown) if shown else 0,
         "finished": bool(finished and at == now),
         "sets": sum(card["sets_done"] for card in cards),
     }

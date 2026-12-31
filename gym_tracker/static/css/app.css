@@ -3,9 +3,121 @@
 
   A gym at midnight: near-black surfaces, one lime light. Lime is for actions and
   for what you've trained; plate colours appear only on plates; status colours
-  always come with an icon or a label. Type is Archivo throughout, tight and heavy
-  for headings and numbers.
+  always come with an icon or a label. Type is Barlow, with Barlow Condensed for
+  headings and big numbers. Archivo is only for words on workout photos.
 */
+
+@font-face {
+  font-family: "Barlow";
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/barlow-latin-400.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Barlow";
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/barlow-latin-ext-400.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Barlow";
+  font-weight: 500;
+  font-display: swap;
+  src: url("../fonts/barlow-latin-500.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Barlow";
+  font-weight: 500;
+  font-display: swap;
+  src: url("../fonts/barlow-latin-ext-500.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Barlow";
+  font-weight: 600;
+  font-display: swap;
+  src: url("../fonts/barlow-latin-600.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Barlow";
+  font-weight: 600;
+  font-display: swap;
+  src: url("../fonts/barlow-latin-ext-600.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Barlow";
+  font-weight: 700;
+  font-display: swap;
+  src: url("../fonts/barlow-latin-700.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Barlow";
+  font-weight: 700;
+  font-display: swap;
+  src: url("../fonts/barlow-latin-ext-700.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Barlow Condensed";
+  font-weight: 700;
+  font-display: swap;
+  size-adjust: 116%; /* narrow letters look small, so they sit level with what they replaced */
+  src: url("../fonts/barlow-condensed-latin-700.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Barlow Condensed";
+  font-weight: 700;
+  font-display: swap;
+  size-adjust: 116%; /* narrow letters look small, so they sit level with what they replaced */
+  src: url("../fonts/barlow-condensed-latin-ext-700.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Barlow Condensed";
+  font-weight: 800;
+  font-display: swap;
+  size-adjust: 116%; /* narrow letters look small, so they sit level with what they replaced */
+  src: url("../fonts/barlow-condensed-latin-800.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Barlow Condensed";
+  font-weight: 800;
+  font-display: swap;
+  size-adjust: 116%; /* narrow letters look small, so they sit level with what they replaced */
+  src: url("../fonts/barlow-condensed-latin-ext-800.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
 
 @font-face {
   font-family: "Archivo";
@@ -144,7 +256,8 @@
   --plate-0-5: #e7e7e1;
   --plate-fraction: #8d949c;
 
-  --font: "Archivo", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-head: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --font: "Barlow", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --radius-panel: 22px;
   --radius-control: 14px;
   --card-edge: inset 0 1px 0 rgba(255, 255, 255, 0.045); /* light catching a card's top edge */
@@ -184,7 +297,6 @@ body {
   color: var(--chalk);
   font-family: var(--font);
   font-size: 16px;
-  font-stretch: 100%;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -268,7 +380,6 @@ input {
   border-radius: var(--radius-control);
   font-size: 15px;
   font-weight: 700;
-  letter-spacing: -0.01em;
   line-height: 1;
   text-decoration: none;
   white-space: nowrap;
@@ -520,7 +631,6 @@ input {
   font-size: clamp(32px, 5vw, 48px);
   font-weight: 800;
   line-height: 1;
-  letter-spacing: -0.04em;
   overflow-wrap: break-word;
   text-wrap: balance;
 }
@@ -558,7 +668,6 @@ input {
   margin-bottom: 14px;
   font-size: 20px;
   font-weight: 750;
-  letter-spacing: -0.02em;
 }
 
 .panel {
@@ -903,7 +1012,6 @@ input {
 .total__value {
   font-size: clamp(25px, 2.6vw, 32px);
   font-weight: 800;
-  letter-spacing: -0.035em;
   line-height: 1;
 }
 
@@ -970,7 +1078,6 @@ input {
   margin-top: 6px;
   font-size: clamp(23px, 2.6vw, 30px);
   font-weight: 800;
-  letter-spacing: -0.035em;
   line-height: 1.05;
 }
 
@@ -1135,7 +1242,6 @@ input {
 .session__date {
   font-size: 17px;
   font-weight: 750;
-  letter-spacing: -0.02em;
 }
 
 .session__totals {
@@ -1463,7 +1569,6 @@ input {
   text-align: center;
   font-size: 26px;
   font-weight: 800;
-  font-stretch: 86%;
   font-variant-numeric: tabular-nums;
   -moz-appearance: textfield;
   appearance: textfield;
@@ -1567,7 +1672,6 @@ input {
   color: var(--hairline);
   font-size: clamp(96px, 18vw, 200px);
   font-weight: 900;
-  font-stretch: 62%;
   line-height: 0.8;
 }
 
@@ -1675,7 +1779,6 @@ input {
 .confirm__title {
   font-size: 22px;
   font-weight: 800;
-  letter-spacing: -0.035em;
 }
 
 .confirm__body {
@@ -1713,7 +1816,6 @@ input {
   color: #ffffff;
   font-size: 15px;
   font-weight: 800;
-  font-stretch: 75%;
   line-height: 1;
   text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25);
   box-shadow:
@@ -1892,7 +1994,6 @@ input {
   font-size: clamp(44px, 6.4vw, 76px);
   font-weight: 800;
   line-height: 0.96;
-  letter-spacing: -0.05em;
   text-wrap: balance;
 }
 
@@ -1910,7 +2011,6 @@ input {
 .samples__title {
   font-size: clamp(24px, 3vw, 34px);
   font-weight: 800;
-  letter-spacing: -0.04em;
 }
 
 .samples__text {
@@ -1994,7 +2094,6 @@ input {
   font-size: clamp(36px, 5vw, 56px);
   font-weight: 800;
   line-height: 1;
-  letter-spacing: -0.045em;
   text-wrap: balance;
 }
 
@@ -2348,7 +2447,6 @@ input {
 .person-row__name {
   font-size: 18px;
   font-weight: 750;
-  letter-spacing: -0.02em;
   text-decoration: none;
   overflow-wrap: anywhere;
 }
@@ -2510,14 +2608,12 @@ a.person-row__name:hover {
   margin-top: 6px;
   font-size: clamp(22px, 2.2vw, 27px);
   font-weight: 800;
-  letter-spacing: -0.035em;
   line-height: 1.05;
 }
 
 .group__value--missing {
   font-size: 18px;
   font-weight: 650;
-  font-stretch: 90%;
 }
 
 .group__value--missing a {
@@ -2572,7 +2668,6 @@ a.person-row__name:hover {
 .avg__lift {
   font-size: 19px;
   font-weight: 750;
-  letter-spacing: -0.02em;
   line-height: 1.15;
   overflow-wrap: anywhere;
 }
@@ -2594,7 +2689,6 @@ a.person-row__name:hover {
   color: var(--chalk);
   font-size: 22px;
   font-weight: 800;
-  font-stretch: 76%;
   font-variant-numeric: tabular-nums;
 }
 
@@ -2866,8 +2960,6 @@ a.person-row__name:hover {
   fill: #ffffff;
   font-size: 29px;
   font-weight: 800;
-  font-stretch: 72%;
-  letter-spacing: -0.5px;
   stroke-width: 3px;
 }
 
@@ -2973,7 +3065,6 @@ a.person-row__name:hover {
 .award__name {
   font-size: 16px;
   font-weight: 750;
-  letter-spacing: -0.02em;
   line-height: 1.2;
 }
 
@@ -3034,7 +3125,6 @@ a.person-row__name:hover {
   color: var(--ink-on-chalk);
   font-size: 12px;
   font-weight: 750;
-  font-stretch: 100%;
   vertical-align: 2px;
 }
 
@@ -3087,7 +3177,6 @@ a.person-row__name:hover {
 .award-summary__number {
   font-size: clamp(48px, 7vw, 66px);
   font-weight: 800;
-  letter-spacing: -0.035em;
   line-height: 0.9;
 }
 
@@ -3178,7 +3267,6 @@ a.person-row__name:hover {
   margin-top: 2px;
   font-size: clamp(22px, 2.8vw, 28px);
   font-weight: 800;
-  letter-spacing: -0.035em;
   line-height: 1.05;
 }
 
@@ -3419,7 +3507,6 @@ a.person-row__name:hover {
   margin-top: 14px;
   font-size: clamp(28px, 7vw, 38px);
   font-weight: 800;
-  letter-spacing: -0.04em;
   line-height: 1.1;
   overflow-wrap: anywhere;
 }
@@ -3458,7 +3545,6 @@ a.person-row__name:hover {
 .me__stats dd {
   font-size: 27px;
   font-weight: 800;
-  letter-spacing: -0.035em;
   line-height: 1.15;
   font-variant-numeric: tabular-nums;
 }
@@ -3520,7 +3606,6 @@ a.person-row__name:hover {
   color: var(--chalk);
   font-size: 23px;
   font-weight: 800;
-  letter-spacing: -0.035em;
   line-height: 1.15;
   white-space: nowrap;
 }
@@ -3662,7 +3747,6 @@ a.person-row__name:hover {
   margin-top: 20px;
   font-size: 27px;
   font-weight: 800;
-  letter-spacing: -0.04em;
 }
 
 .tour__words {
@@ -3760,7 +3844,6 @@ a.person-row__name:hover {
 .award-shelf__name {
   font-size: 14px;
   font-weight: 700;
-  letter-spacing: -0.01em;
   line-height: 1.25;
 }
 
@@ -3889,7 +3972,6 @@ a.person-row__name:hover {
 .finder__count {
   font-size: 17px;
   font-weight: 750;
-  letter-spacing: -0.02em;
 }
 
 .finder__clear {
@@ -3969,7 +4051,6 @@ a.person-row__name:hover {
 .ex-row__name {
   font-weight: 700;
   line-height: 1.25;
-  letter-spacing: -0.015em;
 }
 
 .ex-row__meta {
@@ -4022,7 +4103,6 @@ a.person-row__name:hover {
   color: var(--chalk);
   font-size: 18px;
   font-weight: 750;
-  letter-spacing: -0.03em;
 }
 
 /* Parts further down the page aren't drawn until you scroll near them. */
@@ -4040,7 +4120,6 @@ a.person-row__name:hover {
   scroll-margin-top: 68px;
   font-size: 20px;
   font-weight: 750;
-  letter-spacing: -0.025em;
 }
 
 .ex-section__count {
@@ -4095,7 +4174,6 @@ a.person-row__name:hover {
 .finder__empty-title {
   font-size: 20px;
   font-weight: 750;
-  letter-spacing: -0.025em;
   overflow-wrap: anywhere;
 }
 
@@ -4551,7 +4629,6 @@ a.person-row__name:hover {
   color: var(--ink-on-lime);
   font-size: 17px;
   font-weight: 800;
-  letter-spacing: -0.02em;
 }
 
 @media (max-width: 860px) {
@@ -5067,14 +5144,12 @@ a.person-row__name:hover {
   gap: 10px;
   font-size: clamp(26px, 3.6vw, 36px);
   font-weight: 800;
-  letter-spacing: -0.035em;
   line-height: 1;
 }
 
 .streak-hero__num {
   font-size: clamp(64px, 9vw, 92px);
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
 }
 
 .streak-hero__unit {
@@ -5161,7 +5236,6 @@ a.person-row__name:hover {
 .milestone__num {
   font-size: 22px;
   font-weight: 800;
-  letter-spacing: -0.035em;
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
@@ -5542,7 +5616,6 @@ a.person-row__name:hover {
 .get-app__name {
   font-size: 22px;
   font-weight: 800;
-  letter-spacing: -0.02em;
 }
 
 .get-app__status {
@@ -5613,7 +5686,6 @@ a.person-row__name:hover {
 .offline__title {
   font-size: 30px;
   font-weight: 800;
-  letter-spacing: -0.035em;
 }
 
 .offline__text {
@@ -5767,7 +5839,6 @@ a.person-row__name:hover {
   color: var(--chalk);
   font-size: clamp(30px, 6vw, 44px);
   font-weight: 800;
-  letter-spacing: -0.035em;
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
@@ -5894,7 +5965,6 @@ a.person-row__name:hover {
   font-size: 16px;
   font-weight: 750;
   line-height: 1.15;
-  letter-spacing: -0.02em;
 }
 
 .idea__nums {
@@ -6026,7 +6096,6 @@ a.person-row__name:hover {
 .idea-nums dd {
   font-size: 19px;
   font-weight: 750;
-  letter-spacing: -0.02em;
 }
 
 .idea-item a {
@@ -6133,7 +6202,6 @@ a.person-row__name:hover {
 .food-ring__value {
   font-size: 30px;
   font-weight: 800;
-  font-stretch: 82%;
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
@@ -6215,7 +6283,6 @@ a.person-row__name:hover {
 .meal__title {
   font-size: 22px;
   font-weight: 800;
-  letter-spacing: -0.03em;
 }
 
 .meal__kcal {
@@ -6636,7 +6703,6 @@ a.person-row__name:hover {
   color: var(--chalk);
   font-size: 20px;
   font-weight: 750;
-  letter-spacing: -0.02em;
 }
 
 .legal strong,
@@ -6759,7 +6825,6 @@ a.person-row__name:hover {
   color: var(--chalk);
   font-size: 36px;
   font-weight: 800;
-  letter-spacing: -0.035em;
   font-variant-numeric: tabular-nums;
 }
 
@@ -7277,7 +7342,6 @@ a.person-row__name:hover {
 .card-title {
   font-size: 17px;
   font-weight: 750;
-  letter-spacing: -0.02em;
 }
 
 /* Next up: the lift to do now, with a loaded bar waiting in the dark */
@@ -7328,7 +7392,6 @@ a.person-row__name:hover {
   font-size: clamp(26px, 3vw, 34px);
   font-weight: 800;
   line-height: 1.08;
-  letter-spacing: -0.035em;
 }
 
 .next-up__lift a {
@@ -7352,9 +7415,7 @@ a.person-row__name:hover {
 .next-up__number {
   font-size: clamp(58px, 7vw, 80px);
   font-weight: 850;
-  font-stretch: 84%;
   line-height: 0.92;
-  letter-spacing: -0.035em;
 }
 
 .next-up__unit {
@@ -7417,7 +7478,6 @@ a.person-row__name:hover {
 .food-card__title {
   font-size: 17px;
   font-weight: 750;
-  letter-spacing: -0.02em;
 }
 
 .food-card__title a {
@@ -7632,7 +7692,6 @@ a.person-row__name:hover {
 .recent-row__day strong {
   font-size: 19px;
   font-weight: 800;
-  letter-spacing: -0.03em;
 }
 
 .recent-row__text {
@@ -7648,7 +7707,6 @@ a.person-row__name:hover {
   color: var(--chalk);
   font-size: 16px;
   font-weight: 700;
-  letter-spacing: -0.01em;
 }
 
 .recent-row__lifts a {
@@ -7863,7 +7921,6 @@ a.person-row__name:hover {
 .progress-summary__lift {
   font-size: clamp(22px, 2.6vw, 28px);
   font-weight: 800;
-  letter-spacing: -0.035em;
   line-height: 1.05;
 }
 
@@ -7884,7 +7941,6 @@ a.person-row__name:hover {
 .progress-summary__number {
   font-size: clamp(44px, 6vw, 58px);
   font-weight: 850;
-  letter-spacing: -0.045em;
   line-height: 1;
 }
 
@@ -8093,7 +8149,6 @@ a.person-row__name:hover {
   color: var(--chalk);
   font-size: 15px;
   font-weight: 700;
-  letter-spacing: -0.01em;
   cursor: pointer;
   transition: background-color 0.15s ease;
 }
@@ -8146,7 +8201,6 @@ a.person-row__name:hover {
   padding: 0;
   font-size: 15px;
   font-weight: 700;
-  letter-spacing: -0.01em;
 }
 
 /* Every style, already wearing your photo */
@@ -8397,7 +8451,6 @@ a.person-row__name:hover {
   color: var(--chalk);
   font-size: 22px;
   font-weight: 800;
-  letter-spacing: -0.03em;
 }
 
 @media (max-width: 860px) {
@@ -8655,7 +8708,6 @@ a.person-row__name:hover {
   display: block;
   font-size: clamp(56px, 17vw, 76px);
   font-weight: 850;
-  letter-spacing: -0.05em;
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
@@ -8698,7 +8750,6 @@ a.person-row__name:hover {
 .target-macro dd {
   font-size: 25px;
   font-weight: 800;
-  letter-spacing: -0.03em;
 }
 
 .target-macro dd span {
@@ -8795,7 +8846,6 @@ a.person-row__name:hover {
   gap: 10px;
   font-size: 18px;
   font-weight: 750;
-  letter-spacing: -0.02em;
 }
 
 .goal-card__title .icon {
@@ -9007,7 +9057,6 @@ a.person-row__name:hover {
 .usual-lift__name {
   font-size: 18px;
   font-weight: 750;
-  letter-spacing: -0.02em;
 }
 
 .usual-lift__range {
@@ -9019,7 +9068,6 @@ a.person-row__name:hover {
   color: var(--lime-text);
   font-size: 22px;
   font-weight: 800;
-  letter-spacing: -0.03em;
 }
 
 .usual-lift__track {
@@ -9632,7 +9680,6 @@ span.picker__pic {
   padding: 0;
   font-size: 19px;
   font-weight: 750;
-  letter-spacing: -0.02em;
 }
 
 .plan-group__list {
@@ -9807,7 +9854,6 @@ span.picker__pic {
   gap: 5px;
   color: var(--lime-text);
   font-size: 46px;
-  letter-spacing: -0.05em;
   line-height: 1;
 }
 
@@ -10338,10 +10384,6 @@ span.picker__pic {
   padding-right: 60px;
 }
 
-.plan-day.has-grip .plan-row__edit {
-  display: none;
-}
-
 .plan-day__grip {
   position: absolute;
   top: 0;
@@ -10445,7 +10487,6 @@ body.is-typing .rest {
 .rest__time {
   font-size: 22px;
   font-weight: 800;
-  letter-spacing: -0.02em;
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
@@ -10604,14 +10645,12 @@ body.is-typing .rest {
 .top-lift__name {
   font-size: 19px;
   font-weight: 750;
-  letter-spacing: -0.02em;
   line-height: 1.2;
 }
 
 .top-lift__value {
   font-size: 38px;
   font-weight: 850;
-  letter-spacing: -0.04em;
   line-height: 1.05;
 }
 
@@ -10670,7 +10709,6 @@ body.is-typing .rest {
 .rec__name {
   font-size: 17px;
   font-weight: 750;
-  letter-spacing: -0.015em;
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
@@ -10684,7 +10722,6 @@ body.is-typing .rest {
 .rec__value {
   font-size: 22px;
   font-weight: 800;
-  letter-spacing: -0.03em;
   line-height: 1.15;
   white-space: nowrap;
 }
@@ -10916,7 +10953,6 @@ body.is-typing .rest {
   min-width: 34px;
   font-size: 21px;
   font-weight: 800;
-  letter-spacing: -0.02em;
 }
 
 .tally__side--them .tally__num {
@@ -10978,7 +11014,6 @@ body.is-typing .rest {
   color: var(--chalk);
   font-size: 17px;
   font-weight: 750;
-  letter-spacing: -0.015em;
   line-height: 1.2;
   text-decoration: none;
   overflow-wrap: anywhere;
@@ -11352,7 +11387,6 @@ body.is-typing .rest {
 .feed-invite__title {
   font-size: 18px;
   font-weight: 800;
-  letter-spacing: -0.025em;
 }
 
 .feed-invite__actions {
@@ -11640,7 +11674,6 @@ body.is-typing .rest {
 .shared-record__text > strong {
   font-size: 18px;
   font-weight: 800;
-  letter-spacing: -0.02em;
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
@@ -11670,7 +11703,6 @@ body.is-typing .rest {
   color: var(--lime-text);
   font-size: 19px;
   font-weight: 850;
-  letter-spacing: -0.03em;
 }
 
 .shared-record__gain span {
@@ -13096,7 +13128,6 @@ body {
 .page-title {
   font-size: clamp(34px, 9.4vw, 46px);
   font-weight: 750;
-  letter-spacing: -0.042em;
   line-height: 1.04;
 }
 
@@ -13179,7 +13210,6 @@ body {
   align-self: end;
   font-size: 17px;
   font-weight: 620;
-  letter-spacing: -0.01em;
   line-height: 1.25;
 }
 
@@ -13222,7 +13252,6 @@ body {
   margin-top: 4px;
   font-size: clamp(40px, 11.8vw, 54px);
   font-weight: 760;
-  letter-spacing: -0.045em;
   line-height: 1;
   text-wrap: balance;
   animation: rise 0.45s var(--ease-out);
@@ -13399,7 +13428,6 @@ body {
 .wk__name {
   font-size: clamp(26px, 7.4vw, 32px);
   font-weight: 740;
-  letter-spacing: -0.035em;
   line-height: 1.08;
   text-wrap: balance;
 }
@@ -13528,7 +13556,6 @@ body {
   font-size: 76px;
   font-weight: 760;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.055em;
   line-height: 1;
   text-align: center;
   appearance: textfield;
@@ -13671,7 +13698,6 @@ body {
 .wk-rest__title {
   font-size: 20px;
   font-weight: 720;
-  letter-spacing: -0.025em;
 }
 
 .wk-add {
@@ -13835,7 +13861,6 @@ body {
   color: var(--steel-dim);
   font-size: 20px;
   font-weight: 720;
-  letter-spacing: -0.03em;
 }
 
 .page--plan .plan-row.is-today .plan-row__day {
@@ -13918,7 +13943,6 @@ body {
 .slide__title {
   font-size: 24px;
   font-weight: 720;
-  letter-spacing: -0.03em;
 }
 
 .slide__close {
@@ -14068,7 +14092,6 @@ body {
 .tip__title {
   font-size: 18px;
   font-weight: 700;
-  letter-spacing: -0.02em;
 }
 
 .tip__words {
@@ -14121,7 +14144,6 @@ body {
   display: block;
   font-size: 18px;
   font-weight: 650;
-  letter-spacing: -0.015em;
 }
 
 .feat__row span span {
@@ -14192,37 +14214,6 @@ body {
 
 .page--plan .plan-row__day {
   width: 2.3em;
-}
-
-@media (max-width: 760px) {
-  .page--workout .tabbar {
-    display: none;
-  }
-
-  body.page--workout {
-    --tabbar-space: 0px;
-  }
-
-  .page--workout .rest {
-    bottom: 0;
-    width: 100%;
-    padding: 14px 14px calc(14px + env(safe-area-inset-bottom, 0px)) 24px;
-    border: 0;
-    border-radius: 28px 28px 0 0;
-  }
-
-  .page--workout .rest__time {
-    font-size: 26px;
-  }
-
-  .page--workout .rest__stop {
-    background: none;
-    color: var(--chalk);
-  }
-
-  .page--workout.has-rest .main {
-    padding-bottom: 110px;
-  }
 }
 
 /* The rest timer is centred with a transform, so it needs its own way up. */
@@ -14334,7 +14325,6 @@ body {
   overflow: hidden;
   font-size: 17px;
   font-weight: 650;
-  letter-spacing: -0.01em;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -14889,7 +14879,6 @@ a.pill:hover {
   margin-top: 0;
   font-size: clamp(28px, 7.7vw, 34px);
   font-weight: 750;
-  letter-spacing: -0.038em;
   line-height: 1.08;
 }
 
@@ -14910,7 +14899,6 @@ a.pill:hover {
 .hero__done h1 {
   font-size: 24px;
   font-weight: 740;
-  letter-spacing: -0.032em;
   line-height: 1.15;
 }
 
@@ -15048,7 +15036,6 @@ a.pill:hover {
   font-size: 40px;
   font-weight: 750;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.045em;
   line-height: 1.1;
 }
 
@@ -15610,4 +15597,295 @@ a.pill:hover {
 .wk__timer .icon {
   width: 22px;
   height: 22px;
+}
+
+/* ---------- Headings and big numbers ---------- */
+
+h1,
+h2,
+.stepper .field__input,
+.error-page__code,
+.group__value,
+.total__value,
+.avg__mine strong,
+.medal__num,
+.award-summary__number,
+.me__stats dd,
+.me-tile strong,
+.streak-hero__num,
+.milestone__num,
+.plate__left strong,
+.food-ring__value,
+.food-now__kcal strong,
+.food-add__total strong,
+.next-up__number,
+.progress-summary__number,
+.target-card__kcal strong,
+.target-macro dd,
+.usual-lift__range strong,
+.face-off__points,
+.rival__points,
+.rest__time,
+.top-lift__value,
+.rec__value,
+.tour__title,
+.dial__input,
+.drop.is-live .drop__title {
+  font-family: var(--font-head);
+  font-weight: 800;
+  letter-spacing: 0;
+}
+
+.dial:not(.dial--huge) .dial__input {
+  height: 70px;
+  font-size: 64px;
+}
+
+.dial__unit {
+  padding-bottom: 8px;
+}
+
+.tip + .chart-panel {
+  margin-top: 26px;
+}
+
+.tabs .tab,
+.me-tabs [role="tab"],
+.me-tabs [role="tab"][aria-selected="true"] {
+  border-radius: 0;
+  background: none;
+}
+
+.me-tabs [role="tab"][aria-selected="true"] {
+  box-shadow: inset 0 -3px var(--lime);
+  color: var(--chalk);
+}
+
+/* ---------- What you can tap looks like it ----------
+   Words that go somewhere have an arrow, words that open something have one pointing down or a plus,
+   and actions sit on a button. Grey words on their own do nothing. */
+
+.hero__when a,
+.hero__other {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--lime-text);
+  font-weight: 620;
+}
+
+.hero__when .icon,
+.hero__other .icon,
+.hero__next .icon,
+.hero__what li .icon,
+.food-line .icon,
+.wk-list__sets .icon,
+.wk__count .icon {
+  width: 16px;
+  height: 16px;
+  color: var(--steel);
+}
+
+.hero__when .icon,
+.hero__other .icon {
+  color: inherit;
+}
+
+.hero__next strong,
+.hero__what li span + span,
+.food-line span,
+.wk-list__sets,
+.wk__count {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.wk__count {
+  color: var(--chalk);
+  font-weight: 600;
+}
+
+.home-links {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  border: 0;
+}
+
+.food-line + .home-links {
+  margin-top: -14px;
+}
+
+.home-links a,
+.wk-ask__tab,
+.wk-extras__open,
+.wk-under .wk__next {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--mat);
+  color: var(--chalk);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+.home-links a {
+  padding: 0 8px;
+}
+
+.home-links a:active,
+.wk-ask__tab:active,
+.wk-extras__open:active,
+.wk-under .wk__next:active {
+  background: var(--mat-raised);
+  transform: scale(0.97);
+}
+
+.home-links .icon,
+.wk-ask__tab .icon,
+.wk-extras__open .icon,
+.wk-under .wk__next .icon {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  color: var(--lime);
+}
+
+.wk-ask {
+  gap: 10px;
+  border: 0;
+}
+
+.wk-ask__tab ~ .wk-ask__tab {
+  border: 0;
+}
+
+.wk-ask__tab .icon {
+  transition: transform 0.25s var(--ease-out);
+}
+
+.wk-ask input:checked + .wk-ask__tab {
+  background: var(--mat-raised);
+}
+
+.wk-ask input:checked + .wk-ask__tab .icon {
+  transform: rotate(180deg);
+}
+
+.wk-ask__words {
+  padding: 6px 2px 14px;
+}
+
+.wk-under {
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.wk-under .wk__next,
+.wk-extras__open {
+  margin: 0;
+  padding: 0 12px;
+}
+
+.wk-extras[open] .wk-extras__open .icon {
+  transform: rotate(45deg);
+}
+
+.wk-adding__open {
+  gap: 7px;
+}
+
+.wk-adding__open .icon {
+  width: 18px;
+  height: 18px;
+}
+
+.wk-done {
+  gap: 10px;
+}
+
+.page--plan .plan-more {
+  display: block;
+  margin-top: 26px;
+}
+
+.page--plan .plan-more a {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 56px;
+  border-top: 1px solid var(--mat-raised);
+  color: var(--chalk);
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.page--plan .plan-more a:last-child {
+  border-bottom: 1px solid var(--mat-raised);
+}
+
+.plan-more span {
+  flex: 1;
+}
+
+.plan-more .icon {
+  width: 19px;
+  height: 19px;
+  color: var(--lime);
+}
+
+.plan-more span + .icon {
+  color: var(--steel);
+}
+
+.guide__kicker a,
+.pr-row__name,
+.recent-row__lifts a,
+.crumbs a,
+.studio-size__reset,
+.tip__end button {
+  text-decoration: underline;
+  text-decoration-color: var(--axis);
+  text-underline-offset: 4px;
+}
+
+button.wk__finish {
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.wk-under .wk__next {
+  cursor: pointer;
+}
+
+.wk-list__row.is-skipped {
+  opacity: 0.55;
+}
+
+.wk-finish {
+  width: 100%;
+  margin-top: 20px;
+}
+
+.hero__finish .button {
+  width: 100%;
+  margin-top: 10px;
+}
+
+.page--plan .plan-more a {
+  width: 100%;
+}
+
+.wk-extras[open] {
+  order: -2;
 }

@@ -124,7 +124,8 @@
 
   // Logging a set sends the rest before it, and the next rest begins if it was saved.
   document.querySelectorAll("[data-rest-form]").forEach((form) => {
-    form.addEventListener("submit", () => {
+    form.addEventListener("submit", (event) => {
+      if (event.submitter && event.submitter.hasAttribute("formaction")) return; // skipping, so nothing to rest from
       const rested = state && state.rested;
       form.querySelector("[name=rest]").value = rested || "";
       write(KEY, { from: Date.now(), waiting: true, before: state });
