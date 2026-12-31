@@ -166,5 +166,102 @@
     add();
   });
 
+  // ---------- Supersets ----------
+
+  const pairing = form.querySelector("[data-plan-pairs]");
+  const list = pairing.querySelector("[data-plan-pairs-list]");
+  const ideas = pairing.querySelector("[data-plan-pairs-ideas]");
+  const own = pairing.querySelector("[data-plan-pairs-own]");
+  const [first, second] = ["first", "second"].map((which) => own.querySelector(`[data-pair-${which}]`));
+  const opposite = JSON.parse(pairing.dataset.opposite);
+  const cross = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"></path></svg>';
+  let pairs = [...list.querySelectorAll("[data-pair]")].map((row) => [...row.querySelectorAll("input")].map((input) => input.value));
+
+  // What's ticked now, each once, with which of the opposite muscles it's for.
+  function ticked() {
+    const found = new Map();
+    form.querySelectorAll('input[name="exercise"]').forEach((box) => {
+      if (box.checked && !box.matches(":disabled") && !found.has(key(box.value))) {
+        found.set(key(box.value), { name: box.value, side: box.closest(".plan-pick").dataset.side || "" });
+      }
+    });
+    return found;
+  }
+
+  const make = (tag, name, text) => {
+    const each = document.createElement(tag);
+    if (name) each.className = name;
+    if (text) each.textContent = text;
+    return each;
+  };
+
+  function pair(a, b) {
+    pairs.push([a, b]);
+    draw();
+  }
+
+  function draw() {
+    const all = ticked();
+    pairs = pairs.filter((each) => each.every((name) => all.has(key(name))));
+    const busy = new Set(pairs.flat().map(key));
+    const free = [...all.values()].filter(({ name }) => !busy.has(key(name)));
+    pairing.hidden = all.size < 2;
+    list.replaceChildren(...pairs.map((each, at) => {
+      const row = make("li");
+      each.forEach((name, half) => {
+        const input = make("input");
+        input.type = "hidden";
+        input.name = half ? "superset_b" : "superset_a";
+        input.value = name;
+        row.append(input);
+      });
+      const remove = make("button", "icon-button");
+      remove.type = "button";
+      remove.innerHTML = cross;
+      remove.setAttribute("aria-label", `Do ${each.join(" and ")} separately`);
+      remove.addEventListener("click", () => {
+        pairs.splice(at, 1);
+        draw();
+      });
+      row.append(make("span", "", each.join(" + ")), remove);
+      return row;
+    }));
+    // Opposite muscles, so one rests while the other works. Same order as supersets.py.
+    const good = [];
+    ["biceps", "quads", "chest"].forEach((side) => {
+      const left = free.filter((each) => each.side === side);
+      const right = free.filter((each) => each.side === opposite[side]);
+      left.slice(0, right.length).forEach((each, at) => good.push([each.name, right[at].name]));
+    });
+    ideas.replaceChildren(...good.slice(0, Math.max(0, 2 - pairs.length)).map(([a, b]) => {
+      const button = make("button", "plan-pairs__idea");
+      button.type = "button";
+      button.append(make("span", "", `${a} + ${b}`), make("strong", "", "Add"));
+      button.addEventListener("click", () => pair(a, b));
+      return button;
+    }));
+    own.hidden = free.length < 2;
+    [[first, "Pick one"], [second, "And another"]].forEach(([select, words]) => {
+      const was = select.value;
+      select.replaceChildren(new Option(words, ""), ...free.map(({ name }) => new Option(name, name)));
+      select.value = free.some(({ name }) => name === was) ? was : "";
+    });
+  }
+  [first, second].forEach((select) => select.addEventListener("change", (event) => {
+    event.stopPropagation();
+    if (!first.value || !second.value) return;
+    if (first.value === second.value) {
+      select.value = "";
+      return;
+    }
+    const chosen = [first.value, second.value];
+    first.value = "";
+    second.value = "";
+    pair(...chosen);
+  }));
+  form.addEventListener("change", () => window.setTimeout(draw, 0)); // after the muscle's own changes
+  extra.addEventListener("keydown", () => window.setTimeout(draw, 0));
+
   show();
+  draw();
 })();

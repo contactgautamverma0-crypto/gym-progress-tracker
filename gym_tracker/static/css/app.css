@@ -17734,3 +17734,301 @@ body:has(.can-swipe) {
   font: inherit;
   cursor: pointer;
 }
+
+/* ---------- Several plans, and plans from friends ---------- */
+
+.plan-gift {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--lime);
+  border-radius: 18px;
+  text-decoration: none;
+}
+
+.plan-gift > span:not(.avatar) {
+  flex: 1;
+}
+
+.drop__small {
+  margin-left: auto;
+  color: var(--steel);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.my-plans {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 24px;
+  padding: 0;
+  list-style: none;
+}
+
+.my-plan {
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid var(--hairline);
+  border-radius: 20px;
+}
+
+.my-plan.is-on {
+  border-color: var(--lime);
+}
+
+.my-plan__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.my-plan h2 {
+  margin: 0;
+  font-size: 22px;
+  overflow-wrap: anywhere;
+}
+
+.my-plan p {
+  margin: 0;
+  color: var(--steel);
+}
+
+.my-plan__on {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--lime-text);
+  font-weight: 650;
+}
+
+.my-plan__on .icon {
+  width: 18px;
+  height: 18px;
+}
+
+.my-plan__more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 20px;
+}
+
+.my-plan__more a,
+.my-plan__more summary,
+.my-plan__delete {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--lime-text);
+  font: inherit;
+  font-weight: 620;
+  text-decoration: none;
+  list-style: none;
+  cursor: pointer;
+}
+
+.my-plan__more summary::-webkit-details-marker {
+  display: none;
+}
+
+.my-plan__more details[open] {
+  order: 1;
+  flex-basis: 100%;
+}
+
+.my-plan__delete {
+  color: var(--danger);
+}
+
+.my-plan__name {
+  display: flex;
+  gap: 8px;
+}
+
+.my-plans__new,
+.plan-send,
+.plan-gift__answer {
+  display: grid;
+  gap: 12px;
+}
+
+.plan-gift__answer {
+  margin-top: 22px;
+}
+
+/* ---------- Supersets ---------- */
+
+.plan-pairs {
+  margin: 28px 0;
+}
+
+.plan-pairs[hidden],
+.plan-pairs__own[hidden] {
+  display: none;
+}
+
+.plan-pairs__list {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plan-pairs__list li,
+.plan-pairs__idea {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 8px 8px 16px;
+  border: 1px solid var(--lime);
+  border-radius: 16px;
+  background: none;
+  color: var(--chalk);
+  font: inherit;
+  text-align: left;
+}
+
+.plan-pairs__list svg {
+  width: 20px;
+  height: 20px;
+}
+
+.plan-pairs__ideas {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.plan-pairs__idea {
+  padding-right: 16px;
+  border: 1px dashed var(--axis);
+  cursor: pointer;
+}
+
+.plan-pairs__idea strong {
+  color: var(--lime-text);
+}
+
+.plan-pairs__own {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+
+.plan-pairs__own .field__input {
+  width: 100%;
+}
+
+.wk__pair {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  color: var(--lime-text);
+  font-size: 15px;
+  font-weight: 620;
+}
+
+.wk__pair .icon {
+  width: 18px;
+  height: 18px;
+}
+
+.wk__pair a {
+  margin-left: auto;
+  color: var(--steel);
+  font-weight: 500;
+}
+
+.wk__lift--second {
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid var(--hairline);
+}
+
+.wk-form--pair .wk__name {
+  font-size: 24px;
+}
+
+.wk-form--pair .wk__pic {
+  width: 48px;
+  height: 48px;
+}
+
+.wk-form--pair .wk-dials {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); /* a weight like 102.5 is longer than any reps */
+  gap: 0 12px;
+}
+
+.wk-form--pair .wk__plates {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+
+.wk .wk-form--pair .wk-dials .dial {
+  grid-template-columns: 42px minmax(0, 1fr) 42px;
+  gap: 2px;
+  min-height: 0;
+  padding: 10px 0 4px;
+  border: 0;
+}
+
+.wk .wk-form--pair .wk-dials .dial .dial__button {
+  width: 42px;
+  height: 42px;
+}
+
+.wk .wk-form--pair .wk-dials .dial .dial__input {
+  height: auto;
+  font-size: 29px;
+}
+
+.plan-gift__answer .about-form__skip {
+  min-height: 44px;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.wk-list__pair {
+  display: block;
+  color: var(--lime-text);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+#ask-pair:checked ~ .wk-ask__words--pair {
+  display: grid;
+  flex-basis: 100%;
+}
+
+.wk-pair__pick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  border-top: 1px solid var(--mat-raised);
+  text-decoration: none;
+}
+
+.wk-pair__pick span {
+  flex: 1;
+}
+
+.wk-pair__pick small {
+  color: var(--lime-text);
+}

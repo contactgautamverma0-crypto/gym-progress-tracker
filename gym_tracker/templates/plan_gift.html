@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+
+{% block title %}{{ plan.name }} | {% endblock %}
+
+{% block content %}
+<a class="back-link" href="{{ url_for('training.all_plans') }}">{{ m.icon("chevron-left") }}<span>Your plans</span></a>
+<div class="page-head">
+  <h1 class="page-title">{{ plan.name }}</h1>
+  <p class="page-sub">From {{ gift.user.username }}. {{ plan.summary }}.</p>
+</div>
+{% if clashes %}<p class="food-note">{{ m.icon("circle-alert") }}<span>{{ clashes }} {{ "exercise" if clashes == 1 else "exercises" }} in it can load something you said hurts. You can swap {{ "it" if clashes == 1 else "them" }} once you're using it.</span></p>{% endif %}
+<ol class="plan-week plan-week--look">
+  {% for day in plan.days if not day.rest %}
+  <li class="plan-day"><div class="plan-row"><span class="plan-row__day">{{ day.day[:3] if plan.length == 7 else day.weekday + 1 }}</span><span class="plan-row__text"><span class="plan-row__title">{{ day.title }}</span><span class="plan-row__list">{{ (day.lines + day.cardio_kinds|map(attribute="name")|list)|join(", ") }}</span></span></div></li>
+  {% endfor %}
+</ol>
+<form class="plan-gift__answer" method="post" action="{{ url_for('training.plan_from_friend', gift_id=gift.id) }}">
+  {{ m.csrf_field() }}
+  <button class="button button--primary button--large" type="submit" name="answer" value="use">Use it now</button>
+  <button class="button button--secondary button--large" type="submit" name="answer" value="keep">Keep it for later</button>
+  <button class="about-form__skip" type="submit" name="answer" value="no">No thanks</button>
+  <p class="section-note">Your own plan is kept either way.</p>
+</form>
+{% endblock %}

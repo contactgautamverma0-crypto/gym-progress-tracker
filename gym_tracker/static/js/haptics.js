@@ -21,6 +21,7 @@
     ".ex-row__log, .ex-row__link, .ex-section__more, .finder__wipe, .finder__clear, .add-sheet__day, .pick-card",
     ".food-actions__scan, .food-now__add, .food-hit__link, .food-week__move, .usual__add, .meal__add, .idea__add",
     ".food-line, .home-links a, .food-day, .plate__target, .link-row, .food-card__action, .person-row__name, .me-links a, .me-links button, .face-off, .switch__item, .tab, .plan-head__change, .pr-row__name",
+    ".plan-gift, .plan-pairs__idea, .wk-pair__pick, .plan-more a",
     ".react, .stories__link, .me__score, .me__code, .rec__link, .rec-all, .say__send, .toast__close",
     ".look, .pill, .segmented label, .studio-size__reset, .source--pic, .live__style, .live__button, .live__shutter, .photo-check, .warmup-check",
   ].join(", ");

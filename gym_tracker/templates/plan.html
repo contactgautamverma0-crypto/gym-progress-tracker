@@ -1,16 +1,29 @@
 {% extends "base.html" %}
 {% import "_macros.html" as m %}
+{% import "_drop.html" as d with context %}
 
 {% block title %}Your workouts | {% endblock %}
 
 {% block content %}
 <div class="plan-head">
   <div class="page-head">
-    <h1 class="page-title">Your workouts</h1>
+    <h1 class="page-title">{{ using.name if using and plans|length > 1 else "Your workouts" }}</h1>
     <p class="page-sub">{% if plan %}{{ "Every week" if cycle.weekly else cycle.length ~ "-day cycle" }}{% else %}Say what you train on each day. When it comes round, your exercises are lined up.{% endif %}</p>
   </div>
   {% if plan %}<a class="plan-head__change" href="{{ url_for('training.cycle_length') }}">Change<span class="sr-only"> the length</span></a>{% endif %}
 </div>
+
+{% for gift in gifts %}
+<a class="plan-gift" href="{{ url_for('training.plan_from_friend', gift_id=gift.id) }}">{{ m.avatar(gift.user) }}<span><strong>{{ gift.user.username }}</strong> sent you a plan: {{ gift.plan.name }}</span>{{ m.icon("chevron-right") }}</a>
+{% endfor %}
+{% if plans|length > 1 %}
+<form class="filters filters--one" method="post" action="{{ url_for('training.use_plan') }}">
+  {{ m.csrf_field() }}
+  {% call d.drop("Plan you're using", using.name if using else "Choose") %}
+  {% for each in plans %}<button class="drop__option" type="submit" name="plan" value="{{ each.id }}"{% if each.in_use %} aria-current="true"{% endif %}>{{ d.inside(each.name) }}<small class="drop__small">{{ each.summary }}</small></button>{% endfor %}
+  {% endcall %}
+</form>
+{% endif %}
 
 {% if not plan %}
 <div class="plan-start">
@@ -32,7 +45,7 @@
       <span class="plan-row__day" data-day-name>{% if cycle.weekly %}{{ day.day[:3] }}<span class="sr-only">{{ day.day[3:] }}</span>{% else %}<span class="sr-only">Day </span>{{ at + 1 }}{% endif %}</span>
       <span class="plan-row__text">
         <span class="plan-row__title">{{ "Rest" if at in plan and day.rest else day.title if at in plan else "Not set yet" }}</span>
-        {% if not day.rest %}<span class="plan-row__list">{{ (day.exercises|list + day.cardio_kinds|map(attribute="name")|list)|join(", ") }}</span>{% endif %}
+        {% if not day.rest %}<span class="plan-row__list">{{ (day.lines + day.cardio_kinds|map(attribute="name")|list)|join(", ") }}</span>{% endif %}
       </span>
       {% if at == now %}<span class="plan-row__when">Today</span>{% elif not cycle.weekly %}<span class="plan-row__when">{{ when.strftime("%a") }}</span>{% endif %}
       <span class="plan-row__edit">{{ m.icon("pencil") }}</span>
@@ -53,7 +66,9 @@
 {% endif %}
 {% if plan and advice %}<p class="section-note plan-advice"><strong>For your goals:</strong> {{ advice }}</p>{% endif %}
 <div class="plan-more">
-  {% if plan %}<a href="{{ url_for('training.make') }}">{{ m.icon("repeat") }}<span>Make new ones for me</span>{{ m.icon("chevron-right") }}</a>{% endif %}
+  {% if plan and using %}<a href="{{ url_for('training.send_plan', plan_id=using.id) }}">{{ m.icon("send") }}<span>Send this plan to a friend</span>{{ m.icon("chevron-right") }}</a>{% endif %}
+  {% if plan or plans %}<a href="{{ url_for('training.all_plans') }}">{{ m.icon("plus") }}<span>Your plans, or add another</span>{{ m.icon("chevron-right") }}</a>{% endif %}
+  {% if plan %}<a href="{{ url_for('training.make') }}">{{ m.icon("repeat") }}<span>Make a new plan for me</span>{{ m.icon("chevron-right") }}</a>{% endif %}
   <a href="{{ url_for('training.warm_up') }}">{{ m.icon("flame") }}<span>Warm-ups</span>{{ m.icon("chevron-right") }}</a>
   <a href="{{ url_for('accounts.about_injuries') }}">{{ m.icon("shield") }}<span>{{ "Going round your " ~ sore if sore else "Anything hurt?" }}</span>{{ m.icon("chevron-right") }}</a>
 </div>

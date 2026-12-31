@@ -10,7 +10,7 @@ from typing import Dict
 
 from flask import Blueprint, Response, abort, flash, g, redirect, render_template, request, url_for
 
-from . import cardio, coach, db, injuries, targets, warmups, week
+from . import cardio, coach, db, injuries, supersets, targets, warmups, week
 from . import exercise_library as library
 from . import plan as planning
 from .accounts import require_login
@@ -39,9 +39,12 @@ def index():
         for name in (*day.exercises, *(kind.name for kind in day.cardio_kinds))
         if injuries.strains(library.find(name), answers.sore)
     ]
+    from . import my_plans  # it adds its pages to this blueprint
+
     return render_template(
         "plan.html",
         page="plan",
+        **my_plans.for_page(conn, g.user.id),
         days=[plan.get(at) or week.PlanDay(at, length=cycle.length) for at in range(cycle.length)],
         plan=plan,
         cycle=cycle,
@@ -100,6 +103,8 @@ def move_today():
 @bp.route("/plan/make", methods=["GET", "POST"])
 def make():
     """A week made for them: how many days they have and what gear, with the rest from what they've told us."""
+    from . import my_plans
+
     conn = get_db()
     answers, length = db.personal(conn, g.user.id), db.cycle(conn, g.user.id).length
     most, fewest = min(coach.MOST_DAYS, length), min(coach.FEW_DAYS, length)
@@ -108,7 +113,13 @@ def make():
         if days not in range(fewest, most + 1) or place not in coach.PLACES:
             abort(400)
         wish = coach.Wish(days, place, g.user.goals, answers.sore, g.user.months_lifting(today()), length)
-        db.save_plan_week(conn, g.user.id, coach.make_week(wish, load_lifts(conn, g.user.id)))
+        made = coach.make_week(wish, load_lifts(conn, g.user.id))
+        if not db.plan_week(conn, g.user.id):
+            db.save_plan_week(conn, g.user.id, made)
+        elif my_plans.has_room(conn, g.user.id):
+            my_plans.start_new(conn, g.user.id, f"{days} days, {coach.PLACES[place][0].lower()}", made, length)
+        else:
+            return my_plans.full()
         flash("Your workouts are ready. Tap a day to change anything.", "success")
         if request.form.get("first") == "1":
             return redirect(url_for("tips.features", first=1), code=303)
@@ -145,7 +156,8 @@ def swap_exercise(weekday: int):
     if other is None:
         abort(400)
     names = tuple(other.name if name_key(name) == was else name for name in day.exercises)
-    db.save_plan_day(conn, g.user.id, replace(day, exercises=names))
+    pairs = tuple((*(other.name if name_key(name) == was else name for name in pair),) for pair in day.supersets)
+    db.save_plan_day(conn, g.user.id, replace(day, exercises=names, supersets=pairs))
     flash(f"Swapped {guide.name.lower()} for {other.name.lower()}.", "success")
     return redirect(url_for("training.workout", day=weekday, lift=other.name), code=303)
 
@@ -198,7 +210,8 @@ def edit_day(weekday: int):
             parts = tuple(part.key for part in week.PARTS if part.key in request.form.getlist("parts"))
             chosen = planning.clean([*request.form.getlist("exercise"), request.form.get("extra", "")], MAX_NAME_LENGTH)
             kinds = tuple(kind.key for kind in cardio.KINDS if kind.key in request.form.getlist("cardio"))
-            day = week.PlanDay(weekday, parts, chosen, kinds, length)
+            pairs = tuple(zip(request.form.getlist("superset_a"), request.form.getlist("superset_b")))
+            day = week.PlanDay(weekday, parts, chosen, kinds, length, pairs)
         db.save_plan_day(conn, g.user.id, day)
         if setup and weekday < length - 1:
             return redirect(url_for("training.edit_day", weekday=weekday + 1, setup=1), code=303)
@@ -231,6 +244,8 @@ def edit_day(weekday: int):
         sore=injuries.named(sore),
         others=[other for other in saved.values() if other.weekday != weekday and not other.rest],
         name_key=name_key,
+        side=supersets.side,
+        opposite=supersets.OPPOSITE,
         longest=MAX_NAME_LENGTH,
         picker=picker_data([lift.exercise.name for lift in lifts]),
     )
