@@ -10,13 +10,20 @@
   <p class="page-sub">We'll pick your days, exercises and cardio. You can change any of it after.</p>
 </div>
 
-<form class="about-form" method="post" action="{{ url_for('training.make') }}">
-  {{ m.csrf_field() }}
+<form class="about-form" method="get" action="{{ url_for('training.make') }}">
   {% if first %}<input type="hidden" name="first" value="1">{% endif %}
   <ul class="made-from">
     <li>{{ m.icon("target") }}<span>{% if goal %}For: <strong>{{ goal|lower }}</strong>{% else %}You haven't picked a goal{% endif %}</span><a href="{{ url_for('accounts.about_you') }}">{{ "Change" if goal else "Pick one" }}</a></li>
     <li>{{ m.icon("shield") }}<span>{% if sore %}Going round your <strong>{{ sore }}</strong>{% elif answers.injuries is none %}Does anything hurt?{% else %}Nothing hurts{% endif %}</span><a href="{{ url_for('accounts.about_injuries', next=url_for('training.make')) }}">{{ "Tell us" if answers.injuries is none else "Change" }}</a></li>
   </ul>
+
+  <div class="field">
+    <label class="field__label" for="level">How long you've been training</label>
+    <select class="field__input" id="level" name="level">
+      {% if not level %}<option value="">Choose</option>{% endif %}
+      {% for key, words in levels.items() %}<option value="{{ key }}"{% if key == level %} selected{% endif %}>{{ words[0] }}</option>{% endfor %}
+    </select>
+  </div>
 
   <fieldset class="choice">
     <legend class="field__label">Days you can train{% if length != 7 %}, out of {{ length }}{% endif %}</legend>
@@ -32,14 +39,13 @@
     <legend class="field__label">Where you train</legend>
     {% for key, words in places.items() %}
     <label class="pick-card">
-      <input class="pick-card__input" type="radio" name="place" value="{{ key }}"{% if loop.first %} checked{% endif %}>
+      <input class="pick-card__input" type="radio" name="place" value="{{ key }}"{% if key == place %} checked{% endif %}>
       <span class="pick-card__title">{{ words[0] }}</span><span class="pick-card__detail">{{ words[1] }}</span>
     </label>
     {% endfor %}
   </fieldset>
 
   {% if sore %}<p class="food-note">{{ m.icon("circle-alert") }}<span>{{ warning }}</span></p>{% endif %}
-  {% if replaces %}<p class="section-note">The plan you have now is kept, so you can switch back any time.</p>{% endif %}
-  <div class="about-form__end"><button class="button button--primary button--large" type="submit">{{ m.icon("check") }}<span>Make my workouts</span></button></div>
+  <div class="about-form__end"><button class="button button--primary button--large" type="submit"><span>Next</span></button></div>
 </form>
 {% endblock %}

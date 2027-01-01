@@ -8,7 +8,7 @@
   <div class="page-head"><h1 class="page-title">Easy to miss, worth knowing</h1></div>
   <ul class="feat__list">
     {% for each in features %}
-    <li><details class="feat__item" data-feature>
+    <li><details class="feat__item" data-feature{% if each.clip == shown %} open{% endif %}>
       <summary class="feat__row"><span><strong>{{ each.name }}</strong><span>{{ each.what }}</span></span>{{ m.icon("chevron-down", cls="feat__chevron") }}</summary>
       <div class="feat__in">
         <video class="feat__clip" src="{{ asset('clips/' ~ each.clip ~ '.mp4') }}" data-poster="{{ asset('clips/' ~ each.clip ~ '.webp') }}" width="720" height="1120" preload="none" muted loop playsinline controls disablepictureinpicture aria-label="{{ each.name }}, shown in the app"></video>

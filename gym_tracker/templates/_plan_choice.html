@@ -1,0 +1,17 @@
+{# Choosing how the week is shared out, and muscles to give more work. #}
+<fieldset class="pick-cards">
+  <legend class="sr-only">Your plan</legend>
+  {% for key in splits %}
+  {% set words = split_names[key] %}
+  <label class="pick-card">
+    <input class="pick-card__input" type="radio" name="split" value="{{ key }}"{% if key == (picked or best) %} checked{% endif %}>
+    <span class="pick-card__title">{{ words[0] }}{% if key == best %} <em class="pick-card__best">Best for you</em>{% endif %}</span>
+    <span class="pick-card__detail">{{ "Each muscle once a week on 3 days" if key == "ppl" and days == 3 else words[1] }}</span>
+  </label>
+  {% endfor %}
+</fieldset>
+
+<fieldset class="focus-pick">
+  <legend class="field__label">Want extra work on anything?</legend>
+  {% for key, name in focuses.items() %}<label class="focus-pick__one"><input class="sr-only" type="checkbox" name="focus" value="{{ key }}"{% if key in focus %} checked{% endif %}><span>{{ name }}</span></label>{% endfor %}
+</fieldset>

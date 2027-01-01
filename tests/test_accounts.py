@@ -122,20 +122,14 @@ def test_logged_in_people_skip_the_login_pages(browser):
 # --- signing in with Google for the first time ---
 
 
-def test_a_new_google_account_chooses_a_username_and_is_logged_in(app, guest):
+def test_a_new_google_account_gets_a_username_and_is_logged_in(app, guest):
     callback = guest.google_login("g-123", "gautam.verma@example.com", name="Gautam")
-    assert callback.status_code == 303 and callback.headers["Location"] == "/welcome"
-    assert not logged_in(guest)  # not until a username is chosen
-    page = text(guest.get("/welcome"))
-    assert "Welcome, Gautam" in page
-    assert "gautam.verma@example.com" in page
-    assert 'value="Gautam"' in page  # suggested from their first name, never their email
-    response = guest.post("/welcome", {"username": "Gautam"}, follow_redirects=True)
-    page = text(response)
-    assert "Welcome, Gautam. Your account is ready." in page
-    assert "What are you training for?" in page  # asked once, and can be skipped
-    assert "set up your workouts" in text(guest.get("/"))
-    assert '<span class="account-menu__name">Gautam</span>' in page
+    assert callback.status_code == 303 and callback.headers["Location"] == "/start"
+    page = text(guest.get("/start", follow_redirects=True))
+    assert "What are you training for?" in page and "Skip for now" in page
+    home = text(guest.get("/"))
+    assert '<span class="account-menu__name">Gautam</span>' in home  # from their first name, never their email
+    assert "Create my workouts" in home
     conn = database(app)
     row = conn.execute("SELECT username, google_sub, email, password_hash FROM users").fetchone()
     conn.close()
@@ -308,8 +302,8 @@ def test_after_signing_in_you_go_where_you_were_going(browser, make_browser):
     browser.logout()
     assert browser.login(next_page="/averages").headers["Location"] == "/averages"
     newcomer = make_browser()
-    assert newcomer.signup("newcomer", next_page="/sharing").headers["Location"] == "/about-you?first=1&next=/sharing"
-    assert '<a class="about-form__skip" href="/sharing">' in text(newcomer.get("/about-you?first=1&next=/sharing"))
+    assert newcomer.signup("newcomer", next_page="/sharing").headers["Location"] == "/start"
+    assert '<a class="about-form__skip" href="/sharing">' in text(newcomer.get("/start/goal"))
 
 
 @pytest.mark.parametrize(
@@ -654,7 +648,7 @@ def test_local_sign_in_with_just_a_username(local_app, local):
     assert 'action="/login/local"' in page and "Continue with Google" not in page
     assert "on this computer a username is all you need" in page
     page = text(local.post("/login/local", {"username": "Gautam"}, follow_redirects=True))
-    assert "Welcome, Gautam. Your account is ready." in page
+    assert "What are you training for?" in page
     assert "This account signs in on this computer with just its username." in text(local.get("/account"))
     local.logout()
     assert "Type yours to carry on" in text(local.get("/login"))
@@ -687,7 +681,7 @@ def test_local_sign_in_keeps_where_you_were_going(local):
     page = text(local.get("/login?next=/averages"))
     assert '<input type="hidden" name="next" value="/averages">' in page
     form = {"username": "sam", "next": "/averages"}
-    assert local.post("/login/local", form).headers["Location"] == "/about-you?first=1&next=/averages"
+    assert local.post("/login/local", form).headers["Location"] == "/start"
     local.logout()
     assert local.post("/login/local", form).headers["Location"] == "/averages"
 
@@ -883,7 +877,7 @@ def test_the_first_account_gets_the_workouts_from_before_accounts(app, guest, ma
     guest.google_login("g-first", "first@example.com")
     assert "They'll move into the account you make now." in text(guest.get("/welcome"))
     page = text(guest.post("/welcome", {"username": "Gautam"}, follow_redirects=True))
-    assert "The workouts logged before accounts existed are in it." in page
+    assert "The workouts logged before accounts existed are in yours." in page
     assert ">Deadlift</a>" in text(guest.get("/"))
     second = make_browser("second")
     assert "set up your workouts" in text(second.get("/"))

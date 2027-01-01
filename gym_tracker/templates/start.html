@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% import "_drop.html" as d with context %}
+
+{% set titles = {
+  "goal": ("What are you training for?", "Pick one or more.", "Pick at least one. Only one can be about your weight."),
+  "level": ("How long have you been training?", "So we start you at the right level.", "Pick the closest one."),
+  "days": ("When and where?", "You can change this any time.", "Pick how many days, and where."),
+  "plan": ("Pick your plan", "For " ~ days ~ " days a week" ~ {"new": ", when you're new to it", "back": ", coming back after a break"}.get(answers.level, "") ~ ".", "Pick a plan."),
+  "hurts": ("Does anything hurt?", "Any injury or sore spot, new or old. We'll leave out exercises and warm-ups that load it. Nobody else ever sees this.", "Choose No, or Yes and where it hurts."),
+} %}
+{% set title, sub, mistake = titles[step] %}
+
+{% macro cards(name, legend, options, picked, many=false) -%}
+<fieldset class="pick-cards"{% if many %} data-goals{% endif %}>
+  <legend class="{{ "field__label" if legend else "sr-only" }}">{{ legend or title }}</legend>
+  {% for value, words, detail in options %}
+  <label class="pick-card">
+    <input class="pick-card__input{% if many %} pick-card__input--many{% endif %}" type="{{ "checkbox" if many else "radio" }}" name="{{ name }}" value="{{ value }}"{% if value in picked %} checked{% endif %}{% if not many %} required{% endif %}>
+    <span class="pick-card__title">{{ words }}</span><span class="pick-card__detail">{{ detail }}</span>
+  </label>
+  {% endfor %}
+</fieldset>
+{%- endmacro %}
+
+{% block title %}{{ title }} | {% endblock %}
+
+{% block content %}
+<div class="start">
+  <div class="start__top">
+    {% if back %}<a class="start__back" href="{{ url_for('first_visit.question', step=back) }}" aria-label="Back">{{ m.icon("chevron-left") }}</a>{% endif %}
+    <div class="start__bar" role="img" aria-label="Question {{ number }} of {{ steps }}">{% for at in range(steps) %}<i{% if at < number %} class="is-on"{% endif %}></i>{% endfor %}</div>
+  </div>
+  <h1 class="page-title">{{ title }}</h1>
+  <p class="page-sub">{{ sub }}</p>
+
+  <form class="about-form" method="post" action="{{ url_for('first_visit.question', step=step) }}"{% if step == "hurts" %} data-injury-form{% endif %}>
+    {{ m.csrf_field() }}
+    {% if wrong %}{{ m.form_alert(mistake) }}{% endif %}
+
+    {% if step == "goal" %}
+    {% set options = [] %}{% for key, goal in goals.items() %}{% set _ = options.append((key, goal.name, goal.detail)) %}{% endfor %}
+    {{ cards("goal", "", options, current_user.goals, many=true) }}
+
+    {% elif step == "level" %}
+    {% set options = [] %}{% for key, words in levels.items() %}{% set _ = options.append((key, words[0], words[1])) %}{% endfor %}
+    {{ cards("level", "", options, [answers.level]) }}
+
+    {% elif step == "days" %}
+    <fieldset class="choice">
+      <legend class="field__label">Days a week you can train</legend>
+      <div class="segmented">
+        {% for count in day_counts %}<input type="radio" id="days-{{ count }}" name="days" value="{{ count }}"{% if count == days %} checked{% endif %}><label for="days-{{ count }}">{{ count }}</label>{% endfor %}
+      </div>
+      {% if answers.level in ("new", "back") %}<p class="field__hint">2 or 3 is a good start. You can add more later.</p>{% endif %}
+    </fieldset>
+    {% set options = [] %}{% for key, words in places.items() %}{% set _ = options.append((key, words[0], words[1])) %}{% endfor %}
+    {{ cards("place", "Where you train", options, [answers.place or "gym"]) }}
+
+    {% elif step == "plan" %}
+    {% with picked = answers.split, focus = answers.focus %}{% include "_plan_choice.html" %}{% endwith %}
+
+    {% else %}
+    {% set hurts = answers.injuries %}
+    <fieldset class="choice">
+      <legend class="sr-only">Does anything hurt?</legend>
+      <div class="segmented">
+        <input type="radio" id="hurts-no" name="hurts" value="no"{% if not hurts %} checked{% endif %}><label for="hurts-no">No</label>
+        <input type="radio" id="hurts-yes" name="hurts" value="yes"{% if hurts %} checked{% endif %}><label for="hurts-yes">Yes</label>
+      </div>
+    </fieldset>
+    <fieldset class="chip-group" data-spots>
+      <legend class="sr-only">Where?</legend>
+      <div class="filters filters--one">
+        {% call d.drop("Where?", spots.items()|list|selectattr(0, "in", hurts or ())|map(attribute=1)|join(", "), many=true, empty="Choose") %}
+        {% for key, name in spots.items() %}{{ d.tick("spots", key, name, key in (hurts or ())) }}{% endfor %}
+        {% endcall %}
+      </div>
+      <p class="field__hint">If it isn't listed, choose Somewhere else. We can't go round that for you, so ask a doctor or physio what to avoid.</p>
+      <p class="food-note">{{ m.icon("circle-alert") }}<span><strong>{{ see_someone }}</strong><br>{{ advice }}</span></p>
+    </fieldset>
+    {% endif %}
+
+    <div class="about-form__end">
+      <button class="button button--primary button--large" type="submit" data-tick>{{ "Make my workouts" if step == "hurts" else "Next" }}</button>
+      {% if step == "goal" %}<a class="about-form__skip" href="{{ skip_to }}">Skip for now</a>
+      {% elif step == "plan" %}<a class="about-form__skip" href="{{ url_for('training.cycle_length', first=1) }}">I'll make my own</a>
+      {% elif step == "hurts" %}<button class="about-form__skip" type="submit" name="hurts" value="skip" formnovalidate>Skip for now</button>{% endif %}
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}<script src="{{ asset('js/about.js') }}" defer></script>{% endblock %}

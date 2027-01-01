@@ -225,8 +225,11 @@ def render_workout(form: Optional[Dict[str, str]] = None, errors: Optional[Dict[
     lifts = load_lifts(conn, g.user.id)
     barbell = card and card["weight"] and card["equipment"] == "barbell"
     here = {name_key(each["name"]) for each in cards}
+    from . import first_visit
+
     return render_template(
         "workout.html",
+        simple=first_visit.keep_simple(answers.level),
         page="workout" if card else "workout-list",
         day=day,
         on=on,

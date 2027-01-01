@@ -40,9 +40,8 @@
 
   <div class="target-page__buttons">
     {% if first %}
-    <a class="button button--primary button--large" href="{{ url_for('training.make') }}">{{ m.icon("calendar") }}<span>Make my workouts</span></a>
+    <a class="button button--primary button--large" href="{{ next_page or url_for('food.index') }}"><span>Done</span></a>
     <a class="button button--secondary button--large" href="{{ url_for('food.diet_plan') }}">{{ m.icon("utensils") }}<span>See my diet plan</span></a>
-    <a class="button button--secondary button--large" href="{{ next_page or url_for('main.dashboard') }}"><span>Start training</span></a>
     {% elif in_use %}
     <a class="button button--primary button--large" href="{{ url_for('food.index') }}">{{ m.icon("utensils") }}<span>Go to Food</span></a>
     {% else %}
@@ -63,7 +62,7 @@
 {% else %}
   <p class="target-note">{{ m.icon("lightbulb") }}<span>We only suggest calorie targets for people 18 and over. While you're growing, eat regular meals, and ask a doctor or dietitian if you want a plan for your training.</span></p>
   <div class="target-page__buttons">
-    <a class="button button--primary button--large" href="{{ (next_page if first else none) or url_for('main.dashboard') }}"><span>{{ "Start training" if first else "Go to Home" }}</span></a>
+    <a class="button button--primary button--large" href="{{ (next_page if first else none) or url_for('main.dashboard') }}"><span>{{ "Done" if first else "Go to Home" }}</span></a>
   </div>
 {% endif %}
 </div>

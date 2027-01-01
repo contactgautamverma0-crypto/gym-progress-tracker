@@ -103,35 +103,60 @@ def move_today():
 @bp.route("/plan/make", methods=["GET", "POST"])
 def make():
     """A week made for them: how many days they have and what gear, with the rest from what they've told us."""
-    from . import my_plans
+    from . import first_visit, my_plans
 
     conn = get_db()
     answers, length = db.personal(conn, g.user.id), db.cycle(conn, g.user.id).length
+    months = g.user.months_lifting(today())
     most, fewest = min(coach.MOST_DAYS, length), min(coach.FEW_DAYS, length)
     if request.method == "POST":
         days, place = request.form.get("days", type=int), request.form.get("place", "")
         if days not in range(fewest, most + 1) or place not in coach.PLACES:
             abort(400)
-        wish = coach.Wish(days, place, g.user.goals, answers.sore, g.user.months_lifting(today()), length)
-        made = coach.make_week(wish, load_lifts(conn, g.user.id))
-        if not db.plan_week(conn, g.user.id):
-            db.save_plan_week(conn, g.user.id, made)
-        elif my_plans.has_room(conn, g.user.id):
-            my_plans.start_new(conn, g.user.id, f"{days} days, {coach.PLACES[place][0].lower()}", made, length)
-        else:
+        level = request.form.get("level", "")
+        level = level if level in coach.LEVELS else ""
+        split, focus = request.form.get("split", ""), coach.tidy_focus(request.form.getlist("focus"))
+        wish = coach.Wish(
+            days, place, g.user.goals, answers.sore, months, length, level=level, split=split, focus=focus
+        )
+        if not first_visit.save_made(days, place, coach.make_week(wish, load_lifts(conn, g.user.id)), length):
             return my_plans.full()
+        answers = replace(answers, days=days, place=place, level=level or answers.level, split=split, focus=focus)
+        db.save_personal(conn, g.user.id, answers)
         flash("Your workouts are ready. Tap a day to change anything.", "success")
         if request.form.get("first") == "1":
             return redirect(url_for("tips.features", first=1), code=303)
         return redirect(url_for("training.index"), code=303)
     aim = targets.combined(g.user.goals)
+    usual = answers.days or {"low": 2, "light": 3, "moderate": 4, "high": 5}.get(g.user.activity or "", 3)
+    level = request.args.get("level") or coach.level_of(months) or answers.level
+    chosen = request.args.get("days", type=int)
+    if chosen in range(fewest, most + 1) and request.args.get("place") in coach.PLACES:  # the second half
+        return render_template(
+            "plan_pick.html",
+            page="plan",
+            days=chosen,
+            length=length,
+            place=request.args["place"],
+            level=level if level in coach.LEVELS else "",
+            splits=coach.choices(chosen),
+            best=coach.best(chosen, level),
+            picked=answers.split if answers.days == chosen else "",
+            focuses=coach.FOCUS,
+            focus=answers.focus,
+            first=request.args.get("first") == "1",
+            replaces=bool(db.plan_week(conn, g.user.id)),
+        )
     return render_template(
         "plan_make.html",
         page="plan",
         goal=aim.name if aim else "",
         answers=answers,
         sore=injuries.named(answers.sore),
-        usual=min(most, {"low": 2, "light": 3, "moderate": 4, "high": 5}.get(g.user.activity or "", 3)),
+        usual=max(fewest, min(most, usual)),
+        level=level,
+        levels=coach.LEVELS,
+        place=answers.place or "gym",
         most=most,
         fewest=fewest,
         length=length,

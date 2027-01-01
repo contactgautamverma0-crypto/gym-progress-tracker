@@ -5,7 +5,7 @@ Only they ever see these. No database and no Flask here.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Dict, Iterable, Mapping, Optional, Sequence, Tuple
 
 from . import injuries
@@ -79,6 +79,12 @@ class Personal:
     likes: Tuple[str, ...] = ()
     avoids: Tuple[str, ...] = ()
     injuries: Optional[Tuple[str, ...]] = None  # None if they haven't said, and empty if nothing hurts
+    # What they asked for when a plan was made for them. coach.py has what each can be.
+    level: str = ""
+    days: int = 0
+    place: str = ""
+    split: str = ""
+    focus: Tuple[str, ...] = ()
 
     @property
     def sore(self) -> Tuple[str, ...]:
@@ -103,17 +109,15 @@ def food_answers(before: Personal, diet: str, region: str, **lists: Sequence[str
     """Their food answers, with anything that isn't a real choice dropped."""
     never = set(DIETS[diet][2]) if diet in DIETS else set()
     likes = tuple(key for key in _known(lists.get("likes", ()), LIKES) if key not in never)
-    return Personal(
+    return replace(
+        before,
         diet=diet if diet in DIETS else "",
         region=region if region in REGIONS else "",
         cuisines=_known(lists.get("cuisines", ()), CUISINES),
         likes=likes,
         avoids=_known(lists.get("avoids", ()), AVOIDS),
-        injuries=before.injuries,
     )
 
 
 def injury_answers(before: Personal, sent: Sequence[str]) -> Personal:
-    return Personal(
-        before.diet, before.region, before.cuisines, before.likes, before.avoids, _known(sent, injuries.NAMES)
-    )
+    return replace(before, injuries=_known(sent, injuries.NAMES))

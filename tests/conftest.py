@@ -200,7 +200,7 @@ class Browser:
         )
 
     def signup(self, username="lifter", follow=False, sub=None, email=None, next_page=None):
-        """A new Google account signs in and chooses ``username``."""
+        """A new Google account called ``username`` signs in. Without a name to go by, they're asked for one."""
         callback = self.google_login(sub or google_sub(username), email or google_email(username), next_page=next_page)
         assert callback.status_code == 303 and callback.headers["Location"].endswith("/welcome"), callback.headers
         return self.post("/welcome", {"username": username}, follow_redirects=follow)

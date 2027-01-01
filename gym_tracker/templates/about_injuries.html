@@ -6,7 +6,6 @@
 
 {% block content %}
 <div class="page-head about-head">
-  {% if first %}<p class="plan-step">Step 3 of 3</p>{% endif %}
   <h1 class="page-title">Does anything hurt?</h1>
   <p class="page-sub">Any injury or sore spot, new or old. We'll leave out exercises and warm-ups that load it. Nobody else ever sees this.</p>
 </div>
@@ -14,7 +13,6 @@
 {% set hurts = answers.injuries %}
 <form class="about-form" method="post" action="{{ url_for('accounts.about_injuries') }}" data-injury-form>
   {{ m.csrf_field() }}
-  {% if first %}<input type="hidden" name="first" value="1">{% endif %}
   {% if next_page %}<input type="hidden" name="next" value="{{ next_page }}">{% endif %}
   {% if missing %}{{ m.form_alert("Choose No, or Yes and where it hurts.") }}{% endif %}
 
@@ -38,8 +36,7 @@
   </fieldset>
 
   <div class="about-form__end">
-    <button class="button button--primary button--large" type="submit">{% if first %}<span>Finish</span>{% else %}{{ m.icon("check") }}<span>Save</span>{% endif %}</button>
-    {% if first %}<a class="about-form__skip" href="{{ url_for('accounts.your_target', first=1, next=next_page) if current_user.goals and current_user.age_given else (next_page or url_for('main.dashboard')) }}">Skip for now</a>{% endif %}
+    <button class="button button--primary button--large" type="submit">{{ m.icon("check") }}<span>Save</span></button>
   </div>
 </form>
 {% endblock %}

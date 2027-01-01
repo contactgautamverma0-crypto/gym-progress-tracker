@@ -23,9 +23,9 @@
 {% block content %}
 <div class="page-head about-head">
   {% if not first %}<a class="back-link" href="{{ url_for('social.person', username=user.username) }}">{{ m.icon("chevron-left") }}<span>Profile</span></a>{% endif %}
-  {% if first %}<p class="plan-step">Step 1 of 3</p>{% endif %}
-  <h1 class="page-title">{{ "What are you training for?" if first else "About you" }}</h1>
-  <p class="page-sub">{% if first %}Tell us a little about you and we'll suggest how much to eat each day. {% endif %}Nobody else ever sees this.</p>
+  {% if first %}<p class="plan-step">Step 1 of 2</p>{% endif %}
+  <h1 class="page-title">{{ "How much should you eat?" if first else "About you" }}</h1>
+  <p class="page-sub">{% if first %}Tell us a little about you and we'll work it out. {% endif %}Nobody else ever sees this.</p>
 </div>
 
 <form class="about-form" method="post" action="{{ url_for('accounts.about_you') }}" novalidate>

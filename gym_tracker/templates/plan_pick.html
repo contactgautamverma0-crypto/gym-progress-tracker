@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+
+{% block title %}Pick your plan | {% endblock %}
+
+{% block content %}
+<a class="back-link" href="{{ url_for('training.make') }}">{{ m.icon("chevron-left") }}<span>Days and place</span></a>
+<div class="page-head">
+  <h1 class="page-title">Pick your plan</h1>
+  <p class="page-sub">For {{ days }} days {% if length == 7 %}a week{% else %}out of {{ length }}{% endif %}. You can change any of it after.</p>
+</div>
+<form class="about-form" method="post" action="{{ url_for('training.make') }}">
+  {{ m.csrf_field() }}
+  {% if first %}<input type="hidden" name="first" value="1">{% endif %}
+  <input type="hidden" name="days" value="{{ days }}">
+  <input type="hidden" name="place" value="{{ place }}">
+  <input type="hidden" name="level" value="{{ level }}">
+  {% include "_plan_choice.html" %}
+  {% if replaces %}<p class="section-note">The plan you have now is kept, so you can switch back any time.</p>{% endif %}
+  <div class="about-form__end"><button class="button button--primary button--large" type="submit">Make my workouts</button></div>
+</form>
+{% endblock %}

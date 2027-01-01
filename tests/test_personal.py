@@ -85,6 +85,7 @@ def test_nobody_else_sees_what_you_eat_or_what_hurts(app, browser, make_browser)
     friend = make_browser("friend")
     browser.post("/sharing", {"username": "friend"})
     page = text(friend.get("/people/lifter")).lower()
+    page = re.sub(r'name="csrf_token" value="[^"]*"', "", page)  # random letters, which can spell anything
     assert "vegan" not in page and "injur" not in page and "sore" not in page
 
 
@@ -128,7 +129,7 @@ def test_what_each_sore_spot_leaves_out(spot, out, fine):
 
 
 @pytest.mark.parametrize("place", coach.PLACES)
-@pytest.mark.parametrize("days", coach.SPLIT)
+@pytest.mark.parametrize("days", coach.WEEKDAYS)
 def test_every_week_has_enough_and_nothing_that_hurts(days, place):
     for count in (0, 1, 2):
         for sore in itertools.combinations(injuries.BY_KEY, count):
