@@ -11,7 +11,7 @@
 
   rows.forEach((row) => {
     const clip = row.querySelector("video");
-    row.addEventListener("toggle", () => {
+    const change = () => {
       if (!row.open) {
         clip.pause();
         return;
@@ -27,7 +27,9 @@
         if (error.name !== "AbortError") clip.controls = true; // closed again before it began
       });
       row.scrollIntoView({ block: "nearest", behavior: "smooth" });
-    });
+    };
+    row.addEventListener("toggle", change);
+    if (row.open) change(); // a link straight to this one
     // A tap on the clip stops it, and another starts it again.
     clip.addEventListener("click", () => {
       if (clip.controls) return;

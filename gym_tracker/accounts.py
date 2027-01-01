@@ -145,11 +145,17 @@ def login_required(view: Callable) -> Callable:
     return wrapped
 
 
+OLD_WORKOUTS = "The workouts logged before accounts existed are in yours."
+
+
 def _signed_in(user: db.User, next_page: Optional[str], message: str, *, new: bool = False):
     login_user(user)
-    flash(message, "success")
-    if new:
-        return redirect(url_for("accounts.about_you", first=1, next=next_page), code=303)
+    if message:
+        flash(message, "success")
+    if new:  # straight to a few questions, and then a workout
+        db.see_tip(get_db(), user.id, "new-here")
+        session["after_start"] = next_page
+        return redirect(url_for("first_visit.start"), code=303)
     return redirect(next_page or url_for("main.dashboard"), code=303)
 
 
@@ -238,15 +244,22 @@ def google_callback():
             db.update_email(conn, user.id, identity.email)
         return _signed_in(user, next_page, f"Welcome back, {user.username}.")
 
-    # A new face: they choose a username before the account is made.
+    # A new face. Their account gets a username from their first name, which they can change in Settings.
     session.clear()
-    session[SESSION_NEW] = {
+    pending = {
         "sub": identity.sub,
         "email": identity.email,
         "name": identity.name,
         "at": _now(),
         "next": next_page,
     }
+    if identity.name and not db.has_password_accounts(conn) and not db.has_unclaimed_lifts(conn):
+        try:
+            return _make_account(pending, suggest_username(conn, identity.name))
+        except (db.UsernameTaken, db.GoogleAccountTaken):
+            pass  # two people with the same name at the same moment, so let them choose
+    # They choose one when there's no name to go by, or when they may have an older account to move over.
+    session[SESSION_NEW] = pending
     return redirect(url_for("accounts.welcome"), code=303)
 
 
@@ -326,9 +339,7 @@ def welcome():
     if errors or username is None:
         return _render_welcome(pending, typed[:60], errors)
     try:
-        user, claimed = db.create_user(
-            conn, username, db.NO_PASSWORD, today(), google_sub=pending["sub"], email=pending["email"]
-        )
+        return _make_account(pending, username)
     except db.UsernameTaken:
         return _render_welcome(pending, typed[:60], {"username": "That username is taken. Try another."})
     except db.GoogleAccountTaken:
@@ -338,11 +349,14 @@ def welcome():
             return _start_again()
         return _signed_in(existing, safe_next(pending.get("next")), f"Welcome back, {existing.username}.")
 
+
+def _make_account(pending: Mapping[str, Any], username: str):
+    conn = get_db()
+    user, claimed = db.create_user(
+        conn, username, db.NO_PASSWORD, today(), google_sub=pending["sub"], email=pending["email"]
+    )
     db.share_demo_people(conn, user.id, today())  # only if someone added them, to try sharing
-    message = f"Welcome, {user.username}. Your account is ready."
-    if claimed:
-        message += " The workouts logged before accounts existed are in it."
-    return _signed_in(user, safe_next(pending.get("next")), message, new=True)
+    return _signed_in(user, safe_next(pending.get("next")), OLD_WORKOUTS if claimed else "", new=True)
 
 
 def _locked_for(conn, key: str) -> float:
@@ -427,10 +441,7 @@ def local_login():
             errors["username"] = "That username belongs to a demo lifter. Choose another."
         else:
             db.share_demo_people(conn, user.id, today())
-            message = f"Welcome, {user.username}. Your account is ready."
-            if claimed:
-                message += " The workouts logged before accounts existed are in it."
-            return _signed_in(user, next_page, message, new=True)
+            return _signed_in(user, next_page, OLD_WORKOUTS if claimed else "", new=True)
     has_accounts = db.has_real_users(conn)
     body = render_template(
         "auth.html",
@@ -493,7 +504,7 @@ def _render_about(details: Dict[str, object], errors: Dict[str, str], first: boo
 @bp.route("/about-you", methods=["GET", "POST"])
 @login_required
 def about_you():
-    """Size, age, activity and goal. New accounts come here first, and can skip it."""
+    """Size, age, activity and goal. With "first", it's the first half of working out how much to eat."""
     user = g.user
     if request.method == "GET":
         months = user.months_lifting(today())
@@ -541,19 +552,18 @@ def about_you():
     return redirect(url_for("social.person", username=user.username), code=303)
 
 
-def _after_questions(next_page: Optional[str]):
-    """Where the first questions end: your target, if there's enough to work one out, then setting up your workouts."""
-    if not next_page and not db.plan_week(get_db(), g.user.id):
-        next_page = url_for("training.cycle_length", first=1)
+def _after_food(next_page: Optional[str]):
+    """Your target, if there's enough to work one out."""
+    next_page = next_page or url_for("food.index")
     if g.user.plan(today()) or (g.user.goals and under_age(g.user)):
         return redirect(url_for("accounts.your_target", first=1, next=next_page), code=303)
-    return redirect(next_page or url_for("main.dashboard"), code=303)
+    return redirect(next_page, code=303)
 
 
 @bp.route("/about-you/food", methods=["GET", "POST"])
 @login_required
 def about_food():
-    """What they eat, for the diet plan. The second of the first questions."""
+    """What they eat, for the diet plan."""
     conn, first = get_db(), request.values.get("first") == "1"
     next_page = safe_next(request.values.get("next"))
     answers = db.personal(conn, g.user.id)
@@ -564,7 +574,7 @@ def about_food():
         if first or answers.diet:
             db.save_personal(conn, g.user.id, answers)
             if first:
-                return redirect(url_for("accounts.about_injuries", first=1, next=next_page), code=303)
+                return _after_food(next_page)
             flash("Saved what you eat.", "success")
             return redirect(next_page or url_for("food.diet_plan"), code=303)
     return render_template(
@@ -585,8 +595,8 @@ def about_food():
 @bp.route("/about-you/injuries", methods=["GET", "POST"])
 @login_required
 def about_injuries():
-    """What hurts, so workouts and warm-ups can go round it. The last of the first questions."""
-    conn, first = get_db(), request.values.get("first") == "1"
+    """What hurts, so workouts and warm-ups can go round it."""
+    conn = get_db()
     next_page = safe_next(request.values.get("next"))
     answers = db.personal(conn, g.user.id)
     missing = False
@@ -597,8 +607,6 @@ def about_injuries():
         if not missing:
             answers = personal.injury_answers(answers, spots)
             db.save_personal(conn, g.user.id, answers)
-            if first:
-                return _after_questions(next_page)
             if answers.sore:
                 flash(f"Saved. We'll go round your {injuries.named(answers.sore)}.", "success")
             else:
@@ -608,7 +616,6 @@ def about_injuries():
         "about_injuries.html",
         page="about",
         answers=answers,
-        first=first,
         next_page=next_page,
         missing=missing,
         spots=injuries.NAMES,

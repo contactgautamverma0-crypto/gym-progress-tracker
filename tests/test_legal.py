@@ -20,7 +20,7 @@ def test_anyone_can_read_them(guest, browser, path):
 def test_they_are_linked_before_you_make_an_account(guest):
     login = guest.get("/login").text
     assert 'href="/privacy"' in login and 'href="/terms"' in login
-    guest.google_login("sub-new", "new@example.com", name="New")
+    guest.google_login("sub-new", "new@example.com", name="")
     welcome = guest.get("/welcome").text
     assert "By creating an account, you agree" in welcome
 

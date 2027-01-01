@@ -1151,6 +1151,19 @@ def update_profile(
     return get_user(conn, user_id)
 
 
+def save_goals(conn: sqlite3.Connection, user_id: int, goals: Sequence[str]) -> None:
+    with conn:
+        conn.execute(
+            "UPDATE users SET goal = ?, goals = ? WHERE id = ?",
+            (goals[0] if goals else None, ",".join(goals) or None, user_id),
+        )
+
+
+def save_lifting_since(conn: sqlite3.Connection, user_id: int, since: date) -> None:
+    with conn:
+        conn.execute("UPDATE users SET lifting_since = ? WHERE id = ?", (since.isoformat(), user_id))
+
+
 def set_picture(conn: sqlite3.Connection, user_id: int, jpeg: Optional[bytes]) -> None:
     """Keep a new profile picture, or take the old one away."""
     version = hashlib.sha256(jpeg).hexdigest()[:10] if jpeg else None

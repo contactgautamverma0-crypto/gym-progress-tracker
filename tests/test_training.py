@@ -477,6 +477,8 @@ def test_tips_show_three_times(browser):
         assert "Choose a muscle to see what trains it" in text(browser.get("/library"))
         assert browser.post("/tips/library").status_code == 204
     assert "Tap a muscle to see what trains it" not in text(browser.get("/library"))
+    assert "Work it out" in text(browser.get("/food"))  # how much to eat comes first
+    browser.post("/food/targets", {"kcal": "2500", "protein": "150", "carbs": "", "fat": ""})
     assert "Scan it instead" in text(browser.get("/food"))
     assert browser.post("/tips/food", {"closed": "1", "next": "/food"}).headers["Location"] == "/food"
     assert "Scan it instead" not in text(browser.get("/food"))

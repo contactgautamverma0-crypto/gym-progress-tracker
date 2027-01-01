@@ -269,6 +269,8 @@ def test_settings_are_behind_the_gear_not_in_a_long_list(browser):
 
 
 def test_phones_are_asked_to_use_it_as_an_app(browser):
+    assert "data-app-ask" not in text(browser.get("/"))  # not before they've tried it
+    browser.log(exercise="Bench press", weight="60", reps="8", session_date="2026-12-09")
     for path in ("/", "/library", "/today", "/food", "/people/lifter"):
         assert "data-app-ask" in text(browser.get(path)), path
     for path in ("/app", "/account", "/photo"):

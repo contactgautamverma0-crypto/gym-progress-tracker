@@ -39,7 +39,8 @@ def test_someone_new_signs_up_and_comes_back(app, browser, guest, make_browser):
     page = text(new.get(owner_link))
     assert "lifter wants to train with you" in page and "/login?next=/join/" in page
     welcomed = new.signup("fresh", next_page=owner_link)
-    assert "/join/" in welcomed.headers["Location"].replace("%2F", "/")
+    assert welcomed.headers["Location"] == "/start"
+    assert f'class="about-form__skip" href="{owner_link}"' in text(new.get("/start/goal"))
     assert "Become friends" in text(new.get(owner_link))
 
 

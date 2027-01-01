@@ -29,6 +29,7 @@ from . import (  # noqa: F401 - some add their addresses to api.bp or food.bp
     dieting,
     exercise_library,
     feed,
+    first_visit,
     google_auth,
     importer,
     invites,
@@ -166,6 +167,7 @@ def create_app(config: Optional[Mapping[str, Any]] = None, instance_path: Option
     app.register_blueprint(library.bp)
     app.register_blueprint(training.bp)
     app.register_blueprint(tips.bp)
+    app.register_blueprint(first_visit.bp)
     app.register_blueprint(nutrition.bp)
     app.register_blueprint(pwa.bp)
     app.register_blueprint(owner.bp)

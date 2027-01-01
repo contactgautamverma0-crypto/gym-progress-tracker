@@ -7,10 +7,11 @@
 <section class="landing" aria-labelledby="auth-title">
   <div class="landing__art" aria-hidden="true">
     <img src="{{ asset('img/gym-neon.webp') }}" alt="" width="1080" height="1920" fetchpriority="high">
+    <img class="landing__phone" src="{{ asset('img/first-look.webp') }}" alt="" width="720" height="1100" decoding="async">
   </div>
   <div class="landing__panel">
-    <h1 class="landing__title" id="auth-title">We got you, bro</h1>
-    <p class="landing__lede">Log your sets, see what to lift next, and turn every workout into a photo worth posting. It's free.</p>
+    <h1 class="landing__title" id="auth-title">Know what to lift, every set</h1>
+    <p class="landing__lede">Your workouts, food and progress in one free app.</p>
     {% if unclaimed %}
     <p class="auth__note">{{ m.icon("history") }}<span>There are already workouts here from before accounts were added. They'll move into the first account made here.</span></p>
     {% endif %}
@@ -20,7 +21,7 @@
       <a class="button button--primary button--large auth__submit" href="{{ url_for('accounts.google_start', next=next_page) }}">
         {{ m.icon("log-in") }}<span>Continue with Google</span>
       </a>
-      <p class="auth__switch">New here? The same button makes your account, and you'll choose a username next.</p>
+      <p class="auth__switch">New here? The same button makes your account.</p>
       <p class="auth__switch">By continuing, you agree to the <a href="{{ url_for('pwa.terms') }}">terms</a> and the <a href="{{ url_for('pwa.privacy') }}">privacy policy</a>.</p>
     </div>
     <p class="auth__privacy">{{ m.icon("lock") }}<span>Google checks your password, so {{ app_name }} never sees it. It only gets your name and email address, and never shows your email to anyone.</span></p>
@@ -54,5 +55,6 @@
     <li><img src="{{ asset('img/sample-' ~ name ~ '.webp') }}" alt="A workout photo in the {{ label }} style" width="480" height="600" loading="lazy" decoding="async"></li>
     {% endfor %}
   </ul>
+  {{ m.picture_credit(both=true) }}
 </section>
 {% endblock %}

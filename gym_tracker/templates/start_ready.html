@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+
+{% block title %}Your first workout | {% endblock %}
+
+{% block content %}
+<div class="start">
+  <h1 class="page-title">Your first workout is ready</h1>
+  <p class="page-sub">{{ exercises|length }} {{ "exercise" if exercises|length == 1 else "exercises" }} for today. {{ advice or "Tap a picture to see how it's done." }}</p>
+  <ul class="start__list">
+    {% for name, guide in exercises %}
+    <li>{% if guide %}<a href="{{ url_for('library.guide', slug=guide.slug) }}"><img src="{{ asset(guide.thumbnail) }}" alt="" width="224" height="224" decoding="async"><span>{{ name }}</span>{{ m.icon("chevron-right") }}</a>{% else %}<span>{{ name }}</span>{% endif %}</li>
+    {% endfor %}
+  </ul>
+  <div class="about-form__end start__go">
+    <a class="button button--primary button--large" href="{{ url_for('training.workout') }}" data-tick>Start workout</a>
+    <a class="about-form__skip" href="{{ url_for('training.index') }}">See the whole week</a>
+    <a class="about-form__skip" href="{{ url_for('main.dashboard') }}">Not today, go to Home</a>
+  </div>
+  {{ m.picture_credit(both=true) }}
+</div>
+{% endblock %}

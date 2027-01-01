@@ -95,17 +95,15 @@ def test_every_target_is_sensible():
 
 def test_new_accounts_are_asked_then_shown_their_target(app, make_browser):
     person = make_browser()
-    assert person.signup("newbie").headers["Location"] == "/about-you?first=1"
+    assert person.signup("newbie").headers["Location"] == "/start"
     page = text(person.get("/about-you?first=1"))
-    assert "What are you training for?" in page and "Skip for now" in page
+    assert "How much should you eat?" in page and "Skip for now" in page
     response = person.post("/about-you", {**FORM, "first": "1"})
     assert response.headers["Location"] == "/about-you/food?first=1"
     response = person.post("/about-you/food", {"first": "1", "diet": "veg"})
-    assert response.headers["Location"] == "/about-you/injuries?first=1"
-    response = person.post("/about-you/injuries", {"first": "1", "hurts": "no"})
-    assert response.headers["Location"] == "/your-target?first=1&next=/plan/cycle?first%3D1"
+    assert response.headers["Location"] == "/your-target?first=1&next=/food"
     page = text(person.get("/your-target?first=1"))
-    assert "<strong>3,040</strong>" in page and "Start training" in page
+    assert "<strong>3,040</strong>" in page and "Done" in page
     user, targets = account(app, "newbie")
     assert user.in_averages and user.goal == "muscle" and user.age(TODAY) == 23
     assert targets == {"kcal": 3040, "protein": 145, "carbs": 424, "fat": 85}  # in use on the Food page
@@ -117,10 +115,7 @@ def test_a_few_blanks_are_fine(app, make_browser):
     person.signup("newbie")
     response = person.post("/about-you", {"goal": "lose", "first": "1", "in_averages": "1"})
     assert response.headers["Location"] == "/about-you/food?first=1"
-    assert person.post("/about-you/food", {"first": "1"}).headers["Location"] == "/about-you/injuries?first=1"
-    assert (
-        person.post("/about-you/injuries", {"first": "1", "hurts": "no"}).headers["Location"] == "/plan/cycle?first=1"
-    )
+    assert person.post("/about-you/food", {"first": "1"}).headers["Location"] == "/food"
     assert account(app, "newbie")[1]["kcal"] is None
     assert person.get("/your-target").headers["Location"] == "/about-you"
 

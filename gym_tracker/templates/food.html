@@ -9,7 +9,13 @@
   <p class="food-head__day">{{ day_name }}</p>
 </div>
 
-{% with tip_key = "food" %}{% include "_tip.html" %}{% endwith %}
+{% if not targets.kcal and current_user.age_given is none %}
+<section class="new-thing new-thing--food" aria-labelledby="food-ask">
+  <h2 id="food-ask">How much should you eat?</h2>
+  <p>Answer two short pages and we'll work out your calories and protein.</p>
+  <a class="button button--primary" href="{{ url_for('accounts.about_you', first=1, next=url_for('food.index')) }}">Work it out</a>
+</section>
+{% else %}{% with tip_key = "food" %}{% include "_tip.html" %}{% endwith %}{% endif %}
 <nav class="food-week" aria-label="Choose a day">
   <a class="food-week__move" href="{{ url_for('food.index', day=week_before.isoformat()) }}">{{ m.icon("chevron-left") }}<span class="sr-only">The week before</span></a>
   <ol class="food-week__days">

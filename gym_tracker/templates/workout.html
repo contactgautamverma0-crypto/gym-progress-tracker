@@ -60,7 +60,7 @@
     <p class="wk__sore">{{ m.icon("circle-alert") }}<span>Can load your {{ card.sore }}.{% if card.instead and day %} <button class="wk__swap" type="submit" form="swap">Swap for {{ card.instead|lower }}</button>{% endif %}</span></p>
     {% endif %}
 
-    {% if not card.sets_done %}
+    {% if not card.sets_done and not simple %}
     <div class="wk-ask">
       {% if warmup %}<input class="sr-only" type="checkbox" id="ask-warm" data-ask><label class="wk-ask__tab" for="ask-warm">{{ "Warm up" if to_pair else "Warm up first" }}{{ m.icon("chevron-down") }}</label>{% endif %}
       <input class="sr-only" type="checkbox" id="ask-sets" data-ask><label class="wk-ask__tab" for="ask-sets">{{ "Sets?" if to_pair and warmup else "How many sets?" }}{{ m.icon("chevron-down") }}</label>
@@ -124,7 +124,7 @@
 
     <button class="button button--primary wk__log" type="submit" data-tick><span>Log {{ "both, " if second }}set {{ card.sets_done + 1 }}</span>{{ m.icon("check") }}</button>
     <div class="wk-under">
-      <details class="wk-extras"{% if errors.drops or (errors.partner and not second) or card.warmup == "1" or (card.sets and card.sets != "1") or card.drops|default([])|selectattr("weight")|list or (partner.exercise and not second) %} open{% endif %}>
+      {% if not simple or errors.drops or errors.partner %}<details class="wk-extras"{% if errors.drops or (errors.partner and not second) or card.warmup == "1" or (card.sets and card.sets != "1") or card.drops|default([])|selectattr("weight")|list or (partner.exercise and not second) %} open{% endif %}>
         <summary class="wk-extras__open">{{ m.icon("plus") }}Warm-up, drop set{{ ", superset" if not second }}</summary>
         <div class="wk-more">
           {{ m.warmup_check(card.warmup == "1") }}
@@ -135,7 +135,7 @@
             <div class="drops__rows"><label class="edit-set__box"><span class="sr-only">Sets</span><input class="field__input" name="sets" type="number" inputmode="numeric" min="1" max="{{ limits.sets }}" value="{{ card.sets or 1 }}"><span class="height__unit" aria-hidden="true">sets</span></label><p class="field__hint">All the same weight and reps, logged at once.</p></div>
           </details>
         </div>
-      </details>
+      </details>{% endif %}
       {% if card.sets_done >= card.aim %}
       {% set after = cards|rejectattr("done")|rejectattr("skipped")|list %}
       <a class="wk__next" href="{{ link(lift=after[0].name) if after else link(finish=1) }}">{{ "Next: " ~ after[0].name|lower if after else "All done" }}{{ m.icon("chevron-right") }}</a>
@@ -146,7 +146,7 @@
   </form>
   {% if started %}<form id="finish" method="post" action="{{ url_for('training.finish_workout') }}">{{ m.csrf_field() }}{% if day %}<input type="hidden" name="day" value="{{ day.weekday }}">{% endif %}{% if not is_today %}<input type="hidden" name="on" value="{{ on.isoformat() }}">{% endif %}</form>{% endif %}
   {% if card.sore and card.instead and day %}<form id="swap" method="post" action="{{ url_for('training.swap_exercise', weekday=day.weekday) }}">{{ m.csrf_field() }}<input type="hidden" name="exercise" value="{{ card.name }}"></form>{% endif %}
-  {% with tip_key = "workout" %}{% include "_tip.html" %}{% endwith %}
+  {% if not simple %}{% with tip_key = "workout" %}{% include "_tip.html" %}{% endwith %}{% endif %}
 
   {% elif total and done %}
   {% set over = done + skipped == total %}
@@ -156,6 +156,17 @@
     <h1 class="page-title">{{ "Nice work, bro" if over else "Good work so far" }}</h1>
     <p class="page-sub"><span>{% if over and day %}{{ day.title }}. {% endif %}{% if done < total %}{{ done }} of {{ total }} done{% if set_count %}, {% else %}. {% endif %}{% endif %}{% if set_count %}<span{% if over %} data-count-up{% endif %}>{{ set_count }}</span> {{ "set" if set_count == 1 else "sets" }}.{% endif %}{% if skipped %} Tap a skipped one to do it after all.{% endif %}</span></p>
   </section>
+  {% set fresh = new_thing() if over and is_today %}
+  {% if fresh %}
+  {% set thing, later = fresh %}
+  <section class="new-thing" aria-labelledby="new-thing">
+    <p class="new-thing__label">One new thing</p>
+    <h2 id="new-thing">{{ thing.name }}</h2>
+    <p>{{ thing.what }}</p>
+    <a class="button button--primary" href="{{ url_for(thing.endpoint, show=thing.clip or none) }}">{{ thing.button }}</a>
+    {% if later %}<p class="new-thing__later">After your next workout: {{ later.name|lower }}</p>{% endif %}
+  </section>
+  {% endif %}
 
   {% else %}
   <section class="wk-start">
