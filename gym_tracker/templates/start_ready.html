@@ -7,6 +7,7 @@
 <div class="start">
   <h1 class="page-title">Your first workout is ready</h1>
   <p class="page-sub">{{ exercises|length }} {{ "exercise" if exercises|length == 1 else "exercises" }} for today. {{ advice or "Tap a picture to see how it's done." }}</p>
+  <p class="start__name">{{ m.icon("user") }}<span>Your username is <strong>{{ current_user.username }}</strong></span><a href="{{ url_for('accounts.account', back='start') }}#name">Change</a></p>
   <ul class="start__list">
     {% for name, guide in exercises %}
     <li>{% if guide %}<a href="{{ url_for('library.guide', slug=guide.slug) }}"><img src="{{ asset(guide.thumbnail) }}" alt="" width="224" height="224" decoding="async"><span>{{ name }}</span>{{ m.icon("chevron-right") }}</a>{% else %}<span>{{ name }}</span>{% endif %}</li>

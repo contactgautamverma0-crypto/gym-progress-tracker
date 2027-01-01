@@ -43,7 +43,7 @@
 {% set kcal = totals.kcal or 0 %}
 {% set left = (targets.kcal or 0) - kcal %}
 {% set share = (kcal / targets.kcal) if targets.kcal else 0 %}
-<section class="plate{% if targets.kcal and left < 0 %} is-over{% endif %}" aria-label="{{ day_name }}'s totals">
+<section data-plate="{{ day.isoformat() }}" class="plate{% if targets.kcal and left < 0 %} is-over{% endif %}" aria-label="{{ day_name }}'s totals">
   <img class="plate__photo" src="{{ asset(cover) }}" alt="" width="1080" height="810" fetchpriority="high">
   <div class="plate__main">
     <div class="food-ring{% if targets.kcal and left < 0 %} is-over{% endif %}" style="--done: {{ [share, 1]|min|round(3) }}">
@@ -86,6 +86,26 @@
     </div>
   </form>
 </div>
+
+{% if again %}
+{% set before, when, found = again %}
+<form class="again" method="post" action="{{ url_for('food.again') }}" aria-labelledby="again-title" data-stay data-again>
+  {{ m.csrf_field() }}
+  <input type="hidden" name="day" value="{{ day.isoformat() }}">
+  <div class="again__head">
+    <h2 class="section-title" id="again-title">Same as {{ when }}?</h2>
+    {% if found|length > 1 %}<button class="again__all" type="submit" name="meal" value="all">Add all</button>{% endif %}
+  </div>
+  {% for each in found %}
+  <button class="again__meal" type="submit" name="meal" value="{{ each.meal }}">
+    {{ m.food_pic(each.picture) }}
+    <span class="again__words"><strong>{{ each.label }}</strong><span>{{ each.words }}</span></span>
+    <span class="again__kcal">{{ "{:,.0f}".format(each.kcal) }} kcal</span>
+    <span class="again__add">{{ m.icon("plus") }}</span>
+  </button>
+  {% endfor %}
+</form>
+{% endif %}
 
 <a class="link-row panel" href="{{ url_for('food.diet_plan') }}">{{ m.icon("calendar") }}<span class="link-row__text"><strong>Your diet plan</strong><span>A week of meals for what you eat and your goals</span></span>{{ m.icon("chevron-right") }}</a>
 
@@ -166,3 +186,5 @@
 
 {{ m.food_credit() }}
 {% endblock %}
+
+{% block scripts %}<script src="{{ asset('js/food.js') }}" defer></script>{% endblock %}

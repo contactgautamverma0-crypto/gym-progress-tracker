@@ -8,7 +8,7 @@ from dataclasses import replace
 from datetime import timedelta
 from typing import Dict
 
-from flask import Blueprint, Response, abort, flash, g, redirect, render_template, request, url_for
+from flask import Blueprint, Response, abort, flash, g, jsonify, redirect, render_template, request, url_for
 
 from . import cardio, coach, db, injuries, supersets, targets, warmups, week
 from . import exercise_library as library
@@ -24,6 +24,7 @@ bp = Blueprint("training", __name__)
 bp.before_request(require_login)
 
 RECENT_CARDIO = 20
+NOTE_LENGTH = 120
 
 
 # ---------- The plan ----------
@@ -359,3 +360,16 @@ def export_cardio():
         mimetype="text/csv",
         headers={"Content-Disposition": 'attachment; filename="spot-me-bro-cardio.csv"'},
     )
+
+
+@bp.post("/today/note")
+def save_note():
+    """Keep a note on an exercise. The workout screen does it without leaving the page."""
+    name = request.form.get("exercise", "").strip()[:MAX_NAME_LENGTH]
+    if not name:
+        abort(400)
+    note = " ".join(request.form.get("note", "").split())[:NOTE_LENGTH]
+    db.save_exercise_note(get_db(), g.user.id, name_key(name), note)
+    if request.headers.get("X-In-Place"):
+        return jsonify(note=note)
+    return redirect(url_for("training.workout", lift=name), code=303)

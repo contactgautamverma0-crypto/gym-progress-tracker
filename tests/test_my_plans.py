@@ -82,7 +82,7 @@ def test_supersets_can_be_split_up_or_made_on_the_day(browser):
     assert re.findall(r'class="wk__name">([^<]+)', made) == ["Hammer curl", "Triceps pushdown"]
     assert "Good match" in text(browser.get("/today?lift=Hammer+curl"))
     skip = {"exercise": "Dumbbell curl", "partner_exercise": "Triceps pushdown", "both": "1"}
-    assert browser.post("/today/skip", skip).headers["Location"] == "/today?lift=Hammer+curl"
+    assert browser.post("/today/skip", skip).headers["Location"] == "/today?lift=Hammer+curl&skipped=Dumbbell+curl"
 
 
 # --- several plans ---

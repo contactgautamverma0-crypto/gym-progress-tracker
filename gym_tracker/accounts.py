@@ -472,6 +472,7 @@ def render_account(errors: Optional[Dict[str, Dict[str, str]]] = None, username:
         new_username=user.username if username is None else username,
         errors=errors or {},
         username_max=auth.USERNAME_MAX,
+        back="start" if request.values.get("back") == "start" else "",
     )
     return body, 200
 
@@ -741,7 +742,8 @@ def change_username():
     if error:
         return render_account(errors={"username": {"username": error}}, username=typed[:60])
     flash(f"Your username is now {typed}. People you share with will see the new name.", "success")
-    return redirect(url_for("accounts.account"), code=303)
+    back = "first_visit.ready" if request.form.get("back") == "start" else "accounts.account"
+    return redirect(url_for(back), code=303)
 
 
 def rename(typed: str) -> Optional[str]:

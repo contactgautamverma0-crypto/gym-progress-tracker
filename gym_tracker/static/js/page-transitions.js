@@ -74,6 +74,62 @@
 })();
 
 /*
+  A workout that's going keeps you in it. The workout screen has no tabs, and until it's finished or you choose to
+  leave, Home goes back to it and other pages show a way back instead of the tabs. It's only kept on this device.
+*/
+(() => {
+  "use strict";
+
+  const KEY = "spot-me-bro-live";
+  const FOR = 4 * 60 * 60 * 1000; // after that you've gone home without finishing
+  const root = document.documentElement;
+  const read = () => {
+    try {
+      const live = JSON.parse(localStorage.getItem(KEY));
+      const mine = live && live.user === root.dataset.user && live.day === root.dataset.today;
+      return mine && Date.now() - live.at < FOR && live.address.startsWith("/today") ? live : null;
+    } catch (error) {
+      return null; // storage can be turned off, and then nothing's locked
+    }
+  };
+  const live = {
+    start(address) {
+      try {
+        localStorage.setItem(KEY, JSON.stringify({ address, at: Date.now(), user: root.dataset.user, day: root.dataset.today }));
+      } catch (error) {
+        // Then the tabs come back on other pages.
+      }
+    },
+    end() {
+      try {
+        localStorage.removeItem(KEY);
+      } catch (error) {
+        // Nothing was kept.
+      }
+      root.classList.remove("in-workout");
+    },
+    // True if this page is being left for the workout.
+    check() {
+      const now = read();
+      root.classList.toggle("in-workout", Boolean(now));
+      if (!now || window.location.pathname !== "/") return false;
+      window.location.replace(now.address);
+      return true;
+    },
+  };
+  window.liveWorkout = live;
+  live.check();
+  window.addEventListener("pageshow", (event) => event.persisted && live.check());
+  document.addEventListener("click", (event) => {
+    if (!(event.target instanceof Element)) return;
+    if (event.target.closest("[data-leave-now]")) live.end();
+    const back = event.target.closest("[data-live-back]");
+    const now = back && read();
+    if (now) back.href = now.address;
+  }, true);
+})();
+
+/*
   Turns this page into another one without the browser opening it, so nothing blinks, jumps or is built twice.
   swipe.js uses it once the next page has slid in. The new page's scripts run as they do on any other page,
   after everything the last page's scripts were listening to or waiting for has been let go.
@@ -170,6 +226,7 @@
     const parts = document.createDocumentFragment();
     parts.append(...document.adoptNode(page.body).childNodes);
     document.body.prepend(parts);
+    if (window.liveWorkout.check()) return true;
     window.scrollTo(0, scroll);
     await soon(scripts.map(run), 3000);
     if (mine !== turn) return true;

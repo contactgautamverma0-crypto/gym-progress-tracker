@@ -64,13 +64,25 @@
 <fieldset class="studio__group">
   <legend class="studio__label studio__label--style">Style</legend>
   <div class="looks" data-photo-styles>
-    {% for value, label in choices %}
-    <label class="look">
+    {# Five to start with, and the rest under More. #}
+    {% set first = ("plain", "receipt", "muscles", "big", "movie") %}
+    {% set front = choices|selectattr(0, "in", first)|list %}
+    {% set rest = choices|rejectattr(0, "in", first)|list %}
+    {% set fold = front|length > 3 and rest|length > 1 %}
+    {% for value, label in (front + rest if fold else choices) %}
+    <label class="look{% if fold and loop.index > front|length %} look--rest" style="--i: {{ loop.index - front|length }}{% endif %}">
       <input class="look__input" type="radio" name="photo-style" value="{{ value }}"{% if value == "receipt" %} checked{% endif %} data-photo-style>
       <canvas class="look__pic" width="216" height="270" data-photo-thumb="{{ value }}" aria-hidden="true"></canvas>
       <span class="look__name">{{ label }}</span>
     </label>
     {% endfor %}
+    {% if fold %}
+    <label class="look look--more">
+      <input class="look__input" type="checkbox" data-more-looks>
+      <span class="look__pic">+{{ rest|length }}</span>
+      <span class="look__name">More</span>
+    </label>
+    {% endif %}
   </div>
 </fieldset>
 {%- endmacro %}

@@ -6,9 +6,9 @@ from dataclasses import replace
 from datetime import date
 from typing import Dict, List, Optional, Sequence, Tuple
 
-from flask import abort, flash, g, redirect, render_template, request, url_for
+from flask import abort, flash, g, jsonify, redirect, render_template, request, url_for
 
-from . import cardio, coach, db, injuries, supersets, warmups, week
+from . import cardio, coach, db, injuries, supersets, swaps, warmups, week
 from . import exercise_library as library
 from . import plan as planning
 from .context import get_db, today
@@ -47,6 +47,8 @@ def day_cards(names: Sequence[str], on: Optional[date] = None, pairs: Sequence[s
     logged = {name_key(exercise.name): sets for exercise, sets in db.sets_on(conn, g.user.id, on)}
     skipped = db.skipped(conn, g.user.id, on)
     sore = db.personal(conn, g.user.id).sore
+    notes = db.exercise_notes(conn, g.user.id)
+    wanted, _ = db.workout_changes(conn, g.user.id, on)
     slugs = [guide.slug for guide in map(library.find, names) if guide]
     cards = []
     for name in names:
@@ -65,6 +67,8 @@ def day_cards(names: Sequence[str], on: Optional[date] = None, pairs: Sequence[s
             "aim": USUAL_SETS,  # how many to do in all: as many as last time
             "last": None,
             "url": url_for("main.exercise", exercise_id=lift.exercise.id) if lift else None,
+            "note": notes.get(key, ""),
+            "race": None,  # last time's best set, to beat
             "sore": injuries.named(injuries.strains(guide, sore)),
         }
         if guide and card["sore"]:
@@ -74,13 +78,17 @@ def day_cards(names: Sequence[str], on: Optional[date] = None, pairs: Sequence[s
             card["weight"] = plain_number(g.user.bodyweight)  # what you lift is yourself
         earlier = [session for session in lift.stats.sessions if session.day < on] if lift else []
         if earlier:
-            card.update(aim=earlier[-1].set_count, last=earlier[-1].best_set)
+            best = earlier[-1].best_set
+            card.update(aim=earlier[-1].set_count, last=best)
+            if lift.stats.advice.kind != "deload":  # when going lighter is the plan, there's nothing to beat
+                card["race"] = {"weight": plain_number(best.weight), "reps": best.reps}
         if card["done"]:
             latest = [item for item in card["done"] if not item.drop][-1]  # a warm-up too, as more often follow it
             card.update(weight=plain_number(latest.weight), reps=latest.reps)
         elif lift:
             advice = lift.stats.advice
             card.update(weight=plain_number(advice.weight), reps=advice.reps)
+        card["aim"] = wanted.get(key, card["aim"])
         card["sets_done"] = sum(not (item.drop or item.warmup) for item in card["done"])
         cards.append(card)
     by_key = {name_key(card["name"]): card for card in cards}
@@ -91,10 +99,30 @@ def day_cards(names: Sequence[str], on: Optional[date] = None, pairs: Sequence[s
         both = [by_key[key] for key in map(name_key, (first, second)) if key in by_key]
         for card in both:
             card["aim"] = max(each["aim"] for each in both)
+    latest = max((item.id for card in cards for item in card["done"]), default=None)
     for key, card in by_key.items():
-        # Begun, with sets still to do, unless they've moved on from it or finished.
-        card["under_way"] = 0 < card["sets_done"] < card["aim"] and not skipped & {key, FINISHED}
+        # Any number of sets will do: once they've said they're done with it, it's done.
+        card["ended"] = bool(card["done"]) and bool(skipped & {key, FINISHED})
+        # Begun, with sets still to do. If they've logged something else since, they've moved on from it.
+        last_one = latest in {item.id for item in card["done"]}
+        card["under_way"] = 0 < card["sets_done"] < card["aim"] and not card["ended"] and (last_one or card["pair"])
     return cards
+
+
+def changed(day: Optional[week.PlanDay], on: date) -> Optional[week.PlanDay]:
+    """A day of the plan with that date's swaps in it. The plan itself stays as it is."""
+    return with_swaps(day, db.workout_changes(get_db(), g.user.id, on)[1])
+
+
+def with_swaps(day: Optional[week.PlanDay], swapped: Dict[str, str]) -> Optional[week.PlanDay]:
+    if day is None or day.rest or not swapped:
+        return day
+
+    def now(name: str) -> str:
+        return swapped.get(name_key(name), name)
+
+    names = tuple({name_key(now(name)): now(name) for name in day.exercises}.values())
+    return replace(day, exercises=names, supersets=tuple((now(a), now(b)) for a, b in day.supersets))
 
 
 def _pairs(day: Optional[week.PlanDay], name: str = "", other: str = "") -> Tuple[supersets.Pair, ...]:
@@ -186,8 +214,7 @@ def render_workout(form: Optional[Dict[str, str]] = None, errors: Optional[Dict[
     usual = cycle.on(on)
     day = plan.get(request.values.get("day", usual, type=int))
     planned_rest = bool(plan) and (day is None or day.rest)
-    if day is not None and day.rest:
-        day = None
+    day = None if day is not None and day.rest else changed(day, on)
     asked = (form.get("exercise") or request.values.get("lift", "")).strip()[:MAX_NAME_LENGTH]
     solo = request.values.get("solo") == "1"  # they'd rather do a superset's exercises one after the other
     partner = partner_row()
@@ -201,6 +228,9 @@ def render_workout(form: Optional[Dict[str, str]] = None, errors: Optional[Dict[
     cards = day_cards(names, on, () if solo else _pairs(day, asked, other))
     runs = _cardio_cards(day, on) if day else []
     at = None if request.args.get("finish") == "1" else _focus(cards, asked)
+    # The whole workout before it's started, or to change something. Swiping here from another tab starts nothing.
+    overview = request.args.get("list") == "1" and at is not None
+    at = None if overview else at
     card = cards[at] if at is not None else None
     both = _together(card, cards) if card else None
     second = None
@@ -238,6 +268,13 @@ def render_workout(form: Optional[Dict[str, str]] = None, errors: Optional[Dict[
         cards=cards,
         card=card,
         at=at,
+        overview=overview,
+        beside=_beside(cards, at, second),
+        undo=_undo(day, on, cards),
+        planned={name_key(name) for name in day.exercises} if day else set(),
+        swapped_from=_swapped_from(day, on, usual, card),
+        name_key=name_key,
+        most_sets=MAX_SETS,
         runs=runs,
         done=sum(bool(each["done"]) for each in [*cards, *runs]),
         total=len(cards) + len(runs),
@@ -310,8 +347,7 @@ def workout():
     on = _date(request.values.get("on", ""))
     plan, usual = db.plan_week(conn, g.user.id), db.cycle(conn, g.user.id).on(on)
     day = plan.get(request.form.get("day", usual, type=int))
-    if day is not None and day.rest:
-        day = None
+    day = None if day is not None and day.rest else changed(day, on)
     if form["equipment"] not in EQUIPMENT and form["exercise"]:
         form["equipment"] = str(day_cards([form["exercise"]], on)[0]["equipment"])
     form["sets"] = form["sets"] or "1"
@@ -333,25 +369,77 @@ def workout():
     return _onwards(cards, day, on, usual)
 
 
-def _onwards(cards: List[dict], day: Optional[week.PlanDay], on: date, usual: Optional[int]):
+def _onwards(cards: List[dict], day: Optional[week.PlanDay], on: date, usual: Optional[int], **told):
     """To the next exercise that hasn't been done or skipped, or the end."""
     waiting = next((card for card in cards if not (card["done"] or card["skipped"])), None)
     more = {"lift": waiting["name"]} if waiting else {"finish": 1}
-    return redirect(_link(day, on, usual, **more), code=303)
+    return redirect(_link(day, on, usual, **more, **told), code=303)
 
 
 def _sent_day() -> tuple:
     """The date and workout a form is about, and which workout is usual then."""
-    conn, on = get_db(), _date(request.form.get("on", ""))
+    conn, on = get_db(), _date(request.values.get("on", ""))
     usual = db.cycle(conn, g.user.id).on(on)
-    day = db.plan_week(conn, g.user.id).get(request.form.get("day", usual, type=int))
-    return on, None if day is not None and day.rest else day, usual
+    day = db.plan_week(conn, g.user.id).get(request.values.get("day", usual, type=int))
+    return on, None if day is not None and day.rest else changed(day, on), usual
+
+
+def _back(cards: List[dict], day: Optional[week.PlanDay], on: date, usual: Optional[int], **more):
+    """To the list or the exercise they made the change on, or else onwards."""
+    back = " ".join(request.form.get("back", "").split())[:MAX_NAME_LENGTH]
+    if back == "list":
+        return redirect(_link(day, on, usual, list=1, **more), code=303)
+    if name_key(back) in [name_key(card["name"]) for card in cards]:
+        return redirect(_link(day, on, usual, lift=back, **more), code=303)
+    return _onwards(cards, day, on, usual, **more)
+
+
+def _beside(cards: List[dict], at: Optional[int], second: Optional[dict]) -> Dict[str, Optional[dict]]:
+    """The exercises to swipe to on either side. A superset is one stop."""
+    if at is None:
+        return {"before": None, "after": None}
+    return {
+        "before": next((card for card in reversed(cards[:at]) if card is not second), None),
+        "after": next((card for card in cards[at + 1 :] if card is not second), None),
+    }
+
+
+def _undo(day: Optional[week.PlanDay], on: date, cards: List[dict]) -> Optional[dict]:
+    """What they've just changed, in words, and the form that puts it back."""
+    names = {name_key(card["name"]): card for card in cards}
+    skipped = names.get(name_key(request.args.get("skipped", "")))
+    if skipped and skipped["skipped"]:
+        fields = {"exercise": skipped["name"]}
+        return {"words": f"Skipped {skipped['name'].lower()}", "action": "unskip", "fields": fields}
+    removed = " ".join(request.args.get("removed", "").split())[:MAX_NAME_LENGTH]
+    if removed and day and name_key(removed) not in names:
+        fields = {"exercise": removed, "at": request.args.get("at", "")}
+        return {"words": f"Took out {removed.lower()}", "action": "put_back", "fields": fields}
+    was = " ".join(request.args.get("was", "").split())[:MAX_NAME_LENGTH]
+    now = names.get(name_key(request.args.get("lift", "") or request.args.get("new", "")))
+    if was and now and name_key(was) not in names:
+        always = request.args.get("when") == "always"
+        fields = {"exercise": now["name"], "to": was, "when": "always" if always else "today"}
+        when = "every time" if always else "just today"
+        return {"words": f"Swapped {was.lower()}, {when}", "action": "swap", "fields": fields}
+    return None
+
+
+def _swapped_from(day: Optional[week.PlanDay], on: date, usual: Optional[int], card: Optional[dict]) -> Optional[str]:
+    """What this exercise is standing in for today."""
+    if not day or not card:
+        return None
+    _, swapped = db.workout_changes(get_db(), g.user.id, on)
+    plan = db.plan_week(get_db(), g.user.id).get(day.weekday)
+    here = name_key(card["name"])
+    return next((n for n in plan.exercises if name_key(swapped.get(name_key(n), "")) == here), None) if plan else None
 
 
 @bp.post("/today/skip")
 def skip_exercise():
-    """Leave one exercise out today. It can still be opened and done after all."""
+    """Leave one exercise out today, or call it done after however many sets. Either way it can still be opened."""
     on, day, usual = _sent_day()
+    told = {}
     name = " ".join(request.form.get("exercise", "").split())[:MAX_NAME_LENGTH]
     names = _names(day, on, "")
     keys = [name_key(each) for each in names]
@@ -360,7 +448,133 @@ def skip_exercise():
         db.skip(get_db(), g.user.id, on, [name_key(name), *([both] if both in keys else [])])
         at = keys.index(name_key(name)) + 1
         names = names[at:] + names[:at]  # carry on from here, then go back for any passed over
-    return _onwards(day_cards(names, on), day, on, usual)
+    cards = day_cards(names, on)
+    if any(card["skipped"] and name_key(card["name"]) == name_key(name) for card in cards):
+        told = {"skipped": name}
+    return _back(cards, day, on, usual, **told)
+
+
+@bp.post("/today/unskip")
+def unskip_exercise():
+    on, day, usual = _sent_day()
+    name = " ".join(request.form.get("exercise", "").split())[:MAX_NAME_LENGTH]
+    db.unskip(get_db(), g.user.id, on, name_key(name))
+    db.unskip(get_db(), g.user.id, on, FINISHED)
+    if request.form.get("back") == "list" or name_key(name) not in map(name_key, _names(day, on, "")):
+        return redirect(_link(day, on, usual, list=1), code=303)
+    return redirect(_link(day, on, usual, lift=name), code=303)
+
+
+@bp.post("/today/sets")
+def choose_sets():
+    """Do as many sets as they like. The workout screen saves it without leaving the page."""
+    on, day, usual = _sent_day()
+    name = " ".join(request.form.get("exercise", "").split())[:MAX_NAME_LENGTH]
+    want = request.form.get("want", type=int)
+    if not name or want is None or not 1 <= want <= MAX_SETS:
+        abort(400)
+    both = [name_key(request.form.get("partner_exercise", ""))] if request.form.get("both") == "1" else []
+    db.want_sets(get_db(), g.user.id, on, [name_key(name), *filter(None, both)], want)
+    if request.headers.get("X-In-Place"):
+        return jsonify(sets=want)
+    return redirect(_link(day, on, usual, lift=name), code=303)
+
+
+@bp.route("/today/swap", methods=["GET", "POST"])
+def swap():
+    """Do something else instead, just today or every time."""
+    conn = get_db()
+    on, day, usual = _sent_day()
+    name = " ".join(request.values.get("exercise", "").split())[:MAX_NAME_LENGTH]
+    here = list(map(name_key, _names(day, on, "")))
+    plan_day = db.plan_week(conn, g.user.id).get(day.weekday) if day else None
+    planned = list(map(name_key, plan_day.exercises)) if plan_day else []
+    _, swapped = db.workout_changes(conn, g.user.id, on)
+    # The one in the plan, if this is already standing in for it.
+    first = next((key for key, now in swapped.items() if name_key(now) == name_key(name)), name_key(name))
+    if not name:
+        abort(400)
+    if request.method == "GET":
+        lifts, guide = load_lifts(conn, g.user.id), library.find(name)
+        known = {found.slug for found in (library.find(lift.exercise.name) for lift in lifts) if found}
+        taken = [found.slug for found in map(library.find, _names(day, on, "")) if found]
+        sore = db.personal(conn, g.user.id).sore
+        return render_template(
+            "swap.html",
+            page="start",
+            name=name,
+            day=day,
+            on=on,
+            is_today=on == today(),
+            in_plan=first in planned,
+            back=request.args.get("back", "")[:MAX_NAME_LENGTH],
+            options=swaps.options(guide, sore, taken, known) if guide else [],
+            known=known,
+            names=sorted(each.name for each in library.GUIDES),
+            leave=_link(day, on, usual, lift=name),
+        )
+    to = " ".join((request.form.get("other") or request.form.get("to", "")).split())[:MAX_NAME_LENGTH]
+    if not to or (name_key(to) in here and name_key(to) != name_key(name)):
+        flash("That one's already in today's workout." if to else "Pick something to do instead.", "error")
+        return redirect(_link(day, on, usual, lift=name), code=303)
+    guide = library.find(to)
+    to = guide.name if guide and name_key(to) == name_key(guide.name) else to
+    told = {"was": name, "when": "always" if request.form.get("when") == "always" else None}
+    if first not in planned:  # not in their plan, so there's nothing to keep: it opens the other one
+        return redirect(_link(day, on, usual, lift=to), code=303)
+    if told["when"]:
+        kept = {first: to}
+        names = tuple(kept.get(name_key(each), each) for each in plan_day.exercises)
+        pairs = tuple((kept.get(name_key(a), a), kept.get(name_key(b), b)) for a, b in plan_day.supersets)
+        db.swap_for_day(conn, g.user.id, on, first, None)
+        db.save_plan_day(conn, g.user.id, replace(plan_day, exercises=names, supersets=pairs))
+    else:
+        db.swap_for_day(conn, g.user.id, on, first, None if name_key(to) == first else to)
+    if request.form.get("undo"):
+        told = {}
+    if request.form.get("back") == "list":
+        return redirect(_link(day, on, usual, list=1, new=to, **told), code=303)
+    return redirect(_link(day, on, usual, lift=to, **told), code=303)
+
+
+@bp.post("/today/remove")
+def remove_exercise():
+    """Take an exercise out of this day of their plan, for good."""
+    conn = get_db()
+    on, day, usual = _sent_day()
+    key = name_key(request.form.get("exercise", ""))
+    plan_day = db.plan_week(conn, g.user.id).get(day.weekday) if day else None
+    _, swapped = db.workout_changes(conn, g.user.id, on)
+    key = next((was for was, now in swapped.items() if name_key(now) == key), key)
+    keys = list(map(name_key, plan_day.exercises)) if plan_day else []
+    if key not in keys or len(keys) == 1:
+        flash("A workout needs at least one exercise." if key in keys else "That's not in your plan.", "error")
+        return _back(day_cards(_names(day, on, ""), on), day, on, usual)
+    at = keys.index(key)
+    gone = plan_day.exercises[at]
+    db.save_plan_day(
+        conn, g.user.id, replace(plan_day, exercises=plan_day.exercises[:at] + plan_day.exercises[at + 1 :])
+    )
+    day = changed(db.plan_week(conn, g.user.id)[day.weekday], on)
+    return _back(day_cards(_names(day, on, ""), on), day, on, usual, removed=gone, at=at)
+
+
+@bp.post("/today/put-back")
+def put_back():
+    """Undo taking one out."""
+    conn = get_db()
+    on, day, usual = _sent_day()
+    name = " ".join(request.form.get("exercise", "").split())[:MAX_NAME_LENGTH]
+    at = request.form.get("at", 0, type=int)
+    plan_day = db.plan_week(conn, g.user.id).get(day.weekday) if day else None
+    if plan_day is None or not name:
+        abort(400)
+    if name_key(name) not in map(name_key, plan_day.exercises):
+        at = min(max(at, 0), len(plan_day.exercises))
+        names = planning.clean([*plan_day.exercises[:at], name, *plan_day.exercises[at:]], MAX_NAME_LENGTH)
+        db.save_plan_day(conn, g.user.id, replace(plan_day, exercises=names))
+    day = changed(db.plan_week(conn, g.user.id)[day.weekday], on)
+    return _back(day_cards(_names(day, on, ""), on), day, on, usual)
 
 
 @bp.post("/today/finish")

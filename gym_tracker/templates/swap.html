@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+
+{% block title %}Swap {{ name|lower }} | {% endblock %}
+
+{% block content %}
+<div class="start" data-sheet-words>
+  <h1 class="page-title slide__title">Swap {{ name|lower }}</h1>
+  <form class="swap" method="post" action="{{ url_for('training.swap') }}">
+    {{ m.csrf_field() }}
+    <input type="hidden" name="exercise" value="{{ name }}">
+    {% if day %}<input type="hidden" name="day" value="{{ day.weekday }}">{% endif %}
+    {% if not is_today %}<input type="hidden" name="on" value="{{ on.isoformat() }}">{% endif %}
+    {% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
+    {% if in_plan %}
+    <fieldset class="choice">
+      <legend class="sr-only">For how long?</legend>
+      <div class="segmented">
+        <input type="radio" id="swap-today" name="when" value="today" checked><label for="swap-today">Just today</label>
+        <input type="radio" id="swap-always" name="when" value="always"><label for="swap-always">Every time</label>
+      </div>
+    </fieldset>
+    {% endif %}
+    {% for each in options %}
+    <button class="swap__one" type="submit" name="to" value="{{ each.name }}">
+      <img src="{{ asset(each.thumbnail) }}" alt="" width="224" height="224" decoding="async">
+      <span><strong>{{ each.name }}</strong><small>{{ each.equipment_name }}{% if each.slug in known %}, you've done it before{% endif %}</small></span>
+      {{ m.icon("chevron-right") }}
+    </button>
+    {% endfor %}
+    <label class="field__label" for="swap-other">{{ "Something else" if options else "What will you do instead?" }}</label>
+    <div class="swap__other">
+      <input class="field__input" id="swap-other" name="other" type="text" maxlength="60" list="swap-names" placeholder="Type an exercise" autocomplete="off">
+      <datalist id="swap-names">{% for each in names %}<option value="{{ each }}"></option>{% endfor %}</datalist>
+      <button class="button button--secondary" type="submit">Swap</button>
+    </div>
+  </form>
+  <a class="leave-sheet__go" href="{{ leave }}" data-sheet-close>Close</a>
+</div>
+{% endblock %}

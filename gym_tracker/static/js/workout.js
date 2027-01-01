@@ -151,6 +151,212 @@
     });
   }
 
+  // ---------- Racing last time ----------
+
+  // A bar for the set on the dials, and a mark where last time's best got to. Both count weight and reps
+  // together, the same way as estimated_1rm() in analytics.py.
+  const beat = document.querySelector("[data-beat]");
+  let winning = false;
+  if (beat) {
+    const weight = document.getElementById("weight");
+    const reps = document.getElementById("reps");
+    const was = { weight: Number(beat.dataset.weight), reps: Number(beat.dataset.reps) };
+    const words = beat.querySelector(".beat__words");
+    const most = (kilos, count) => (count === 1 ? kilos : kilos * (1 + count / 30));
+    const goal = most(was.weight, was.reps);
+    const reach = (now) => {
+      const left = was.weight - now.weight;
+      const few = Math.ceil((goal / now.weight - 1) * 30 - 1e-6) - now.reps;
+      if (left <= 0 && few <= 5) return `${few} more ${few === 1 ? "rep" : "reps"} to match last time`;
+      if (left > 0 && left <= 10 && now.reps >= was.reps) return `${tidy(left)} kg more to match last time`;
+      return "";
+    };
+    let first = true;
+    const show = () => {
+      const now = { weight: Number(weight.value), reps: Math.round(Number(reps.value)) };
+      const ready = now.weight > 0 && now.reps > 0;
+      const mine = ready ? most(now.weight, now.reps) : 0;
+      const before = winning;
+      winning = mine > goal + 0.01;
+      const share = ready ? Math.min(1, Math.max(0.04, 0.72 + (mine / goal - 1) * 2)) : 0;
+      beat.style.setProperty("--at", share.toFixed(3));
+      beat.classList.toggle("is-winning", winning);
+      if (winning) words.textContent = "That beats last time";
+      else words.textContent = !ready ? "" : Math.abs(mine - goal) <= 0.01 ? "Level with last time" : reach(now);
+      if (winning && !before && !first) {
+        burst(beat);
+        if (navigator.vibrate) navigator.vibrate([12, 40, 22]);
+      }
+      first = false;
+    };
+    beat.hidden = false;
+    show();
+    [weight, reps].forEach((input) => input.addEventListener("input", show));
+  }
+
+  // Sparks from the mark on the bar.
+  function burst(from) {
+    if (calm) return;
+    const box = document.createElement("span");
+    box.className = "sparks";
+    box.setAttribute("aria-hidden", "true");
+    for (let at = 0; at < 12; at += 1) {
+      const spark = document.createElement("i");
+      spark.style.setProperty("--turn", `${at * 30}deg`);
+      spark.style.setProperty("--far", `${26 + (at % 3) * 12}px`);
+      box.append(spark);
+    }
+    from.querySelector(".beat__track").append(box);
+    window.setTimeout(() => box.remove(), 800);
+  }
+
+  // ---------- In a workout ----------
+
+  const screen = document.querySelector(".wk");
+  if (screen && window.liveWorkout) {
+    if (screen.dataset.live) window.liveWorkout.start(screen.dataset.live);
+    if ("liveOver" in screen.dataset) window.liveWorkout.end();
+    const leave = document.querySelector("[data-leave]");
+    const cross = document.querySelector("[data-leave-open]");
+    if (leave && cross && leave.showModal) {
+      cross.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation(); // or the outline of Home would show
+        leave.showModal();
+      });
+      leave.addEventListener("click", (event) => event.target === leave && leave.close());
+    }
+  }
+
+  // Swapping opens over the workout. Its own page works too.
+  document.querySelectorAll("[data-sheet]").forEach((link) => {
+    link.addEventListener("click", async (event) => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || !HTMLDialogElement.prototype.showModal) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (link.dataset.opening) return;
+      link.dataset.opening = "1";
+      try {
+        const answer = await fetch(link.href, { credentials: "same-origin", redirect: "error" });
+        const page = new DOMParser().parseFromString(await answer.text(), "text/html");
+        const words = page.querySelector("[data-sheet-words]");
+        if (!answer.ok || !words) throw new Error("no sheet");
+        const sheet = document.createElement("dialog");
+        sheet.className = "slide swap-sheet";
+        sheet.append(document.adoptNode(words));
+        sheet.querySelector("h1").id = "sheet-title";
+        sheet.setAttribute("aria-labelledby", "sheet-title");
+        document.body.append(sheet);
+        sheet.addEventListener("close", () => sheet.remove());
+        sheet.addEventListener("click", (click) => {
+          const close = click.target instanceof Element && click.target.closest("[data-sheet-close]");
+          if (click.target !== sheet && !close) return;
+          click.preventDefault();
+          click.stopPropagation();
+          sheet.close();
+        });
+        sheet.querySelector("form").dataset.stay = "";
+        sheet.showModal();
+      } catch (error) {
+        window.location.assign(link.href);
+      }
+      delete link.dataset.opening;
+    });
+  });
+
+  // As many sets as you like.
+  const want = document.querySelector("[data-want]");
+  if (want) {
+    const owner = want.closest("form");
+    const steps = [...want.querySelectorAll("[data-want-step]")];
+    const list = want.querySelector("[data-want-sets]");
+    const words = want.querySelector("[data-want-words]");
+    const done = Number(want.dataset.done);
+    const [least, most] = [Number(want.dataset.fewest), Number(want.dataset.most)];
+    let count = Number(want.dataset.want);
+    let asked = 0;
+    steps.forEach((button) => button.addEventListener("click", async (event) => {
+      event.preventDefault();
+      const next = Math.min(most, Math.max(least, count + Number(button.dataset.wantStep)));
+      if (next === count) return;
+      count = next;
+      while (list.children.length > count) list.lastElementChild.remove();
+      while (list.children.length < count) {
+        const set = document.createElement("li");
+        set.className = "wk-sets__set is-new";
+        list.append(set);
+      }
+      [...list.children].forEach((set, at) => {
+        set.classList.remove("is-fresh");
+        set.classList.toggle("is-done", at < done);
+        set.classList.toggle("is-next", at === done);
+      });
+      words.textContent = `Set ${done + 1} of ${count}`;
+      steps.forEach((each) => { each.disabled = each.dataset.wantStep === "1" ? count >= most : count <= least; });
+      const body = new FormData(owner);
+      body.set("want", count);
+      asked += 1;
+      const mine = asked;
+      try {
+        const answer = await fetch(button.formAction, { method: "POST", body, credentials: "same-origin", headers: { "X-In-Place": "1" } });
+        if (!answer.ok || answer.redirected) throw new Error("not saved");
+      } catch (error) {
+        if (mine === asked) words.textContent = "Not saved. Check your signal.";
+      }
+    }));
+  }
+
+  // ---------- Notes ----------
+
+  document.querySelectorAll("[data-note]").forEach((note) => {
+    const open = note.querySelector("[data-note-open]");
+    const line = note.querySelector("[data-note-line]");
+    const edit = note.querySelector("[data-note-edit]");
+    const input = note.querySelector("[data-note-text]");
+    const words = note.querySelector("[data-note-words]");
+    const save = note.querySelector("[data-note-save]");
+    if (!open) return;
+    const turn = (editing) => {
+      edit.hidden = !editing;
+      line.hidden = editing || !words.textContent;
+      open.setAttribute("aria-expanded", String(editing));
+    };
+    [open, line].forEach((button) => button.addEventListener("click", () => {
+      turn(button === line || edit.hidden);
+      if (!edit.hidden) input.focus();
+    }));
+    const send = async () => {
+      if (save.disabled) return;
+      save.disabled = true;
+      const body = new FormData();
+      const owner = note.closest("form");
+      body.append("csrf_token", owner.querySelector("[name=csrf_token]").value);
+      body.append("exercise", input.dataset.exercise);
+      body.append("note", input.value);
+      try {
+        const answer = await fetch(owner.dataset.noteUrl, { method: "POST", body, credentials: "same-origin", headers: { "X-In-Place": "1" } });
+        if (!answer.ok || answer.redirected) throw new Error("not saved");
+        const saved = (await answer.json()).note;
+        input.value = saved;
+        words.textContent = saved;
+        note.classList.remove("is-wrong");
+        note.classList.add("is-saved");
+        turn(false);
+        window.setTimeout(() => note.classList.remove("is-saved"), 900);
+      } catch (error) {
+        note.classList.add("is-wrong"); // it stays open with what they typed
+        save.textContent = "Try again";
+      }
+      save.disabled = false;
+    };
+    save.addEventListener("click", send);
+    input.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter") return;
+      event.preventDefault(); // or it would log a set
+      send();
+    });
+  });
+
   // The button turns into a tick once a set's been saved, which the next page finds out.
   const LOGGED = "spot-me-bro-logged";
   const form = document.querySelector("[data-workout]");
@@ -166,9 +372,23 @@
   };
   if (form) {
     const wrong = form.querySelector(".form-alert, .field__error");
-    if (Date.now() - Number(store("") || 0) < 20000 && !wrong) form.querySelector(".wk__log").classList.add("is-logged");
+    if (Date.now() - Number(store("") || 0) < 20000 && !wrong) {
+      form.querySelector(".wk__log").classList.add("is-logged");
+      if (beat && window.spotWon) {
+        beat.querySelector(".beat__words").textContent = "You beat last time!";
+        burst(beat);
+      }
+      ["weight", "reps"].forEach((id) => {
+        const input = document.getElementById(id);
+        if (input && input.value) roll(input, "0".repeat(input.value.length), input.value, 1);
+      });
+    }
+    window.spotWon = false;
     form.addEventListener("submit", (event) => {
-      if (!(event.submitter && event.submitter.hasAttribute("formaction"))) store(String(Date.now()));
+      if (!(event.submitter && event.submitter.hasAttribute("formaction"))) {
+        store(String(Date.now()));
+        window.spotWon = winning; // the next page takes this one's place, so it can tell
+      }
     });
   }
 

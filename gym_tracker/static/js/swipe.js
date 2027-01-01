@@ -6,6 +6,8 @@
   worker keeps, and both pages move together under your finger. Once it has slid into place this page becomes
   that one (page-transitions.js), so nothing is opened or built again. Tapping a tab does the same.
 
+  In a workout, which has no tabs, it goes between your exercises instead. They're the links marked data-beside.
+
   Without this script the tabs, the plus and the cross are plain links.
 */
 (() => {
@@ -15,7 +17,9 @@
   const plus = document.querySelector(".topbar__photo:not(.topbar__close)");
   const cross = document.querySelector(".topbar__close"); // only on the photo page
   const tabs = [...document.querySelectorAll(".tabbar__item[href]")];
-  if (!main || !(tabs.length || cross)) return;
+  const stops = [...document.querySelectorAll("[data-beside]")];
+  if (!main || !(tabs.length || cross || stops.length)) return;
+  if (document.documentElement.classList.contains("in-workout") && !stops.length) return;
   const phone = window.matchMedia("(max-width: 760px)");
   const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
   const EDGE = 22; // pixels at each side left for the phone's own swipe back
@@ -34,6 +38,7 @@
     if (here > 0) beside[-1] = tabs[here - 1].href;
     else if (plus) beside[-1] = plus.href;
   }
+  stops.forEach((stop) => { beside[stop.dataset.beside] = stop.href; });
 
   // ---------- The next page ----------
 
@@ -189,6 +194,7 @@
     });
   }
   if (cross) slideOnTap(cross, 1, beside[1], tabs[0]);
+  stops.forEach((stop) => slideOnTap(stop, Number(stop.dataset.beside), stop.href));
   if (plus) slideOnTap(plus, -1, plus.href);
   tabs.forEach((tab, at) => {
     if (cross || (here >= 0 && at !== here)) slideOnTap(tab, at > here ? 1 : -1, tab.href, tab);
@@ -208,6 +214,8 @@
   // Things you already drag, type in or scroll sideways keep doing that.
   function taken(target) {
     if (!(target instanceof Element) || document.querySelector("dialog[open], .has-drop")) return true;
+    const number = target.closest(".dial__input"); // the big numbers fill the middle, so a swipe can start on one
+    if (number && number !== document.activeElement) return false;
     if (target.closest("canvas, input, textarea, select, [contenteditable], .is-live, [data-grip]")) return true;
     for (let node = target; node && node !== main; node = node.parentElement) {
       if (node.scrollWidth > node.clientWidth + 4 && /auto|scroll/.test(getComputedStyle(node).overflowX)) return true;

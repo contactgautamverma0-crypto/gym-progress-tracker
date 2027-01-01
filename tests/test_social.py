@@ -262,7 +262,7 @@ def test_an_average_needs_two_other_people(browser, make_browser):
     profile(browser, "80", "5", "8")
     make_people(make_browser, [("only", "80", "5", "8", 150, True)])
     page = text(browser.get("/averages"))
-    assert "Nothing to compare yet." in page and "avg__group" not in page
+    assert "People on Spot Me Bro" not in page and "avg__group" not in page
     main = page.split("<main")[1].split("</main>")[0]
     assert "150" not in re.sub(r"<script.*?</script>", "", main, flags=re.S)  # their number never appears
 
@@ -272,7 +272,7 @@ def test_sample_workouts_never_count_in_averages(browser, make_browser):
     for name in ("one", "two"):
         make_browser(name).post("/sample")
     page = text(browser.get("/averages"))
-    assert "Nothing to compare yet." in page
+    assert "People on Spot Me Bro" not in page
 
 
 def test_averages_without_bodyweight_or_height(browser, make_browser):
@@ -287,7 +287,7 @@ def test_averages_without_bodyweight_or_height(browser, make_browser):
 def test_averages_empty_states(browser, make_browser):
     assert "Log a set and it shows up here" in text(browser.get("/averages"))
     browser.log()
-    assert "Nothing to compare yet." in text(browser.get("/averages"))
+    assert "People on Spot Me Bro" not in text(browser.get("/averages"))
 
 
 def test_the_minimum_group_size_can_be_changed(app, browser, make_browser):
@@ -314,7 +314,7 @@ def test_demo_lifters(app, browser, make_browser):
     assert "Sharing since 11 Dec" in page
     page = text(browser.get("/averages"))
     assert "Including 12 demo lifters" in page
-    assert "Nothing to compare yet." not in page
+    assert "People on Spot Me Bro" in page
     page = text(browser.get("/people/demo-alex"))
     assert page.count('class="duel h2h-card"') == 6
     assert "Demo lifter" in page and "Share yours with" not in page

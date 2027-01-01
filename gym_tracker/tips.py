@@ -22,13 +22,52 @@ class Tip(NamedTuple):
 
 TIPS: Dict[str, Tip] = {
     "home": Tip("Put your workout on a photo", "Tap the plus, or swipe right. Swipe left for the other pages."),
-    "workout": Tip("Your rest is timed for you", "The clock starts when you log a set. Pick when it should tell you."),
+    "workout": Tip("Machine taken?", "Tap Swap under the exercise. Swipe left or right for your other exercises."),
     "plan": Tip("Hold a workout to move it", "Slide it to another day. Missed one? Move it and carry on."),
     "library": Tip("Choose a muscle to see what trains it", "Then pick your equipment to narrow it down."),
     "food": Tip("Scan it instead of typing", "Take a photo of your plate, or scan the barcode on the packet."),
     "profile": Tip("See how you compare", "Invite a friend and you'll see each other's lifts side by side."),
     "progress": Tip("Tap a point on the chart", "It shows what you lifted that day."),
 }
+
+
+class Place(NamedTuple):
+    name: str
+    where: str
+    endpoint: str
+    words: str  # what people call it
+    more: Dict[str, object] = {}
+
+
+# "What do you want to do?" and where that is.
+PLACES = (
+    Place("Skip an exercise", "In your workout", "training.workout", "skip miss leave pass not do", {"list": 1}),
+    Place(
+        "Swap an exercise",
+        "In your workout",
+        "training.workout",
+        "swap change exercise machine busy taken replace different instead",
+        {"list": 1},
+    ),
+    Place(
+        "Add or remove an exercise", "In your workout", "training.workout", "add remove delete exercise", {"list": 1}
+    ),
+    Place("Fix or delete a set", "Progress", "main.progress", "wrong weight delete set fix edit mistake reps undo"),
+    Place("Change my plan", "Your workouts", "training.index", "plan change new routine split programme edit"),
+    Place("Move a workout to another day", "Your workouts", "training.index", "change day move order week tomorrow"),
+    Place("Make a new plan for me", "Your workouts", "training.make", "new plan make create days gym home"),
+    Place("Log cardio", "Cardio", "training.cardio_log", "cardio run walk treadmill bike cycling steps"),
+    Place("Warm up", "Warm-ups", "training.warm_up", "warm stretch before"),
+    Place("Log food", "Food", "food.index", "food eat meal calories scan log protein barcode"),
+    Place("Change how much I should eat", "Your target", "accounts.your_target", "calories target goal protein macros"),
+    Place("Put my workout on a photo", "Photo", "main.workout_photo", "photo picture share story post camera"),
+    Place("Add a friend", "Friends", "social.sharing", "friend add invite share code compare"),
+    Place("Change my username or picture", "Settings", "accounts.account", "username name change picture photo avatar"),
+    Place("Change my weight, height or goal", "About you", "accounts.about_you", "weight height age goal body details"),
+    Place("Say what hurts", "Injuries", "accounts.about_injuries", "injury hurt pain sore shoulder knee back"),
+    Place("See my progress", "Progress", "main.progress", "progress chart history stronger record best"),
+    Place("Use it as an app", "Install", "pwa.get_app", "app install home screen download"),
+)
 
 
 class Feature(NamedTuple):
@@ -140,3 +179,10 @@ def features():
         shown=request.args.get("show"),
         first=request.args.get("first") == "1",
     )
+
+
+@bp.get("/find")
+@login_required
+def find():
+    """What do you want to do? Type it in your own words."""
+    return render_template("find.html", page="find", places=PLACES)

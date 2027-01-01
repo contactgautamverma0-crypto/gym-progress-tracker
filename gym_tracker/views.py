@@ -333,13 +333,15 @@ def recent_workouts(
 
 def _planned(plan: Dict[int, week.PlanDay], cycle: week.Cycle, trained: Sequence[date]) -> dict:
     """What Home shows of your workouts: every day of the cycle, the one you're looking at, and if today's is done."""
-    from .workouts import day_cards, upcoming  # it needs this module
+    from .workouts import day_cards, upcoming, with_swaps  # it needs this module
 
     conn, now = get_db(), cycle.on(today())
     logged = {name_key(item.name) for item, _ in db.sets_on(conn, g.user.id, today())}
     ran = {item.kind for item in db.cardio_sessions(conn, g.user.id) if item.day == today()}
 
     skipped = db.skipped(conn, g.user.id, today())
+    _, swapped = db.workout_changes(conn, g.user.id, today())
+    plan = {at: with_swaps(day, swapped) for at, day in plan.items()}
 
     def done(day: week.PlanDay) -> int:
         """How much of a day has been done today."""

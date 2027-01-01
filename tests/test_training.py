@@ -132,7 +132,7 @@ def test_todays_workout_is_lined_up_and_logged_one_at_a_time(app, browser):
     assert "Back and biceps" in home and "Start workout" in home
     assert "Lat pulldown" not in home.split('class="recent"')[0]  # only the workout's name, not everything in it
     page = text(browser.get("/today"))
-    assert "1 of 3" in page and "Last time 50 kg &times; 8" in page and "0 of 4 sets done" in page
+    assert "1 of 3" in page and "Last time 50 kg &times; 8" in page and "Set 1 of 4" in page
     assert re.search(r'name="sets"[^>]*value="1"', page)  # one at a time, however many last time
 
     form = {"day": FRIDAY, "exercise": "Lat pulldown", "weight": "52,5", "reps": "8"}
@@ -182,7 +182,7 @@ def test_problems_logging_from_the_plan_save_nothing(browser):
     browser.post(f"/plan/{FRIDAY}", PULL)
     form = {"day": FRIDAY, "exercise": "Barbell row", "weight": "", "reps": "8", "sets": "3"}
     page = text(browser.post("/today", form))
-    assert "Nothing was saved. Enter the weight in kg." in page and "0 of 3 sets done" in page
+    assert "Nothing was saved. Enter the weight in kg." in page and "Set 1 of 3" in page
     assert "Barbell row</h1>" in page
 
 
@@ -508,14 +508,14 @@ def test_every_feature_has_a_clip_that_phones_can_play(browser):
 def test_skipping_goes_on_and_comes_back_if_done_after_all(browser):
     browser.post(f"/plan/{FRIDAY}", PULL)
     skip = {"day": FRIDAY, "exercise": "Lat pulldown"}
-    assert browser.post("/today/skip", skip).headers["Location"] == "/today?lift=Barbell+row"
+    assert browser.post("/today/skip", skip).headers["Location"] == "/today?lift=Barbell+row&skipped=Lat+pulldown"
     page = text(browser.get("/today"))
     assert "Barbell row</h1>" in page and ">Skipped<" in page
     row = {"day": FRIDAY, "exercise": "Barbell row", "weight": "50", "reps": "8", "sets": "3"}
     assert browser.post("/today", row).headers["Location"] == "/today?lift=Dumbbell+curl"
     assert "1 of 3 done" in text(browser.get("/")) and "Done for today" not in text(browser.get("/"))
     skip["exercise"] = "Dumbbell curl"
-    assert browser.post("/today/skip", skip).headers["Location"] == "/today?finish=1"
+    assert browser.post("/today/skip", skip).headers["Location"] == "/today?finish=1&skipped=Dumbbell+curl"
     page = text(browser.get("/today"))
     assert "Nice work, bro" in page and "1 of 3 done, <span data-count-up>3</span> sets" in page
     assert "Done for today" in text(browser.get("/")) and "1 exercise, 3 sets" in text(browser.get("/"))

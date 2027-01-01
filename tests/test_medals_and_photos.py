@@ -263,7 +263,7 @@ def test_the_stats_on_a_photo_can_be_moved_and_lined_up_live(browser):
     for part in ("data-photo-size", "data-photo-target", "data-photo-reset", "data-photo-shutter", "js/touch-move.js"):
         assert part in page, part
     styles = re.findall(r'data-photo-style>|name="photo-style" value="(\w+)"', page)
-    assert re.findall(r'data-photo-chip="(\w+)"', page) == [style for style in styles if style]
+    assert sorted(re.findall(r'data-photo-chip="(\w+)"', page)) == sorted(style for style in styles if style)
 
 
 def test_the_profile_can_crop_and_leaves_out_kg_lifted(browser):
@@ -279,4 +279,4 @@ def test_every_photo_style_can_be_drawn(browser):
     script = text(browser.get("/static/js/photo-styles.js"))
     known = set(re.findall(r'\{ id: "(\w+)", name: "[^"]+", look:', script))
     offered = re.findall(r'name="photo-style" value="(\w+)"', text(browser.get("/photo")))
-    assert set(offered) == known and offered[:5] == ["plain", "receipt", "muscles", "manga", "brush"]
+    assert set(offered) == known and offered[:5] == ["plain", "receipt", "muscles", "big", "movie"]

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import math
 from datetime import date, timedelta
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, NamedTuple, Optional, Tuple
 from urllib.parse import parse_qsl, urlencode, urlsplit
 
 from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
@@ -25,6 +25,7 @@ bp.before_request(require_login)
 MEAL_NAMES = {"breakfast": "Breakfast", "lunch": "Lunch", "dinner": "Dinner", "snacks": "Snacks"}
 TARGET_LIMITS = {"kcal": (500, 10000), "protein": (0, 600), "carbs": (0, 1500), "fat": (0, 600)}
 COVERS = ("grain_bowl", "shakshuka", "acai_bowl", "rigatoni_ragu", "porridge", "satay", "mixed_nuts")
+AGAIN_WITHIN = 7  # days back to look for a meal to log again
 WASM_CSP = "script-src 'self' 'wasm-unsafe-eval'"  # ONNX Runtime and the barcode reader are WebAssembly
 
 
@@ -95,6 +96,68 @@ def day_photo(entries: List[db.FoodEntry], pictures: Dict[tuple, str], day: date
     return big[COVERS[day.toordinal() % len(COVERS)]]
 
 
+class Again(NamedTuple):
+    """A meal from the last day they logged, to log again in one tap."""
+
+    meal: str
+    label: str
+    words: str
+    kcal: float
+    picture: str
+
+
+def eaten_again(day: date, by_meal: Dict[str, List[db.FoodEntry]]) -> Optional[Tuple[date, str, List[Again]]]:
+    """Meals to offer again: what they had last time, for each meal with nothing in it yet."""
+    before = db.eaten_before(get_db(), g.user.id, day, AGAIN_WITHIN)
+    if before is None:
+        return None
+    entries = db.food_entries(get_db(), g.user.id, before)
+    pictures = foods.pictures((entry.food_id, entry.name) for entry in entries)
+    found = []
+    for meal, label in MEAL_NAMES.items():
+        items = [entry for entry in entries if entry.meal == meal]
+        if items and not by_meal[meal]:
+            biggest = max(items, key=lambda entry: entry.nutrients.get("kcal") or 0)
+            words = items[0].name if len(items) == 1 else f"{items[0].name} and {len(items) - 1} more"
+            kcal = sum(entry.nutrients.get("kcal") or 0 for entry in items)
+            found.append(Again(meal, label, words, kcal, pictures[(biggest.food_id, biggest.name)]))
+    when = "yesterday" if day == today() and before == day - timedelta(days=1) else before.strftime("%A")
+    return (before, when, found) if found else None
+
+
+@bp.post("/again")
+def again():
+    """Log a meal, or every meal, from an earlier day. Meals that already have food are left alone."""
+    conn, day = get_db(), _day(request.form.get("day"))
+    before = db.eaten_before(conn, g.user.id, day, AGAIN_WITHIN)
+    asked = request.form.get("meal", "")
+    if asked not in (*MEAL_NAMES, "all"):
+        abort(400)
+    taken = {entry.meal for entry in db.food_entries(conn, g.user.id, day)}
+    copied = [
+        entry
+        for entry in (db.food_entries(conn, g.user.id, before) if before else [])
+        if entry.meal not in taken and asked in (entry.meal, "all")
+    ]
+    for entry in copied:
+        db.add_food_entry(
+            conn,
+            g.user.id,
+            eaten_on=day,
+            meal=entry.meal,
+            food_id=entry.food_id,
+            name=entry.name,
+            grams=entry.grams,
+            portion=entry.portion,
+            nutrients=entry.nutrients,
+            scanned=entry.scanned,
+        )
+    if copied:
+        kcal = sum(entry.nutrients.get("kcal") or 0 for entry in copied)
+        flash(f"Added {'your meals' if asked == 'all' else MEAL_NAMES[asked].lower()}, {kcal:,.0f} kcal.", "success")
+    return redirect(url_for("food.index", day=day.isoformat() if day != today() else None), code=303)
+
+
 @bp.get("")
 def index():
     day = _day(request.args.get("day"))
@@ -109,6 +172,7 @@ def index():
     calories = db.food_calories(conn, g.user.id, monday, monday + timedelta(days=6))
     return render_template(
         "food.html",
+        again=eaten_again(day, by_meal),
         week=week_of(day, calories, targets_set["kcal"]),
         week_before=day - timedelta(days=7),
         week_after=min(day + timedelta(days=7), today()) if monday + timedelta(days=6) < today() else None,
