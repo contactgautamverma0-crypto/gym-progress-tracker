@@ -18032,3 +18032,19 @@ body:has(.can-swipe) {
 .wk-pair__pick small {
   color: var(--lime-text);
 }
+
+/* ---------- Moving a workout to another day ---------- */
+
+.plan-hint {
+  margin: 0 0 6px;
+}
+
+[data-week] .plan-day {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+[data-week].is-sorting .plan-day:not(.is-moving) {
+  transition: transform 0.2s var(--ease-out);
+}

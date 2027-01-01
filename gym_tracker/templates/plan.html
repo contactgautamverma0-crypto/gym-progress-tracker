@@ -36,6 +36,7 @@
 <p class="food-note">{{ m.icon("circle-alert") }}<span>{{ clashes }} {{ "exercise" if clashes == 1 else "exercises" }} in your workouts can load your {{ sore }}. Open the workout to swap {{ "it" if clashes == 1 else "them" }}, or have new ones made.</span></p>
 {% endif %}
 
+{% if plan %}<p class="section-note plan-hint">Hold a workout and slide it to another day.</p>{% endif %}
 <ol class="plan-week"{% if plan %} data-week="{{ url_for('training.reorder') }}" data-token="{{ csrf_token() }}"{% endif %}>
   {% for day in days %}
   {% set at = loop.index0 %}
