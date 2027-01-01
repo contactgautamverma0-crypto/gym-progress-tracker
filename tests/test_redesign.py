@@ -42,14 +42,14 @@ def test_tab_bar_has_the_main_pages_log_and_profile(browser):
     labels = re.findall(r'class="tabbar__label">([^<]+)<', bar)
     assert labels == ["Home", "Exercises", "Workout", "Food", "Profile"]
     assert 'href="/people/lifter"' in bar
-    assert 'href="/today" aria-label="Workout"' in bar
+    assert 'href="/today?list=1" aria-label="Workout"' in bar
     current = re.findall(r'<a class="tabbar__item[^"]*"[^>]*aria-current="page"[^>]*>', bar)
     assert len(current) == 1 and 'href="/food"' in current[0] and "is-current" in current[0]
 
 
 def test_tab_bar_marks_the_log_page(browser):
-    bar = re.search(r'<nav class="tabbar".*?</nav>', text(browser.get("/today")), re.S).group(0)
-    assert re.search(r'tabbar__item--log" href="/today" aria-label="Workout" aria-current="page"', bar)
+    bar = re.search(r'<nav class="tabbar".*?</nav>', text(browser.get("/today?list=1")), re.S).group(0)
+    assert re.search(r'tabbar__item--log" href="/today\?list=1" aria-label="Workout" aria-current="page"', bar)
 
 
 def test_no_tab_bar_when_logged_out(guest):

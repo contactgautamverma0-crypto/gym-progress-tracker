@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+
+{% block title %}What do you want to do? | {% endblock %}
+
+{% block content %}
+<div class="feat" data-find>
+  <h1 class="page-title">What do you want to do?</h1>
+  <label class="sr-only" for="find">Type it in your own words</label>
+  <input class="field__input find__box" id="find" type="search" placeholder="Like &quot;skip an exercise&quot;" autocomplete="off" enterkeyhint="search" data-find-box hidden>
+  <ul class="find__list">
+    {% for each in places %}<li data-words="{{ each.words }} {{ each.name|lower }}"><a href="{{ url_for(each.endpoint, **each.more) }}"><span><strong>{{ each.name }}</strong><small>{{ each.where }}</small></span>{{ m.icon("chevron-right") }}</a></li>{% endfor %}
+  </ul>
+  <p class="page-sub" data-find-none hidden>Nothing for that. Try another word.</p>
+</div>
+{% endblock %}
+
+{% block scripts %}<script src="{{ asset('js/find.js') }}" defer></script>{% endblock %}

@@ -12,7 +12,7 @@ import secrets
 import sqlite3
 import time
 from dataclasses import asdict, dataclass
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Dict, Iterable, List, Mapping, Optional, Sequence, Set, Tuple
 
@@ -25,7 +25,7 @@ from .personal import Personal
 from .targets import Plan, suggest
 from .week import Cycle, PlanDay
 
-SCHEMA_VERSION = 22
+SCHEMA_VERSION = 23
 
 MAX_DEVICES = 10  # phones signed in to one account
 SENT_KEPT = 60 * 24 * 3600  # seconds to remember what the app has sent
@@ -162,6 +162,27 @@ SCHEMA = (
         cardio TEXT NOT NULL,
         supersets TEXT NOT NULL DEFAULT '[]',
         PRIMARY KEY (user_id, weekday)
+    )
+    """,
+    # Version 23: your own notes on an exercise, like "seat on 4". "key" is the exercise's name_key.
+    """
+    CREATE TABLE IF NOT EXISTS exercise_notes (
+        user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        key TEXT NOT NULL,
+        note TEXT NOT NULL,
+        PRIMARY KEY (user_id, key)
+    )
+    """,
+    # Version 23: what they've changed about one day's workout without changing their plan. "key" is the exercise's
+    # name_key in the plan, "sets" how many they want to do and "swapped" the exercise they're doing instead.
+    """
+    CREATE TABLE IF NOT EXISTS workout_changes (
+        user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        day TEXT NOT NULL,
+        key TEXT NOT NULL,
+        sets INTEGER,
+        swapped TEXT,
+        PRIMARY KEY (user_id, day, key)
     )
     """,
     # Version 22: several plans each. The one in use is in plan_days, and the rest wait here. "start" is a date that
@@ -648,6 +669,22 @@ def see_tip(conn: sqlite3.Connection, user_id: int, key: str, times: int = 1) ->
         )
 
 
+def exercise_notes(conn: sqlite3.Connection, user_id: int) -> Dict[str, str]:
+    rows = conn.execute("SELECT key, note FROM exercise_notes WHERE user_id = ?", (user_id,))
+    return {row["key"]: row["note"] for row in rows}
+
+
+def save_exercise_note(conn: sqlite3.Connection, user_id: int, key: str, note: str) -> None:
+    """Keep a note on an exercise, or remove it if it's blank."""
+    with conn:
+        if note:
+            conn.execute(
+                "INSERT OR REPLACE INTO exercise_notes (user_id, key, note) VALUES (?, ?, ?)", (user_id, key, note)
+            )
+        else:
+            conn.execute("DELETE FROM exercise_notes WHERE user_id = ? AND key = ?", (user_id, key))
+
+
 def skipped(conn: sqlite3.Connection, user_id: int, on: date) -> Set[str]:
     rows = conn.execute("SELECT key FROM skips WHERE user_id = ? AND day = ?", (user_id, on.isoformat()))
     return {row["key"] for row in rows}
@@ -658,6 +695,40 @@ def skip(conn: sqlite3.Connection, user_id: int, on: date, keys: Iterable[str]) 
         conn.executemany(
             "INSERT OR IGNORE INTO skips (user_id, day, key) VALUES (?, ?, ?)",
             [(user_id, on.isoformat(), key) for key in keys],
+        )
+
+
+def unskip(conn: sqlite3.Connection, user_id: int, on: date, key: str) -> None:
+    with conn:
+        conn.execute("DELETE FROM skips WHERE user_id = ? AND day = ? AND key = ?", (user_id, on.isoformat(), key))
+
+
+def workout_changes(conn: sqlite3.Connection, user_id: int, on: date) -> Tuple[Dict[str, int], Dict[str, str]]:
+    """How many sets they want of each exercise that day, and what they're doing instead of some."""
+    rows = conn.execute(
+        "SELECT key, sets, swapped FROM workout_changes WHERE user_id = ? AND day = ?", (user_id, on.isoformat())
+    ).fetchall()
+    return {row["key"]: row["sets"] for row in rows if row["sets"]}, {
+        row["key"]: row["swapped"] for row in rows if row["swapped"]
+    }
+
+
+def want_sets(conn: sqlite3.Connection, user_id: int, on: date, keys: Iterable[str], sets: int) -> None:
+    with conn:
+        conn.executemany(
+            "INSERT INTO workout_changes (user_id, day, key, sets) VALUES (?, ?, ?, ?)"
+            " ON CONFLICT (user_id, day, key) DO UPDATE SET sets = excluded.sets",
+            [(user_id, on.isoformat(), key, sets) for key in keys],
+        )
+
+
+def swap_for_day(conn: sqlite3.Connection, user_id: int, on: date, key: str, name: Optional[str]) -> None:
+    """Do another exercise instead on that day, or go back to the planned one."""
+    with conn:
+        conn.execute(
+            "INSERT INTO workout_changes (user_id, day, key, swapped) VALUES (?, ?, ?, ?)"
+            " ON CONFLICT (user_id, day, key) DO UPDATE SET swapped = excluded.swapped",
+            (user_id, on.isoformat(), key, name),
         )
 
 
@@ -837,6 +908,15 @@ def food_calories(conn: sqlite3.Connection, user_id: int, first: date, last: dat
         day = date.fromisoformat(row["eaten_on"])
         added[day] = added.get(day, 0) + (json.loads(row["nutrients"]).get("kcal") or 0)
     return added
+
+
+def eaten_before(conn: sqlite3.Connection, user_id: int, day: date, within: int) -> Optional[date]:
+    """The last day before this one with any food on it, if that's recent enough."""
+    row = conn.execute(
+        "SELECT MAX(eaten_on) AS day FROM food_entries WHERE user_id = ? AND eaten_on BETWEEN ? AND ?",
+        (user_id, (day - timedelta(days=within)).isoformat(), (day - timedelta(days=1)).isoformat()),
+    ).fetchone()
+    return date.fromisoformat(row["day"]) if row["day"] else None
 
 
 def delete_food_entry(conn: sqlite3.Connection, user_id: int, entry_id: int) -> bool:

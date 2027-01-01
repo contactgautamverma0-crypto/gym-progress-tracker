@@ -56,13 +56,15 @@
   {% endif %}
 </section>
 
+{# Lifts enough other people do too. Until there are some, this whole part stays away. #}
+{% set shown = rows|rejectattr("everyone.value", "none")|list %}
+{% if shown or not rows %}
 <div class="usual__people">
   <h2 class="section-title">People on {{ app_name }}</h2>
   <p class="section-note">How your best estimated max for each lift compares with other people who log the same lift. You're never counted in an average, and each one needs at least {{ min_people }} people, so nobody's numbers can be picked out.</p>
 </div>
 
-{# Lifts enough other people do too. Without any, a line says so instead of a page of blanks. #}
-{% set shown = rows|rejectattr("everyone.value", "none")|list %}
+{% endif %}
 {% if shown %}
 <section class="groups" aria-label="Your groups">
   <dl class="groups__list">
@@ -110,11 +112,7 @@
   <p>Log a set and it shows up here next to the averages of other people who do the same lift.</p>
   <a class="button button--primary" href="{{ url_for('training.workout') }}">{{ m.icon("plus") }}<span>Log a set</span></a>
 </div>
-{% elif not shown %}
-<div class="quiet">
-  <p>Nothing to compare yet. Once at least {{ min_people }} other people log the same lifts as you, their averages show up here, next to your best.</p>
-</div>
-{% else %}
+{% elif shown %}
 <div class="avg-key" aria-hidden="true">
   <span class="avg-key__item"><span class="avg-key__bar"></span>Average best estimated max</span>
   <span class="avg-key__item"><span class="avg-key__you"></span>You</span>

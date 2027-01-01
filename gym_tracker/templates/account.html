@@ -17,6 +17,7 @@
     <div class="fold__in">
       <form method="post" action="{{ url_for('accounts.change_username') }}" novalidate>
         {{ m.csrf_field() }}
+        {% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
         {{ m.field("username", "Username", value=new_username, error=username_errors.username,
                    hint="Letters, numbers, dots, dashes and underscores. Friends type it to share with you.", autocomplete="username", maxlength=username_max, plain=true) }}
         <button class="button button--secondary" type="submit">Change username</button>

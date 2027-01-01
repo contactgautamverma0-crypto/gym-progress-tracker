@@ -1,6 +1,6 @@
 {%- import "_macros.html" as m -%}
 <!doctype html>
-<html lang="en-AU" data-today="{{ today.isoformat() }}">
+<html lang="en-AU" data-today="{{ today.isoformat() }}"{% if current_user %} data-user="{{ current_user.id }}"{% endif %}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -35,7 +35,7 @@
   <a class="skip-link" href="#main">Skip to content</a>
   {% if current_user %}{% include "_medal_defs.html" %}{% endif %}
 
-  <header class="topbar">
+  {% if page != "workout" %}<header class="topbar">
     <div class="topbar__inner">
       {% if current_user and page in ("dashboard", "progress", "profile") %}
       <a class="topbar__photo" href="{{ url_for('main.workout_photo') }}" aria-label="Make a photo" title="Make a photo" data-soon>{{ m.icon("square-plus") }}</a>
@@ -58,7 +58,7 @@
         <a class="streak-chip streak-chip--{{ top_streak.state }}" href="{{ url_for('main.streak') }}" title="{{ top_streak.message }}"{% if page == 'streak' %} aria-current="page"{% endif %}>{{ m.flame(lit=top_streak.days > 0) }}<span class="streak-chip__num">{{ top_streak.days }}</span><span class="sr-only">-day streak. {{ top_streak.message }}</span></a>
         {% endif %}
         {% if page == "profile" %}<a class="topbar__gear" href="{{ url_for('accounts.account') }}" aria-label="Settings" title="Settings">{{ m.icon("settings") }}</a>{% endif %}
-        <a class="button button--primary topnav__log" href="{{ url_for('training.workout') }}"{% if page in ("workout", "workout-list", "cardio") %} aria-current="page"{% endif %}>{{ m.icon("play") }}<span>Workout</span></a>
+        <a class="button button--primary topnav__log" href="{{ url_for('training.workout', list=1) }}"{% if page in ("workout-list", "cardio") %} aria-current="page"{% endif %}>{{ m.icon("play") }}<span>Workout</span></a>
         <details class="account-menu" data-account-menu>
           <summary class="account-menu__button">
             {{ m.avatar(current_user) }}<span class="sr-only">Account menu for </span><span class="account-menu__name">{{ current_user.username }}</span>{{ m.icon("chevron-down", cls="account-menu__chevron") }}
@@ -86,7 +86,7 @@
       </nav>
       {% endif %}
     </div>
-  </header>
+  </header>{% endif %}
 
   {% if current_user and has_sample_workouts() %}
   <section class="sample-banner" aria-label="Sample workouts">
@@ -104,7 +104,7 @@
     {% block content %}{% endblock %}
   </main>
 
-  <footer class="footer">
+  {% if page != "workout" %}<footer class="footer">
     <div class="footer__inner">
       {% if current_user %}
       <p>Your workouts are yours. <a href="{{ url_for('main.export_csv') }}">Export them as a CSV file</a> any time.</p>
@@ -113,13 +113,15 @@
       {% endif %}
       <p class="footer__version"><a href="{{ url_for('pwa.privacy') }}">Privacy</a> · <a href="{{ url_for('pwa.terms') }}">Terms</a> · <a href="{{ url_for('pwa.credits') }}">Credits</a> · {{ app_name }} {{ app_version }}</p>
     </div>
-  </footer>
+  </footer>{% endif %}
 
-  {% if current_user and page != "start" %}
+  {% if current_user and page not in ("start", "workout") %}
+  {# Shown instead of the tabs while a workout is going (page-transitions.js). #}
+  <a class="live-back" href="{{ url_for('training.workout') }}" data-live-back>{{ m.icon("dumbbell") }}<span>Back to your workout</span>{{ m.icon("chevron-right") }}</a>
   <nav class="tabbar" aria-label="Sections">
     {% for key, endpoint, label, icon_name in nav if key in tabbed %}
     {% if loop.index == 3 %}
-    <a class="tabbar__item tabbar__item--log" href="{{ url_for('training.workout') }}" aria-label="Workout"{% if page in ("workout", "workout-list", "cardio") %} aria-current="page"{% endif %}><span class="tabbar__log">{{ m.icon("play") }}</span><span class="tabbar__label">Workout</span></a>
+    <a class="tabbar__item tabbar__item--log" href="{{ url_for('training.workout', list=1) }}" aria-label="Workout"{% if page in ("workout-list", "cardio") %} aria-current="page"{% endif %}><span class="tabbar__log">{{ m.icon("play") }}</span><span class="tabbar__label">Workout</span></a>
     {% endif %}
     <a class="tabbar__item{% if page == key or (key == "dashboard" and page == "progress") %} is-current{% endif %}" href="{{ url_for(endpoint) }}"{% if page == key %} aria-current="page"{% endif %}>{{ m.icon(icon_name, cls="tabbar__icon") }}<span class="tabbar__label">{{ label }}</span></a>
     {% endfor %}
@@ -127,7 +129,7 @@
   </nav>
   {% endif %}
 
-  {% if current_user and page in ("dashboard", "library", "workout", "workout-list", "food", "profile") and ((planned is defined and planned.finished) or not app_can_wait()) %}
+  {% if current_user and page in ("dashboard", "library", "workout-list", "food", "profile") and ((planned is defined and planned.finished) or not app_can_wait()) %}
   <dialog class="slide app-ask" aria-labelledby="app-ask-title" data-app-ask>
     <div class="app-ask__in">
       <img class="app-ask__icon" src="{{ asset('icons/icon-192.png') }}" alt="" width="96" height="96">
