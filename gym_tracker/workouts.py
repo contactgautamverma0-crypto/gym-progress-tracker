@@ -311,13 +311,13 @@ def render_workout(form: Optional[Dict[str, str]] = None, errors: Optional[Dict[
 
 def _to_pair(card: dict, cards: List[dict]) -> List[dict]:
     """What's left today that this could be a superset with. The ones best suited to it come first."""
-    if card["done"]:
+    if card["ended"] or card["sets_done"] >= card["aim"]:
         return []
     side = supersets.side(card["name"])
     left = [each for each in cards if each is not card and not (each["done"] or each["skipped"])]
     suits = [bool(side) and supersets.side(each["name"]) == supersets.OPPOSITE[side] for each in left]
     ordered = sorted(zip(suits, left), key=lambda each: not each[0])
-    return [{"name": each["name"], "suits": fits} for fits, each in ordered]
+    return [{"name": each["name"], "picture": each["picture"], "suits": fits} for fits, each in ordered]
 
 
 def _trained(cards: List[dict]) -> Dict[str, int]:
@@ -435,7 +435,7 @@ def _stops(cards: List[dict], at: Optional[int], second: Optional[dict]) -> List
 
 def _rows(card: dict, second: Optional[dict]) -> List[dict]:
     """The sets done so far, each with its drops, or with the other half of a superset."""
-    others = [item for item in second["done"] if not (item.drop or item.warmup)] if second else []
+    others = {item.superset: item for item in second["done"] if item.superset} if second else {}
     found: List[dict] = []
     count = 0
     for item in card["done"]:
@@ -449,7 +449,7 @@ def _rows(card: dict, second: Optional[dict]) -> List[dict]:
                 "weight": item.weight,
                 "reps": item.reps,
                 "drops": [],
-                "second": others[count - 1] if not item.warmup and count <= len(others) else None,
+                "second": others.get(item.superset) if item.superset else None,
             }
         )
     return found

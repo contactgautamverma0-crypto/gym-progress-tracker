@@ -221,3 +221,23 @@ def test_enter_logs_the_set(lifter):
     form = re.search(r'<form class="wk-form.*?</form>', text(lifter.get("/today?lift=Lat+pulldown")), re.S).group()
     buttons = [each for each in re.findall(r"<button[^>]*type=\"submit\"[^>]*>", form) if ' form="' not in each]
     assert "wk__log" in buttons[0]
+
+
+def test_the_kinds_of_set_are_on_the_screen(lifter):
+    def kinds(address):
+        part = re.search(r'<div class="wk-kinds">.*?</div>', text(lifter.get(address)), re.S).group()
+        return re.findall(r">([^<>]+)</(?:label|button|a)>", part)
+
+    assert kinds("/today?lift=Lat+pulldown") == ["Warm-up", "Drop set", "Superset"]
+    page = "/today?lift=Lat+pulldown&pair=Barbell+row"
+    assert kinds(page) == ["Warm-up", "Drop set", "Superset"]
+    assert 'href="/today?lift=Lat+pulldown&amp;solo=1" aria-label="Superset is on' in text(lifter.get(page))
+
+
+def test_a_superset_can_start_after_a_set(lifter):
+    log(lifter)
+    page = text(lifter.get("/today?lift=Lat+pulldown"))
+    assert re.findall(r'href="([^"]+)" data-pick-pair', page)[1] == "/today?lift=Lat+pulldown&amp;pair=Dumbbell+curl"
+    log(lifter, both="1", partner_exercise="Dumbbell curl", partner_weight="12", partner_reps="10")
+    page = text(lifter.get("/today?lift=Lat+pulldown&pair=Dumbbell+curl"))
+    assert rows(page) == ["1 50 kg 8 reps", "2 50 x 8 + 12 x 10"]  # only the set they were done together

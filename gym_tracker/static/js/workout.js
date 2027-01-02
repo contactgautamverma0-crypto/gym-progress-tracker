@@ -286,33 +286,90 @@
       }
     });
 
-    // What's been picked under More, as the sheet's closed when you log.
-    const extras = owner.querySelector(".wk-extras");
-    const told = owner.querySelector("[data-extras-words]");
-    const tell = () => {
-      const say = [];
-      if (extras.querySelector("[name=warmup]:checked")) say.push("Warm-up");
-      if (extras.querySelector("[data-drops][open]")) say.push("Drop set");
-      const partner = extras.querySelector("[data-partner][open] input[type=text]");
-      if (partner && partner.value) say.push(`Superset with ${partner.value.toLowerCase()}`);
-      const sets = extras.querySelector("[name=sets]");
-      if (sets && Number(sets.value) > 1) say.push(`${sets.value} sets at once`);
-      told.textContent = say.join(", ");
-      told.hidden = !say.length;
+    // ---------- Warm-up, drop set and superset ----------
+
+    const log = owner.querySelector(".wk__log");
+    const bar = owner.querySelector(".wk-bar");
+    const box = owner.querySelector(".wk-now");
+    const reveal = (target) => {
+      const hidden = target.getBoundingClientRect().bottom + 10 - bar.getBoundingClientRect().top;
+      if (hidden > 0) window.scrollBy({ top: hidden, behavior: calm ? "auto" : "smooth" });
     };
-    if (extras) {
+    const warmup = owner.querySelector("[data-warmup]");
+    if (warmup) {
+      const drops = owner.querySelector("[data-drops]");
+      const partner = owner.querySelector("[data-partner]");
+      const other = partner && partner.querySelector("[name=partner_exercise]");
+      const several = owner.querySelector(".wk-extras [name=sets]");
+      const told = owner.querySelector("[data-extras-words]");
+      const logWords = owner.querySelector("[data-log-words]");
+      const usual = { words: words.textContent, log: logWords.textContent };
+      const tell = () => {
+        const count = Number(several && several.value) || 1;
+        const paired = Boolean(partner && partner.open && other.value.trim());
+        owner.querySelectorAll("[data-kind]").forEach((each) => {
+          each.setAttribute("aria-pressed", String((each.dataset.kind === "drops" ? drops : partner).open));
+        });
+        logWords.textContent = warmup.checked ? "Log warm-up" : paired ? usual.log.replace("Log set", "Log both, set") : usual.log;
+        if (warmup.checked) words.textContent = "Warm-up. It won't count towards records.";
+        else if (words.textContent.startsWith("Warm-up")) words.textContent = count_words();
+        if (partner) partner.querySelector("[data-partner-dials]").hidden = !other.value.trim();
+        told.textContent = count > 1 ? `${count} sets at once` : "";
+        told.hidden = count < 2;
+      };
+      // Kept right if sets are added or taken off while it's on.
+      const count_words = () => (rows.querySelector(".wk-again") ? usual.words : `Set ${done + 1} of ${count}`);
+
+      // A drop starts about a fifth lighter than what came before it.
+      const lighten = (row, before) => {
+        const [weight, reps] = row.querySelectorAll("input[type=number]");
+        const from = [...before.querySelectorAll("input[type=number]")];
+        const by = Number(row.querySelector("[data-dial]").dataset.by);
+        const was = Number(from[0].value);
+        const next = Math.min(was - by, Math.round((was * 0.8) / by) * by);
+        if (weight.value || !(next > 0)) return;
+        weight.value = tidy(next);
+        reps.value = from[1].value;
+      };
+      const each = [...drops.querySelectorAll("[data-drop-row]")];
+      drops.querySelector("[data-drop-more]").addEventListener("click", () => {
+        const at = each.findIndex((one) => one.hidden);
+        if (at > 0) lighten(each[at], each[at - 1]);
+        window.requestAnimationFrame(() => reveal(log));
+      }, true);
+
+      owner.addEventListener("click", (event) => {
+        const button = event.target instanceof Element && event.target.closest("[data-kind]");
+        if (!button) return;
+        const part = button.dataset.kind === "drops" ? drops : partner;
+        if (part === drops && !part.open) lighten(each[0], box.querySelector(".wk-dials"));
+        part.open = !part.open;
+      });
+      // What's on the dials goes along when they pick the other exercise.
+      owner.querySelectorAll("[data-pick-pair]").forEach((link) => link.addEventListener("click", () => {
+        const url = new URL(link.href);
+        ["weight", "reps"].forEach((name) => {
+          const { value } = document.getElementById(name);
+          if (value) url.searchParams.set(name, value);
+        });
+        link.href = url.href;
+      }, true));
+      let begun = false;
+      [drops, partner].filter(Boolean).forEach((part) => part.addEventListener("toggle", () => {
+        // Closed means it isn't a superset after all, so nothing left in there gets logged.
+        if (part === partner && !part.open) part.querySelectorAll("input:not([type=checkbox])").forEach((input) => { input.value = ""; });
+        tell();
+        if (part.open && begun) reveal(box);
+      }));
+      ["input", "change"].forEach((name) => owner.addEventListener(name, tell));
       tell();
-      ["input", "change"].forEach((name) => extras.addEventListener(name, tell));
-      extras.addEventListener("toggle", tell, true);
+      window.setTimeout(() => { begun = true; }, 200);
     }
 
     // With a few sets done, bring the one you're on into view.
-    const log = owner.querySelector(".wk__log");
-    const bar = owner.querySelector(".wk-bar");
     window.setTimeout(() => { // once the rest has its line
-      if (!(done || document.body.classList.contains("has-rest")) || window.scrollY > 2 || log.closest("details:not([open])")) return;
-      const hidden = log.getBoundingClientRect().bottom + 10 - bar.getBoundingClientRect().top;
-      if (hidden > 0) window.scrollBy({ top: hidden, behavior: calm ? "auto" : "smooth" });
+      const resting = document.body.classList.contains("has-rest");
+      if ((done || resting) && window.scrollY <= 2 && !log.closest("details:not([open])")) reveal(owner.querySelector(".wk-kinds") || log);
     }, 80);
   }
 
