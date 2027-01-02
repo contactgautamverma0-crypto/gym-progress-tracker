@@ -112,8 +112,19 @@ def day_cards(names: Sequence[str], on: Optional[date] = None, pairs: Sequence[s
 
 
 def changed(day: Optional[week.PlanDay], on: date) -> Optional[week.PlanDay]:
-    """A day of the plan with that date's swaps in it. The plan itself stays as it is."""
-    return with_swaps(day, db.workout_changes(get_db(), g.user.id, on)[1])
+    """A day of the plan with that date's swaps and order in it. The plan itself stays as it is."""
+    day = with_swaps(day, db.workout_changes(get_db(), g.user.id, on)[1])
+    return day if day is None or day.rest else replace(day, exercises=tuple(in_order(day.exercises, on)))
+
+
+def in_order(names: Sequence[str], on: date) -> List[str]:
+    """Exercises in the order they've been dragged into that day. Any added since go last."""
+    conn = get_db()
+    places = db.workout_order(conn, g.user.id, on)
+    if not places:
+        return list(names)
+    planned = {name_key(now): was for was, now in db.workout_changes(conn, g.user.id, on)[1].items()}
+    return sorted(names, key=lambda name: places.get(planned.get(name_key(name), name_key(name)), len(places)))
 
 
 def with_swaps(day: Optional[week.PlanDay], swapped: Dict[str, str]) -> Optional[week.PlanDay]:
@@ -195,7 +206,7 @@ def _names(day: Optional[week.PlanDay], on: date, asked: str) -> List[str]:
     for name in [exercise.name for exercise, _ in db.sets_on(get_db(), g.user.id, on)] + [asked]:
         if name and name_key(name) not in map(name_key, names):
             names.append(name)
-    return names
+    return in_order(names, on)
 
 
 def _link(day: Optional[week.PlanDay], on: date, usual: Optional[int], **more):
@@ -273,7 +284,7 @@ def render_workout(form: Optional[Dict[str, str]] = None, errors: Optional[Dict[
         overview=overview,
         stops=_stops(cards, at, second),
         rows=_rows(card, second) if card else [],
-        have=db.sent_keys(conn, g.user.id, on) if card else [],
+        have=db.sent_keys(conn, g.user.id, on),
         undo=_undo(day, on, cards),
         planned={name_key(name) for name in day.exercises} if day else set(),
         swapped_from=_swapped_from(day, on, usual, card),
@@ -657,6 +668,30 @@ def put_back():
         db.save_plan_day(conn, g.user.id, replace(plan_day, exercises=names))
     day = changed(db.plan_week(conn, g.user.id)[day.weekday], on)
     return _back(day_cards(_names(day, on, ""), on), day, on, usual)
+
+
+@bp.post("/today/order")
+def order_exercises():
+    """Do today's exercises in another order, and keep it in the plan if they ask to."""
+    conn = get_db()
+    on, day, usual = _sent_day()
+    names = _names(day, on, "")
+    known = {name_key(name): name for name in names}
+    sent = list(dict.fromkeys(name_key(name) for name in request.form.getlist("order")))
+    keys = [key for key in sent if key in known]
+    keys += [key for key in known if key not in keys]
+    _, swapped = db.workout_changes(conn, g.user.id, on)
+    planned = {name_key(now): was for was, now in swapped.items()}
+    keys = [planned.get(key, key) for key in keys]
+    if not _again(on):
+        db.order_for_day(conn, g.user.id, on, keys)
+        plan_day = db.plan_week(conn, g.user.id).get(day.weekday) if day else None
+        if request.form.get("keep") == "1" and plan_day:
+            exercises = sorted(plan_day.exercises, key=lambda name: keys.index(name_key(name)))
+            db.save_plan_day(conn, g.user.id, replace(plan_day, exercises=tuple(exercises)))
+    if request.headers.get("X-Queued"):
+        return _told()
+    return redirect(_link(day, on, usual, list=1), code=303)
 
 
 @bp.post("/today/finish")

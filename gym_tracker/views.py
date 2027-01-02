@@ -9,7 +9,7 @@ import csv
 import io
 import re
 import sqlite3
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
 from statistics import median
 from typing import Dict, List, Mapping, Optional, Sequence, Tuple
@@ -333,7 +333,7 @@ def recent_workouts(
 
 def _planned(plan: Dict[int, week.PlanDay], cycle: week.Cycle, trained: Sequence[date]) -> dict:
     """What Home shows of your workouts: every day of the cycle, the one you're looking at, and if today's is done."""
-    from .workouts import day_cards, upcoming, with_swaps  # it needs this module
+    from .workouts import day_cards, in_order, upcoming, with_swaps  # it needs this module
 
     conn, now = get_db(), cycle.on(today())
     logged = {name_key(item.name) for item, _ in db.sets_on(conn, g.user.id, today())}
@@ -342,6 +342,8 @@ def _planned(plan: Dict[int, week.PlanDay], cycle: week.Cycle, trained: Sequence
     skipped = db.skipped(conn, g.user.id, today())
     _, swapped = db.workout_changes(conn, g.user.id, today())
     plan = {at: with_swaps(day, swapped) for at, day in plan.items()}
+    if now in plan and not plan[now].rest:
+        plan[now] = replace(plan[now], exercises=tuple(in_order(plan[now].exercises, today())))
 
     def done(day: week.PlanDay) -> int:
         """How much of a day has been done today."""

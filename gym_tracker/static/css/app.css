@@ -10367,6 +10367,7 @@ span.picker__pic {
 
 .plan-day__grip {
   position: absolute;
+  z-index: 3; /* over the row's own tap on iPhones */
   top: 0;
   right: 0;
   bottom: 0;
@@ -17571,13 +17572,15 @@ body:has(.can-swipe) {
   margin: 0 0 6px;
 }
 
-[data-week] .plan-day {
+[data-week] .plan-day,
+[data-order] .wk-item {
   -webkit-touch-callout: none;
   -webkit-user-select: none;
   user-select: none;
 }
 
-[data-week].is-sorting .plan-day:not(.is-moving) {
+[data-week].is-sorting .plan-day:not(.is-moving),
+[data-order].is-sorting .wk-item:not(.is-moving) {
   transition: transform 0.2s var(--ease-out);
 }
 
@@ -18189,6 +18192,7 @@ button.about-form__skip {
 
 .wk-change summary {
   position: absolute;
+  z-index: 3; /* over the row's own tap on iPhones, which would open the exercise instead */
   top: 3px;
   right: 0;
   display: grid;
@@ -19361,4 +19365,118 @@ button.about-form__skip {
 .is-finding > :not(.food-actions, .food-results, .toasts-region),
 .is-finding .food-actions__scan {
   display: none;
+}
+
+/* Putting today's exercises in another order. */
+.wk-order {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+}
+
+.wk-order__quiet {
+  color: var(--steel);
+  font-size: 16px;
+}
+
+.wk-order__open {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--mat);
+  color: var(--chalk);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.wk-order__open[aria-pressed="true"] {
+  background: var(--lime);
+  color: var(--ink-on-lime);
+}
+
+.wk-order__open[aria-pressed="true"] .icon {
+  display: none;
+}
+
+.wk-order__open .icon {
+  width: 18px;
+  height: 18px;
+}
+
+.wk-order__say {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+  margin: 4px 0;
+  color: var(--steel);
+}
+
+.wk-order__say button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--lime-text);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.wk-item__grip {
+  position: absolute;
+  z-index: 3; /* over the row's own tap on iPhones */
+  top: 0;
+  right: 0;
+  display: none;
+  place-items: center;
+  width: 64px;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--chalk);
+  cursor: grab;
+  touch-action: none;
+}
+
+.is-ordering .wk-item__grip {
+  display: grid;
+}
+
+.is-ordering .wk-change {
+  display: none;
+}
+
+.is-ordering .wk-list__row {
+  min-height: 62px;
+  padding-right: 64px;
+}
+
+.is-ordering .wk-list__sets {
+  display: none;
+}
+
+.wk-list.is-still > li {
+  animation: none;
+}
+
+.wk-item.is-moving {
+  z-index: 5;
+  border-color: transparent;
+  border-radius: 16px;
+  background: var(--mat-raised);
+  box-shadow: 0 0 0 2px var(--lime), 0 18px 40px rgba(0, 0, 0, 0.55);
+}
+
+.wk-item.is-moving .wk-item__grip {
+  color: var(--lime-text);
 }
