@@ -64,7 +64,7 @@ def test_racing_last_time(browser):
     page = text(browser.get("/today?lift=Bench+press"))
     assert "data-beat" not in page  # nothing to beat yet
     browser.log(exercise="Bench press", weight="60", reps="8", session_date=YESTERDAY)
-    assert 'data-beat data-weight="60" data-reps="8" hidden' in text(browser.get("/today?lift=Bench+press"))
+    assert 'data-beat data-weight="60" data-reps="8"' in text(browser.get("/today?lift=Bench+press"))
 
 
 def test_the_same_as_yesterday(app, browser):

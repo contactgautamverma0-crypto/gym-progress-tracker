@@ -74,7 +74,7 @@ def test_a_superset_is_one_stop(browser):
 def test_done_after_one_set_then_back_for_another(lifter):
     assert log(lifter).headers["Location"] == "/today?lift=Lat+pulldown"
     page = text(lifter.get("/today"))
-    assert "Set 2 of 3" in page and 'Done<span class="wk__done-next">. Next: barbell row<' in page
+    assert "Set 2 of 3" in page and 'Done<span class="sr-only">. Next: barbell row<' in page
     assert lifter.post("/today/skip", {"exercise": "Lat pulldown"}).headers["Location"] == "/today?lift=Barbell+row"
     assert title(lifter) == "Barbell row"
     page = text(lifter.get("/today?lift=Lat+pulldown"))
@@ -173,3 +173,51 @@ def test_finding_things(browser):
     assert len(links) >= 15 and "Skip an exercise" in page
     for link in set(links):
         assert browser.get(link.replace("&amp;", "&"), follow_redirects=True).status_code == 200
+
+
+def rows(page):
+    """What each done row says, in order."""
+    found = re.findall(r'<li class="wk-row wk-row--done.*?</li>', page, re.S)
+    return [re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", each)).replace("&times;", "x").strip() for each in found]
+
+
+def test_every_set_gets_its_own_row(lifter):
+    log(lifter, weight="20", warmup="1")
+    log(lifter, weight="50", drop_weight=["40"], drop_reps=["6"])
+    page = text(lifter.get("/today?lift=Lat+pulldown"))
+    assert rows(page) == ["W 20 kg 8 reps", "1 50 kg 8 reps then 40 x 6"]
+    assert "Set 2 of 3" in page and page.count('class="wk-row wk-row--later"') == 2  # set 3, and one to copy from
+
+
+def test_a_supersets_rows_have_both(lifter):
+    both = {"both": "1", "partner_exercise": "Barbell row", "partner_weight": "60", "partner_reps": "10"}
+    log(lifter, **both)
+    page = text(lifter.get("/today?lift=Lat+pulldown&pair=Barbell+row"))
+    assert rows(page) == ["1 50 x 8 + 60 x 10"]
+
+
+def test_the_bar_at_the_top_fills_as_sets_are_done(lifter):
+    def shares(address="/today?lift=Lat+pulldown"):
+        return re.findall(r'style="--done: (\d+)%"', text(lifter.get(address)))
+
+    assert shares() == ["0", "0", "0"]
+    log(lifter)
+    assert shares() == ["33", "0", "0"]
+    log(lifter)
+    log(lifter)
+    assert shares() == ["100", "0", "0"]
+
+
+def test_the_picture_moves_or_is_left_out(lifter):
+    page = text(lifter.get("/today?lift=Lat+pulldown"))
+    hero = re.search(r'<div class="wk-hero">.*?</div>', page, re.S).group()
+    assert hero.count("<img") == 2 and "/exercises/lat-pulldown" in hero
+    page = text(lifter.get("/today?lift=My+own+thing"))
+    assert "wk-hero" not in page and "wk--plain" in page
+
+
+def test_enter_logs_the_set(lifter):
+    """The first submit button in a form is the one Enter presses, so it can't be Skip."""
+    form = re.search(r'<form class="wk-form.*?</form>', text(lifter.get("/today?lift=Lat+pulldown")), re.S).group()
+    buttons = [each for each in re.findall(r"<button[^>]*type=\"submit\"[^>]*>", form) if ' form="' not in each]
+    assert "wk__log" in buttons[0]

@@ -75,7 +75,8 @@
 
 /*
   A workout that's going keeps you in it. The workout screen has no tabs, and until it's finished or you choose to
-  leave, Home goes back to it and other pages show a way back instead of the tabs. It's only kept on this device.
+  leave, Home goes back to it and other pages show a small bar with your exercise on it instead of the tabs. If you
+  leave for now, the tabs come back with the bar above them. It's only kept on this device.
 */
 (() => {
   "use strict";
@@ -92,13 +93,35 @@
       return null; // storage can be turned off, and then nothing's locked
     }
   };
+  const write = (live) => {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(live));
+    } catch (error) {
+      // Then the tabs come back on other pages.
+    }
+  };
+  // The bar has the exercise you're on, like a song that's playing.
+  const dress = (now) => {
+    const bar = now && document.querySelector("[data-live-back]");
+    if (!bar || !now.name) return;
+    bar.querySelector("[data-live-name]").textContent = now.name;
+    bar.querySelector("[data-live-words]").textContent = now.words || "";
+    if (!now.picture || !now.picture.startsWith("/static/")) return;
+    const picture = new Image();
+    picture.src = now.picture;
+    picture.alt = "";
+    bar.querySelector("[data-live-pic]").replaceChildren(picture);
+  };
   const live = {
-    start(address) {
-      try {
-        localStorage.setItem(KEY, JSON.stringify({ address, at: Date.now(), user: root.dataset.user, day: root.dataset.today }));
-      } catch (error) {
-        // Then the tabs come back on other pages.
-      }
+    // `screen` is the workout, with what to put on the bar. Says if it's only just been opened.
+    start({ live: address, liveName: name, liveWords: words, livePicture: picture }) {
+      const was = read();
+      write({ address, name, words, picture, at: Date.now(), user: root.dataset.user, day: root.dataset.today });
+      return !was || Boolean(was.away);
+    },
+    leave() {
+      const now = read();
+      if (now) write({ ...now, away: true });
     },
     end() {
       try {
@@ -106,23 +129,26 @@
       } catch (error) {
         // Nothing was kept.
       }
-      root.classList.remove("in-workout");
+      root.classList.remove("in-workout", "has-live");
     },
     // True if this page is being left for the workout.
     check() {
       const now = read();
-      root.classList.toggle("in-workout", Boolean(now));
-      if (!now || window.location.pathname !== "/") return false;
+      root.classList.toggle("has-live", Boolean(now));
+      root.classList.toggle("in-workout", Boolean(now) && !now.away);
+      dress(now);
+      if (!now || now.away || window.location.pathname !== "/") return false;
       window.location.replace(now.address);
       return true;
     },
   };
   window.liveWorkout = live;
   live.check();
+  document.addEventListener("DOMContentLoaded", () => dress(read()), { once: true });
   window.addEventListener("pageshow", (event) => event.persisted && live.check());
   document.addEventListener("click", (event) => {
     if (!(event.target instanceof Element)) return;
-    if (event.target.closest("[data-leave-now]")) live.end();
+    if (event.target.closest("[data-leave-now]")) live.leave();
     const back = event.target.closest("[data-live-back]");
     const now = back && read();
     if (now) back.href = now.address;

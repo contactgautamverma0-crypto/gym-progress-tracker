@@ -1,5 +1,5 @@
 /*
-  The workout screen: the big weight and reps dials, and the plates to load. Also the length of your
+  The workout screen: the weight and reps dials, the plates to load, and a row for each set. Also the length of your
   cycle, and the sheet that slides up to add an exercise to a workout. Without this script the numbers
   can still be typed in, and "Add to workout" opens its own page.
 */
@@ -101,75 +101,34 @@
     input.addEventListener("focus", () => input.select());
   });
 
-  // One side of the bar. Plates slide on from the end, and off again.
-  function drawBar(caption) {
-    const SIZES = { 25: [60, 11], 20: [60, 10], 15: [52, 9], 10: [44, 8], 5: [34, 7], 2.5: [28, 6], 1.25: [23, 5], 0.5: [19, 4] };
-    const make = (name, box) => {
-      const part = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-      part.setAttribute("class", name);
-      ["x", "y", "width", "height", "rx"].forEach((key, at) => part.setAttribute(key, box[at]));
-      return part;
-    };
-    const picture = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    picture.setAttribute("viewBox", "0 0 260 64");
-    picture.setAttribute("class", "wk__bar");
-    picture.setAttribute("aria-hidden", "true");
-    picture.append(make("wk__steel", [0, 29.5, 60, 5, 1]), make("wk__collar", [58, 24, 7, 16, 2]), make("wk__steel", [65, 27, 191, 10, 3]));
-    caption.before(picture);
-    let on = [];
-    let drawn = false;
-    return (weight) => {
-      const want = weight > BAR ? loaded(weight) : [];
-      let same = 0;
-      while (same < on.length && same < want.length && on[same].plate === want[same]) same += 1;
-      on.splice(same).forEach(({ part }) => {
-        part.classList.add("is-off");
-        window.setTimeout(() => part.remove(), 300);
-      });
-      let x = 67 + on.reduce((sum, { plate }) => sum + SIZES[plate][1] + 1.5, 0);
-      want.slice(same).forEach((plate, at) => {
-        const [height, width] = SIZES[plate];
-        const part = make(`wk__plate wk__plate--${String(plate).replace(".", "-")}`, [x, 32 - height / 2, width, height, 2]);
-        if (!drawn) part.classList.add("is-still");
-        part.style.animationDelay = `${at * 80}ms`;
-        picture.append(part);
-        on.push({ plate, part });
-        x += width + 1.5;
-      });
-      drawn = true;
-    };
-  }
-
   const plates = document.querySelector("[data-plates]");
   if (plates) {
     const weight = document.getElementById("weight");
-    const bar = drawBar(plates);
-    bar(Number(weight.value));
     weight.addEventListener("input", () => {
       plates.textContent = loading(Number(weight.value));
-      bar(Number(weight.value));
     });
   }
 
   // ---------- Racing last time ----------
 
-  // A bar for the set on the dials, and a mark where last time's best got to. Both count weight and reps
-  // together, the same way as estimated_1rm() in analytics.py.
+  // The line under the name says how the set on the dials compares with last time's best. Both count weight and
+  // reps together, the same way as estimated_1rm() in analytics.py.
   const beat = document.querySelector("[data-beat]");
   let winning = false;
   if (beat) {
     const weight = document.getElementById("weight");
     const reps = document.getElementById("reps");
     const was = { weight: Number(beat.dataset.weight), reps: Number(beat.dataset.reps) };
-    const words = beat.querySelector(".beat__words");
+    const usual = beat.textContent;
+    const best = `${tidy(was.weight)} kg × ${was.reps}`;
     const most = (kilos, count) => (count === 1 ? kilos : kilos * (1 + count / 30));
     const goal = most(was.weight, was.reps);
     const reach = (now) => {
       const left = was.weight - now.weight;
       const few = Math.ceil((goal / now.weight - 1) * 30 - 1e-6) - now.reps;
-      if (left <= 0 && few <= 5) return `${few} more ${few === 1 ? "rep" : "reps"} to match last time`;
-      if (left > 0 && left <= 10 && now.reps >= was.reps) return `${tidy(left)} kg more to match last time`;
-      return "";
+      if (left <= 0 && few > 0 && few <= 5) return `${few} more ${few === 1 ? "rep" : "reps"} to match ${best}`;
+      if (left > 0 && left <= 10 && now.reps >= was.reps) return `${tidy(left)} kg more to match ${best}`;
+      return usual;
     };
     let first = true;
     const show = () => {
@@ -178,23 +137,19 @@
       const mine = ready ? most(now.weight, now.reps) : 0;
       const before = winning;
       winning = mine > goal + 0.01;
-      const share = ready ? Math.min(1, Math.max(0.04, 0.72 + (mine / goal - 1) * 2)) : 0;
-      beat.style.setProperty("--at", share.toFixed(3));
       beat.classList.toggle("is-winning", winning);
-      if (winning) words.textContent = "That beats last time";
-      else words.textContent = !ready ? "" : Math.abs(mine - goal) <= 0.01 ? "Level with last time" : reach(now);
+      beat.textContent = winning ? `Beats last time, ${best}` : ready && mine < goal - 0.01 ? reach(now) : usual;
       if (winning && !before && !first) {
         burst(beat);
         if (navigator.vibrate) navigator.vibrate([12, 40, 22]);
       }
       first = false;
     };
-    beat.hidden = false;
     show();
     [weight, reps].forEach((input) => input.addEventListener("input", show));
   }
 
-  // Sparks from the mark on the bar.
+  // Sparks from the start of a line.
   function burst(from) {
     if (calm) return;
     const box = document.createElement("span");
@@ -206,7 +161,7 @@
       spark.style.setProperty("--far", `${26 + (at % 3) * 12}px`);
       box.append(spark);
     }
-    from.querySelector(".beat__track").append(box);
+    from.append(box);
     window.setTimeout(() => box.remove(), 800);
   }
 
@@ -214,7 +169,7 @@
 
   const screen = document.querySelector(".wk");
   if (screen && window.liveWorkout) {
-    if (screen.dataset.live) window.liveWorkout.start(screen.dataset.live);
+    if (screen.dataset.live && window.liveWorkout.start(screen.dataset) && !calm) screen.classList.add("is-opening");
     if ("liveOver" in screen.dataset) window.liveWorkout.end();
     const leave = document.querySelector("[data-leave]");
     const cross = document.querySelector("[data-leave-open]");
@@ -225,6 +180,22 @@
         leave.showModal();
       });
       leave.addEventListener("click", (event) => event.target === leave && leave.close());
+      // Leaving for now: it shrinks down to where its small bar will be.
+      leave.querySelector("[data-leave-now]").addEventListener("click", async (event) => {
+        if (calm || !screen.dataset.live || event.metaKey || event.ctrlKey) return;
+        event.preventDefault();
+        event.stopPropagation();
+        const home = new URL(event.currentTarget.href).pathname;
+        leave.close();
+        const shrink = screen.animate(
+          [{ transform: "none", opacity: 1 }, { transform: "translateY(74vh) scale(0.92, 0.1)", opacity: 0.2 }],
+          { duration: 320, easing: "cubic-bezier(0.4, 0, 0.7, 0.2)", fill: "forwards" },
+        );
+        screen.style.transformOrigin = "50% 0";
+        window.scrollTo(0, 0);
+        const [words] = await Promise.all([window.pageWords(home).catch(() => ""), shrink.finished.catch(() => {})]);
+        if (!words || !(await window.pageBecome(words, { address: home }))) window.location.assign(home);
+      });
     }
   }
 
@@ -264,52 +235,91 @@
     });
   });
 
-  // As many sets as you like.
-  const want = document.querySelector("[data-want]");
-  if (want) {
-    const owner = want.closest("form");
-    const steps = [...want.querySelectorAll("[data-want-step]")];
-    const list = want.querySelector("[data-want-sets]");
-    const words = want.querySelector("[data-want-words]");
-    const done = Number(want.dataset.done);
-    const [least, most] = [Number(want.dataset.fewest), Number(want.dataset.most)];
-    let count = Number(want.dataset.want);
+  // ---------- The sets ----------
+
+  const rows = document.querySelector("[data-want]");
+  if (rows) {
+    const owner = rows.closest("form");
+    const row = owner.querySelector("[data-later-row]");
+    const more = owner.querySelector('.wk-two [data-want-step="1"]');
+    const words = owner.querySelector("[data-want-words]");
+    const done = Number(rows.dataset.done);
+    const most = Number(rows.dataset.most);
+    let count = Number(rows.dataset.want);
     let asked = 0;
-    steps.forEach((button) => button.addEventListener("click", async (event) => {
+
+    // The sets to come show what's on the dials.
+    const fill = () => rows.querySelectorAll("[data-later]").forEach((each) => {
+      const input = document.getElementById(each.dataset.later);
+      if (input) each.textContent = input.value || "0";
+    });
+    owner.addEventListener("input", fill);
+
+    // As many as you like: add one, or take one off.
+    owner.addEventListener("click", async (event) => {
+      const button = event.target instanceof Element && event.target.closest("[data-want-step]");
+      if (!button || !row) return;
       event.preventDefault();
-      const next = Math.min(most, Math.max(least, count + Number(button.dataset.wantStep)));
+      const next = Math.min(most, Math.max(done + 1, count + Number(button.dataset.wantStep)));
       if (next === count) return;
-      count = next;
-      while (list.children.length > count) list.lastElementChild.remove();
-      while (list.children.length < count) {
-        const set = document.createElement("li");
-        set.className = "wk-sets__set is-new";
-        list.append(set);
+      const url = button.formAction;
+      if (next > count) {
+        rows.append(row.content.cloneNode(true));
+        rows.lastElementChild.classList.add("is-new");
+        fill();
+      } else {
+        button.closest(".wk-row").remove();
       }
-      [...list.children].forEach((set, at) => {
-        set.classList.remove("is-fresh");
-        set.classList.toggle("is-done", at < done);
-        set.classList.toggle("is-next", at === done);
-      });
+      count = next;
+      rows.querySelectorAll(".wk-row--later .wk-row__number").forEach((each, at) => { each.textContent = done + 2 + at; });
       words.textContent = `Set ${done + 1} of ${count}`;
-      steps.forEach((each) => { each.disabled = each.dataset.wantStep === "1" ? count >= most : count <= least; });
+      more.disabled = count >= most;
       const body = new FormData(owner);
       body.set("want", count);
       asked += 1;
       const mine = asked;
       try {
-        const answer = await fetch(button.formAction, { method: "POST", body, credentials: "same-origin", headers: { "X-In-Place": "1" } });
+        const answer = await fetch(url, { method: "POST", body, credentials: "same-origin", headers: { "X-In-Place": "1" } });
         if (!answer.ok || answer.redirected) throw new Error("not saved");
       } catch (error) {
         if (mine === asked) words.textContent = "Not saved. Check your signal.";
       }
-    }));
+    });
+
+    // What's been picked under More, as the sheet's closed when you log.
+    const extras = owner.querySelector(".wk-extras");
+    const told = owner.querySelector("[data-extras-words]");
+    const tell = () => {
+      const say = [];
+      if (extras.querySelector("[name=warmup]:checked")) say.push("Warm-up");
+      if (extras.querySelector("[data-drops][open]")) say.push("Drop set");
+      const partner = extras.querySelector("[data-partner][open] input[type=text]");
+      if (partner && partner.value) say.push(`Superset with ${partner.value.toLowerCase()}`);
+      const sets = extras.querySelector("[name=sets]");
+      if (sets && Number(sets.value) > 1) say.push(`${sets.value} sets at once`);
+      told.textContent = say.join(", ");
+      told.hidden = !say.length;
+    };
+    if (extras) {
+      tell();
+      ["input", "change"].forEach((name) => extras.addEventListener(name, tell));
+      extras.addEventListener("toggle", tell, true);
+    }
+
+    // With a few sets done, bring the one you're on into view.
+    const log = owner.querySelector(".wk__log");
+    const bar = owner.querySelector(".wk-bar");
+    window.setTimeout(() => { // once the rest has its line
+      if (!(done || document.body.classList.contains("has-rest")) || window.scrollY > 2 || log.closest("details:not([open])")) return;
+      const hidden = log.getBoundingClientRect().bottom + 10 - bar.getBoundingClientRect().top;
+      if (hidden > 0) window.scrollBy({ top: hidden, behavior: calm ? "auto" : "smooth" });
+    }, 80);
   }
 
   // ---------- Notes ----------
 
   document.querySelectorAll("[data-note]").forEach((note) => {
-    const open = note.querySelector("[data-note-open]");
+    const open = document.querySelector("[data-note-open]");
     const line = note.querySelector("[data-note-line]");
     const edit = note.querySelector("[data-note-edit]");
     const input = note.querySelector("[data-note-text]");
@@ -375,7 +385,7 @@
     if (Date.now() - Number(store("") || 0) < 20000 && !wrong) {
       form.querySelector(".wk__log").classList.add("is-logged");
       if (beat && window.spotWon) {
-        beat.querySelector(".beat__words").textContent = "You beat last time!";
+        beat.textContent = "You beat last time!";
         burst(beat);
       }
       ["weight", "reps"].forEach((id) => {
@@ -404,14 +414,6 @@
     };
     if (all > 1) next(begin);
   }
-
-  // "Warm up first" and "How many sets?" show one at a time.
-  const asks = [...document.querySelectorAll("[data-ask]")];
-  asks.forEach((ask) => ask.addEventListener("change", () => {
-    asks.forEach((other) => {
-      if (other !== ask) other.checked = false;
-    });
-  }));
 
   // How long the cycle is.
   const cycle = document.querySelector("[data-cycle]");

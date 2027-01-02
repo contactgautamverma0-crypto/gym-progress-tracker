@@ -117,7 +117,7 @@
 
   {% if current_user and page not in ("start", "workout") %}
   {# Shown instead of the tabs while a workout is going (page-transitions.js). #}
-  <a class="live-back" href="{{ url_for('training.workout') }}" data-live-back>{{ m.icon("dumbbell") }}<span>Back to your workout</span>{{ m.icon("chevron-right") }}</a>
+  <a class="live-back" href="{{ url_for('training.workout') }}" data-live-back><span class="live-back__pic" data-live-pic>{{ m.icon("dumbbell") }}</span><span class="live-back__words"><strong data-live-name>Back to your workout</strong><small><span data-live-words></span><span data-live-rest></span></small></span>{{ m.icon("chevron-right") }}</a>
   <nav class="tabbar" aria-label="Sections">
     {% for key, endpoint, label, icon_name in nav if key in tabbed %}
     {% if loop.index == 3 %}
