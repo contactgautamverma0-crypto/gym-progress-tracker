@@ -25,7 +25,7 @@ from .personal import Personal
 from .targets import Plan, suggest
 from .week import Cycle, PlanDay
 
-SCHEMA_VERSION = 24
+SCHEMA_VERSION = 25
 
 MAX_DEVICES = 10  # phones signed in to one account
 SENT_KEPT = 60 * 24 * 3600  # seconds to remember what the app has sent
@@ -182,6 +182,7 @@ SCHEMA = (
         key TEXT NOT NULL,
         sets INTEGER,
         swapped TEXT,
+        place INTEGER,
         PRIMARY KEY (user_id, day, key)
     )
     """,
@@ -572,6 +573,8 @@ def _upgrade(conn: sqlite3.Connection) -> None:
             if "is_warmup" not in _columns(conn, "sets"):  # version 16
                 conn.execute("ALTER TABLE sets ADD COLUMN is_warmup INTEGER NOT NULL DEFAULT 0")
                 conn.execute("ALTER TABLE sets ADD COLUMN superset INTEGER")
+            if "place" not in _columns(conn, "workout_changes"):  # version 25
+                conn.execute("ALTER TABLE workout_changes ADD COLUMN place INTEGER")
             if "at" not in _columns(conn, "shares"):  # version 17
                 conn.execute("ALTER TABLE shares ADD COLUMN at REAL NOT NULL DEFAULT 0")
             cardio_columns = _columns(conn, "cardio")
@@ -742,6 +745,25 @@ def want_sets(conn: sqlite3.Connection, user_id: int, on: date, keys: Iterable[s
             "INSERT INTO workout_changes (user_id, day, key, sets) VALUES (?, ?, ?, ?)"
             " ON CONFLICT (user_id, day, key) DO UPDATE SET sets = excluded.sets",
             [(user_id, on.isoformat(), key, sets) for key in keys],
+        )
+
+
+def workout_order(conn: sqlite3.Connection, user_id: int, on: date) -> Dict[str, int]:
+    """Where each exercise goes that day, if they've moved them. By the planned one's key, so a swap stays put."""
+    rows = conn.execute(
+        "SELECT key, place FROM workout_changes WHERE user_id = ? AND day = ? AND place IS NOT NULL",
+        (user_id, on.isoformat()),
+    )
+    return {row["key"]: row["place"] for row in rows}
+
+
+def order_for_day(conn: sqlite3.Connection, user_id: int, on: date, keys: Sequence[str]) -> None:
+    with conn:
+        conn.execute("UPDATE workout_changes SET place = NULL WHERE user_id = ? AND day = ?", (user_id, on.isoformat()))
+        conn.executemany(
+            "INSERT INTO workout_changes (user_id, day, key, place) VALUES (?, ?, ?, ?)"
+            " ON CONFLICT (user_id, day, key) DO UPDATE SET place = excluded.place",
+            [(user_id, on.isoformat(), key, place) for place, key in enumerate(keys)],
         )
 
 

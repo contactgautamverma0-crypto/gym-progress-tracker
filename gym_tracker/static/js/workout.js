@@ -339,7 +339,7 @@
     const several = owner.querySelector(".wk-extras [name=sets]");
     const most = Number(rows.dataset.most);
     const stops = [...document.querySelectorAll(".wk-segs [data-stop]")];
-    const at = stops.findIndex((stop) => stop.hasAttribute("aria-current"));
+    let at = stops.findIndex((stop) => stop.hasAttribute("aria-current"));
     const state = { done: Number(rows.dataset.done), want: Number(rows.dataset.want), ended: "ended" in owner.dataset, again: !now.hidden };
     const begun = () => Boolean(rows.querySelector(".wk-row--done"));
     const over = () => state.ended || (state.done > 0 && state.done >= state.want);
@@ -491,6 +491,13 @@
       fill();
       tell();
     }
+
+    // Moved in the list underneath (workout-order.js).
+    window.addEventListener("reordered", () => {
+      stops.sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+      at = stops.findIndex((stop) => stop.hasAttribute("aria-current"));
+      paint();
+    });
 
     // ---------- Doing something ----------
 

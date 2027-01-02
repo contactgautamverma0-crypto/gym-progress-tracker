@@ -24,6 +24,7 @@
         <div class="drop__panel" data-drop-panel><div class="drop__sheet">
           <p class="sr-only">More</p>
           {% if card %}<button class="wk-menu__row wk-menu__finish" type="submit" form="finish" data-started{% if not started %} hidden{% endif %}>Finish workout</button>{% endif %}
+          {% if cards|length > 1 %}<a class="wk-menu__row" href="#workout-list" data-order-go>Change the order</a>{% endif %}
           {% if day %}<a class="wk-menu__row" href="{{ url_for('training.edit_day', weekday=day.weekday) }}">Change this workout</a>{% endif %}
           {% if has_plan %}<a class="wk-menu__row" href="{{ url_for('main.dashboard') }}" data-leave-now>Do a different day</a>{% endif %}
           {% if started %}<a class="wk-menu__row" href="{{ url_for('main.edit_workout', day=on.isoformat()) }}">Fix or delete a set</a>{% endif %}
@@ -70,7 +71,7 @@
   {% elif overview %}
   <section class="wk-start">
     <h1 class="page-title">{{ day.title if day else "Today's workout" }}</h1>
-    <p class="page-sub">{{ cards|length }} {{ "exercise" if cards|length == 1 else "exercises" }}{% if done %}, {{ done }} of {{ total }} done{% endif %}. Tap Change to swap, skip or remove one.</p>
+    <p class="page-sub">{{ cards|length }} {{ "exercise" if cards|length == 1 else "exercises" }}{% if done %}, {{ done }} of {{ total }} done{% endif %}. Tap Change to swap, skip or remove one, or Reorder to move them.</p>
     <a class="button button--primary button--large wk-start__go" href="{{ link() }}" data-tick>{{ m.icon("play") }}<span>{{ "Carry on" if started else "Start workout" }}</span></a>
   </section>
 
@@ -112,11 +113,15 @@
   <section class="wk-rest{% if not card %} wk-rest--first{% endif %}" id="workout-list" aria-labelledby="list-title">
     {% if cards or runs %}
     <form id="change" method="post" action="{{ url_for('training.skip_exercise') }}" data-stay>{{ about(card.name if card else "list") }}</form>
-    <h2 class="{{ "wk-rest__title" if card else "sr-only" }}" id="list-title">{{ day.title if day else "This workout" }}</h2>
-    <ul class="wk-list">
+    <div class="wk-order">
+      <h2 class="wk-rest__title{% if not card %} wk-order__quiet{% endif %}" id="list-title">{{ day.title if day and card else "Exercises" }}</h2>
+      {% if cards|length > 1 %}<button class="wk-order__open" type="button" data-order-open aria-pressed="false" hidden>{{ m.icon("grip") }}<span data-order-words>Reorder</span></button>{% endif %}
+    </div>
+    <p class="wk-order__say" role="status" data-order-say hidden><span>New order for {{ "today" if is_today else "that day" }}.</span>{% if day %} <button type="button" data-order-keep>Keep it {{ "every " ~ day.day if cycle.weekly else "every time" }}</button>{% endif %}</p>
+    <ul class="wk-list" data-order="{{ url_for('training.order_exercises') }}" data-order-day="{{ on.isoformat() }}" data-order-have="{{ have|join(" ") }}">
       {% for each in cards %}
       {% set mine = name_key(each.name) in planned %}
-      <li class="wk-item"><a class="wk-list__row{% if each.done %} is-done{% elif each.skipped %} is-skipped{% endif %}" href="{{ link(lift=each.name) }}"{% if loop.index0 == at %} aria-current="step"{% endif %}>
+      <li class="wk-item" data-exercise="{{ each.name }}"><a class="wk-list__row{% if each.done %} is-done{% elif each.skipped %} is-skipped{% endif %}" href="{{ link(lift=each.name) }}"{% if loop.index0 == at %} aria-current="step"{% endif %}>
         {% if each.picture %}<img class="wk-list__pic" src="{{ asset(each.picture) }}" alt="" width="224" height="224" loading="lazy" decoding="async">{% else %}<span class="wk-list__pic"></span>{% endif %}
         <span class="wk-list__name">{{ each.name }}{% if each.pair %}<small class="wk-list__pair">Superset with {{ each.pair|lower }}</small>{% endif %}</span>
         <span class="wk-list__sets">{% if each.done %}{{ set_words(each.done) }}{% elif each.skipped %}Skipped{% elif each.weight and each.reps %}{{ each.weight }} kg &times; {{ each.reps }}{% else %}First time{% endif %}{{ m.icon("chevron-right") }}</span>
@@ -134,7 +139,8 @@
           {% if mine and planned|length > 1 %}<button class="wk-acts__one" type="submit" form="change" name="exercise" value="{{ each.name }}" formaction="{{ url_for('training.remove_exercise') }}">{{ m.icon("trash-2") }}<span>Remove</span></button>{% endif %}
           {% endif %}
         </div>
-      </details></li>
+      </details>
+      <button class="wk-item__grip" type="button" data-grip aria-label="Move {{ each.name|lower }}. Use the up and down arrow keys">{{ m.icon("grip") }}</button></li>
       {% endfor %}
       {% for run in runs %}
       <li><a class="wk-list__row{% if run.done %} is-done{% elif run.skipped %} is-skipped{% endif %}" href="{{ url_for('training.cardio_log', kind=run.kind.key, day=day.weekday) }}">
@@ -189,5 +195,7 @@
 {% block scripts %}
 <script src="{{ asset('js/exercise-search.js') }}" defer></script>
 <script src="{{ asset('js/exercise-picker.js') }}" defer></script>
+<script src="{{ asset('js/drag-list.js') }}" defer></script>
+<script src="{{ asset('js/workout-order.js') }}" defer></script>
 <script src="{{ asset('js/workout.js') }}" defer></script>
 {% endblock %}

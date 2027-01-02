@@ -76,4 +76,5 @@
 {% if sore %}<p class="section-note">{{ warning }}</p>{% endif %}
 {% endblock %}
 
-{% block scripts %}{% if plan %}<script src="{{ asset('js/week-order.js') }}" defer></script>{% endif %}{% endblock %}
+{% block scripts %}{% if plan %}<script src="{{ asset('js/drag-list.js') }}" defer></script>
+<script src="{{ asset('js/week-order.js') }}" defer></script>{% endif %}{% endblock %}
