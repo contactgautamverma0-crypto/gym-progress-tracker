@@ -90,8 +90,8 @@ def test_going_on_to_another_exercise_is_enough(lifter):
 
 
 def test_as_many_sets_as_they_like(lifter):
-    response = lifter.post("/today/sets", {"exercise": "Lat pulldown", "want": "2"}, headers={"X-In-Place": "1"})
-    assert response.json == {"sets": 2}
+    response = lifter.post("/today/sets", {"exercise": "Lat pulldown", "want": "2"}, headers={"X-Queued": "1"})
+    assert response.json["saved"] is True
     assert "Set 1 of 2" in text(lifter.get("/today"))
     log(lifter)
     assert log(lifter).headers["Location"] == "/today?lift=Barbell+row"  # two is all of them
@@ -177,6 +177,7 @@ def test_finding_things(browser):
 
 def rows(page):
     """What each done row says, in order."""
+    page = re.sub(r"<template.*?</template>", "", page, flags=re.S)
     found = re.findall(r'<li class="wk-row wk-row--done.*?</li>', page, re.S)
     return [re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", each)).replace("&times;", "x").strip() for each in found]
 
@@ -198,7 +199,7 @@ def test_a_supersets_rows_have_both(lifter):
 
 def test_the_bar_at_the_top_fills_as_sets_are_done(lifter):
     def shares(address="/today?lift=Lat+pulldown"):
-        return re.findall(r'style="--done: (\d+)%"', text(lifter.get(address)))
+        return re.findall(r'style="--full: (\d+)%"', text(lifter.get(address)))
 
     assert shares() == ["0", "0", "0"]
     log(lifter)

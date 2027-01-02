@@ -391,6 +391,12 @@ def _planned(plan: Dict[int, week.PlanDay], cycle: week.Cycle, trained: Sequence
         "done": done(shown) if shown else 0,
         "finished": bool(finished and at == now),
         "sets": sum(card["sets_done"] for card in cards),
+        "pages": [
+            url_for("main.dashboard"),
+            url_for("training.workout", list=1),
+            url_for("training.workout"),
+            *(url_for("training.workout", lift=card["name"]) for card in cards),
+        ],  # kept on the phone, so the workout still works if the gym has no signal
     }
 
 

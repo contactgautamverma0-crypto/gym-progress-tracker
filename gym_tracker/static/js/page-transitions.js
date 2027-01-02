@@ -186,9 +186,24 @@
 
   const KEPT_FOR = 5 * 60 * 1000; // as long as the service worker shows a kept page
 
+  // Workout pages kept earlier today are as good as new: outbox.js knows everything that's happened since.
+  async function workoutWords(address) {
+    for (const name of (await caches.keys()).filter((each) => each.startsWith("kept-"))) {
+      const kept = await (await caches.open(name)).match(address);
+      const words = kept ? await kept.text() : "";
+      const { today, user } = document.documentElement.dataset;
+      if (words.includes(`data-today="${today}" data-user="${user}"`)) return words;
+    }
+    return "";
+  }
+
   // A page as the service worker has it, or from the server.
   window.pageWords = async (address) => {
     if ("caches" in window) {
+      if (/^\/today\?(.*&)?lift=/.test(address) && !/[?&](pair|solo|weight)=/.test(address)) {
+        const words = await workoutWords(address);
+        if (words) return words;
+      }
       const names = (await caches.keys()).filter((name) => name.startsWith("pages-"));
       for (const name of names) {
         const kept = await (await caches.open(name)).match(address);
@@ -205,6 +220,8 @@
 
   function letGo() {
     window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: false }));
+    window.workoutSend = null;
+    window.restBegan = null;
     heard.forEach(([target, type, job, options]) => target.removeEventListener(type, job, options));
     heard = [];
     const last = window.setTimeout(() => {}, 0);

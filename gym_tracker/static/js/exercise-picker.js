@@ -8,7 +8,7 @@
 
   const source = document.getElementById("picker-data");
   const boxes = [...document.querySelectorAll("[data-picker]")];
-  if (!source || !boxes.length || !window.ExerciseSearch) return;
+  if (!source || !window.ExerciseSearch) return;
   const { key, prepare, score } = window.ExerciseSearch;
   const data = JSON.parse(source.textContent);
   const skip = new Set(data.skip);
@@ -46,6 +46,18 @@
       });
     return loading;
   }
+
+  const best = (entries, query) => entries
+    .map((entry, index) => ({ entry, index, points: score(entry.item, query, skip) }))
+    .filter((each) => each.points)
+    .sort((a, b) => b.points - a.points || a.index - b.index)
+    .map((each) => each.entry);
+
+  // For the swap sheet, which comes and goes: yours first, then the rest.
+  window.findExercises = async (query) => {
+    await load();
+    return [...best(mine, query).slice(0, 6), ...best(library, query).filter((entry) => !entry.url).slice(0, 20)];
+  };
 
   boxes.forEach((box, number) => {
     const input = box.querySelector("input");
@@ -125,12 +137,7 @@
       input.removeAttribute("aria-activedescendant");
       let sections;
       if (key(query)) {
-        const ranked = (entries) => entries
-          .map((entry, index) => ({ entry, index, points: score(entry.item, query, skip) }))
-          .filter((each) => each.points)
-          .sort((a, b) => b.points - a.points || a.index - b.index)
-          .map((each) => each.entry);
-        sections = [section("Your lifts", ranked(mine).slice(0, 8)), section("Exercises", ranked(library).slice(0, 40))];
+        sections = [section("Your lifts", best(mine, query).slice(0, 8)), section("Exercises", best(library, query).slice(0, 40))];
       } else {
         sections = [section("Your lifts", mine), ...Object.entries(data.groups).map(([id, title]) => section(title, library.filter((entry) => entry.group === id)))];
       }

@@ -849,6 +849,40 @@
     toast.addEventListener("focusout", resume);
   }
 
+  // A message from another script, like a record the site has just told outbox.js about.
+  const PICTURES = { record: "trophy", error: "circle-alert", badge: "award", friend: "users", streak: "flame" };
+  window.sayToast = (kind, words) => {
+    const region = document.querySelector("[data-toasts]");
+    const drawn = document.querySelector("use[href*='#i-']");
+    if (!region) return;
+    if (kind === "error") region.querySelectorAll('[data-toast="error"]').forEach((old) => old.remove()); // one's enough
+    const toast = document.createElement("div");
+    toast.className = `toast toast--${kind}`;
+    toast.dataset.toast = kind;
+    const icon = (name, look) => {
+      const made = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      made.setAttribute("class", `icon ${look}`);
+      made.setAttribute("aria-hidden", "true");
+      const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+      if (drawn) use.setAttribute("href", drawn.getAttribute("href").replace(/#.*/, `#i-${name}`));
+      made.append(use);
+      return made;
+    };
+    const text = document.createElement("p");
+    text.className = "toast__message";
+    text.textContent = words;
+    const close = document.createElement("button");
+    close.className = "toast__close";
+    close.type = "button";
+    close.dataset.toastClose = "";
+    close.setAttribute("aria-label", "Dismiss message");
+    close.append(icon("x", ""));
+    toast.append(icon(PICTURES[kind] || "check", "toast__icon"), text, close);
+    region.append(toast);
+    setupToast(toast, region.children.length - 1);
+    if (["record", "badge", "friend"].includes(kind)) celebrate();
+  };
+
   function initToasts() {
     const region = document.querySelector("[data-toasts]");
     if (!region) return;

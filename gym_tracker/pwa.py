@@ -84,6 +84,7 @@ def service_worker():
         url_for("pwa.offline"),
         asset("css/app.css"),
         asset("js/app.js"),
+        asset("js/outbox.js"),
         asset("js/page-transitions.js"),
         asset("js/fast-pages.js"),
         asset("favicon.svg"),

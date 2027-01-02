@@ -6,7 +6,7 @@ from dataclasses import replace
 from datetime import date
 from typing import Dict, List, Optional, Sequence, Tuple
 
-from flask import abort, flash, g, jsonify, redirect, render_template, request, url_for
+from flask import abort, flash, g, get_flashed_messages, jsonify, redirect, render_template, request, url_for
 
 from . import cardio, coach, db, injuries, supersets, swaps, warmups, week
 from . import exercise_library as library
@@ -273,6 +273,7 @@ def render_workout(form: Optional[Dict[str, str]] = None, errors: Optional[Dict[
         overview=overview,
         stops=_stops(cards, at, second),
         rows=_rows(card, second) if card else [],
+        have=db.sent_keys(conn, g.user.id, on) if card else [],
         undo=_undo(day, on, cards),
         planned={name_key(name) for name in day.exercises} if day else set(),
         swapped_from=_swapped_from(day, on, usual, card),
@@ -358,8 +359,13 @@ def workout():
         entry = parse_entry({**form, "session_date": on.isoformat()}, today(), sent_drops())
         partner = parse_partner(request.form, entry)
     except FormErrors as exc:
+        if request.headers.get("X-Queued"):
+            return _told(**exc.errors)
         return render_workout({**form, "session_date": on.isoformat()}, exc.errors)
-    save_sets(conn, entry, partner)
+    if not _again(on):
+        save_sets(conn, entry, partner)
+    if request.headers.get("X-Queued"):
+        return _told()
     solo = request.form.get("solo") == "1"
     pairs = () if solo else _pairs(day, entry.exercise, partner.exercise if partner else "")
     cards = day_cards(_names(day, on, ""), on, pairs)
@@ -377,6 +383,20 @@ def _onwards(cards: List[dict], day: Optional[week.PlanDay], on: date, usual: Op
     waiting = next((card for card in cards if not (card["done"] or card["skipped"])), None)
     more = {"lift": waiting["name"]} if waiting else {"finish": 1}
     return redirect(_link(day, on, usual, **more, **told), code=303)
+
+
+def _again(on: date) -> bool:
+    """Whether this came from a phone's outbox (outbox.js) and has been here before."""
+    key = request.form.get("key", "")[:40]
+    return bool(key) and not db.note_sent(get_db(), g.user.id, on, key)
+
+
+def _told(**errors):
+    """The answer to a phone's outbox, which has shown it already, so it only wants to know it's saved."""
+    get_db().commit()
+    if errors:
+        return jsonify(errors=errors), 422
+    return jsonify(saved=True, messages=get_flashed_messages(with_categories=True))
 
 
 def _sent_day() -> tuple:
@@ -428,6 +448,9 @@ def _stops(cards: List[dict], at: Optional[int], second: Optional[dict]) -> List
                 "now": card is cards[at],
                 "share": share,
                 "skipped": card["skipped"],
+                "open": not (card["done"] or card["skipped"]),
+                "sets": card["sets_done"],
+                "aim": card["aim"],
             }
         )
     return found
@@ -494,11 +517,13 @@ def skip_exercise():
     name = " ".join(request.form.get("exercise", "").split())[:MAX_NAME_LENGTH]
     names = _names(day, on, "")
     keys = [name_key(each) for each in names]
-    if name_key(name) in keys:
+    if name_key(name) in keys and not _again(on):
         both = name_key(request.form.get("partner_exercise", "")) if request.form.get("both") == "1" else ""
         db.skip(get_db(), g.user.id, on, [name_key(name), *([both] if both in keys else [])])
         at = keys.index(name_key(name)) + 1
         names = names[at:] + names[:at]  # carry on from here, then go back for any passed over
+    if request.headers.get("X-Queued"):
+        return _told()
     cards = day_cards(names, on)
     if any(card["skipped"] and name_key(card["name"]) == name_key(name) for card in cards):
         told = {"skipped": name}
@@ -509,8 +534,11 @@ def skip_exercise():
 def unskip_exercise():
     on, day, usual = _sent_day()
     name = " ".join(request.form.get("exercise", "").split())[:MAX_NAME_LENGTH]
-    db.unskip(get_db(), g.user.id, on, name_key(name))
-    db.unskip(get_db(), g.user.id, on, FINISHED)
+    if not _again(on):
+        db.unskip(get_db(), g.user.id, on, name_key(name))
+        db.unskip(get_db(), g.user.id, on, FINISHED)
+    if request.headers.get("X-Queued"):
+        return _told()
     if request.form.get("back") == "list" or name_key(name) not in map(name_key, _names(day, on, "")):
         return redirect(_link(day, on, usual, list=1), code=303)
     return redirect(_link(day, on, usual, lift=name), code=303)
@@ -525,9 +553,12 @@ def choose_sets():
     if not name or want is None or not 1 <= want <= MAX_SETS:
         abort(400)
     both = [name_key(request.form.get("partner_exercise", ""))] if request.form.get("both") == "1" else []
-    db.want_sets(get_db(), g.user.id, on, [name_key(name), *filter(None, both)], want)
-    if request.headers.get("X-In-Place"):
-        return jsonify(sets=want)
+    if not _again(on):
+        db.want_sets(get_db(), g.user.id, on, [name_key(name), *filter(None, both)], want)
+        for key in (name_key(name), *both, FINISHED):  # they'd said they were done with it, and now there's more
+            db.unskip(get_db(), g.user.id, on, key)
+    if request.headers.get("X-Queued"):
+        return _told()
     return redirect(_link(day, on, usual, lift=name), code=303)
 
 
@@ -561,7 +592,7 @@ def swap():
             back=request.args.get("back", "")[:MAX_NAME_LENGTH],
             options=swaps.options(guide, sore, taken, known) if guide else [],
             known=known,
-            names=sorted(each.name for each in library.GUIDES),
+            picker=picker_data([lift.exercise.name for lift in lifts]),
             leave=_link(day, on, usual, lift=name),
         )
     to = " ".join((request.form.get("other") or request.form.get("to", "")).split())[:MAX_NAME_LENGTH]
@@ -635,7 +666,10 @@ def finish_workout():
     if day:
         left = [name_key(card["name"]) for card in day_cards(day.exercises, on) if not card["done"]]
         left += [f"cardio:{run['kind'].key}" for run in _cardio_cards(day, on) if not run["done"]]
-        db.skip(get_db(), g.user.id, on, [*left, FINISHED])
+        if not _again(on):
+            db.skip(get_db(), g.user.id, on, [*left, FINISHED])
+    if request.headers.get("X-Queued"):
+        return _told()
     return redirect(_link(day, on, usual, finish=1), code=303)
 
 

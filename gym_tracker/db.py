@@ -25,7 +25,7 @@ from .personal import Personal
 from .targets import Plan, suggest
 from .week import Cycle, PlanDay
 
-SCHEMA_VERSION = 23
+SCHEMA_VERSION = 24
 
 MAX_DEVICES = 10  # phones signed in to one account
 SENT_KEPT = 60 * 24 * 3600  # seconds to remember what the app has sent
@@ -183,6 +183,15 @@ SCHEMA = (
         sets INTEGER,
         swapped TEXT,
         PRIMARY KEY (user_id, day, key)
+    )
+    """,
+    # Version 24: what a phone has sent from a workout, so sending it again after a lost answer changes nothing.
+    """
+    CREATE TABLE IF NOT EXISTS sent (
+        user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        key TEXT NOT NULL,
+        day TEXT NOT NULL,
+        PRIMARY KEY (user_id, key)
     )
     """,
     # Version 22: several plans each. The one in use is in plan_days, and the rest wait here. "start" is a date that
@@ -683,6 +692,20 @@ def save_exercise_note(conn: sqlite3.Connection, user_id: int, key: str, note: s
             )
         else:
             conn.execute("DELETE FROM exercise_notes WHERE user_id = ? AND key = ?", (user_id, key))
+
+
+def note_sent(conn: sqlite3.Connection, user_id: int, on: date, key: str) -> bool:
+    """Remember something a phone sent, or say False if it's been here before.
+
+    It isn't committed here, so it's only remembered if what was sent is saved too.
+    """
+    row = (user_id, key, on.isoformat())
+    return conn.execute("INSERT OR IGNORE INTO sent (user_id, key, day) VALUES (?, ?, ?)", row).rowcount == 1
+
+
+def sent_keys(conn: sqlite3.Connection, user_id: int, on: date) -> List[str]:
+    rows = conn.execute("SELECT key FROM sent WHERE user_id = ? AND day = ? ORDER BY rowid", (user_id, on.isoformat()))
+    return [row["key"] for row in rows]
 
 
 def skipped(conn: sqlite3.Connection, user_id: int, on: date) -> Set[str]:

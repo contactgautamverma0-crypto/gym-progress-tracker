@@ -8,13 +8,15 @@
  * Opening the installed app shows Home as you left it straight away, then swaps in today's as soon
  * as it arrives.
  *
- * The app's own files are kept too. If you're offline, pages you've just seen still open, and anything
- * else gets a friendly page instead of the browser's error. The food scanner's engine and model are
+ * The app's own files are kept too, and the last copy of every page you've seen, for when there's no signal.
+ * Today's workout is loaded before you start it, so all of it works offline: outbox.js keeps your sets until they
+ * can be sent. Anything else gets a friendly page instead of the browser's error. The food scanner's engine and model are
  * big, so they're kept across app updates and only replaced when they change.
  */
 const VERSION = {{ version|tojson }};
 const STATIC_CACHE = "static-" + VERSION;
 const PAGES_CACHE = "pages-" + VERSION;
+const KEPT_CACHE = "kept-" + VERSION; // the last copy of each page, for when there's no signal
 const SCANNER_CACHE = "scanner-v1";
 const PRECACHE = {{ precache|tojson }};
 const OFFLINE_URL = {{ offline|tojson }};
@@ -39,7 +41,7 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys()
       .then((keys) => Promise.all(keys
-        .filter((key) => /^(static|pages)-/.test(key) && key !== STATIC_CACHE && key !== PAGES_CACHE)
+        .filter((key) => /^(static|pages|kept)-/.test(key) && ![STATIC_CACHE, PAGES_CACHE, KEPT_CACHE].includes(key))
         .map((key) => caches.delete(key))))
       .then(() => self.clients.claim())
   );
@@ -52,6 +54,10 @@ self.addEventListener("fetch", (event) => {
 
   if (request.method !== "GET" || SIGN_IN.test(url.pathname)) {
     event.waitUntil(forgetPages());
+    // Signing in or out, another person could be next. A set from the outbox changes nothing a kept workout
+    // page can't work out for itself, but swapping an exercise does.
+    if (SIGN_IN.test(url.pathname)) event.waitUntil(caches.delete(KEPT_CACHE));
+    else if (!request.headers.has("X-Queued")) event.waitUntil(forgetWorkout());
     return;
   }
   if (request.mode === "navigate") {
@@ -76,6 +82,7 @@ self.addEventListener("fetch", (event) => {
 self.addEventListener("message", (event) => {
   const { type, pages, page } = event.data || {};
   if (type === "preload" && Array.isArray(pages)) event.waitUntil(preload(pages));
+  if (type === "workout" && Array.isArray(pages)) event.waitUntil(keepWorkout(pages));
   if (type === "started" && page) event.waitUntil(bringUpToDate(page, event.source));
 });
 
@@ -93,6 +100,41 @@ function forgetPages() {
   return forgetting;
 }
 
+async function forgetWorkout() {
+  const cache = await caches.open(KEPT_CACHE);
+  for (const key of await cache.keys()) if (isWorkout(new URL(key.url).pathname)) await cache.delete(key);
+}
+
+const isWorkout = (address) => address.split("?")[0] === "/today";
+const sameDay = (response) => new Date(Number(response.headers.get("X-Kept-At"))).toDateString() === new Date().toDateString();
+
+// The last copy there is. Yesterday's workout is no use today.
+async function lastCopy(address) {
+  const cache = await caches.open(KEPT_CACHE);
+  const response = await cache.match(address);
+  return response && (!isWorkout(address) || sameDay(response)) ? response : null;
+}
+
+// One at a time, and only once a day, as it's a few pages.
+let keeping = Promise.resolve();
+function keepWorkout(pages) {
+  keeping = keeping.then(async () => {
+    for (const page of pages) {
+      if (await lastCopy(page)) continue;
+      const response = await fetch(page, { credentials: "same-origin", redirect: "error", headers: { "X-Preload": "1" } }).catch(() => null);
+      if (!response) return;
+      if (!worthKeeping(response)) continue;
+      const words = await response.text();
+      await put(KEPT_CACHE, page, words, response.headers);
+      // Its moving pictures too.
+      for (const [, picture] of words.matchAll(/<img src="(\/static\/exercises\/[^"]+)"/g)) {
+        await cacheFirst(new Request(picture.replaceAll("&amp;", "&")), STATIC_CACHE, false).catch(() => {});
+      }
+    }
+  }).catch(() => {});
+  return keeping;
+}
+
 async function openPage(request, address) {
   await forgetting;
   const starting = address === APP_START;
@@ -105,12 +147,19 @@ async function openPage(request, address) {
   const kept = askServer ? null : await keptPage(address, starting ? START_WITH : SHOW_FOR);
   if (kept) return kept;
   const before = saves;
-  try {
-    const response = await fetch(request);
+  const asked = fetch(request).then((response) => {
     if (worthKeeping(response)) keep(address, response.clone(), before).catch(() => {});
     return response;
+  });
+  const copy = await lastCopy(address);
+  try {
+    // One bar of signal can take half a minute to fail. A workout shouldn't wait for that.
+    if (copy && isWorkout(address)) return await Promise.race([asked, new Promise((done) => { setTimeout(done, 4000, copy); })]);
+    return await asked;
   } catch (error) {
-    return (await keptPage(address, Infinity)) || caches.match(OFFLINE_URL);
+    return copy || caches.match(OFFLINE_URL);
+  } finally {
+    asked.catch(() => {});
   }
 }
 
@@ -161,16 +210,22 @@ function worthKeeping(response) {
 }
 
 async function keep(address, response, before) {
-  const headers = new Headers(response.headers);
+  const body = await response.blob();
+  if (before !== saves) return;
+  await put(KEPT_CACHE, address, body, response.headers);
+  const cache = await put(PAGES_CACHE, address, body, response.headers);
+  const keys = await cache.keys();
+  await Promise.all(keys.slice(0, Math.max(0, keys.length - MOST_PAGES)).map((key) => cache.delete(key)));
+}
+
+async function put(name, address, body, from) {
+  const headers = new Headers(from);
   headers.delete("Content-Encoding"); // it's been unpacked by now
   headers.delete("Content-Length");
   headers.set("X-Kept-At", String(Date.now()));
-  const body = await response.blob();
-  if (before !== saves) return;
-  const cache = await caches.open(PAGES_CACHE);
+  const cache = await caches.open(name);
   await cache.put(address, new Response(body, { status: 200, headers }));
-  const keys = await cache.keys();
-  await Promise.all(keys.slice(0, Math.max(0, keys.length - MOST_PAGES)).map((key) => cache.delete(key)));
+  return cache;
 }
 
 async function keptPage(address, within) {

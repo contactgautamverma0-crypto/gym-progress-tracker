@@ -18262,7 +18262,9 @@ button.about-form__skip {
   cursor: pointer;
 }
 
-.swap__one img {
+.swap__one img,
+.swap__pic {
+  flex: none;
   width: 52px;
   height: 52px;
   border-radius: 13px;
@@ -18419,7 +18421,7 @@ button.about-form__skip {
 .wk-segs i {
   height: 6px;
   border-radius: 3px;
-  background: linear-gradient(currentColor, currentColor) left / var(--done, 0%) 100% no-repeat, color-mix(in srgb, currentColor 20%, transparent);
+  background: linear-gradient(currentColor, currentColor) left / var(--full, 0%) 100% no-repeat, color-mix(in srgb, currentColor 20%, transparent);
   transition: background-size 0.5s var(--ease-out);
 }
 
@@ -18879,18 +18881,6 @@ button.about-form__skip {
   font-size: 13px;
 }
 
-.wk-again > summary {
-  list-style: none;
-}
-
-.wk-again > summary::-webkit-details-marker {
-  display: none;
-}
-
-.wk-again[open] > summary {
-  display: none;
-}
-
 .wk-two {
   display: flex;
   gap: 10px;
@@ -19239,11 +19229,7 @@ button.about-form__skip {
 
   .wk-row.is-new,
   .wk-part[open],
-  .wk-again[open] .wk-now {
-    animation: settle 0.35s var(--ease-out);
-  }
-
-  .wk.is-opening .wk-body {
+    .wk.is-opening .wk-body {
     animation: wk-up 0.55s var(--ease-out) backwards;
   }
 
@@ -19284,4 +19270,89 @@ button.about-form__skip {
     opacity: 0;
     transform: scale(0.8);
   }
+}
+
+.wk [hidden] {
+  display: none !important;
+}
+
+.wk-sum {
+  margin-top: 12px;
+  color: var(--steel);
+}
+
+/* Says when sets are waiting for signal. */
+.net {
+  position: fixed;
+  z-index: 60;
+  top: calc(env(safe-area-inset-top, 0px) + 56px);
+  left: 50%;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  margin: 0;
+  padding: 9px 16px;
+  border-radius: 20px;
+  background: var(--chalk);
+  color: #0b0f14;
+  font-size: 15px;
+  font-weight: 650;
+  text-align: center;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.wk-bar {
+  flex-wrap: wrap;
+}
+
+.wk-bar > :not(.net) {
+  flex-basis: 20%;
+}
+
+.wk-bar .net {
+  position: static;
+  flex: 0 0 100%;
+  max-width: none;
+  padding: 7px 10px 3px;
+  border-radius: 0;
+  background: none;
+  color: var(--steel);
+  font-size: 14px;
+  transform: none;
+}
+
+.swap__pic {
+  background: var(--mat-raised);
+}
+
+.swap__other {
+  margin: 14px 0 6px;
+}
+
+.swap [hidden] {
+  display: none;
+}
+
+.swap-wait {
+  display: grid;
+  place-items: center;
+  min-height: 46vh;
+  color: var(--steel);
+}
+
+/* The results change as you type, so the sheet keeps its height and the box stays where it is. */
+.swap-sheet:has([data-swap-found]:not([hidden])) {
+  height: 86vh;
+}
+
+.swap__one:active {
+  background: var(--mat-raised);
+}
+
+.swap__one.is-working strong {
+  color: var(--lime-text);
+}
+
+.wk-undo > .tick {
+  flex: none;
 }

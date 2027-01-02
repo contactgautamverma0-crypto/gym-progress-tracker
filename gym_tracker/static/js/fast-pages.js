@@ -60,6 +60,8 @@
   function loadTabs() {
     const saver = navigator.connection && navigator.connection.saveData;
     if (saver || document.visibilityState === "hidden") return;
+    // In a workout the signal is for your sets.
+    if (document.body.classList.contains("page--workout")) return;
     const here = window.location.pathname + window.location.search;
     const pages = [...document.querySelectorAll(".tabbar a[href], .topnav__link[href], [data-soon]")].map((link) => {
       const url = new URL(link.href, window.location.href);
@@ -159,7 +161,10 @@
     try {
       response = await fetch(address, { method: "POST", body, credentials: "same-origin" });
     } catch (error) {
-      form.submit(); // no signal: the browser says so
+      // No signal. The page stays, so nothing on it is lost.
+      delete form.dataset.sent;
+      stop();
+      if (window.sayToast) window.sayToast("error", "No signal. Try that again in a moment.");
       return;
     }
     const url = new URL(response.url);
@@ -171,6 +176,10 @@
 
   document.addEventListener("submit", (event) => {
     if (event.defaultPrevented || event.target.method === "dialog") return;
+    if (window.workoutSend && window.workoutSend(event.target, event.submitter)) { // workout.js has done it already
+      event.preventDefault();
+      return;
+    }
     if (event.target.matches("[data-stay]") && window.pageBecome) {
       event.preventDefault();
       if (event.target.dataset.sent) return; // tapped twice
@@ -258,6 +267,15 @@
       workers.startMessages();
       workers.controller.postMessage({ type: "started", page: home });
     }
+  }
+
+  // Today's workout is kept on the phone before it's started, in case the gym has no signal.
+  const ahead = document.querySelector("[data-ahead]");
+  if (ahead) {
+    window.setTimeout(() => {
+      const worker = navigator.serviceWorker && navigator.serviceWorker.controller;
+      if (worker && !document.hidden) worker.postMessage({ type: "workout", pages: JSON.parse(ahead.dataset.ahead) });
+    }, 3000);
   }
 
   const later = () => window.setTimeout(loadTabs, TABS_AFTER);
