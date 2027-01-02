@@ -99,7 +99,7 @@ def service_worker():
         version=__version__,
         precache=precache,
         offline=url_for("pwa.offline"),
-        exercises=url_for("library.exercises"),
+        lists=[url_for("library.exercises"), url_for("food.quick")],
         app_start=APP_START,
     )
     response = Response(body, mimetype="text/javascript")

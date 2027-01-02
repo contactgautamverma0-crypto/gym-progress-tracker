@@ -25,18 +25,18 @@
   </form>
 </div>
 
-<section class="food-results" aria-labelledby="results-title">
+<section class="food-results" aria-labelledby="results-title" aria-live="polite" data-food-results="{{ quick }}" data-chevron="{{ asset('icons.svg') }}#i-chevron-right">
   <h2 class="section-title" id="results-title">{% if query %}{{ hits|length }}{% if hits|length == 30 %}+{% endif %} {{ "match" if hits|length == 1 else "matches" }} for “{{ query }}”{% else %}Everyday foods{% endif %}</h2>
-  {% if hits %}
+  <p class="food-empty" data-food-note{% if hits %} hidden{% endif %}>{% if not hits %}No foods match “{{ query }}”. Try fewer or simpler words, like “chicken” instead of “chicken tenders with sauce”.{% endif %}</p>
   <ul class="food-hits">
     {% for hit in hits %}{{ m.food_hit(hit, day, meal) }}{% endfor %}
   </ul>
-  {% else %}
-  <div class="food-empty">
-    <p>No foods match “{{ query }}”. Try fewer or simpler words, like “chicken” instead of “chicken tenders with sauce”.</p>
-  </div>
-  {% endif %}
 </section>
 
 {{ m.food_credit() }}
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ asset('js/exercise-search.js') }}" defer></script>
+<script src="{{ asset('js/food-search.js') }}" defer></script>
 {% endblock %}

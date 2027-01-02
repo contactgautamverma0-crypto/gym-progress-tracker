@@ -19356,3 +19356,9 @@ button.about-form__skip {
 .wk-undo > .tick {
   flex: none;
 }
+
+/* While you're typing a food, only what it finds is on the page. */
+.is-finding > :not(.food-actions, .food-results, .toasts-region),
+.is-finding .food-actions__scan {
+  display: none;
+}
