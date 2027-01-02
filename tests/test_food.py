@@ -700,3 +700,29 @@ def test_two_people_can_look_at_foods_at_the_same_moment():
     for person in people:
         person.join()
     assert wrong == []
+
+
+def test_foods_to_search_on_the_phone(browser):
+    page = text(browser.get("/food"))
+    address = re.search(r'data-food-results="([^"]+)"', page).group(1)
+    assert address in text(browser.get("/food/search"))
+    answer = browser.get(address)
+    assert "immutable" in answer.headers["Cache-Control"]
+    assert "immutable" not in browser.get("/food/quick.json?v=old").headers.get("Cache-Control", "")
+    rows = answer.get_json()
+    names = [row[0] for row in rows]
+    assert names[0] == "Chicken breast, cooked" and "Butter chicken" in names and len(names) == len(set(names)) > 600
+    for name, _, portion, kcal, picture, food_id, dish in rows:
+        assert name and portion and picture.startswith("/static/img/foods/") and foods.get(food_id)
+        assert kcal is None or kcal >= 0
+        assert not dish or foods.scanned_dish(dish).food_id == food_id
+
+
+def test_more_foods_are_just_the_rows(browser):
+    page = text(browser.get("/food/search?q=banana&rows=1&meal=snacks&day=2026-12-10"))
+    assert page.count('class="food-hit"') > 3 and "<html" not in page
+    assert "/food/add/sr-09040?day=2026-12-10&amp;meal=snacks" in page
+
+
+def test_foods_on_the_phone_need_login(guest):
+    assert guest.get("/food/quick.json").status_code in (302, 303)

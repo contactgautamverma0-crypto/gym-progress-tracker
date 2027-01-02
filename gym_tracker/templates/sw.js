@@ -20,7 +20,7 @@ const KEPT_CACHE = "kept-" + VERSION; // the last copy of each page, for when th
 const SCANNER_CACHE = "scanner-v1";
 const PRECACHE = {{ precache|tojson }};
 const OFFLINE_URL = {{ offline|tojson }};
-const EXERCISES = {{ exercises|tojson }}; // every exercise, for the finder
+const LISTS = {{ lists|tojson }}; // every exercise and the everyday foods, to search as you type
 
 const SHOW_FOR = 5 * 60 * 1000; // how long a kept page can be shown without asking the server
 const FRESH_FOR = 60 * 1000; // how long before it's worth loading again in the background
@@ -70,7 +70,7 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(cacheFirst(request, STATIC_CACHE, false));
     return;
   }
-  if (url.pathname === EXERCISES && url.search) {
+  if (LISTS.includes(url.pathname) && url.search) {
     event.respondWith(cacheFirst(request, STATIC_CACHE, true));
     return;
   }

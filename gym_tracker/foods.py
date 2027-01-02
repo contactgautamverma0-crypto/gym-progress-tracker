@@ -334,6 +334,35 @@ def popular(limit: int = 30) -> List[Hit]:
     return [hit for hit in (lookup_hit(food_id) for food_id in ids) if hit]
 
 
+def quick_list() -> List[Tuple[Hit, str]]:
+    """Everyday foods, then every dish, each with the other names for it. The phone keeps these to search itself."""
+    names = {food.id: " | ".join(food.aliases) for food in COMMON_FOODS}
+    found = [(hit, names[hit.id]) for hit in popular(len(COMMON_FOODS))]
+    # "Chicken breast, cooked" is there, so the scanner's "Chicken breast" would be the same thing twice.
+    seen = {name for hit, _ in found for name in (hit.name.lower(), hit.name.lower().split(",")[0])}
+    for label, dish in _dishes_to_search():
+        food = get(dish.food_id) if dish.food_id else None
+        if food is None or dish.name.lower() in seen:
+            continue
+        seen.add(dish.name.lower())
+        portion = food.portion_choices[scan_choices()[label]["portion"]]
+        kcal = food.per_100g["kcal"]
+        hit = Hit(food.id, dish.name, food.source, kcal, portion, dish.picture, label, dish.count)
+        found.append((hit, label.replace("_", " ")))
+    return [(hit, _also(hit.name, other)) for hit, other in found]
+
+
+def _also(name: str, other: str) -> str:
+    """Other names for a food, with the Australian words for what's in it."""
+    text = f" {' '.join(_all_words(f'{name} {other}'))} "
+    extra = [word for word, options in SYNONYMS.items() if any(f" {option}" in text for option in options)]
+    return "|".join(filter(None, [*(each.strip() for each in other.split("|")), *extra]))
+
+
+def _all_words(text: str) -> List[str]:
+    return re.findall(r"[a-z0-9]+", text.lower())
+
+
 def lookup_hit(food_id: str) -> Optional[Hit]:
     row = (
         connection()

@@ -6,18 +6,21 @@ and let the food scanner's model guess the dish, right on your phone.
 
 from __future__ import annotations
 
+import functools
+import hashlib
+import json
 import math
 from datetime import date, timedelta
 from typing import Dict, List, NamedTuple, Optional, Tuple
 from urllib.parse import parse_qsl, urlencode, urlsplit
 
-from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
+from flask import Blueprint, Response, abort, flash, g, redirect, render_template, request, url_for
 
 from . import db, foods, meals, pwa
 from .accounts import require_login, safe_next
 from .context import get_db, today
 from .food_data import MACROS, NUTRIENTS
-from .formatting import date_long
+from .formatting import asset, date_long
 
 bp = Blueprint("food", __name__, url_prefix="/food")
 bp.before_request(require_login)
@@ -172,6 +175,7 @@ def index():
     calories = db.food_calories(conn, g.user.id, monday, monday + timedelta(days=6))
     return render_template(
         "food.html",
+        quick=quick_url(),
         again=eaten_again(day, by_meal),
         week=week_of(day, calories, targets_set["kcal"]),
         week_before=day - timedelta(days=7),
@@ -200,13 +204,49 @@ def index():
     )
 
 
+@functools.lru_cache(maxsize=4)
+def _quick(root: str) -> Tuple[str, str]:
+    """The foods phones keep, as JSON, and a version that changes when they do."""
+    rows = [
+        [
+            hit.name,
+            other,
+            hit.portion_text,
+            None if hit.portion_kcal is None else round(hit.portion_kcal),
+            asset(f"img/foods/{hit.picture}.webp"),
+            hit.id,
+            hit.dish,
+        ]
+        for hit, other in foods.quick_list()
+    ]
+    body = json.dumps(rows, separators=(",", ":"), ensure_ascii=False)
+    return body, hashlib.sha256(body.encode()).hexdigest()[:10]
+
+
+def quick_url() -> str:
+    return url_for("food.quick", v=_quick(request.script_root)[1])
+
+
+@bp.get("/quick.json")
+def quick():
+    """Everyday foods and dishes, to search on the phone as you type."""
+    body, version = _quick(request.script_root)
+    response = Response(body, mimetype="application/json")
+    if request.args.get("v") == version:
+        response.headers["Cache-Control"] = f"public, max-age={pwa.YEAR}, immutable"
+    return response
+
+
 @bp.get("/search")
 def search():
     query = (request.args.get("q") or "").strip()[:80]
     day, meal = _day(request.args.get("day")), _meal(request.args.get("meal"))
     hits = foods.search(query) if query else foods.popular()
+    if request.args.get("rows") == "1":  # for food-search.js, which adds them to what it's showing
+        return render_template("_food_rows.html", hits=hits, day=day, meal=meal)
     return render_template(
         "food_search.html",
+        quick=quick_url(),
         page="food",
         query=query,
         hits=hits,
