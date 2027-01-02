@@ -14,7 +14,7 @@
     {% if card %}
     <nav class="wk-segs" aria-label="Exercises">
       <span class="sr-only">{{ at + 1 }} of {{ cards|length }}</span>
-      {% for stop in stops %}<a href="{{ link(lift=stop.name) }}" aria-label="{{ stop.label }}"{% if stop.side %} data-beside="{{ stop.side }}"{% endif %}{% if stop.now %} aria-current="step"{% endif %}{% if stop.skipped %} class="is-skipped"{% endif %}><i style="--done: {{ stop.share }}%"></i></a>{% endfor %}
+      {% for stop in stops %}<a href="{{ link(lift=stop.name) }}" aria-label="{{ stop.label }}"{% if stop.side %} data-beside="{{ stop.side }}"{% endif %}{% if stop.now %} aria-current="step"{% endif %}{% if stop.skipped %} class="is-skipped"{% endif %} data-stop="{{ stop.name }}" data-sets="{{ stop.sets }}" data-aim="{{ stop.aim }}"{% if stop.open %} data-open{% endif %}><i style="--full: {{ stop.share }}%"></i></a>{% endfor %}
     </nav>
     {% else %}<span class="wk__count">{% if total %}{{ done }} of {{ total }} done{% endif %}</span>{% endif %}
     <div class="wk__right">
@@ -23,7 +23,7 @@
         <summary class="wk-menu__open" aria-label="Workout options">{{ m.icon("ellipsis") }}</summary>
         <div class="drop__panel" data-drop-panel><div class="drop__sheet">
           <p class="sr-only">More</p>
-          {% if card and started %}<button class="wk-menu__row wk-menu__finish" type="submit" form="finish">Finish workout</button>{% endif %}
+          {% if card %}<button class="wk-menu__row wk-menu__finish" type="submit" form="finish" data-started{% if not started %} hidden{% endif %}>Finish workout</button>{% endif %}
           {% if day %}<a class="wk-menu__row" href="{{ url_for('training.edit_day', weekday=day.weekday) }}">Change this workout</a>{% endif %}
           {% if has_plan %}<a class="wk-menu__row" href="{{ url_for('main.dashboard') }}" data-leave-now>Do a different day</a>{% endif %}
           {% if started %}<a class="wk-menu__row" href="{{ url_for('main.edit_workout', day=on.isoformat()) }}">Fix or delete a set</a>{% endif %}
@@ -50,15 +50,21 @@
 
   {% if card %}
   {% include "_in_workout.html" %}
-  {% if started %}<form id="finish" method="post" action="{{ url_for('training.finish_workout') }}">{{ m.csrf_field() }}{% if day %}<input type="hidden" name="day" value="{{ day.weekday }}">{% endif %}{% if not is_today %}<input type="hidden" name="on" value="{{ on.isoformat() }}">{% endif %}</form>{% endif %}
+  <form id="finish" method="post" action="{{ url_for('training.finish_workout') }}">{{ m.csrf_field() }}{% if day %}<input type="hidden" name="day" value="{{ day.weekday }}">{% endif %}{% if not is_today %}<input type="hidden" name="on" value="{{ on.isoformat() }}">{% endif %}</form>
   {% if card.sore and card.instead and day %}<form id="swap" method="post" action="{{ url_for('training.swap_exercise', weekday=day.weekday) }}">{{ m.csrf_field() }}<input type="hidden" name="exercise" value="{{ card.name }}"></form>{% endif %}
   {% with tip_key = "workout" %}{% include "_tip.html" %}{% endwith %}
   <dialog class="slide leave-sheet" aria-labelledby="leave-title" data-leave>
     <h2 class="slide__title" id="leave-title">Leave your workout?</h2>
-    <p>{% if started %}Your {{ set_count }} {{ "set is" if set_count == 1 else "sets are" }} saved.{% else %}You haven't logged a set yet.{% endif %}</p>
+    <p data-leave-words data-sets="{{ set_count }}">{% if started %}Your {{ set_count }} {{ "set is" if set_count == 1 else "sets are" }} saved.{% else %}You haven't logged a set yet.{% endif %}</p>
     <form method="dialog"><button class="button button--primary button--large" type="submit">Keep going</button></form>
-    {% if started %}<button class="button button--secondary button--large" type="submit" form="finish">Finish workout</button>{% endif %}
+    <button class="button button--secondary button--large" type="submit" form="finish" data-started{% if not started %} hidden{% endif %}>Finish workout</button>
     <a class="leave-sheet__go" href="{{ url_for('main.dashboard') }}" data-leave-now>Leave for now{% if started %}, carry on later{% endif %}</a>
+  </dialog>
+  {# Everything's done and there's no signal. #}
+  <dialog class="slide leave-sheet" aria-labelledby="safe-title" data-safe>
+    <h2 class="slide__title" id="safe-title">Nice work, bro</h2>
+    <p data-safe-words></p>
+    <a class="button button--primary button--large" href="{{ url_for('main.dashboard') }}">OK</a>
   </dialog>
 
   {% elif overview %}

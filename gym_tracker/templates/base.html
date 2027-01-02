@@ -27,6 +27,7 @@
   {% for name in main_fonts %}<link rel="preload" href="{{ url_for('static', filename=name) }}" as="font" type="font/woff2" crossorigin>
   {% endfor %}
   <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+  <script src="{{ asset('js/outbox.js') }}"></script>
   <script src="{{ asset('js/page-transitions.js') }}"></script>
   {% block head %}{% endblock %}
   <noscript><style>.dumbbell { opacity: 1 !important; transform: none !important; }</style></noscript>

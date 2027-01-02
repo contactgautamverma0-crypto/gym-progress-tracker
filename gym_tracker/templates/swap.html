@@ -21,6 +21,13 @@
       </div>
     </fieldset>
     {% endif %}
+    <label class="sr-only" for="swap-other">Find another exercise</label>
+    <div class="swap__other">
+      <input class="field__input" id="swap-other" name="other" type="search" maxlength="60" placeholder="Find another exercise" autocomplete="off" autocapitalize="sentences" spellcheck="false" enterkeyhint="search" data-swap-find>
+      <button class="button button--secondary" type="submit" data-swap-plain>Swap</button>
+    </div>
+    <div data-swap-found hidden></div>
+    <div data-swap-ideas>
     {% for each in options %}
     <button class="swap__one" type="submit" name="to" value="{{ each.name }}">
       <img src="{{ asset(each.thumbnail) }}" alt="" width="224" height="224" decoding="async">
@@ -28,13 +35,15 @@
       {{ m.icon("chevron-right") }}
     </button>
     {% endfor %}
-    <label class="field__label" for="swap-other">{{ "Something else" if options else "What will you do instead?" }}</label>
-    <div class="swap__other">
-      <input class="field__input" id="swap-other" name="other" type="text" maxlength="60" list="swap-names" placeholder="Type an exercise" autocomplete="off">
-      <datalist id="swap-names">{% for each in names %}<option value="{{ each }}"></option>{% endfor %}</datalist>
-      <button class="button button--secondary" type="submit">Swap</button>
     </div>
   </form>
   <a class="leave-sheet__go" href="{{ leave }}" data-sheet-close>Close</a>
 </div>
+<script type="application/json" id="picker-data">{{ picker|tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ asset('js/exercise-search.js') }}" defer></script>
+<script src="{{ asset('js/exercise-picker.js') }}" defer></script>
+<script src="{{ asset('js/workout.js') }}" defer></script>
 {% endblock %}

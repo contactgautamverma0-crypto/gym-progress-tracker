@@ -254,17 +254,19 @@
     });
   });
 
-  function load() {
+  function load(wrong) {
     if (document.querySelector("[data-rest-over]")) write(KEY, null); // the workout's done, so there's no next set
     state = read(KEY);
     if (state && state.waiting) {
       // Nothing was saved if the form came back with a mistake in it, so what was there before carries on.
-      const failed = document.querySelector("#main .field__error, #main .form-alert");
+      const failed = wrong === true || document.querySelector("#main .field__error, #main .form-alert");
       state = failed ? state.before : { from: state.from };
       write(KEY, state);
     }
     show();
   }
+  // A set logged without leaving the page.
+  window.restBegan = load;
   window.addEventListener("pagehide", () => {
     if (lock) lock.release().catch(() => {});
     lock = null;

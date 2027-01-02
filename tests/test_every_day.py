@@ -56,8 +56,10 @@ def test_a_note_shows_every_time(browser, make_browser):
 
 
 def test_a_note_saves_without_leaving_the_page(browser):
-    response = browser.post("/today/note", {"exercise": "Bench press", "note": "x" * 500}, headers={"X-In-Place": "1"})
-    assert response.status_code == 200 and response.json == {"note": "x" * 120}
+    response = browser.post("/today/note", {"exercise": "Bench press", "note": "x" * 500}, headers={"X-Queued": "1"})
+    assert response.status_code == 200 and response.json["saved"] is True
+    page = text(browser.get("/today?lift=Bench+press"))
+    assert "x" * 120 in page and "x" * 121 not in page
 
 
 def test_racing_last_time(browser):

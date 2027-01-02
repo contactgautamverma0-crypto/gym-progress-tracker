@@ -120,7 +120,7 @@
 </li>
 {%- endmacro %}
 
-<form class="wk-form{% if second %} wk-form--pair{% endif %}" method="post" action="{{ url_for('training.workout') }}" novalidate data-rest-form data-workout data-stay data-note-url="{{ url_for('training.save_note') }}">
+<form class="wk-form{% if second %} wk-form--pair{% endif %}" method="post" action="{{ url_for('training.workout') }}" novalidate data-rest-form data-workout data-stay data-have="{{ have|join(" ") }}" data-day="{{ on.isoformat() }}" data-end="{{ link(finish=1) }}"{% if card.ended %} data-ended{% endif %} data-note-url="{{ url_for('training.save_note') }}">
   {{ m.csrf_field() }}
   <input type="hidden" name="rest" value="">
   <input type="hidden" name="exercise" value="{{ card.name }}">
@@ -167,23 +167,25 @@
       </li>
       {% endfor %}
       <li class="wk-rest-slot" data-rest-slot></li>
-      <li>{% if finished %}<details class="wk-again"{% if errors %} open{% endif %}><summary class="wk-two__one">{{ m.icon("plus") }}Add a set</summary>{{ now() }}</details>{% else %}{{ now() }}{% endif %}</li>
+      <li data-now{% if finished and not errors %} hidden{% endif %}>{{ now() }}</li>
       {% if not finished %}{% for number in range(card.sets_done + 2, shown + 1) %}{{ later(number) }}{% endfor %}{% endif %}
     </ol>
-    {% if not finished %}<template data-later-row>{{ later("") }}</template>{% endif %}
+    <template data-later-row>{{ later("") }}</template>
+    <template data-done-row><li class="wk-row wk-row--done is-fresh"><b class="wk-row__number"></b><a class="wk-row__end" href="{{ url_for('main.edit_workout', day=on.isoformat()) }}" aria-label="Done. Fix or delete it">{{ m.icon("check") }}</a></li></template>
+    <p class="wk-sum" data-sum{% if not finished %} hidden{% endif %}>{{ card.sets_done }} {{ "set" if card.sets_done == 1 else "sets" }} done</p>
 
     <div class="wk-two">
-      {% if not finished %}<button class="wk-two__one" type="submit" name="want" value="{{ [shown + 1, most_sets]|min }}" formaction="{{ url_for('training.choose_sets') }}" formnovalidate data-want-step="1"{% if shown >= most_sets %} disabled{% endif %}>{{ m.icon("plus") }}<span>Add a set</span></button>{% endif %}
+      <button class="wk-two__one" type="submit" name="want" value="{{ [shown + 1, most_sets]|min }}" formaction="{{ url_for('training.choose_sets') }}" formnovalidate data-want-step="1"{% if shown >= most_sets %} disabled{% endif %}>{{ m.icon("plus") }}<span>Add a set</span></button>
       {# After any number of sets they can call it done. #}
-      {% if finished and not waiting %}<button class="wk-two__one wk-two__one--go" type="submit" form="finish" data-tick><span>Finish workout</span></button>
-      {% elif card.done %}<button class="wk-two__one{% if finished %} wk-two__one--go{% endif %}" type="submit" formaction="{{ url_for('training.skip_exercise') }}" formnovalidate data-tick><span>{% if finished %}Next: {{ waiting[0].name|lower }}{% else %}Done{% if waiting %}<span class="sr-only">. Next: {{ waiting[0].name|lower }}</span>{% endif %}{% endif %}</span>{{ m.icon("chevron-right") }}</button>{% endif %}
+      <button class="wk-two__one{% if finished %} wk-two__one--go{% endif %}" type="submit" formaction="{{ url_for('training.skip_exercise') }}" formnovalidate data-done-button{% if not card.done or (finished and not waiting) %} hidden{% endif %}><span data-done-words>{% if finished and waiting %}Next: {{ waiting[0].name|lower }}{% else %}Done{% if waiting %}<span class="sr-only">. Next: {{ waiting[0].name|lower }}</span>{% endif %}{% endif %}</span>{{ m.icon("chevron-right") }}</button>
+      <button class="wk-two__one wk-two__one--go" type="submit" form="finish" data-finish-button{% if not finished or waiting %} hidden{% endif %}><span>Finish workout</span></button>
     </div>
   </div>
 
   {# What you can change, in words, always in reach. #}
   <div class="wk-bar">
     <a class="wk-bar__one" href="{{ swap_link(card) }}" data-sheet>{{ m.icon("repeat") }}<span>Swap</span></a>
-    {% if not card.done %}<button class="wk-bar__one" type="submit" formaction="{{ url_for('training.skip_exercise') }}" formnovalidate>{{ m.icon("skip-forward") }}<span>Skip<span class="sr-only"> {{ card.name|lower }}</span></span></button>{% endif %}
+    <button class="wk-bar__one" type="submit" formaction="{{ url_for('training.skip_exercise') }}" formnovalidate data-skip-button{% if card.done %} hidden{% endif %}>{{ m.icon("skip-forward") }}<span>Skip<span class="sr-only"> {{ card.name|lower }}</span></span></button>
     {% if not simple %}
     <button class="wk-bar__one" type="button" data-note-open aria-expanded="false">{{ m.icon("pencil") }}<span>Note</span></button>
     {% endif %}

@@ -18,7 +18,7 @@ import secrets
 from typing import Optional
 from urllib.parse import urlsplit
 
-from flask import Flask, flash, redirect, request, session, url_for
+from flask import Flask, flash, jsonify, redirect, request, session, url_for
 
 SESSION_KEY = "_csrf_token"
 FORM_FIELD = "csrf_token"
@@ -79,5 +79,7 @@ def init_csrf(app: Flask) -> None:
         sent = request.form.get(FORM_FIELD, "")
         if expected and sent and token_matches(sent, expected):
             return None
+        if request.headers.get("X-Queued"):
+            return jsonify(token=csrf_token()), 409  # outbox.js tries again with it. Other websites can't read this
         flash("That form had expired, so nothing was saved. Please try again.", "error")
         return redirect(same_site_path(request.referrer) or url_for("main.dashboard"), code=303)

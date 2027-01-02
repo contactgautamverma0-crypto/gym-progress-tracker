@@ -525,7 +525,7 @@ def test_skipping_goes_on_and_comes_back_if_done_after_all(browser):
 
 def test_finishing_early_marks_the_day_done(app, browser, make_browser):
     browser.post(f"/plan/{FRIDAY}", {**PULL, "cardio": ["stairs"]})
-    assert 'form="finish"' not in text(browser.get("/today"))  # nothing to finish yet
+    assert 'form="finish" data-started hidden' in text(browser.get("/today"))  # nothing to finish yet
     browser.post("/today", {"day": FRIDAY, "exercise": "Lat pulldown", "weight": "50", "reps": "8"})
     assert "Finish workout" in text(browser.get("/today")) and "Finish for today" in text(browser.get("/"))
     assert browser.post("/today/finish", {"day": FRIDAY}).headers["Location"] == "/today?finish=1"

@@ -370,6 +370,6 @@ def save_note():
         abort(400)
     note = " ".join(request.form.get("note", "").split())[:NOTE_LENGTH]
     db.save_exercise_note(get_db(), g.user.id, name_key(name), note)
-    if request.headers.get("X-In-Place"):
-        return jsonify(note=note)
+    if request.headers.get("X-Queued"):  # the last one wins, so it doesn't matter if it comes twice
+        return jsonify(saved=True, messages=[])
     return redirect(url_for("training.workout", lift=name), code=303)
