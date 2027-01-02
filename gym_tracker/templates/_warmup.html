@@ -20,7 +20,7 @@
   {% endif %}
   <li class="warmup__step">
     <p class="warmup__name">Lighter sets</p>
-    <p class="warmup__how">{% if lighter %}{{ lighter_for }}: {% for set in lighter %}{{ set.weight|weight }} kg &times; {{ set.reps }}{% if not loop.last %}, then {% endif %}{% endfor %}. If you log them, tick <strong>Warm-up</strong> under the button.{% else %}Before your first big lift, do 1 or 2 easy sets with about half the weight.{% endif %}</p>
+    <p class="warmup__how">{% if lighter %}{{ lighter_for }}: {% for set in lighter %}{{ set.weight|weight }} kg &times; {{ set.reps }}{% if not loop.last %}, then {% endif %}{% endfor %}. If you log them, tick <strong>Warm-up</strong> here too.{% else %}Before your first big lift, do 1 or 2 easy sets with about half the weight.{% endif %}</p>
   </li>
 </ol>
 {%- endmacro %}

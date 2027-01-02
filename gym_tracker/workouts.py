@@ -58,6 +58,8 @@ def day_cards(names: Sequence[str], on: Optional[date] = None, pairs: Sequence[s
             "name": name,
             "picture": guide.thumbnail if guide else None,
             "guide": guide.slug if guide else None,
+            "pictures": [guide.picture(which) for which in guide.pictures] if guide else [],  # start, then finish
+            "dark": bool(guide and guide.open_pictures),  # what they're drawn on
             "done": logged.get(key, []),
             "skipped": key in skipped and key not in logged,
             "equipment": lift.exercise.equipment if lift else guide.log_equipment if guide else "barbell",
@@ -269,7 +271,8 @@ def render_workout(form: Optional[Dict[str, str]] = None, errors: Optional[Dict[
         card=card,
         at=at,
         overview=overview,
-        beside=_beside(cards, at, second),
+        stops=_stops(cards, at, second),
+        rows=_rows(card, second) if card else [],
         undo=_undo(day, on, cards),
         planned={name_key(name) for name in day.exercises} if day else set(),
         swapped_from=_swapped_from(day, on, usual, card),
@@ -402,6 +405,54 @@ def _beside(cards: List[dict], at: Optional[int], second: Optional[dict]) -> Dic
         "before": next((card for card in reversed(cards[:at]) if card is not second), None),
         "after": next((card for card in cards[at + 1 :] if card is not second), None),
     }
+
+
+def _stops(cards: List[dict], at: Optional[int], second: Optional[dict]) -> List[dict]:
+    """The bar at the top: a part for each exercise, as full as the sets done of it."""
+    if at is None:
+        return []
+    near = _beside(cards, at, second)
+    found = []
+    for card in cards:
+        if card is second:
+            continue
+        side = -1 if card is near["before"] else 1 if card is near["after"] else 0
+        whole = card["ended"] or (card["done"] and not card["under_way"] and card is not cards[at])
+        share = 100 if whole else min(100, round(100 * card["sets_done"] / max(1, card["aim"])))
+        words = {-1: "Exercise before: ", 1: "Next exercise: "}.get(side, "")
+        found.append(
+            {
+                "name": card["name"],
+                "label": words + card["name"],
+                "side": side,
+                "now": card is cards[at],
+                "share": share,
+                "skipped": card["skipped"],
+            }
+        )
+    return found
+
+
+def _rows(card: dict, second: Optional[dict]) -> List[dict]:
+    """The sets done so far, each with its drops, or with the other half of a superset."""
+    others = [item for item in second["done"] if not (item.drop or item.warmup)] if second else []
+    found: List[dict] = []
+    count = 0
+    for item in card["done"]:
+        if item.drop and found:
+            found[-1]["drops"].append(item)
+            continue
+        count += not item.warmup
+        found.append(
+            {
+                "number": "W" if item.warmup else count,
+                "weight": item.weight,
+                "reps": item.reps,
+                "drops": [],
+                "second": others[count - 1] if not item.warmup and count <= len(others) else None,
+            }
+        )
+    return found
 
 
 def _undo(day: Optional[week.PlanDay], on: date, cards: List[dict]) -> Optional[dict]:

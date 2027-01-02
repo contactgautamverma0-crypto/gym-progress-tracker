@@ -13,6 +13,11 @@
   const bar = document.querySelector("[data-rest]");
   const sheet = document.querySelector("[data-rest-sheet]");
   if (!bar || !sheet) return;
+  const slot = document.querySelector("[data-rest-slot]"); // in a workout it's a line between the sets
+  if (slot) {
+    slot.append(bar);
+    bar.classList.add("rest--line");
+  }
   const KEY = "spot-me-bro-rest";
   const GOAL = "spot-me-bro-rest-goal"; // seconds, or 0 for no limit
   const END = "spot-me-bro-rest-end";
@@ -27,6 +32,7 @@
   const form = sheet.querySelector("form");
   const own = sheet.querySelector("[data-rest-own]");
   const go = sheet.querySelector("[data-rest-go]");
+  const small = document.querySelector("[data-live-rest]"); // on the workout's small bar, on other pages
   const starts = [...document.querySelectorAll("[data-rest-start]")];
 
   const read = (key) => {
@@ -148,6 +154,7 @@
     });
     window.clearInterval(ticking);
     stayOn();
+    if (small && !on) small.textContent = "";
     if (!on) return;
     const seconds = state.rested || goneBy();
     const over = !state.rested && target > 0 && seconds >= target;
@@ -158,6 +165,8 @@
     // Empties by the time you asked for. With no limit it goes round once a minute.
     const gone = over || state.rested ? 0 : target ? seconds / target : (seconds % 60) / 60;
     arc.style.strokeDashoffset = String(gone * 100);
+    bar.style.setProperty("--left", String(target && !state.rested && !over ? 1 - gone : 0));
+    if (small) small.textContent = state.rested || over ? "" : `, ${target ? "rest" : "resting"} ${time.textContent}`;
     stop.textContent = state.rested ? "Rest again" : "Start set";
     set.hidden = Boolean(state.rested);
     if (over && !state.told) {

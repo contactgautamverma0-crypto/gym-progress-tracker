@@ -22,8 +22,9 @@
     const boxes = [...drop.querySelectorAll('input[type="checkbox"]')];
     drop.addEventListener("change", () => {
       const names = boxes.filter((box) => box.checked && !box.closest("label").hidden)
-        .map((box) => box.closest("label").querySelector(".drop__name").textContent);
-      drop.querySelector("[data-drop-value]").textContent = names.join(", ") || drop.dataset.dropEmpty;
+        .map((box) => (box.closest("label").querySelector(".drop__name") || box).textContent);
+      const value = drop.querySelector("[data-drop-value]");
+      if (value) value.textContent = names.join(", ") || drop.dataset.dropEmpty;
     });
     drop.addEventListener("toggle", () => {
       document.body.classList.toggle("has-drop", drops.some((each) => each.open));

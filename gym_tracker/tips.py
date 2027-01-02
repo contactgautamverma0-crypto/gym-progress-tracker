@@ -22,7 +22,7 @@ class Tip(NamedTuple):
 
 TIPS: Dict[str, Tip] = {
     "home": Tip("Put your workout on a photo", "Tap the plus, or swipe right. Swipe left for the other pages."),
-    "workout": Tip("Machine taken?", "Tap Swap under the exercise. Swipe left or right for your other exercises."),
+    "workout": Tip("Machine taken?", "Tap Swap at the bottom. Swipe left or right for your other exercises."),
     "plan": Tip("Hold a workout to move it", "Slide it to another day. Missed one? Move it and carry on."),
     "library": Tip("Choose a muscle to see what trains it", "Then pick your equipment to narrow it down."),
     "food": Tip("Scan it instead of typing", "Take a photo of your plate, or scan the barcode on the packet."),
