@@ -34,7 +34,7 @@ NEW_THINGS = (
     NewThing("Warm-ups", "A short one for whatever you're training next.", "Show me", "tips.features", "warmup"),
     NewThing(
         "Supersets",
-        "Two exercises back to back, then rest. It saves time. Choose Superset when you start an exercise.",
+        "Two exercises back to back, then rest. It saves time. Tap Superset under the Log button.",
         "See my workouts",
         "training.index",
     ),

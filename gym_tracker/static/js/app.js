@@ -1368,7 +1368,7 @@
         const next = rows.find((row) => row.hidden);
         if (!next) return;
         next.hidden = false;
-        next.querySelector("input").focus();
+        if (!next.querySelector("input").value) next.querySelector("input").focus();
         update();
       });
       box.addEventListener("toggle", () => {
